@@ -47,6 +47,9 @@ class Usecode_script : public Time_sensitive {
 	bool                   must_finish;     // 1 to finish before deleting.
 	bool                   killed_barks;    // 1 to prevent barks from showing.
 	int                    delay;           // Used for restoring.
+public:
+	int creator_fn = -1;    // Usecode function that created the script (for sound_map).
+private:
 	// For restore:
 	Usecode_script(Game_object* item, Usecode_value* cd, int findex, int nhalt, int del);
 

@@ -3344,7 +3344,20 @@ USECODE_INTRINSIC(play_sound_effect) {
 	// Play music(isongnum).
 	COUT("Sound effect " << parms[0].get_int_value() << " request in usecode");
 
-	Audio::get_ptr()->play_sound_effect(parms[0].get_int_value());
+	Sfx_ctx ctx;
+	ctx.event                = Sfx_event::Usecode;
+	ctx.sfx                  = parms[0].get_int_value();
+	ctx.fn                   = get_running_function();
+	const Game_object* caller = get_running_caller();
+	if (caller) {
+		ctx.shape = caller->get_shapenum();
+		ctx.frame = caller->get_framenum();
+	}
+	int       volume = AUDIO_MAX_VOLUME;
+	const int sfx    = Audio::map_sfx(ctx, &volume);
+	if (sfx >= 0) {
+		Audio::get_ptr()->play_sound_effect(sfx, volume);
+	}
 	return no_ret;
 }
 
@@ -3354,7 +3367,15 @@ USECODE_INTRINSIC(play_sound_effect2) {
 	}
 	// Play music(songnum, item).
 	Game_object* obj = get_item(parms[1]);
-	Object_sfx::Play(obj, parms[0].get_int_value(), 0);
+	Sfx_ctx      ctx;
+	ctx.event = Sfx_event::Usecode_item;
+	ctx.sfx   = parms[0].get_int_value();
+	ctx.fn    = get_running_function();
+	if (obj) {
+		ctx.shape = obj->get_shapenum();
+		ctx.frame = obj->get_framenum();
+	}
+	Object_sfx::Play(obj, ctx, 0);
 #ifdef DEBUG
 	cout << "Sound effect(2) " << parms[0].get_int_value() << " request in usecode" << endl;
 #endif

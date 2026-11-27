@@ -59,8 +59,15 @@ static inline bool Get_sfx_out_of_range(Game_window* gwin, const Tile_coord& opo
  *  Play SFX.
  */
 
-void Object_sfx::Play(Game_object* obj, int sfx, int delay) {
-	auto* osfx = new Object_sfx(obj, sfx);
+void Object_sfx::Play(Game_object* obj, const Sfx_ctx& ctx, int delay) {
+	int       volume = AUDIO_MAX_VOLUME;
+	const int sfx    = Audio::map_sfx(ctx, &volume);
+	if (sfx >= 0) {
+		Play(obj, sfx, delay, volume);
+	}
+}
+void Object_sfx::Play(Game_object* obj, int sfx, int delay, int volume) {
+	auto* osfx = new Object_sfx(obj, sfx, volume);
 
 	if (!delay) {
 		// Start right now -- so that usecode sounds will play when intended
@@ -74,15 +81,16 @@ void Object_sfx::Play(Game_object* obj, int sfx, int delay) {
 
 		if (!halt && osfx->channel == -1 && sfx > -1) {    // First time?
 			// Start playing.
-			const int volume = AUDIO_MAX_VOLUME;    // Set volume based on distance.
-			osfx->channel    = Audio::get_ptr()->play_sound_effect(sfx, osfx->last_pos, volume, 0);
+			const int vol = osfx->volume;    // Set volume based on distance.
+			osfx->channel = Audio::get_ptr()->play_sound_effect(sfx, osfx->last_pos, vol, 0);
 		}
 		delay = 100;
 	}
 	gwin->get_tqueue()->add(Game::get_ticks() + delay, osfx, gwin);
 }
 
-Object_sfx::Object_sfx(Game_object* o, int s) : obj(weak_from_obj(o)), sfx(s), channel(-1) {}
+Object_sfx::Object_sfx(Game_object* o, int s, int vol)
+		: obj(weak_from_obj(o)), sfx(s), channel(-1), volume(vol < 0 ? AUDIO_MAX_VOLUME : vol) {}
 
 void Object_sfx::stop_playing() {
 	if (channel >= 0) {
@@ -136,8 +144,7 @@ void Object_sfx::handle_event(
 
 	if (!halt && channel == -1 && sfx > -1) {    // First time?
 		// Start playing.
-		const int volume = AUDIO_MAX_VOLUME;    // Set volume based on distance.
-		channel          = Audio::get_ptr()->play_sound_effect(sfx, last_pos, volume, 0);
+		channel = Audio::get_ptr()->play_sound_effect(sfx, last_pos, volume, 0);
 	} else if (channel != -1) {
 		if (halt) {
 			Audio::get_ptr()->stop_sound_effect(channel);
@@ -250,7 +257,16 @@ void Shape_sfx::update(bool play) {
 	for (size_t i = 0; i < channel.size(); i++) {
 		if (play && channel[i] == -1 && sfxnum[i] > -1) {    // First time?
 			// Start playing.
-			channel[i] = Audio::get_ptr()->play_sound_effect(sfxnum[i], obj, volume, rep[i]);
+			Sfx_ctx ctx;
+			ctx.event = Sfx_event::Shape_sfx;
+			ctx.sfx   = sfxnum[i];
+			ctx.shape = obj->get_shapenum();
+			ctx.frame = obj->get_framenum();
+			int       vol    = volume;
+			const int mapped = Audio::map_sfx(ctx, &vol);
+			if (mapped >= 0) {
+				channel[i] = Audio::get_ptr()->play_sound_effect(mapped, obj, vol, rep[i]);
+			}
 		} else if (channel[i] != -1) {
 			if (halt) {
 				Audio::get_ptr()->stop_sound_effect(channel[i]);

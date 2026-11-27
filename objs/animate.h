@@ -28,6 +28,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "iregobjs.h"
 #include "miscinf.h"
+#include "sound_map.h"
 
 #include <array>
 
@@ -40,14 +41,17 @@ class Object_sfx : public Time_sensitive, public Game_singletons {
 	Tile_coord       last_pos;
 	int              sfx;        // ID of sound effect being played.
 	int              channel;    // Channel of sfx being played.
+	int              volume;     // 0-256, or -1 for the maximum.
 	void             stop_playing();
-	Object_sfx(Game_object* o, int sfx);
+	Object_sfx(Game_object* o, int sfx, int vol);
 
 protected:
 	void dequeue() override;
 
 public:
-	static void Play(Game_object* o, int sfx, int delay = 20);
+	static void Play(Game_object* o, int sfx, int delay = 20, int volume = -1);
+	// Same, but the sound is first looked up in the Sound_map (sound_map.h).
+	static void Play(Game_object* o, const Sfx_ctx& ctx, int delay = 20);
 	void        stop();
 
 	int get_sfxnum() {

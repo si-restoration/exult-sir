@@ -137,6 +137,10 @@ class Usecode_internal : public Usecode_machine {
 	void          remove_npc_face(Usecode_value& arg1);
 	void          set_item_shape(Usecode_value& item_arg, Usecode_value& shape_arg);
 	void          set_item_frame(Game_object* item, int frame, int check_empty = 0, int set_rotated = 0);
+
+	// Function id and caller item of the running usecode (-1 / null if none).
+	int           get_running_function() const;
+	Game_object*  get_running_caller() const;
 	void          add_dirty(Game_object* obj);
 	void          remove_item(Game_object* obj);
 	Usecode_value get_party();

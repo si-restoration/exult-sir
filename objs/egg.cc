@@ -267,7 +267,18 @@ public:
 
 	void hatch_now(Game_object* obj, bool must) override {
 		ignore_unused_variable_warning(obj, must);
-		Audio::get_ptr()->play_sound_effect(score, this, AUDIO_MAX_VOLUME, continuous);
+		Sfx_ctx ctx;
+		ctx.event = Sfx_event::Egg;
+		ctx.sfx   = score;
+		ctx.shape = get_shapenum();
+		ctx.frame = get_framenum();
+		ctx.tx    = get_tile().tx;
+		ctx.ty    = get_tile().ty;
+		int       volume = AUDIO_MAX_VOLUME;
+		const int sfx    = Audio::map_sfx(ctx, &volume);
+		if (sfx >= 0) {
+			Audio::get_ptr()->play_sound_effect(sfx, this, volume, continuous);
+		}
 	}
 
 	bool unhatch_now(Game_object* obj, bool must) override {
