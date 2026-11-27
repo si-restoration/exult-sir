@@ -45,6 +45,7 @@
 #include <cstring>
 #include <fstream>
 #include <iostream>
+#include <algorithm>
 #include <limits>
 #include <set>
 
@@ -392,6 +393,59 @@ bool Audio::have_config_sfx(const std::string& game, std::string* out) {
 }
 
 void Audio::Init_sfx() {
+	Init_sfx_pack();
+	Load_sound_map();
+}
+/*
+ *	Loads <PATCH>/sound_map.txt, if the game or mod has one.
+ */
+void Audio::Load_sound_map() {
+	Sound_map::clear();
+	const char* const mapname = "<PATCH>/sound_map.txt";
+	if (!U7exists(mapname)) {
+		return;
+	}
+	IFileDataSource source(mapname);
+	if (!source.good()) {
+		return;
+	}
+	const size_t size = source.getSize();
+	if (size > 4 * 1024 * 1024) {
+		cerr << "SOUNDMAP: sound_map.txt is too large, ignored" << endl;
+		return;
+	}
+	const auto  data = source.readN(size);
+	const string text(reinterpret_cast<const char*>(data.get()), size);
+	const Exult_Game game = Game::get_game_type();
+	const char*      gname = game == SERPENT_ISLE ? "si" : (game == BLACK_GATE ? "bg" : "other");
+	// A rule target must be a loose file or a sound in the stock pack.
+	const auto valid = [this](int num) {
+		char fname[40];
+		snprintf(fname, sizeof(fname), "<PATCH>/sfx/%03d.wav", num);
+		return U7exists(fname) || !sfx_file || (num >= 0 && static_cast<unsigned>(num) < sfx_file->number_of_objects());
+	};
+	const int n = Sound_map::load_text(text, gname, valid);
+	cout << "Sound map: " << n << " rules loaded from sound_map.txt" << endl;
+}
+/*
+ *	Asks the Sound_map what to play. Returns the number, or -1 for silence.
+ */
+int Audio::map_sfx(const Sfx_ctx& ctx, int* volume) {
+	const Sfx_result res = Sound_map::resolve(ctx);
+	if (Sound_map::tracing()) {
+		cerr << "SFX-MAP event=" << Sound_map::event_name(ctx.event) << " sfx=" << ctx.sfx << " fn=" << ctx.fn << " shape=" << ctx.shape
+			 << " -> " << (res.silent ? "none" : (res.sfx != ctx.sfx ? "new" : "same")) << " out=" << (res.silent ? -1 : res.sfx)
+			 << " vol=" << res.volume_percent << " rule=" << res.line << endl;
+	}
+	if (res.silent) {
+		return -1;
+	}
+	if (volume && res.volume_percent != 100) {
+		*volume = std::min(AUDIO_MAX_VOLUME, *volume * res.volume_percent / 100);
+	}
+	return res.sfx;
+}
+void Audio::Init_sfx_pack() {
 	sfx_file.reset();
 
 	if (sfxs) {
@@ -689,6 +743,9 @@ int Audio::play_wave_sfx(
 	}
 
 	const Patch_sfx_load_result patch_sfx = load_patch_sfx(num);
+	if (Sound_map::tracing()) {
+		cerr << "SFX-PLAY num=" << num << " loose=" << (patch_sfx.exists ? 1 : 0) << endl;
+	}
 	AudioSample*                wave      = patch_sfx.sample;
 	if (patch_sfx.exists && !wave) {
 		cerr << "Failed to play patched SFX '" << patch_sfx.filename << "': not readable as audio" << endl;

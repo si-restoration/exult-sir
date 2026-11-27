@@ -37,6 +37,7 @@
 #include "Midi.h"
 #include "exceptions.h"
 #include "exult_constants.h"
+#include "sound_map.h"
 
 #include <functional>
 #include <map>
@@ -106,6 +107,8 @@ private:
 	// get_ptr()
 	Audio();
 	~Audio();
+	void Init_sfx_pack();
+	void Load_sound_map();
 	void Init(int _samplerate, int _channels);
 	void Deinit();
 
@@ -129,6 +132,11 @@ public:
 	}
 
 	void Init_sfx();
+
+	// Asks the Sound_map (see sound_map.h) what to play for ctx. Returns the
+	// sound number to play, or -1 for silence. If volume is given, it is
+	// scaled by the rule's volume.
+	static int map_sfx(const Sfx_ctx& ctx, int* volume = nullptr);
 
 	void honest_sample_rates() {
 		truthful_ = true;

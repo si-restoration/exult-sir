@@ -32,7 +32,14 @@ libaudio_la_SOURCES =	\
 	VocAudioSample.cc \
 	VocAudioSample.h  \
 	WavAudioSample.cc \
-	WavAudioSample.h
+	WavAudioSample.h \
+	sound_map.cc \
+	sound_map.h
+check_PROGRAMS = sound_map_test
+TESTS = sound_map_test
+sound_map_test_SOURCES = sound_map_test.cc sound_map.cc sound_map.h
+# Own flags, so the test gets its own objects (libaudio is built with libtool).
+sound_map_test_CPPFLAGS = $(AM_CPPFLAGS)
 
 EXTRA_DIST = 		\
 	module.mk	\
