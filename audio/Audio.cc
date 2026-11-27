@@ -96,9 +96,9 @@ namespace {
 	};
 
 	/** Loads a numbered WAV override from the active game's or mod's patch folder. */
-	Patch_sfx_load_result load_patch_sfx(int num) {
+	Patch_sfx_load_result load_patch_sfx(int num, bool allowed) {
 		Patch_sfx_load_result result;
-		if (num < 0) {
+		if (num < 0 || !allowed) {
 			return result;
 		}
 
@@ -280,6 +280,9 @@ Audio::Audio() {
 	music_enabled = (s != "no");
 	config->value("config/audio/effects/enabled", s, "---");
 	effects_enabled = (s != "no");
+	config->value("config/audio/effects/mod_sounds", s, "yes");
+	mod_sounds_ = (s != "no");
+	Sound_map::set_enabled(mod_sounds_);
 	config->value("config/audio/midi/looping", s, "auto");
 
 	newval = s;
@@ -392,6 +395,10 @@ bool Audio::have_config_sfx(const std::string& game, std::string* out) {
 	return (s != "---") && can_sfx(s, out);
 }
 
+void Audio::set_mod_sounds_enabled(bool ena) {
+	mod_sounds_ = ena;
+	Sound_map::set_enabled(ena);
+}
 void Audio::Init_sfx() {
 	Init_sfx_pack();
 	Load_sound_map();
@@ -742,7 +749,7 @@ int Audio::play_wave_sfx(
 		return -1;    // no .wav sfx available
 	}
 
-	const Patch_sfx_load_result patch_sfx = load_patch_sfx(num);
+	const Patch_sfx_load_result patch_sfx = load_patch_sfx(num, mod_sounds_);
 	if (Sound_map::tracing()) {
 		cerr << "SFX-PLAY num=" << num << " loose=" << (patch_sfx.exists ? 1 : 0) << endl;
 	}

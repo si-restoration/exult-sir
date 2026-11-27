@@ -97,6 +97,7 @@ private:
 	bool              speech_enabled = true, music_enabled = true, effects_enabled = true, speech_with_subs = false;
 	int               speech_volume = 100;
 	int               sfx_volume    = 100;
+	bool              mod_sounds_   = true;
 	std::unique_ptr<SFX_cache_manager>     sfxs;    // SFX and voice cache manager
 	bool                                   initialized = false;
 	std::unique_ptr<Pentagram::AudioMixer> mixer;
@@ -221,6 +222,14 @@ public:
 	}
 
 	bool is_sfx_playing(int num);
+
+	// Play the sound effects a mod ships (loose <PATCH>/sfx files and its
+	// sound_map.txt). False means 'original': only the stock sound pack.
+	bool are_mod_sounds_enabled() const {
+		return mod_sounds_;
+	}
+
+	void set_mod_sounds_enabled(bool ena);
 
 	bool is_audio_enabled() const {
 		return initialized && audio_enabled;
