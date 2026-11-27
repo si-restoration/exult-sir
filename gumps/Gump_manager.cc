@@ -33,6 +33,7 @@
 #include "Face_stats.h"
 #include "Gump.h"
 #include "Jawbone_gump.h"
+#include "Notebook_gump.h"
 #include "Paperdoll_gump.h"
 #include "Scroll_gump.h"
 #include "ShortcutBar_gump.h"
@@ -477,10 +478,50 @@ void Gump_manager::add_gump(Gump* gump) {
 }
 
 /*
+ *  Which kind of gump is this, for the Sound_map?
+ */
+int Gump_manager::get_gump_sfx_kind(const Gump* gump) {
+	Sfx_gump kind = Sfx_gump::None_;
+	if (dynamic_cast<const Paperdoll_gump*>(gump)) {
+		kind = Sfx_gump::Paperdoll;
+	} else if (dynamic_cast<const Stats_gump*>(gump) || dynamic_cast<const Actor_gump*>(gump)) {
+		kind = Sfx_gump::Stats;
+	} else if (dynamic_cast<const CombatStats_gump*>(gump)) {
+		kind = Sfx_gump::Combat_stats;
+	} else if (dynamic_cast<const Spellbook_gump*>(gump)) {
+		kind = Sfx_gump::Spellbook;
+	} else if (dynamic_cast<const Spellscroll_gump*>(gump)) {
+		kind = Sfx_gump::Spellscroll;
+	} else if (dynamic_cast<const Jawbone_gump*>(gump)) {
+		kind = Sfx_gump::Jawbone;
+	} else if (dynamic_cast<const Book_gump*>(gump)) {
+		kind = Sfx_gump::Book;
+	} else if (dynamic_cast<const Scroll_gump*>(gump)) {
+		kind = Sfx_gump::Scroll;
+	} else if (dynamic_cast<const Sign_gump*>(gump)) {
+		kind = Sfx_gump::Sign;
+	} else if (dynamic_cast<const Notebook_gump*>(gump)) {
+		kind = Sfx_gump::Notebook;
+	} else if (gump) {
+		kind = Sfx_gump::Container;
+	}
+	return static_cast<int>(kind);
+}
+/*
  *  Close a gump and delete it
  */
 
 bool Gump_manager::close_gump(Gump* gump) {
+	// Stock plays nothing when a gump closes; a sound_map rule may add one.
+	if (close_sfx_played) {
+		close_sfx_played = false;
+	} else {
+		Sfx_ctx ctx;
+		ctx.event      = Sfx_event::Gump_close;
+		ctx.gump_kind  = get_gump_sfx_kind(gump);
+		ctx.gump_shape = gump->get_shapenum();
+		Audio::get_ptr()->play_mapped_sfx(ctx);
+	}
 	const bool ret     = remove_gump(gump);
 	Gump*      dragged = gwin->get_dragging_gump();
 	if (dragged == gump) {
@@ -686,8 +727,12 @@ void Gump_manager::add_gump(
 	if (++cnt == 8) {
 		cnt = 0;
 	}
-	const int sfx = Audio::game_sfx(14);
-	Audio::get_ptr()->play_sound_effect(sfx);    // The weird noise.
+	Sfx_ctx ctx;
+	ctx.event      = Sfx_event::Gump_open;
+	ctx.sfx        = Audio::game_sfx(14);
+	ctx.gump_kind  = get_gump_sfx_kind(new_gump);
+	ctx.gump_shape = shapenum;
+	Audio::get_ptr()->play_mapped_sfx(ctx);    // The weird noise.
 	gwin->paint();                               // Show everything.
 }
 

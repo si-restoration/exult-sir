@@ -22,6 +22,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "Text_gump.h"
 
+#include "Audio.h"
+#include "Gump_manager.h"
 #include "game.h"
 #include "gamewin.h"
 
@@ -283,6 +285,14 @@ int Text_gump::paint_page(const TileRect& box, int start) {
 int Text_gump::show_next_page() {
 	if (curend >= textlen) {
 		return 0;    // That's all, folks.
+	}
+	if (curend > 0) {
+		// Turning, not opening. Stock plays no sound; a sound_map rule may add one.
+		Sfx_ctx turn;
+		turn.event     = Sfx_event::Page_turn;
+		turn.gump_kind = Gump_manager::get_gump_sfx_kind(this);
+		turn.dir       = 1;
+		Audio::get_ptr()->play_mapped_sfx(turn);
 	}
 	curtop = curend;    // Start next page or pair of pages.
 

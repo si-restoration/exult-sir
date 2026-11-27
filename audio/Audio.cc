@@ -452,6 +452,10 @@ int Audio::map_sfx(const Sfx_ctx& ctx, int* volume) {
 	}
 	return res.sfx;
 }
+int Audio::play_mapped_sfx(const Sfx_ctx& ctx, int volume) {
+	const int mapped = map_sfx(ctx, &volume);
+	return mapped < 0 ? -1 : play_sound_effect(mapped, volume);
+}
 int Audio::play_engine_sfx(int sfx, const Game_object* obj, int volume, int repeat) {
 	Sfx_ctx ctx;
 	ctx.event = Sfx_event::Engine;

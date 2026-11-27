@@ -140,6 +140,9 @@ public:
 	static int map_sfx(const Sfx_ctx& ctx, int* volume = nullptr);
 	// Plays a sound number the engine itself chose (Sfx_event::Engine), after
 	// asking the Sound_map. obj (may be null) gives the position and shape.
+	// Plays whatever the Sound_map gives for ctx; nothing if no rule matches
+	// and ctx.sfx is -1 (events stock plays no sound for).
+	int play_mapped_sfx(const Sfx_ctx& ctx, int volume = AUDIO_MAX_VOLUME);
 	int play_engine_sfx(int sfx, const Game_object* obj = nullptr, int volume = AUDIO_MAX_VOLUME, int repeat = 0);
 
 	void honest_sample_rates() {
