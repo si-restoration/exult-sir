@@ -138,6 +138,9 @@ public:
 	// sound number to play, or -1 for silence. If volume is given, it is
 	// scaled by the rule's volume.
 	static int map_sfx(const Sfx_ctx& ctx, int* volume = nullptr);
+	// Plays a sound number the engine itself chose (Sfx_event::Engine), after
+	// asking the Sound_map. obj (may be null) gives the position and shape.
+	int play_engine_sfx(int sfx, const Game_object* obj = nullptr, int volume = AUDIO_MAX_VOLUME, int repeat = 0);
 
 	void honest_sample_rates() {
 		truthful_ = true;

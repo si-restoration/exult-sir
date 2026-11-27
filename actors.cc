@@ -681,7 +681,7 @@ bool Actor::ready_best_weapon() {
 			drop = pos;
 		}
 		obj->move(drop.tx, drop.ty, drop.tz, get_map_num());
-		Audio::get_ptr()->play_sound_effect(Audio::game_sfx(74));
+		Audio::get_ptr()->play_engine_sfx(Audio::game_sfx(74), this);
 	};
 
 	if (remove1 && is_unstorable_spellbook(remove1)) {
@@ -2807,7 +2807,12 @@ int Actor::apply_damage(
 			if ((info.get_armor_immunity() & (1 << type)) != 0) {
 				// Armor gives immunity.
 				// Metal clang.
-				Object_sfx::Play(this, Audio::game_sfx(5));
+				Sfx_ctx ctx;
+				ctx.event  = Sfx_event::Deflect;
+				ctx.sfx    = Audio::game_sfx(5);
+				ctx.target = get_shapenum();
+				ctx.armour = obj->get_shapenum();
+				Object_sfx::Play(this, ctx);
 				// Attack back anyway.
 				fight_back(attacker);
 				return 0;    // No damage == no powers.
@@ -2838,7 +2843,12 @@ int Actor::apply_damage(
 
 	if (damage <= 0) {
 		// No damage caused.
-		Object_sfx::Play(this, Audio::game_sfx(5));
+		Sfx_ctx ctx;
+		ctx.event  = Sfx_event::Deflect;
+		ctx.sfx    = Audio::game_sfx(5);
+		ctx.target = get_shapenum();
+		ctx.armour = get_worn_armour_shape();
+		Object_sfx::Play(this, ctx);
 
 		// Flash red outline.
 		hit = true;

@@ -325,7 +325,7 @@ bool Combat_schedule::teleport() {
 	const bool        fire_safe = inf.get_monster_info_safe()->get_immune() & (1 << Weapon_data::fire_damage);
 	eman->add_effect(std::make_unique<Fire_field_effect>(src, npc->get_property(Actor::intelligence), fire_safe));
 	const int sfx = Audio::game_sfx(43);
-	Audio::get_ptr()->play_sound_effect(sfx, npc);    // The weird noise.
+	Audio::get_ptr()->play_engine_sfx(sfx, npc);    // The weird noise.
 	// check line of sight now to give it the appearance of the spell
 	// failing as in the original
 	if (!Fast_pathfinder_client::is_straight_path(npc, trg)) {
@@ -356,7 +356,12 @@ bool Combat_schedule::summon() {
  */
 
 bool Combat_schedule::be_invisible() {
-	Object_sfx::Play(npc, Audio::game_sfx(44));
+	Sfx_ctx ctx;
+	ctx.event = Sfx_event::Engine;
+	ctx.sfx   = Audio::game_sfx(44);
+	ctx.shape = npc->get_shapenum();
+	ctx.frame = npc->get_framenum();
+	Object_sfx::Play(npc, ctx);
 	gwin->get_effects()->add_effect(std::make_unique<Sprites_effect>(12, npc, 0, 0, 0, 0, 0, -1));
 	npc->set_flag(Obj_flags::invisible);
 	npc->add_dirty();
@@ -1170,7 +1175,18 @@ void Combat_schedule::start_strike() {
 	}
 	if (sfx >= 0) {
 		const int delay = ranged ? cnt : cnt / 2;
-		Object_sfx::Play(npc, sfx, delay * gwin->get_std_delay());
+		Sfx_ctx   ctx;
+		ctx.event  = Sfx_event::Swing;
+		ctx.sfx    = sfx;
+		ctx.shape  = npc->get_shapenum();
+		ctx.frame  = npc->get_framenum();
+		ctx.weapon = weapon_shape >= 0 ? weapon_shape : npc->get_shapenum();
+		if (ranged && winf) {
+			Game_object* ammo_obj = nullptr;
+			npc->get_weapon_ammo(weapon_shape, winf->get_ammo_consumed(), winf->get_projectile(), ranged, &ammo_obj);
+			ctx.ammo = ammo_obj ? ammo_obj->get_shapenum() : -1;
+		}
+		Object_sfx::Play(npc, ctx, delay * gwin->get_std_delay());
 	}
 	dex_points -= dex_to_attack;
 }
@@ -1377,7 +1393,7 @@ bool Combat_schedule::attack_target(
 				start_music_combat(CSAttacked1, false);
 			}
 		}
-		target->play_hit_sfx(weapon, false);
+		target->play_hit_sfx(weapon, false, -1);
 		// if (weapon == 704)    // Powder keg.
 		if (info.is_explosive()) {    // Powder keg.
 									  // Blow up *instead*.

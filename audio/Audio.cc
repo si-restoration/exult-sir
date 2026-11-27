@@ -452,6 +452,20 @@ int Audio::map_sfx(const Sfx_ctx& ctx, int* volume) {
 	}
 	return res.sfx;
 }
+int Audio::play_engine_sfx(int sfx, const Game_object* obj, int volume, int repeat) {
+	Sfx_ctx ctx;
+	ctx.event = Sfx_event::Engine;
+	ctx.sfx   = sfx;
+	if (obj) {
+		ctx.shape = obj->get_shapenum();
+		ctx.frame = obj->get_framenum();
+	}
+	const int mapped = map_sfx(ctx, &volume);
+	if (mapped < 0) {
+		return -1;
+	}
+	return obj ? play_sound_effect(mapped, obj, volume, repeat) : play_sound_effect(mapped, volume, 0, repeat);
+}
 void Audio::Init_sfx_pack() {
 	sfx_file.reset();
 

@@ -795,7 +795,7 @@ void Projectile_effect::handle_event(
 				tgt_obj->get_center_tile().distance(pos) < 3) {
 				hit = autohit || tgt_obj->try_to_hit(att_obj.get(), attval);
 				if (hit) {
-					tgt_obj->play_hit_sfx(weapon, true);
+					tgt_obj->play_hit_sfx(weapon, true, projectile_shape);
 					tgt_obj->attacked(att_obj.get(), weapon, projectile_shape, false);
 				}
 			} else {
@@ -1491,7 +1491,7 @@ void Lightning_effect::handle_event(
 		}
 	} else if ((fromusecode || !gwin->is_in_dungeon()) && !active) {    // Time to flash.
 		// Play thunder.
-		Audio::get_ptr()->play_sound_effect(Audio::game_sfx(62));
+		Audio::get_ptr()->play_engine_sfx(Audio::game_sfx(62));
 		active   = true;
 		flashing = true;
 		gwin->get_pal()->set(PALETTE_LIGHTNING);
@@ -1834,7 +1834,7 @@ void Earthquake::handle_event(
 	if (eqsoundonce != 1) {
 		eqsoundonce = 1;
 		// Play earthquake SFX once
-		Audio::get_ptr()->play_sound_effect(Audio::game_sfx(60));
+		Audio::get_ptr()->play_engine_sfx(Audio::game_sfx(60));
 	}
 
 	Game_window*  gwin = Game_window::get_instance();
