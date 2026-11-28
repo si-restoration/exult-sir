@@ -505,7 +505,8 @@ void Explosion_effect::handle_event(
 	}
 	const int frnum = sprite.get_framenum();
 	if (!frnum) {    // Max. volume, with stereo position.
-		Audio::get_ptr()->play_engine_sfx_at(exp_sfx, pos, AUDIO_MAX_VOLUME, -1, projectile >= 0 ? projectile : weapon);
+		Audio::get_ptr()->play_engine_sfx_at(
+				exp_sfx, pos, AUDIO_MAX_VOLUME, -1, projectile >= 0 ? projectile : weapon, static_cast<int>(Sfx_category::Magic));
 	}
 	if (frnum == frames / 4) {
 		// this was in ~Explosion_effect before
@@ -887,7 +888,7 @@ Homing_projectile::Homing_projectile(    // A better name is welcome...
 	stop_time = Game::get_ticks() + 20 * 1000;
 	// Start immediately.
 	gwin->get_tqueue()->add(Game::get_ticks(), this);
-	channel = Audio::get_ptr()->play_engine_sfx_at(sfx, pos, -1, -1, shnum);
+	channel = Audio::get_ptr()->play_engine_sfx_at(sfx, pos, -1, -1, shnum, static_cast<int>(Sfx_category::Magic));
 }
 
 /**
@@ -1491,7 +1492,8 @@ void Lightning_effect::handle_event(
 		}
 	} else if ((fromusecode || !gwin->is_in_dungeon()) && !active) {    // Time to flash.
 		// Play thunder.
-		Audio::get_ptr()->play_engine_sfx(Audio::game_sfx(62));
+		Audio::get_ptr()->play_engine_sfx(
+				Audio::game_sfx(62), nullptr, AUDIO_MAX_VOLUME, 0, -1, static_cast<int>(Sfx_category::Magic));
 		active   = true;
 		flashing = true;
 		gwin->get_pal()->set(PALETTE_LIGHTNING);

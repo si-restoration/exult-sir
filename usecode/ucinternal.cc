@@ -195,6 +195,17 @@ inline bool Usecode_internal::is_object_fun(int n) {
 	return symtbl->is_object_fun(n);
 }
 
+// Sound map event usecode_call: a rule can attach a sound to a function that plays none (docs/sound_map.md).
+static void Play_call_sound(int funcid, const Game_object* caller) {
+	Sfx_ctx ctx;
+	ctx.event = Sfx_event::Usecode_call;
+	ctx.fn    = funcid;
+	if (caller) {
+		ctx.shape = caller->get_shapenum();
+		ctx.frame = caller->get_framenum();
+	}
+	Audio::get_ptr()->play_mapped_sfx(ctx);
+}
 bool Usecode_internal::call_function(int funcid, int eventid, Game_object* caller, bool entrypoint, bool orig, int givenargs) {
 	Usecode_function* fun = find_function(funcid);
 	if (!fun) {
@@ -234,6 +245,10 @@ bool Usecode_internal::call_function(int funcid, int eventid, Game_object* calle
 		}
 	}
 
+	// orig: the original body of a function a mod overrides. The override already counted as the entry.
+	if (!orig && Sound_map::has_call_rules()) {
+		Play_call_sound(funcid, caller);
+	}
 	auto* frame = new Stack_frame(fun, eventid, caller, chain, depth);
 
 	int num_args = std::max(frame->num_args, givenargs);

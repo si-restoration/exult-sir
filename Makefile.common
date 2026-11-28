@@ -109,6 +109,7 @@ AUDIO_OBJS:=\
 	audio/VocAudioSample.o    \
 	audio/WavAudioSample.o    \
 	audio/sound_map.o    \
+	audio/sound_categories.o    \
 	$(MIDI_DRV_OBJS)
 # unused: test.o u7audiotool.o
 

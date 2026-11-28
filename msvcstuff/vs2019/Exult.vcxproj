@@ -397,6 +397,7 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClCompile Include="..\..\audio\VocAudioSample.cc" />
     <ClCompile Include="..\..\audio\WavAudioSample.cc" />
     <ClCompile Include="..\..\audio\sound_map.cc" />
+    <ClCompile Include="..\..\audio\sound_categories.cc" />
     <ClCompile Include="..\..\browser.cc" />
     <ClCompile Include="..\..\cheat.cc" />
     <ClCompile Include="..\..\cheat_screen.cc" />
@@ -624,6 +625,7 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClInclude Include="..\..\audio\VocAudioSample.h" />
     <ClInclude Include="..\..\audio\WavAudioSample.h" />
     <ClInclude Include="..\..\audio\sound_map.h" />
+    <ClInclude Include="..\..\audio\sound_categories.h" />
     <ClInclude Include="..\..\browser.h" />
     <ClInclude Include="..\..\cheat.h" />
     <ClInclude Include="..\..\cheat_screen.h" />

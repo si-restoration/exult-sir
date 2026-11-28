@@ -1140,3 +1140,14 @@
 0xB18:Lightning
 0xB19:Single light
 0xB1A:Many lights
+0x10E0:Volume by type
+0x10E1:Combat
+0x10E2:Interface
+0x10E3:Ambience
+0x10E4:World
+0x10E5:Magic
+0x10E6:Volume of weapon swings, blows and armour. 0 is silent.
+0x10E7:Volume of windows, buttons, page turns and picking things up. 0 is silent.
+0x10E8:Volume of sound eggs, weather and other ambient sounds. 0 is silent.
+0x10E9:Volume of sounds that objects, doors, machines and people make. 0 is silent.
+0x10EA:Volume of explosions, thunder and spell effects. 0 is silent.
