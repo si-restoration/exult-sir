@@ -1569,7 +1569,16 @@ int Game_object::figure_hit_points(
 
 void Game_object::play_hit_sfx(int weapon, bool ranged, int ammo) {
 	const Weapon_info* winf = weapon >= 0 ? ShapeID::get_info(weapon).get_weapon_info() : nullptr;
-	if (winf && winf->get_damage()) {
+	if (winf && !winf->get_damage()) {
+		return;    // A weapon that does no damage makes no hit sound.
+	}
+	Sfx_ctx ctx;
+	ctx.event  = Sfx_event::Hit;
+	ctx.weapon = weapon;
+	ctx.ammo   = ammo;
+	ctx.target = get_shapenum();
+	ctx.armour = get_worn_armour_shape();
+	if (winf) {
 		int sfx;
 		if (ranged) {
 			sfx = Audio::game_sfx(1);
@@ -1578,19 +1587,17 @@ void Game_object::play_hit_sfx(int weapon, bool ranged, int ammo) {
 		} else {
 			sfx = Audio::game_sfx(4);
 		}
-		Sfx_ctx ctx;
-		ctx.event  = Sfx_event::Hit;
-		ctx.sfx    = sfx;
-		ctx.weapon = weapon;
-		ctx.ammo   = ammo;
-		ctx.target = get_shapenum();
-		ctx.armour = get_worn_armour_shape();
-		Object_sfx::Play(this, ctx);
-		// Extra sound on top of the hit (e.g. armour). Stock plays none.
-		ctx.event = Sfx_event::Hit_layer;
-		ctx.sfx   = -1;
-		Object_sfx::Play(this, ctx);
+		ctx.sfx = sfx;
+	} else {
+		// Bare hands and natural attacks play no hit sound in the original. The sound map is still asked
+		// (sfx -1), so a rule can add one; with no matching rule nothing plays.
+		ctx.sfx = -1;
 	}
+	Object_sfx::Play(this, ctx);
+	// Extra sound on top of the hit (e.g. armour). Stock plays none.
+	ctx.event = Sfx_event::Hit_layer;
+	ctx.sfx   = -1;
+	Object_sfx::Play(this, ctx);
 }
 /*
  *  Shape of the armour that protects this object (torso, then left hand,

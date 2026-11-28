@@ -1173,7 +1173,10 @@ void Combat_schedule::start_strike() {
 			sfx = minf->get_hitsfx();
 		}
 	}
-	if (sfx >= 0) {
+	// A negative number means the game plays nothing (MONSTERS.DAT stores the sound as a signed byte, so
+	// numbers above 127 and 'none' both end up here). The sound map is still asked: it plays only when a
+	// rule matches, so without a map, or with original sounds, nothing changes.
+	{
 		const int delay = ranged ? cnt : cnt / 2;
 		Sfx_ctx   ctx;
 		ctx.event  = Sfx_event::Swing;
