@@ -1,0 +1,48 @@
+#	Item categories for the party inventory screen, Black Gate.
+#
+#	Tabs: weapons, armour, ammo, food, reagents, keys, valuables, books,
+#	      quest, other.
+#	Items that are not listed here are sorted by the engine's own data:
+#	ammo_info -> ammo, weapon_info -> weapons, armor_info or a worn slot ->
+#	armour, spellbooks -> books, everything else -> other.
+#	A row here wins over the engine's data, so quest items are listed even
+#	when they could be worn or wielded.
+#
+#	A mod can add its own <PATCH>/item_categories.txt with the same layout.
+#	Its rows replace the rows here for the same shape and frame; a row with
+#	the category `none` removes a row of this file.
+#
+#	Format: :shape/frame/category
+#	frame = a number, or * for every frame of the shape
+#	Shapes can be written in decimal or as 0x hex.
+%%section version
+:1
+%%endsection
+%%section items
+# Reagents
+:842/*/reagents
+# Keys
+:641/*/keys
+# Food
+:377/*/food
+# Valuables
+:644/*/valuables
+:645/*/valuables
+:646/*/valuables
+:760/*/valuables
+:937/*/valuables
+# Books, scrolls and maps
+:642/*/books
+:797/*/books
+:178/*/books
+:675/6/books
+:675/13/books
+# Quest items
+:785/*/quest
+:786/*/quest
+:746/*/quest
+:194/*/quest
+:914/*/quest
+:798/*/quest
+:799/*/quest
+%%endsection

@@ -26,6 +26,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Gamemenu_gump.h"
 #include "Gump_button.h"
 #include "Gump_manager.h"
+#include "Inv_test.h"
 #include "Mui_dialogue_test.h"
 #include "Mui_journey_log.h"
 #include "Mui_router.h"
@@ -363,6 +364,7 @@ namespace {
 		std::cout << "MUI-TEST info > " << line << std::endl;
 		Game_window* gwin = Game_window::get_instance();
 		if (Mui_dialogue_test::run(cmd, rest)) {
+		} else if (Inv_test::run(cmd, rest)) {
 		} else if (cmd == "wait") {
 			int ms = 0;
 			args >> ms;

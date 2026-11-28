@@ -1,0 +1,345 @@
+/*
+Copyright (C) 2026 The Exult Team
+
+This program is free software; you can redistribute it and/or
+modify it under the terms of the GNU General Public License
+as published by the Free Software Foundation; either version 2
+of the License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program; if not, write to the Free Software
+Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+*/
+
+#ifdef HAVE_CONFIG_H
+#	include <config.h>
+#endif
+
+#include "Inv_categories.h"
+
+#include "files/U7file.h"    // IWYU pragma: keep
+#include "files/databuf.h"
+#include "files/utils.h"
+#include "fnames.h"
+#include "game.h"
+#include "ignore_unused_variable_warning.h"
+#include "items.h"
+#include "objs.h"
+#include "ready.h"
+#include "shapeid.h"
+#include "shapeinf.h"
+
+#include <algorithm>
+#include <array>
+#include <cctype>
+#include <cstdlib>
+#include <map>
+#include <optional>
+#include <sstream>
+#include <string>
+
+namespace {
+	// exultmsg.txt id of the "Everything" label; the others follow in tab order.
+	constexpr int label_msg_first = 0xE40;
+
+	struct Tab_name {
+		const char* key;
+		const char* english;
+	};
+
+	// In Inv_tab order.
+	constexpr std::array<Tab_name, Inv_categories::tab_count> tab_names{{
+			{"all", "Everything"},
+			{"weapons", "Weapons"},
+			{"armour", "Armour"},
+			{"ammo", "Ammo"},
+			{"food", "Food"},
+			{"reagents", "Reagents"},
+			{"keys", "Keys"},
+			{"valuables", "Valuables"},
+			{"books", "Books"},
+			{"quest", "Quest items"},
+			{"other", "Other"},
+	}};
+
+	// frame -1 stands for every frame of the shape.
+	using Row_key = std::pair<int, int>;
+	using Table   = std::map<Row_key, std::optional<Inv_tab>>;    // empty: row removed (`none`)
+
+	struct State {
+		bool                       loaded = false;
+		std::string                key;    // Game and mod the tables were read for.
+		Table                      shipped;
+		Table                      patch;
+		std::optional<std::string> patch_override;
+		bool                       has_override = false;
+	};
+
+	State& state() {
+		static State st;
+		return st;
+	}
+
+	std::string trim(const std::string& s) {
+		const auto b = s.find_first_not_of(" \t\r\n");
+		if (b == std::string::npos) {
+			return std::string();
+		}
+		return s.substr(b, s.find_last_not_of(" \t\r\n") - b + 1);
+	}
+
+	bool parse_int(const std::string& text, int& out) {
+		if (text.empty()) {
+			return false;
+		}
+		char* end = nullptr;
+		const long v = std::strtol(text.c_str(), &end, 0);
+		if (*end != '\0' || v < 0 || v > 0xFFFF) {
+			return false;
+		}
+		out = int(v);
+		return true;
+	}
+
+	/*
+	 *  Reads item_categories.txt text. Same layout as gump_info.txt: `#`
+	 *  comments, `%%section NAME` ... `%%endsection`, and in the `items`
+	 *  section rows of the form `:shape/frame/category`, where frame is a
+	 *  number or `*` for every frame. Later rows replace earlier ones for the
+	 *  same shape and frame. Unknown lines are ignored.
+	 */
+	void parse_table(const std::string& text, Table& table) {
+		std::istringstream in(text);
+		std::string        line;
+		std::string        section;
+		while (std::getline(in, line)) {
+			line = trim(line);
+			if (line.empty() || line[0] == '#') {
+				continue;
+			}
+			if (line.compare(0, 9, "%%section") == 0) {
+				section = trim(line.substr(9));
+				continue;
+			}
+			if (line.compare(0, 13, "%%endsection") == 0) {
+				section.clear();
+				continue;
+			}
+			if (section != "items" || line[0] != ':') {
+				continue;
+			}
+			std::istringstream      row(line.substr(1));
+			std::string             f_shape;
+			std::string             f_frame;
+			std::string             f_cat;
+			std::getline(row, f_shape, '/');
+			std::getline(row, f_frame, '/');
+			std::getline(row, f_cat, '/');
+			f_cat = trim(f_cat);
+			// Allow a trailing comment on the row.
+			if (const auto hash = f_cat.find('#'); hash != std::string::npos) {
+				f_cat = trim(f_cat.substr(0, hash));
+			}
+			int shape = 0;
+			int frame = -1;
+			if (!parse_int(trim(f_shape), shape)) {
+				continue;
+			}
+			f_frame = trim(f_frame);
+			if (f_frame != "*" && !parse_int(f_frame, frame)) {
+				continue;
+			}
+			std::transform(f_cat.begin(), f_cat.end(), f_cat.begin(), [](unsigned char c) {
+				return char(std::tolower(c));
+			});
+			Inv_tab tab = Inv_tab::other;
+			if (f_cat == "none") {
+				table[{shape, frame}] = std::nullopt;
+			} else if (Inv_categories::from_key(f_cat, tab) && tab != Inv_tab::all) {
+				table[{shape, frame}] = tab;
+			}
+		}
+	}
+
+	std::string game_key() {
+		return Game::get_gametitle() + '|' + Game::get_modtitle();
+	}
+
+	void load() {
+		State& st = state();
+		st.shipped.clear();
+		st.patch.clear();
+		st.key    = game_key();
+		st.loaded = true;
+		if (game) {
+			const str_int_pair& resource = game->get_resource("files/item_categories");
+			if (resource.str && *resource.str) {
+				IExultDataSource in(resource.str, resource.num);
+				if (in.good()) {
+					std::string text;
+					in.read(text, in.getAvail());
+					parse_table(text, st.shipped);
+				}
+			}
+		}
+		std::string patch_file;
+		if (st.has_override) {
+			patch_file = st.patch_override.value_or(std::string());
+		} else if (is_system_path_defined("<PATCH>") && U7exists(PATCH_ITEM_CATEGORIES)) {
+			patch_file = PATCH_ITEM_CATEGORIES;
+		}
+		if (!patch_file.empty()) {
+			IFileDataSource in(patch_file.c_str(), true);
+			if (in.good()) {
+				std::string text;
+				in.read(text, in.getAvail());
+				parse_table(text, st.patch);
+			}
+		}
+	}
+
+	void ensure_loaded() {
+		State& st = state();
+		if (!st.loaded || st.key != game_key()) {
+			load();
+		}
+	}
+
+	// A row of one table: exact frame first, then the whole shape.
+	const std::optional<Inv_tab>* find_row(const Table& table, int shape, int frame) {
+		auto it = table.find({shape, frame});
+		if (it == table.end()) {
+			it = table.find({shape, -1});
+		}
+		return it == table.end() ? nullptr : &it->second;
+	}
+
+	// Slots things are worn in, as opposed to carried in the hands.
+	bool is_worn_slot(int ready) {
+		switch (ready) {
+		case head:
+		case torso:
+		case legs:
+		case feet:
+		case gloves:
+		case lrgloves:
+		case cloak:
+		case neck:
+		case amulet:
+		case earrings:
+		case lfinger:
+		case rfinger:
+		case back_shield:
+			return true;
+		default:
+			return false;
+		}
+	}
+}    // namespace
+
+const char* Inv_categories::key(Inv_tab tab) {
+	const int i = static_cast<int>(tab);
+	return i >= 0 && i < tab_count ? tab_names[size_t(i)].key : "other";
+}
+
+bool Inv_categories::from_key(const std::string& name, Inv_tab& tab) {
+	for (int i = 0; i < tab_count; i++) {
+		if (name == tab_names[size_t(i)].key) {
+			tab = static_cast<Inv_tab>(i);
+			return true;
+		}
+	}
+	return false;
+}
+
+const char* Inv_categories::label(Inv_tab tab) {
+	const int i = static_cast<int>(tab);
+	if (i < 0 || i >= tab_count) {
+		return "";
+	}
+	const char* text = get_text_msg(unsigned(label_msg_first + i - msg_file_start));
+	return text && *text ? text : tab_names[size_t(i)].english;
+}
+
+bool Inv_categories::table_lookup(int shape, int frame, Inv_tab& tab) {
+	ensure_loaded();
+	const State& st = state();
+	// A patch row, even one that says `none`, decides over the shipped table.
+	if (const auto* row = find_row(st.patch, shape, frame)) {
+		if (*row) {
+			tab = **row;
+			return true;
+		}
+		return false;
+	}
+	if (const auto* row = find_row(st.shipped, shape, frame)) {
+		if (*row) {
+			tab = **row;
+			return true;
+		}
+	}
+	return false;
+}
+
+Inv_tab Inv_categories::from_engine_data(int shape, int frame) {
+	ignore_unused_variable_warning(frame);
+	const Shape_info& inf = ShapeID::get_info(shape);
+	if (inf.has_ammo_info()) {
+		return Inv_tab::ammo;
+	}
+	if (inf.has_weapon_info()) {
+		return Inv_tab::weapons;
+	}
+	if (inf.has_armor_info()) {
+		return Inv_tab::armour;
+	}
+	const int ready = inf.get_ready_type();
+	if (ready == quiver || ready == triple_bolts) {
+		return Inv_tab::ammo;
+	}
+	if (is_worn_slot(ready)) {
+		return Inv_tab::armour;
+	}
+	if (inf.get_shape_class() == Shape_info::spellbook) {
+		return Inv_tab::books;
+	}
+	return Inv_tab::other;
+}
+
+Inv_tab Inv_categories::categorise(int shape, int frame) {
+	Inv_tab tab = Inv_tab::other;
+	if (table_lookup(shape, frame, tab)) {
+		return tab;
+	}
+	return from_engine_data(shape, frame);
+}
+
+Inv_tab Inv_categories::categorise(Game_object* obj) {
+	return obj ? categorise(obj->get_shapenum(), obj->get_framenum()) : Inv_tab::other;
+}
+
+void Inv_categories::reload() {
+	state().loaded = false;
+}
+
+int Inv_categories::shipped_rows() {
+	ensure_loaded();
+	return int(state().shipped.size());
+}
+
+int Inv_categories::patch_rows() {
+	ensure_loaded();
+	return int(state().patch.size());
+}
+
+void Inv_categories::set_patch_override(const char* path) {
+	State& st        = state();
+	st.has_override  = path != nullptr;
+	st.patch_override = path ? std::optional<std::string>(path) : std::nullopt;
+	st.loaded        = false;
+}

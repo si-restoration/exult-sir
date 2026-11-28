@@ -457,6 +457,9 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClCompile Include="..\..\gumps\Gump_button.cc" />
     <ClCompile Include="..\..\gumps\Gump_manager.cc" />
     <ClCompile Include="..\..\gumps\Gump_skin.cc" />
+    <ClCompile Include="..\..\gumps\Inv_categories.cc" />
+    <ClCompile Include="..\..\gumps\Inv_model.cc" />
+    <ClCompile Include="..\..\gumps\Inv_test.cc" />
     <ClCompile Include="..\..\gumps\Gump_ToggleButton.cc" />
     <ClCompile Include="..\..\gumps\Gump_widget.cc" />
     <ClCompile Include="..\..\gumps\InputOptions_gump.cc" />
@@ -711,6 +714,9 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClInclude Include="..\..\gumps\Gump_button.h" />
     <ClInclude Include="..\..\gumps\Gump_manager.h" />
     <ClInclude Include="..\..\gumps\Gump_skin.h" />
+    <ClInclude Include="..\..\gumps\Inv_categories.h" />
+    <ClInclude Include="..\..\gumps\Inv_model.h" />
+    <ClInclude Include="..\..\gumps\Inv_test.h" />
     <ClInclude Include="..\..\gumps\Gump_ToggleButton.h" />
     <ClInclude Include="..\..\gumps\gump_types.h" />
     <ClInclude Include="..\..\gumps\gump_utils.h" />

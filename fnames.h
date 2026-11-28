@@ -186,6 +186,8 @@
 
 #define GLOBAL_FLAGS       "global_flags.txt"
 #define PATCH_GLOBAL_FLAGS "<PATCH>/global_flags.txt"
+#define ITEM_CATEGORIES       "item_categories.txt"
+#define PATCH_ITEM_CATEGORIES "<PATCH>/item_categories.txt"
 
 #define EXULT_SERVER "<GAMEDAT>/exultserver"
 
