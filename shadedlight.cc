@@ -2240,10 +2240,32 @@ void Shaded_cpu::warm_stop(const uint8_t* stop768, const uint8_t* day768, float 
 		}
 		const float yw    = 0.299f * w[0] + 0.587f * w[1] + 0.114f * w[2];
 		const float scale = yw > 0.01f ? y / yw : 0.0f;
+		float       mix[3];
 		for (int k = 0; k < 3; k++) {
 			const float warm = std::min(w[k] * scale, 63.0f);
-			const float mix  = static_cast<float>(stop768[3 * i + k]) + (warm - static_cast<float>(stop768[3 * i + k])) * warmth;
-			out768[3 * i + k] = static_cast<uint8_t>(std::clamp(std::lround(mix), 0L, 63L));
+			mix[k]           = static_cast<float>(stop768[3 * i + k]) + (warm - static_cast<float>(stop768[3 * i + k])) * warmth;
+		}
+		// Lamplight tints a colour the way amber does: as a gain over DAY,
+		// green at least blue's and at least 0.8 of red's. SI's CANDLE takes
+		// more green than blue from neutral stone, so half of it (the default
+		// warmth) still left pink pools and a magenta falloff, and redder
+		// than DAY brick (exult#1017, magenta2 report). Lift green to the
+		// bound, then scale back to the stop's luminance.
+		const float day_g  = static_cast<float>(day768[3 * i + 1]) + 1.0f;
+		const float gain_r = mix[0] / (static_cast<float>(day768[3 * i]) + 1.0f);
+		const float gain_g = mix[1] / day_g;
+		const float gain_b = mix[2] / (static_cast<float>(day768[3 * i + 2]) + 1.0f);
+		const float need_g = std::max(gain_b, gain[1] * gain_r);
+		if (gain_g < need_g) {
+			mix[1]          = need_g * day_g;
+			const float ym  = 0.299f * mix[0] + 0.587f * mix[1] + 0.114f * mix[2];
+			const float fit = ym > 0.01f ? y / ym : 1.0f;
+			for (float& v : mix) {
+				v *= fit;
+			}
+		}
+		for (int k = 0; k < 3; k++) {
+			out768[3 * i + k] = static_cast<uint8_t>(std::clamp(std::lround(mix[k]), 0L, 63L));
 		}
 	}
 }
@@ -2342,7 +2364,14 @@ void Shaded_cpu::build_remap(
 				const float da    = lab[1] - day_lab[j][1];
 				const float db    = lab[2] - day_lab[j][2];
 				const float short_g = std::max(0.0f, static_cast<float>(c[1] - day[3 * j + 1]) - 1.0f);
-				const float dist  = 4.0f * dl * dl + da * da + db * db + 24.0f * short_g * short_g;
+				// Nor pick a colour more magenta (red and blue over green)
+				// than wanted: warm light on a blue cloth snapped to purple.
+				auto magenta = [](int r, int g, int b) {
+					return static_cast<float>(std::min(r, b) - g);
+				};
+				const float to_mag = std::max(
+						0.0f, magenta(day[3 * j], day[3 * j + 1], day[3 * j + 2]) - std::max(magenta(c[0], c[1], c[2]), 0.0f));
+				const float dist = 4.0f * dl * dl + da * da + db * db + 24.0f * short_g * short_g + 24.0f * to_mag * to_mag;
 				if (dist < best_dist) {
 					best      = j;
 					best_dist = dist;
@@ -6337,6 +6366,16 @@ void Shaded_light::dump(Image_window8& win, int number, bool view, bool full) {
 			return Rgb{ambient_pal[3 * pix] * 255 / maxval, ambient_pal[3 * pix + 1] * 255 / maxval,
 					   ambient_pal[3 * pix + 2] * 255 / maxval};
 		});
+		if (shown_lit) {
+			// The same frame in the colours a lit pixel starts from (DAY for
+			// the relit indices), so a test can read the light's tint.
+			image("day", [&](int idx) {
+				const int pix = unlit_frame[idx];
+				return Rgb{
+						displayed_pal[3 * pix] * 255 / maxval, displayed_pal[3 * pix + 1] * 255 / maxval,
+						displayed_pal[3 * pix + 2] * 255 / maxval};
+			});
+		}
 	}
 	image("height", [&](int idx) {
 		if ((buffers.facing_map[idx] & shaded_face_mask) == shaded_face_none) {
