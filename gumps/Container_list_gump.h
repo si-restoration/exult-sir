@@ -90,6 +90,10 @@ public:
 		return layout.open_fn;
 	}
 
+	// A plain bag, backpack or chest: not an actor, spellbook, locked or
+	// usecode-driven container.
+	static bool can_step_into(Game_object* obj);
+
 private:
 	List_layout          layout;            // Chosen when the view opens.
 	ShapeID              background;        // The background art.
@@ -105,7 +109,6 @@ private:
 	std::weak_ptr<Game_object> root;
 
 	static int  background_shape(const List_layout& L);
-	static bool can_step_into(Game_object* obj);
 	static void collect_nested(Container_game_object* cont, std::vector<Container_game_object*>& out);
 	void        step(int delta);
 	void        show_container(Container_game_object* cont);

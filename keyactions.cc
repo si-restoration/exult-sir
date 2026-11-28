@@ -361,6 +361,13 @@ void ActionTarget(const int* params) {
 	Mouse::mouse()->set_speed_cursor();
 }
 
+//  { ActionInventoryScreen, 0, "Party inventory", normal_keys, NONE },
+// The screen with every item the party carries; the key opens and closes it.
+void ActionInventoryScreen(const int* params) {
+	ignore_unused_variable_warning(params);
+	Game_window::get_instance()->get_gump_man()->toggle_inventory();
+}
+
 //  { ActionInventory, 1, "Show inventory", normal_keys, NONE },
 // params[0] = party member (0-7), or -1 for 'next'
 void ActionInventory(const int* params) {

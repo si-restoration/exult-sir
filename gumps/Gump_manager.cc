@@ -34,6 +34,7 @@
 #include "Face_stats.h"
 #include "Gump.h"
 #include "Gump_skin.h"
+#include "Inventory_gump.h"
 #include "Jawbone_gump.h"
 #include "Notebook_gump.h"
 #include "Paperdoll_gump.h"
@@ -81,6 +82,17 @@ Gump_manager::Gump_manager() {
 	config->value("config/gameplay/gumps_dont_pause_game", str, "no");
 	dont_pause_game = str == "yes";
 	config->set("config/gameplay/gumps_dont_pause_game", dont_pause_game ? "yes" : "no", true);
+	config->value("config/gameplay/container_view", str, "picture");
+	container_view_mode = container_view_from_name(str);
+	config->set("config/gameplay/container_view", container_view_name(container_view_mode), true);
+}
+
+const char* Gump_manager::container_view_name(int mode) {
+	return mode == container_list ? "list" : mode == container_modern ? "modern" : "picture";
+}
+
+Gump_manager::Container_view Gump_manager::container_view_from_name(const std::string& name) {
+	return name == "list" ? container_list : name == "modern" ? container_modern : container_picture;
 }
 
 // Per-gump overlay layers are composited above the conversation layer (z 0)
@@ -210,6 +222,10 @@ void Gump_manager::render_gump_part_to_layer(Gump* g, int z, int part, bool is_h
 	std::shared_ptr<const Mui_theme> theme;
 	if (!is_hud && part == 0 && g->themable()) {
 		theme = Gump_theme::current();
+		// The party inventory is themed in every style; classic gets Modern.
+		if (!theme && dynamic_cast<Inventory_gump*>(g)) {
+			theme = Gump_theme::modern();
+		}
 	}
 	g->skin_pass        = theme != nullptr;
 	Image_buffer8* prev = gwin->push_render_target(lbuf);
@@ -634,6 +650,24 @@ void Gump_manager::add_gump(
 		return;
 	}
 
+	// Modern: a plain bag the party carries opens the inventory screen
+	// filtered to it (a second open of the same bag closes the screen).
+	// Anything else (actors, spellbooks, locked or usecode gumps, containers
+	// on the ground) stays a classic picture.
+	if (container_view_mode == container_modern && obj && !actorgump && Container_list_gump::can_step_into(obj)
+		&& obj->get_outermost() != obj && obj->get_outermost()->get_flag(Obj_flags::in_party)) {
+		if (Inventory_gump* inv = find_inventory()) {
+			if (inv->get_bag_filter() == obj) {
+				close_inventory();
+				return;
+			}
+		}
+		if (Inventory_gump* inv = open_inventory()) {
+			inv->set_bag_filter(obj->as_container());
+			inv->set_tab(Inv_tab::all);
+			return;
+		}
+	}
 	static int cnt = 0;    // For staggering them.
 	Gump_list* gmp;        // See if already open.
 	for (gmp = open_gumps; gmp; gmp = gmp->next) {
@@ -724,7 +758,7 @@ void Gump_manager::add_gump(
 			// Check if this gump shape has container_area in gump_info.txt
 			if (Dynamic_container_gump::has_config(shapenum)) {
 				new_gump = new Dynamic_container_gump(obj->as_container(), x, y, shapenum);
-			} else if (container_list_view && !npc && Container_list_gump::is_available(shapenum)) {
+			} else if (container_view_mode == container_list && !npc && Container_list_gump::is_available(shapenum)) {
 				new_gump = new Container_list_gump(obj->as_container(), x, y, shapenum);
 			} else {
 				new_gump = new Container_gump(obj->as_container(), x, y, shapenum);
@@ -784,6 +818,63 @@ void Gump_manager::add_gump(
 	ctx.gump_shape = shapenum;
 	Audio::get_ptr()->play_mapped_sfx(ctx);    // The weird noise.
 	gwin->paint();                               // Show everything.
+}
+
+/*
+ *  The party inventory screen.
+ */
+
+Inventory_gump* Gump_manager::find_inventory() {
+	for (Gump_list* gmp = open_gumps; gmp; gmp = gmp->next) {
+		if (auto* inv = dynamic_cast<Inventory_gump*>(gmp->gump)) {
+			return inv;
+		}
+	}
+	return nullptr;
+}
+
+Inventory_gump* Gump_manager::open_inventory() {
+	if (Inventory_gump* inv = find_inventory()) {
+		// Already open: bring it to the front.
+		Gump_list* last = open_gumps;
+		while (last && last->next) {
+			last = last->next;
+		}
+		if (last && last->gump != inv) {
+			remove_gump(inv);
+			add_gump(inv);
+		} else {
+			set_kbd_focus(inv);
+		}
+		gwin->paint();
+		return inv;
+	}
+	auto* inv = new Inventory_gump(-1, -1);
+	add_gump(inv);
+	if (inv->isOffscreen(true)) {
+		inv->set_pos();
+	}
+	if (touchui != nullptr && !gumps_dont_pause_game()) {
+		touchui->hideGameControls();
+	}
+	Audio::get_ptr()->play_sound_effect(Audio::game_sfx(14));
+	gwin->paint();
+	return inv;
+}
+
+void Gump_manager::close_inventory() {
+	if (Inventory_gump* inv = find_inventory()) {
+		close_gump(inv);
+		gwin->paint();
+	}
+}
+
+void Gump_manager::toggle_inventory() {
+	if (find_inventory()) {
+		close_inventory();
+	} else {
+		open_inventory();
+	}
 }
 
 /*

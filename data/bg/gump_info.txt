@@ -20,7 +20,7 @@
 #	Format: :gump_shape/mode
 #	mode = 0: always classic (the gump art as it is)
 #	       1: drawn with the menu theme when a themed menu style
-#	          (Ultima or Modern) is chosen
+#	          (Classic: Enhanced or Modern) is chosen
 #	No entry (the default): a dynamic container gump is themed when it
 #	has at least one dynamic button, text, shape, slider or list and no
 #	snap_zones; the container list view is themed unless the shown

@@ -42,6 +42,10 @@ namespace Gump_theme {
 	// does not load). The theme is loaded once per style name.
 	std::shared_ptr<const Mui_theme> current();
 
+	// The built-in Modern theme, for the screens that are themed in every
+	// menu style (the party inventory): what they use when current() is null.
+	std::shared_ptr<const Mui_theme> modern();
+
 	// Does a gump with this gump_info entry want the theme? gump_theme
 	// mode 0 = never, 1 = always; else the list view does, and a dynamic
 	// container gump does when it has a dynamic widget and no snap zones.

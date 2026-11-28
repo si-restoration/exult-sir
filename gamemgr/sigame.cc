@@ -139,7 +139,9 @@ SI_Game::SI_Game() {
 		add_resource("config/avatar_data", gameflx, EXULT_SI_FLX_AVATAR_DATA_TXT);
 		add_resource("config/autonotes", gameflx, EXULT_SI_FLX_AUTONOTES_TXT);
 		add_resource("files/global_flags", gameflx, EXULT_SI_FLX_GLOBAL_FLAGS_TXT);
+		add_resource("config/shaded_light", gameflx, EXULT_SI_FLX_SHADED_LIGHT_TXT);
 		add_resource("files/doctor_rules", gameflx, EXULT_SI_FLX_DOCTOR_RULES_TXT);
+		add_resource("files/item_categories", gameflx, EXULT_SI_FLX_ITEM_CATEGORIES_TXT);
 
 		add_resource("palettes/count", nullptr, 14);
 		add_resource("palettes/0", PALETTES_FLX, 0);
@@ -1403,14 +1405,10 @@ bool SI_Game::new_game(Vga_file& shapes) {
 	Avatar_default_skin* defskin  = Shapeinfo_lookup::GetDefaultAvSkin();
 	Skin_data*           skindata = Shapeinfo_lookup::GetSkinInfoSafe(defskin->default_skin, defskin->default_female, true);
 	SDL_Window*          window   = gwin->get_win()->get_screen_window();
-	if (!SDL_TextInputActive(window)) {
-		if (touchui != nullptr) {
-			SDL_SetHint(SDL_HINT_RETURN_KEY_HIDES_IME, "1");
-			TouchUI::startTextInput(window);
-		} else {
-			SDL_StartTextInput(window);
-		}
+	if (touchui != nullptr) {
+		SDL_SetHint(SDL_HINT_RETURN_KEY_HIDES_IME, "1");
 	}
+	TextInput::start(this, "new game name", window);
 	do {
 		Delay();
 		if (redraw) {
@@ -1477,12 +1475,12 @@ bool SI_Game::new_game(Vga_file& shapes) {
 					if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
 						selected = 0;
 					} else if (selected == 0 && touchui != nullptr) {
-						if (!SDL_TextInputActive(window)) {
+						if (!TextInput::held_by(this)) {
 							SDL_SetHint(SDL_HINT_RETURN_KEY_HIDES_IME, "1");
-							TouchUI::startTextInput(window);
+							TextInput::start(this, "new game name", window);
 						} else {
 							SDL_SetHint(SDL_HINT_RETURN_KEY_HIDES_IME, "0");
-							SDL_StopTextInput(window);
+							TextInput::stop(this);
 						}
 					}
 					redraw = true;
@@ -1607,9 +1605,7 @@ bool SI_Game::new_game(Vga_file& shapes) {
 			}
 		}
 	} while (editing);
-	if (SDL_TextInputActive(window)) {
-		SDL_StopTextInput(window);
-	}
+	TextInput::stop(this);
 	SDL_SetHint(SDL_HINT_RETURN_KEY_HIDES_IME, "0");
 	// Hide mouse on way out to clear the mouse's dirty box
 	if (Mouse::mouse()) {

@@ -23,6 +23,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include <string>
 
+class Gump;
 class Modal_gump;
 class Mui_window;
 class Paintable;
@@ -64,6 +65,11 @@ public:
 	// Queue a click / a wheel turn at SDL window coordinates.
 	static void click_window(float wx, float wy, int button);
 	static void wheel_window(float wx, float wy, int dy);
+	// A game-coordinate point (absolute) of a classic gump, or of the world
+	// (g == nullptr), as SDL window coordinates.
+	static bool game_to_window(const Gump* g, int gx, int gy, float& wx, float& wy);
+	// One mouse event at window coordinates: kind 0 move, 1 press, 2 release.
+	static void mouse_event(float wx, float wy, int kind, int button);
 	// Run the next command after ms milliseconds.
 	static void set_wait(uint32 ms);
 };

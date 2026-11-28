@@ -1,0 +1,887 @@
+/*
+Copyright (C) 2026 The Exult Team
+
+This program is free software; you can redistribute it and/or
+modify it under the terms of the GNU General Public License
+as published by the Free Software Foundation; either version 2
+of the License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program; if not, write to the Free Software
+Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+*/
+
+#ifdef HAVE_CONFIG_H
+#	include <config.h>
+#endif
+
+#include "Inv_test.h"
+
+#include "Configuration.h"
+#include "Gump.h"
+#include "Gump_manager.h"
+#include "Inv_categories.h"
+#include "Inv_model.h"
+#include "Inventory_gump.h"
+#include "Mui_selftest.h"
+#include "actors.h"
+#include "chunks.h"
+#include "contain.h"
+#include "flags.h"
+#include "gamemap.h"
+#include "gamewin.h"
+#include "party.h"
+#include "shapeid.h"
+#include "shapeinf.h"
+#include "shapevga.h"
+#include "tqueue.h"
+
+#include <cstdlib>
+#include <fstream>
+#include <iostream>
+#include <map>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace {
+	Inv_model model;
+
+	// Objects the script made, by name.
+	std::map<std::string, Game_object_shared> labels;
+	Inv_result                                last_result;
+
+	void report(bool ok, const std::string& what, const std::string& got) {
+		Mui_selftest::report(ok, what, got);
+	}
+
+	bool tab_from_text(const std::string& text, Inv_tab& tab) {
+		return Inv_categories::from_key(text, tab);
+	}
+
+	Game_object* labelled(const std::string& name) {
+		const auto it = labels.find(name);
+		return it == labels.end() ? nullptr : it->second.get();
+	}
+
+	// "npc:N" -> the party member with that NPC number.
+	Actor* member_of(const std::string& spec) {
+		if (spec.compare(0, 4, "npc:") != 0) {
+			return nullptr;
+		}
+		return Game_window::get_instance()->get_npc(std::atol(spec.c_str() + 4));
+	}
+
+	Container_game_object* bag_of(const std::string& spec) {
+		if (spec.compare(0, 4, "bag:") != 0) {
+			return nullptr;
+		}
+		Game_object* obj = labelled(spec.substr(4));
+		return obj ? obj->as_container() : nullptr;
+	}
+
+	// Every item shape: what the engine data says it is, and whether the tab agrees.
+	void check_all_classes() {
+		Shape_manager* shapes  = Shape_manager::get_instance();
+		const int      count   = shapes->get_shapes().get_num_shapes();
+		int            checked = 0;
+		int            dual    = 0;
+		int            failed  = 0;
+		std::string    first_failures;
+		for (int shape = 0; shape < count; shape++) {
+			const Shape_info&    inf = ShapeID::get_info(shape);
+			std::vector<Inv_tab> classes;
+			if (inf.has_ammo_info()) {
+				classes.push_back(Inv_tab::ammo);
+			}
+			if (inf.has_weapon_info()) {
+				classes.push_back(Inv_tab::weapons);
+			}
+			if (inf.has_armor_info()) {
+				classes.push_back(Inv_tab::armour);
+			}
+			if (classes.empty()) {
+				continue;
+			}
+			checked++;
+			if (classes.size() > 1) {
+				dual++;
+			}
+			const int frames = std::max(1, ShapeID(shape, 0).get_num_frames());
+			for (int frame = 0; frame < frames; frame++) {
+				const Inv_tab got = Inv_categories::categorise(shape, frame);
+				bool          ok  = false;
+				for (const Inv_tab t : classes) {
+					ok = ok || t == got;
+				}
+				if (!ok) {
+					failed++;
+					if (failed <= 10) {
+						first_failures
+								+= " " + std::to_string(shape) + "/" + std::to_string(frame) + "=" + Inv_categories::key(got);
+					}
+				}
+			}
+		}
+		std::cout << "MUI-TEST info classes checked " << checked << " shapes, " << dual << " with more than one class" << std::endl;
+		report(failed == 0 && checked > 0, "every weapon, armour and ammo shape in its tab",
+			   std::to_string(failed) + " wrong" + first_failures);
+	}
+
+	// A tab-separated list of every shape and frame with its name and tab, for
+	// writing item_categories.txt rows.
+	void list_items(const std::string& path) {
+		std::ofstream out(path);
+		if (!out) {
+			report(false, "inv-list " + path, "cannot write");
+			return;
+		}
+		Shape_manager* shapes = Shape_manager::get_instance();
+		const int      count  = shapes->get_shapes().get_num_shapes();
+		Game_map*      map    = Game_window::get_instance()->get_map();
+		for (int shape = 0; shape < count; shape++) {
+			const int frames = std::max(1, ShapeID(shape, 0).get_num_frames());
+			for (int frame = 0; frame < frames; frame++) {
+				std::string name = "?";
+				if (auto obj = map->create_ireg_object(shape, frame)) {
+					name = obj->get_name();
+				}
+				Inv_tab    shipped  = Inv_tab::other;
+				const bool in_table = Inv_categories::table_lookup(shape, frame, shipped);
+				out << shape << '\t' << frame << '\t' << name << '\t' << ShapeID::get_info(shape).get_weight() << '\t'
+					<< Inv_categories::key(Inv_categories::categorise(shape, frame)) << '\t' << (in_table ? "table" : "engine")
+					<< '\n';
+			}
+		}
+		std::cout << "MUI-TEST info inv-list wrote " << path << std::endl;
+	}
+
+	// inv-new LABEL SHAPE FRAME QTY npc:N|bag:LABEL
+	void make_item(std::istringstream& args) {
+		std::string label;
+		std::string where;
+		int         shape = 0;
+		int         frame = 0;
+		int         qty   = 1;
+		args >> label >> shape >> frame >> qty >> where;
+		Game_map* map = Game_window::get_instance()->get_map();
+		auto      obj = map->create_ireg_object(shape, frame);
+		if (!obj) {
+			report(false, "inv-new " + label, "no such shape");
+			return;
+		}
+		if (qty > 1 && obj->get_info().has_quantity()) {
+			obj->modify_quantity(qty - 1);
+		}
+		obj->set_flag(Obj_flags::okay_to_take);
+		bool added = false;
+		if (Actor* actor = member_of(where)) {
+			added = actor->add(obj.get(), true, false);
+		} else if (Container_game_object* bag = bag_of(where)) {
+			added = bag->add(obj.get(), true, false);
+		}
+		labels[label] = obj;
+		report(added, "inv-new " + label + " in " + where, added ? "added" : "not added");
+		model.collect();
+	}
+
+	// Where an object is, as the text the scripts compare with.
+	std::string where_is(Game_object* obj) {
+		if (!obj) {
+			return "unknown";
+		}
+		Container_game_object* owner = obj->get_owner();
+		if (!owner) {
+			return obj->get_cx() == 255 ? "gone" : "ground";
+		}
+		if (Actor* actor = owner->as_actor()) {
+			const int slot = actor->find_readied(obj);
+			return "npc:" + std::to_string(actor->get_npc_num()) + (slot >= 0 ? " slot:" + std::to_string(slot) : " loose");
+		}
+		for (const auto& [name, held] : labels) {
+			if (held.get() == owner) {
+				return "bag:" + name;
+			}
+		}
+		return "bag:?";
+	}
+
+	bool do_action(const std::string& rest) {
+		std::istringstream args(rest);
+		std::string        action;
+		std::string        label;
+		std::string        target;
+		int                qty = 0;
+		args >> action >> label >> target >> qty;
+		Game_object* obj = labelled(label);
+		model.collect();
+		if (action == "ready") {
+			last_result = model.ready(obj, member_of(target));
+		} else if (action == "give") {
+			last_result = model.give(obj, member_of(target), qty);
+		} else if (action == "put") {
+			last_result = model.put_in(obj, bag_of(target), qty);
+		} else if (action == "use") {
+			last_result = model.use(obj);
+		} else if (action == "drop") {
+			// The quantity may stand in the target's place.
+			if (!target.empty() && std::isdigit(static_cast<unsigned char>(target[0]))) {
+				qty = std::atoi(target.c_str());
+			}
+			last_result = model.drop(obj, qty);
+		} else {
+			return false;
+		}
+		std::cout << "MUI-TEST info inv-do " << rest << " -> " << (last_result.ok ? "ok" : "fail") << ' '
+				  << Inv_names::fail_name(last_result.reason) << std::endl;
+		return true;
+	}
+
+	// inv-expect-count TAB N [npc:N] [bag:LABEL] [search TEXT]
+	void expect_count(const std::string& rest) {
+		std::istringstream args(rest);
+		std::string        tab_text;
+		int                want = 0;
+		args >> tab_text >> want;
+		Inv_tab tab = Inv_tab::all;
+		if (!tab_from_text(tab_text, tab)) {
+			report(false, "inv-expect-count " + rest, "unknown tab");
+			return;
+		}
+		Inv_filter  filter;
+		std::string word;
+		while (args >> word) {
+			if (Actor* actor = member_of(word)) {
+				filter.member_npc = actor->get_npc_num();
+			} else if (Container_game_object* bag = bag_of(word)) {
+				filter.bag = bag;
+			} else if (word == "search") {
+				std::getline(args, filter.search);
+				const auto b  = filter.search.find_first_not_of(' ');
+				filter.search = b == std::string::npos ? std::string() : filter.search.substr(b);
+			}
+		}
+		model.collect();
+		const int got = model.count(filter, tab);
+		report(got == want, "inv count " + rest, std::to_string(got));
+	}
+
+	// inv-expect-first SORT [desc] LABEL [npc:N|bag:LABEL]: first row of the sorted view.
+	void expect_first(const std::string& rest) {
+		std::istringstream args(rest);
+		std::string        sort_text;
+		std::string        word;
+		std::string        label;
+		bool               desc = false;
+		Inv_filter         filter;
+		args >> sort_text;
+		while (args >> word) {
+			if (word == "desc") {
+				desc = true;
+			} else if (Actor* actor = member_of(word)) {
+				filter.member_npc = actor->get_npc_num();
+			} else if (Container_game_object* bag = bag_of(word)) {
+				filter.bag = bag;
+			} else {
+				label = word;
+			}
+		}
+		Inv_sort sort = Inv_sort::name;
+		if (sort_text == "weight") {
+			sort = Inv_sort::weight;
+		} else if (sort_text == "who") {
+			sort = Inv_sort::who;
+		} else if (sort_text == "quantity") {
+			sort = Inv_sort::quantity;
+		}
+		model.collect();
+		const auto view = model.view(filter, sort, desc);
+		const bool ok   = !view.empty() && view.front()->obj == labelled(label);
+		report(ok, "inv first of " + rest, view.empty() ? "<empty>" : view.front()->name);
+	}
+
+	// ---- The screen itself (inv-gump ...) ----
+
+	int last_width = 0;
+	int noted_x    = 0;
+	int noted_y    = 0;
+
+	bool inv_tab_from(const std::string& text, Inv_tab& tab) {
+		return Inv_categories::from_key(text, tab);
+	}
+
+	Actor* member_by_npc(long npc) {
+		return Game_window::get_instance()->get_npc(npc);
+	}
+
+	// The classic gump a "npc:N" or "bag:LABEL" spec is shown in, or nullptr.
+	Gump* classic_gump(const std::string& spec) {
+		Gump_manager* gm = Game_window::get_instance()->get_gump_man();
+		if (Actor* actor = member_of(spec)) {
+			return gm->find_gump(actor, c_any_shapenum);
+		}
+		if (Container_game_object* bag = bag_of(spec)) {
+			return gm->find_gump(bag, c_any_shapenum);
+		}
+		return nullptr;
+	}
+
+	// A drag in window coordinates: press, a few moves, release.
+	bool drag_between(const Gump* from, int fx, int fy, const Gump* to, int tx, int ty) {
+		float fwx;
+		float fwy;
+		float twx;
+		float twy;
+		if (!Mui_selftest::game_to_window(from, fx, fy, fwx, fwy) || !Mui_selftest::game_to_window(to, tx, ty, twx, twy)) {
+			return false;
+		}
+		Mui_selftest::mouse_event(fwx, fwy, 0, 0);
+		Mui_selftest::mouse_event(fwx, fwy, 1, 1);
+		for (int step = 1; step <= 4; step++) {
+			const float t = float(step) / 4.0f;
+			Mui_selftest::mouse_event(fwx + (twx - fwx) * t, fwy + (twy - fwy) * t, 0, 1);
+		}
+		Mui_selftest::mouse_event(twx, twy, 2, 1);
+		return true;
+	}
+
+	bool click_game(const Gump* g, int gx, int gy) {
+		float wx;
+		float wy;
+		if (!Mui_selftest::game_to_window(g, gx, gy, wx, wy)) {
+			return false;
+		}
+		Mui_selftest::click_window(wx, wy, 1);
+		return true;
+	}
+
+	Inventory_gump::Action action_from(const std::string& name, bool& ok) {
+		ok = true;
+		if (name == "ready") {
+			return Inventory_gump::Action::ready;
+		}
+		if (name == "give") {
+			return Inventory_gump::Action::give;
+		}
+		if (name == "put") {
+			return Inventory_gump::Action::put_in;
+		}
+		if (name == "use") {
+			return Inventory_gump::Action::use;
+		}
+		if (name == "drop") {
+			return Inventory_gump::Action::drop;
+		}
+		if (name == "show") {
+			return Inventory_gump::Action::show;
+		}
+		ok = false;
+		return Inventory_gump::Action::use;
+	}
+
+	void gump_command(const std::string& rest) {
+		Game_window*       gwin = Game_window::get_instance();
+		Gump_manager*      gm   = gwin->get_gump_man();
+		std::istringstream args(rest);
+		std::string        sub;
+		args >> sub;
+		Inventory_gump* g    = gm->find_inventory();
+		auto            fail = [&](const std::string& why) {
+            report(false, "inv-gump " + rest, why);
+		};
+		if (sub == "open") {
+			gm->open_inventory();
+			return;
+		}
+		if (sub == "toggle") {
+			gm->toggle_inventory();
+			return;
+		}
+		if (sub == "close") {
+			gm->close_inventory();
+			return;
+		}
+		if (sub == "expect-open") {
+			std::string want;
+			args >> want;
+			report((g != nullptr) == (want == "yes"), "inv-gump open " + want, g ? "open" : "closed");
+			return;
+		}
+		if (sub == "pause-mode") {
+			std::string want;
+			args >> want;
+			gm->set_gumps_dont_pause_game(want == "off");
+			return;
+		}
+		if (sub == "expect-paused") {
+			std::string want;
+			args >> want;
+			const bool paused = gwin->get_tqueue()->is_paused();
+			report(paused == (want == "yes"), "inv-gump game paused " + want, paused ? "paused" : "running");
+			return;
+		}
+		if (sub == "free-avatar") {
+			// A new game may start with the Avatar held (dont_move), which
+			// makes the engine ignore the mouse: let it go for the input tests.
+			if (Actor* avatar = gwin->get_main_actor()) {
+				avatar->clear_flag(Obj_flags::dont_move);
+				avatar->clear_flag(Obj_flags::dont_render);
+			}
+			return;
+		}
+		if (sub == "open-classic") {
+			// The classic gump of a member or bag, for the drop targets.
+			std::string spec;
+			args >> spec;
+			if (Actor* actor = member_of(spec)) {
+				actor->show_inventory();
+			} else if (Container_game_object* bag = bag_of(spec)) {
+				bag->show_gump();
+			} else {
+				fail("unknown target");
+			}
+			return;
+		}
+		if (sub == "close-classic") {
+			std::string spec;
+			args >> spec;
+			if (Gump* cg = classic_gump(spec)) {
+				gm->close_gump(cg);
+			}
+			return;
+		}
+		if (sub == "expect-classic") {
+			// expect-classic SPEC yes|no: is the classic gump of the member or bag open?
+			std::string spec;
+			std::string want;
+			args >> spec >> want;
+			const bool open = classic_gump(spec) != nullptr;
+			report(open == (want == "yes"), "inv-gump classic " + spec + " " + want, open ? "open" : "closed");
+			return;
+		}
+		if (sub == "expect-filter") {
+			// expect-filter SPEC|none: the bag the screen is filtered to.
+			std::string spec;
+			args >> spec;
+			Game_object* want = spec == "none" ? nullptr : bag_of(spec);
+			report(g && g->get_bag_filter() == want && (spec == "none" || want), "inv-gump filter " + spec,
+				   g ? (g->get_bag_filter() ? "a bag" : "none") : "screen closed");
+			return;
+		}
+		if (sub == "move-classic") {
+			std::string spec;
+			int         mx = 0;
+			int         my = 0;
+			args >> spec >> mx >> my;
+			if (Gump* cg = classic_gump(spec)) {
+				cg->set_pos(mx, my);
+			} else {
+				fail("no such gump");
+			}
+			return;
+		}
+		if (!g) {
+			fail("the screen is not open");
+			return;
+		}
+		if (sub == "move") {
+			int mx = 0;
+			int my = 0;
+			args >> mx >> my;
+			g->set_pos(mx, my);
+		} else if (sub == "expect-pos") {
+			int mx = 0;
+			int my = 0;
+			args >> mx >> my;
+			report(g->get_x() == mx && g->get_y() == my, "inv-gump at " + std::to_string(mx) + "," + std::to_string(my),
+				   std::to_string(g->get_x()) + "," + std::to_string(g->get_y()));
+		} else if (sub == "note-pos") {
+			noted_x = g->get_x();
+			noted_y = g->get_y();
+		} else if (sub == "expect-delta") {
+			// The window moved by about (dx, dy) of game pixels since `note-pos`.
+			int dx  = 0;
+			int dy  = 0;
+			int tol = 2;
+			args >> dx >> dy >> tol;
+			const int ax = g->get_x() - noted_x;
+			const int ay = g->get_y() - noted_y;
+			report(std::abs(ax - dx) <= tol && std::abs(ay - dy) <= tol,
+				   "inv-gump moved by " + std::to_string(dx) + "," + std::to_string(dy),
+				   std::to_string(ax) + "," + std::to_string(ay));
+		} else if (sub == "tab") {
+			std::string key;
+			args >> key;
+			Inv_tab tab;
+			if (inv_tab_from(key, tab)) {
+				g->set_tab(tab);
+			} else {
+				fail("unknown tab");
+			}
+		} else if (sub == "member") {
+			std::string who;
+			args >> who;
+			g->set_member(who == "all" ? -1 : std::atoi(who.c_str()));
+		} else if (sub == "sort") {
+			std::string key;
+			std::string dir;
+			args >> key >> dir;
+			Inv_sort sort = Inv_sort::name;
+			if (key == "weight") {
+				sort = Inv_sort::weight;
+			} else if (key == "who") {
+				sort = Inv_sort::who;
+			} else if (key == "quantity") {
+				sort = Inv_sort::quantity;
+			}
+			g->set_sort(sort, dir == "desc");
+		} else if (sub == "search") {
+			std::string text;
+			std::getline(args, text);
+			const auto b = text.find_first_not_of(' ');
+			text         = b == std::string::npos ? std::string() : text.substr(b);
+			g->set_search(text == "none" ? std::string() : text);
+		} else if (sub == "select") {
+			std::string label;
+			args >> label;
+			g->select(labelled(label));
+		} else if (sub == "expect-selected") {
+			std::string label;
+			args >> label;
+			Game_object* want = label == "none" ? nullptr : labelled(label);
+			report(g->selected() == want, "inv-gump selected " + label, g->selected() ? "something else" : "none");
+		} else if (sub == "expect-rows") {
+			int want = 0;
+			args >> want;
+			report(int(g->view().size()) == want, "inv-gump rows " + std::to_string(want), std::to_string(g->view().size()));
+		} else if (sub == "expect-tab") {
+			std::string key;
+			int         want = 0;
+			args >> key >> want;
+			Inv_tab tab;
+			if (!inv_tab_from(key, tab)) {
+				fail("unknown tab");
+			} else {
+				report(g->tab_count(tab) == want, "inv-gump tab " + key + " count " + std::to_string(want),
+					   std::to_string(g->tab_count(tab)));
+			}
+		} else if (sub == "expect-current-tab") {
+			std::string key;
+			args >> key;
+			report(std::string(Inv_categories::key(g->get_tab())) == key, "inv-gump current tab " + key,
+				   Inv_categories::key(g->get_tab()));
+		} else if (sub == "expect-first") {
+			std::string label;
+			args >> label;
+			const bool ok = !g->view().empty() && g->view().front()->obj == labelled(label);
+			report(ok, "inv-gump first row " + label, g->view().empty() ? "<empty>" : g->view().front()->name);
+		} else if (sub == "expect-member") {
+			int want = -1;
+			args >> want;
+			report(g->get_member() == want, "inv-gump member " + std::to_string(want), std::to_string(g->get_member()));
+		} else if (sub == "expect-status") {
+			std::string text;
+			std::getline(args, text);
+			const auto b = text.find_first_not_of(' ');
+			text         = b == std::string::npos ? std::string() : text.substr(b);
+			report(g->status_text() == text, "inv-gump status " + text, g->status_text());
+		} else if (sub == "act") {
+			// Run an action on the selected row: act ACTION [TARGET-INDEX [QTY]].
+			std::string name;
+			int         to  = -1;
+			int         qty = 0;
+			args >> name >> to >> qty;
+			bool       ok     = false;
+			const auto action = action_from(name, ok);
+			if (!ok) {
+				fail("unknown action");
+			} else {
+				last_result = g->perform(action, to, qty);
+				std::cout << "MUI-TEST info inv-gump act " << rest << " -> " << (last_result.ok ? "ok" : "fail") << ' '
+						  << Inv_names::fail_name(last_result.reason) << std::endl;
+			}
+		} else if (sub == "expect-popup") {
+			int want = 0;
+			args >> want;
+			report(g->popup_open() == (want != 0), "inv-gump popup " + std::to_string(want), g->popup_open() ? "open" : "closed");
+		} else if (sub == "click") {
+			// A real click on a control: close | search | member | sort | tab KEY | action NAME | popup N | portrait NPC.
+			std::string what;
+			std::string arg;
+			args >> what >> arg;
+			Inventory_gump::Hit hit;
+			if (what == "close") {
+				hit.kind = Inventory_gump::Kind::close;
+			} else if (what == "search") {
+				hit.kind = Inventory_gump::Kind::search;
+			} else if (what == "member") {
+				hit.kind = Inventory_gump::Kind::member;
+			} else if (what == "sort") {
+				hit.kind = Inventory_gump::Kind::sort;
+			} else if (what == "tab") {
+				Inv_tab tab;
+				if (!inv_tab_from(arg, tab)) {
+					fail("unknown tab");
+					return;
+				}
+				hit.kind = Inventory_gump::Kind::tab;
+				hit.arg  = static_cast<int>(tab);
+			} else if (what == "action") {
+				bool ok  = false;
+				hit.kind = Inventory_gump::Kind::action;
+				hit.arg  = static_cast<int>(action_from(arg, ok));
+				if (!ok) {
+					fail("unknown action");
+					return;
+				}
+			} else if (what == "popup") {
+				hit.kind = Inventory_gump::Kind::popup;
+				hit.arg  = std::atoi(arg.c_str());
+			} else if (what == "portrait") {
+				Actor* actor = member_by_npc(std::atol(arg.c_str()));
+				int    gx    = 0;
+				int    gy    = 0;
+				if (!actor || !g->portrait_centre(actor, gx, gy) || !click_game(g, gx, gy)) {
+					fail("no such portrait");
+				}
+				return;
+			} else if (what == "row") {
+				int gx = 0;
+				int gy = 0;
+				if (!g->row_centre(labelled(arg), gx, gy) || !click_game(g, gx, gy)) {
+					fail("row not in view");
+				}
+				return;
+			} else {
+				fail("unknown control");
+				return;
+			}
+			int gx = 0;
+			int gy = 0;
+			if (!g->hit_centre(hit, gx, gy) || !click_game(g, gx, gy)) {
+				fail("control not shown");
+			}
+		} else if (sub == "click-title") {
+			// A click on the title bar (should not do anything).
+			const TileRect r = g->get_rect();
+			click_game(g, r.x + r.w / 4, r.y + r.h / 30);
+		} else if (sub == "drag-title") {
+			int dx = 0;
+			int dy = 0;
+			args >> dx >> dy;
+			const TileRect r  = g->get_rect();
+			const int      sx = r.x + r.w / 10;
+			const int      sy = r.y + std::max(1, r.h / 40);
+			// The mouse moves (dx, dy) game pixels from a point of the title bar.
+			float fwx;
+			float fwy;
+			float w0x;
+			float w0y;
+			float w1x;
+			float w1y;
+			if (!Mui_selftest::game_to_window(g, sx, sy, fwx, fwy) || !Mui_selftest::game_to_window(nullptr, 0, 0, w0x, w0y)
+				|| !Mui_selftest::game_to_window(nullptr, dx, dy, w1x, w1y)) {
+				fail("unmappable");
+				return;
+			}
+			const float twx = fwx + (w1x - w0x);
+			const float twy = fwy + (w1y - w0y);
+			Mui_selftest::mouse_event(fwx, fwy, 0, 0);
+			Mui_selftest::mouse_event(fwx, fwy, 1, 1);
+			for (int step = 1; step <= 4; step++) {
+				const float t = float(step) / 4.0f;
+				Mui_selftest::mouse_event(fwx + (twx - fwx) * t, fwy + (twy - fwy) * t, 0, 1);
+			}
+			Mui_selftest::mouse_event(twx, twy, 2, 1);
+		} else if (sub == "drag") {
+			// drag LABEL to-portrait NPC | to-row LABEL | to-gump npc:N|bag:LABEL | to-world X Y
+			std::string label;
+			std::string where;
+			args >> label >> where;
+			Game_object* obj = labelled(label);
+			int          fx  = 0;
+			int          fy  = 0;
+			if (!g->row_centre(obj, fx, fy)) {
+				fail("row not in view");
+				return;
+			}
+			bool done = false;
+			if (where == "to-portrait") {
+				long npc = 0;
+				args >> npc;
+				int tx = 0;
+				int ty = 0;
+				done   = g->portrait_centre(member_by_npc(npc), tx, ty) && drag_between(g, fx, fy, g, tx, ty);
+			} else if (where == "to-row") {
+				std::string other;
+				args >> other;
+				int tx = 0;
+				int ty = 0;
+				done   = g->row_centre(labelled(other), tx, ty) && drag_between(g, fx, fy, g, tx, ty);
+			} else if (where == "to-gump") {
+				std::string spec;
+				args >> spec;
+				Gump* target = classic_gump(spec);
+				if (target) {
+					const TileRect r = target->get_rect();
+					done             = drag_between(g, fx, fy, target, r.x + r.w / 2, r.y + r.h / 2);
+				}
+			} else if (where == "to-title") {
+				const TileRect r = g->get_rect();
+				done             = drag_between(g, fx, fy, g, r.x + r.w / 10, r.y + std::max(1, r.h / 40));
+			} else if (where == "to-world") {
+				int tx = 0;
+				int ty = 0;
+				args >> tx >> ty;
+				done = drag_between(g, fx, fy, nullptr, tx, ty);
+			}
+			if (!done) {
+				fail("could not drag");
+			}
+		} else if (sub == "remember-size") {
+			last_width = g->get_rect().w;
+		} else if (sub == "expect-size-ratio") {
+			// The width now over the remembered one, in percent, between MIN and MAX.
+			int lo = 0;
+			int hi = 0;
+			args >> lo >> hi;
+			const int pct = last_width > 0 ? g->get_rect().w * 100 / last_width : 0;
+			report(pct >= lo && pct <= hi, "inv-gump size ratio " + std::to_string(lo) + ".." + std::to_string(hi),
+				   std::to_string(pct));
+		} else if (sub == "menu-scale") {
+			int pct = 100;
+			args >> pct;
+			config->set("config/gameplay/menu_scale", pct, false);
+			gwin->set_all_dirty();
+		} else if (sub == "expect-on-screen") {
+			report(g->on_display(), "inv-gump fully on screen", "partly off screen");
+		} else {
+			fail("unknown subcommand");
+		}
+	}
+}    // namespace
+
+bool Inv_test::run(const std::string& cmd, const std::string& rest) {
+	if (cmd.compare(0, 4, "inv-") != 0 && cmd.compare(0, 11, "expect-inv-") != 0) {
+		return false;
+	}
+	std::istringstream args(rest);
+	if (cmd == "inv-expect-category") {
+		int         shape = 0;
+		int         frame = 0;
+		std::string tab_text;
+		args >> shape >> frame >> tab_text;
+		Inv_tab want = Inv_tab::other;
+		if (!tab_from_text(tab_text, want)) {
+			report(false, "inv-expect-category " + rest, "unknown tab");
+			return true;
+		}
+		const Inv_tab got = Inv_categories::categorise(shape, frame);
+		report(got == want, "category " + rest, Inv_categories::key(got));
+	} else if (cmd == "inv-check-all-classes") {
+		check_all_classes();
+	} else if (cmd == "inv-set-patch") {
+		// A file read as <PATCH>/item_categories.txt; none: no patch table; default: the real <PATCH>.
+		if (rest == "default") {
+			Inv_categories::set_patch_override(nullptr);
+		} else {
+			Inv_categories::set_patch_override(rest == "none" ? "" : rest.c_str());
+		}
+	} else if (cmd == "inv-expect-rows") {
+		// inv-expect-rows shipped|patch MIN
+		std::string which;
+		int         min = 0;
+		args >> which >> min;
+		const int got = which == "patch" ? Inv_categories::patch_rows() : Inv_categories::shipped_rows();
+		report(got >= min, "inv " + which + " rows >= " + std::to_string(min), std::to_string(got));
+	} else if (cmd == "inv-list") {
+		list_items(rest);
+	} else if (cmd == "inv-party") {
+		// inv-party NPC...: put these NPCs in the party.
+		long npc = 0;
+		while (args >> npc) {
+			Actor* actor = Game_window::get_instance()->get_npc(npc);
+			if (actor && !actor->is_in_party()) {
+				Game_window::get_instance()->get_party_man()->add_to_party(actor);
+			}
+		}
+		model.collect();
+		std::cout << "MUI-TEST info inv party of " << model.members().size() << std::endl;
+	} else if (cmd == "inv-info") {
+		model.collect();
+		for (const Inv_member& m : model.members()) {
+			std::cout << "MUI-TEST info inv member " << m.npc << " weight " << m.weight << " max " << m.max_weight << std::endl;
+		}
+	} else if (cmd == "inv-gather") {
+		// inv-gather NPC...: put these NPCs on free tiles next to the Avatar.
+		Game_window* gwin   = Game_window::get_instance();
+		Actor*       avatar = gwin->get_main_actor();
+		long         npc    = 0;
+		while (args >> npc) {
+			if (Actor* actor = gwin->get_npc(npc)) {
+				const Tile_coord spot
+						= Map_chunk::find_spot(avatar->get_tile(), 3, actor->get_shapenum(), actor->get_framenum(), 0);
+				if (spot.tx != -1) {
+					actor->move(spot);
+				}
+			}
+		}
+	} else if (cmd == "inv-clear") {
+		// inv-clear NPC: empty a member's inventory.
+		if (Actor* actor = Game_window::get_instance()->get_npc(std::atol(rest.c_str()))) {
+			actor->delete_contents();
+		}
+		labels.clear();
+		model.collect();
+	} else if (cmd == "inv-new") {
+		make_item(args);
+	} else if (cmd == "inv-do") {
+		if (!do_action(rest)) {
+			report(false, "inv-do " + rest, "unknown action");
+		}
+	} else if (cmd == "inv-expect-result") {
+		// inv-expect-result ok | REASON
+		const std::string got = last_result.ok ? "ok" : Inv_names::fail_name(last_result.reason);
+		report(got == rest, "inv result " + rest, got);
+	} else if (cmd == "inv-expect-where") {
+		// inv-expect-where LABEL TEXT, TEXT as printed by where_is, e.g. "npc:2 loose", "bag:pack", "npc:1 slot:8".
+		std::string label;
+		args >> label;
+		std::string want;
+		std::getline(args, want);
+		const auto b          = want.find_first_not_of(' ');
+		want                  = b == std::string::npos ? std::string() : want.substr(b);
+		const std::string got = where_is(labelled(label));
+		// A trailing * accepts any text after it; a bare "npc:N" any place in that member's own inventory.
+		bool ok = got == want;
+		if (!ok && !want.empty() && want.back() == '*') {
+			ok = got.compare(0, want.size() - 1, want, 0, want.size() - 1) == 0;
+		} else if (!ok && want.compare(0, 4, "npc:") == 0 && want.find(' ') == std::string::npos) {
+			ok = got.compare(0, want.size() + 1, want + " ") == 0;
+		}
+		report(ok, "inv " + label + " at " + want, got);
+	} else if (cmd == "inv-expect-count") {
+		expect_count(rest);
+	} else if (cmd == "inv-expect-first") {
+		expect_first(rest);
+	} else if (cmd == "inv-gump") {
+		gump_command(rest);
+	} else if (cmd == "inv-expect-quantity") {
+		// inv-expect-quantity LABEL N
+		std::string label;
+		int         want = 0;
+		args >> label >> want;
+		Game_object* obj  = labelled(label);
+		const bool   here = obj && obj->get_owner() != nullptr;
+		const int    got  = here ? obj->get_quantity() : 0;
+		report(got == want, "inv quantity of " + label + " is " + std::to_string(want), std::to_string(got));
+	} else {
+		return false;
+	}
+	return true;
+}

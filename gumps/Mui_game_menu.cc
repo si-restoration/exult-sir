@@ -53,6 +53,14 @@ namespace {
 			return get_text_msg(0xC12 - msg_file_start);
 		}
 
+		static auto PartyInventory() {
+			return get_text_msg(0xE50 - msg_file_start);
+		}
+
+		static auto PartyInventoryHelp() {
+			return get_text_msg(0xE51 - msg_file_start);
+		}
+
 		static auto Options() {
 			return get_text_msg(0xC13 - msg_file_start);
 		}
@@ -134,6 +142,13 @@ void Mui_game_menu::build(Mui_box& body) {
 	add("menu.return", Strings::ReturnToGame(), Mui_button::Style::primary, Strings::ReturnHelp(), [this] {
 		post([this] {
 			finish();
+		});
+	});
+	add("menu.inventory", Strings::PartyInventory(), Mui_button::Style::secondary, Strings::PartyInventoryHelp(), [this] {
+		post([this] {
+			// Close the menu, then show the party inventory over the game.
+			finish();
+			gumpman->open_inventory();
 		});
 	});
 	add("menu.journey", Strings::JourneyLog(), Mui_button::Style::secondary, Strings::JourneyHelp(), [this] {

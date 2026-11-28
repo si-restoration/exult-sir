@@ -80,6 +80,16 @@ namespace Gump_theme {
 		return cached;
 	}
 
+	std::shared_ptr<const Mui_theme> modern() {
+		static std::shared_ptr<const Mui_theme> cached;
+		static bool                             tried = false;
+		if (!tried) {
+			tried  = true;
+			cached = Mui_theme::load("modern");
+		}
+		return cached;
+	}
+
 	bool wants(const Gump_info* info, bool list_view) {
 		if (info && info->theme_mode == 0) {
 			return false;

@@ -48,6 +48,7 @@ void ActionCombat(const int* params);
 void ActionCombatPause(const int* params);
 void ActionTarget(const int* params);
 void ActionInventory(const int* params);
+void ActionInventoryScreen(const int* params);
 void ActionTryKeys(const int* params);
 void ActionStats(const int* params);
 void ActionCombatStats(const int* params);

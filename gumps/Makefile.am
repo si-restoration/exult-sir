@@ -1,4 +1,5 @@
 AM_CPPFLAGS = -I$(top_srcdir)/headers -I$(top_srcdir) -I$(top_srcdir)/files \
+		-I$(top_srcdir)/pathfinder \
 		-I$(top_srcdir)/imagewin -I$(top_srcdir)/shapes -I$(top_srcdir)/objs \
 		-I$(top_srcdir)/audio -I$(top_srcdir)/audio/midi_drivers \
 		-I$(top_srcdir)/conf -I$(top_srcdir)/usecode -I$(top_srcdir)/data \
@@ -135,6 +136,14 @@ libgumps_la_SOURCES = \
 	Gump_skin.h	\
 	Face_stats.cc	\
 	Face_stats.h	\
+	Inv_categories.cc \
+	Inv_categories.h \
+	Inv_model.cc \
+	Inv_model.h \
+	Inv_test.cc \
+	Inv_test.h \
+	Inventory_gump.cc \
+	Inventory_gump.h \
 	Text_button.cc \
 	Text_button.h	\
 	Enabled_button.cc \

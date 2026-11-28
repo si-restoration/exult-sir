@@ -239,6 +239,10 @@ public:
 	static auto List() {
 		return get_text_msg(0x5DE - msg_file_start);
 	}
+
+	static auto ModernView() {
+		return get_text_msg(0xE7C - msg_file_start);
+	}
 };
 
 using GameDisplayOptions_button = CallbackTextButton<GameDisplayOptions_gump>;
@@ -361,7 +365,7 @@ void GameDisplayOptions_gump::build_buttons() {
 			this, &GameDisplayOptions_gump::toggle_fonts, fonts_txt, fonts, get_button_pos_for_label(Strings::Fonts_()),
 			yForRow(++y_index), large_size);
 
-	auto container_view_txt    = std::vector<std::string>{Strings::Picture(), Strings::List()};
+	auto container_view_txt    = std::vector<std::string>{Strings::Picture(), Strings::List(), Strings::ModernView()};
 	buttons[id_container_view] = std::make_unique<GameDisplayTextToggle>(
 			this, &GameDisplayOptions_gump::toggle_container_view, container_view_txt, container_view,
 			get_button_pos_for_label(Strings::Containers_()), yForRow(++y_index), small_size);
@@ -423,7 +427,7 @@ void GameDisplayOptions_gump::load_settings() {
 		fonts = 0;    // original
 	}
 
-	container_view = gumpman->get_container_list_view() ? 1 : 0;
+	container_view = gumpman->get_container_view();
 }
 
 GameDisplayOptions_gump::GameDisplayOptions_gump() : Modal_gump(nullptr, -1) {
@@ -509,8 +513,10 @@ void GameDisplayOptions_gump::save_settings() {
 		Game::setup_text();
 	}
 
-	gumpman->set_container_list_view(container_view == 1);
-	config->set("config/gameplay/container_view", container_view == 1 ? "list" : "picture", false);
+	if (container_view >= Gump_manager::container_picture && container_view <= Gump_manager::container_modern) {
+		gumpman->set_container_view(Gump_manager::Container_view(container_view));
+		config->set("config/gameplay/container_view", Gump_manager::container_view_name(container_view), false);
+	}
 
 	config->write_back();
 }

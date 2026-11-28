@@ -1,0 +1,87 @@
+#	Item categories for the party inventory screen, Serpent Isle.
+#
+#	Tabs: weapons, armour, ammo, food, reagents, keys, valuables, books,
+#	      quest, other.
+#	Items that are not listed here are sorted by the engine's own data:
+#	ammo_info -> ammo, weapon_info -> weapons, armor_info or a worn slot ->
+#	armour, spellbooks -> books, everything else -> other.
+#	A row here wins over the engine's data, so quest items are listed even
+#	when they could be worn or wielded.
+#
+#	A mod can add its own <PATCH>/item_categories.txt with the same layout.
+#	Its rows replace the rows here for the same shape and frame; a row with
+#	the category `none` removes a row of this file.
+#
+#	Format: :shape/frame/category
+#	frame = a number, or * for every frame of the shape
+#	Shapes can be written in decimal or as 0x hex.
+%%section version
+:1
+%%endsection
+%%section items
+# Reagents
+:842/*/reagents
+# Keys (frame rows win over the whole-shape row)
+:641/*/keys
+:485/0/keys
+:641/21/quest
+:641/22/quest
+:641/23/quest
+# Food and drink
+:377/*/food
+:404/*/food
+:616/1/food
+:616/9/food
+:616/16/food
+:616/17/food
+:616/18/food
+# Valuables
+:644/*/valuables
+:645/*/valuables
+:646/*/valuables
+:760/*/valuables
+:937/*/valuables
+# Books, scrolls and maps
+:642/*/books
+:705/*/books
+:707/*/books
+:715/*/books
+:797/*/books
+:178/*/books
+:675/6/books
+:675/13/books
+# Quest items
+:555/*/quest
+:559/*/quest
+:262/*/quest
+:445/*/quest
+:450/0/quest
+:450/1/quest
+:450/2/quest
+:450/3/quest
+:450/4/quest
+:450/5/quest
+:450/6/quest
+:450/12/quest
+:209/*/quest
+:649/0/quest
+:649/1/quest
+:649/2/quest
+:649/3/quest
+:649/4/quest
+:649/5/quest
+:649/6/quest
+:649/7/quest
+:649/8/quest
+:649/9/quest
+:649/10/quest
+:649/11/quest
+:649/12/quest
+:675/22/quest
+:675/23/quest
+:675/24/quest
+:675/25/quest
+:675/26/quest
+:675/27/quest
+:688/*/quest
+%%endsection

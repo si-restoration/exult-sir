@@ -38,6 +38,9 @@ MAIN_OBJS:=actions.o \
 	questlog.o \
 	readnpcs.o \
 	schedule.o \
+	shadedlight.o \
+	shadedgrid.o \
+	shadedweather.o \
 	shapeid.o \
 	touchui.o \
 	tqueue.o \
@@ -111,7 +114,6 @@ AUDIO_OBJS:=\
 	audio/RawAudioSample.o    \
 	audio/VocAudioSample.o    \
 	audio/WavAudioSample.o    \
-	audio/sound_map.o    \
 	$(MIDI_DRV_OBJS)
 # unused: test.o u7audiotool.o
 
@@ -170,6 +172,10 @@ GUMPS_OBJS:= \
 	gumps/Face_stats.o \
 	gumps/File_gump.o \
 	gumps/Gamemenu_gump.o \
+	gumps/Inv_categories.o \
+	gumps/Inv_model.o \
+	gumps/Inv_test.o \
+	gumps/Inventory_gump.o \
 	gumps/GameDisplayOptions_gump.o \
 	gumps/Mixer_gump.o \
 	gumps/Mui_cheats.o \
@@ -446,7 +452,9 @@ EXULT_BG_FLX_OBJECTS := \
 	data/bg/introsfx_sb.flx \
 	data/bg/gump_info.txt \
 	data/bg/global_flags.txt \
-	data/bg/doctor_rules.txt
+	data/bg/shaded_light.txt \
+	data/bg/doctor_rules.txt \
+	data/bg/item_categories.txt
 
 EXULT_BG_INTROSFX_MT32 := data/bg/introsfx_mt32.flx data/bg/introsfx_mt32.h
 EXULT_BG_INTROSFX_MT32_OBJECTS = \
@@ -505,7 +513,9 @@ EXULT_SI_FLX_OBJECTS := \
 	data/si/ext_intro_sanctum3.flc \
 	data/si/gump_info.txt \
 	data/si/global_flags.txt \
-	data/si/doctor_rules.txt
+	data/si/shaded_light.txt \
+	data/si/doctor_rules.txt \
+	data/si/item_categories.txt
 
 EXULT_BG_PAPERDOL_VGA := data/bg/bg_paperdol.vga data/bg/bg_paperdol_vga.h
 EXULT_BG_PAPERDOL_VGA_OBJECTS := \
@@ -655,6 +665,7 @@ gamemgr/sigame.o : gamemgr/sigame.cc $(EXULT_SI_FLX)
 
 shapes/items.o : shapes/items.cc $(EXULT_BG_FLX) $(EXULT_SI_FLX)
 
+shadedlight.o : shadedlight.cc $(EXULT_BG_FLX) $(EXULT_SI_FLX)
 shapes/shapevga.o : shapes/shapevga.cc $(EXULT_BG_FLX) $(EXULT_SI_FLX)
 
 usecode/conversation.o : shapes/shapevga.cc $(EXULT_BG_FLX)

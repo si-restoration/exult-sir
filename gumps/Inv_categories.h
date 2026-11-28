@@ -1,0 +1,81 @@
+/*
+Copyright (C) 2026 The Exult Team
+
+This program is free software; you can redistribute it and/or
+modify it under the terms of the GNU General Public License
+as published by the Free Software Foundation; either version 2
+of the License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program; if not, write to the Free Software
+Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+*/
+
+#ifndef INV_CATEGORIES_H
+#define INV_CATEGORIES_H
+
+#include <string>
+
+class Game_object;
+
+/*
+ *  The tabs of the party inventory screen: what kind of thing an item is.
+ *  `all` is the unfiltered view; every item has exactly one other tab.
+ */
+enum class Inv_tab : int {
+	all = 0,
+	weapons,
+	armour,
+	ammo,
+	food,
+	reagents,
+	keys,
+	valuables,
+	books,
+	quest,
+	other,
+	count_
+};
+
+namespace Inv_categories {
+	constexpr int tab_count = static_cast<int>(Inv_tab::count_);
+
+	// The name used for a tab in item_categories.txt ("weapons", "quest" ...).
+	const char* key(Inv_tab tab);
+	// The tab a data file name stands for; false if it is not one.
+	bool from_key(const std::string& name, Inv_tab& tab);
+	// The label shown on the tab (exultmsg), with an English fallback.
+	const char* label(Inv_tab tab);
+
+	/*
+	 *  The tab of an item. Precedence: a row of item_categories.txt (the mod's
+	 *  <PATCH> copy over the game's), then the engine's own data (ammo_info,
+	 *  weapon_info, armor_info, the slot an item is worn in, spellbooks), then
+	 *  other. A table row with the category `none` removes a shipped row.
+	 */
+	Inv_tab categorise(int shape, int frame);
+	Inv_tab categorise(Game_object* obj);
+
+	// The tab a table row sets for this item; false if no row covers it.
+	bool table_lookup(int shape, int frame, Inv_tab& tab);
+	// The tab the engine's data alone gives (no table).
+	Inv_tab from_engine_data(int shape, int frame);
+
+	// Forget the tables; the next use reads them again.
+	void reload();
+	// Number of rows read from the shipped table and from the patch table.
+	int shipped_rows();
+	int patch_rows();
+	/*
+	 *  Test hook: read this file instead of <PATCH>/item_categories.txt
+	 *  (an empty path reads no patch table). nullptr goes back to <PATCH>.
+	 */
+	void set_patch_override(const char* path);
+}    // namespace Inv_categories
+
+#endif
