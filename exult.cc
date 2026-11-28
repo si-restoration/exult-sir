@@ -30,6 +30,9 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#ifndef _WIN32
+#	include <sys/resource.h>
+#endif
 #include <fstream>
 #include <vector>
 
@@ -1333,7 +1336,7 @@ static void Select_for_combo(
 
 static std::vector<float> bench_frame_us;    // HYGIENE BENCH ONLY: every loop iteration
 static std::vector<float> bench_shown_us;
-static std::vector<std::array<float, 3>> bench_raw;    // t_ms since the first iteration, us, shown(0/1)
+static std::vector<std::array<float, 5>> bench_raw;    // t_ms since the first iteration, us, shown(0/1), us before show, us in show
 static std::chrono::steady_clock::time_point bench_first;    // HYGIENE BENCH ONLY: iterations that presented a frame
 static void Bench_print(const char* tag, std::vector<float> v) {
 	if (v.size() < 2) {
@@ -1349,6 +1352,17 @@ static void Bench_print(const char* tag, std::vector<float> v) {
 			  << " p99_us=" << q(0.99) << " max_us=" << v.back() << std::endl;
 }
 static void Bench_frame_report() {
+#ifndef _WIN32
+	if (getenv("EXULT_FRAME_TIMING")) {
+		struct rusage ru;
+		getrusage(RUSAGE_SELF, &ru);
+		const double wall = bench_raw.empty() ? 0.0 : static_cast<double>(bench_raw.back()[0]) / 1000.0;
+		std::cout << "RUSAGE: user_s=" << ru.ru_utime.tv_sec + ru.ru_utime.tv_usec / 1e6
+				  << " sys_s=" << ru.ru_stime.tv_sec + ru.ru_stime.tv_usec / 1e6 << " loop_wall_s=" << wall
+				  << " maxrss_mb=" << ru.ru_maxrss / (1024.0 * 1024.0) << " minflt=" << ru.ru_minflt << " majflt=" << ru.ru_majflt
+				  << " nvcsw=" << ru.ru_nvcsw << " nivcsw=" << ru.ru_nivcsw << std::endl;
+	}
+#endif
 	Bench_print("SHOWN-TIMING", bench_shown_us);
 	if (bench_frame_us.size() < 2) {
 		return;
@@ -1365,7 +1379,7 @@ static void Bench_frame_report() {
 	if (const char* path = getenv("EXULT_FRAME_TIMING_RAW")) {
 		std::ofstream out(path);
 		for (const auto& r : bench_raw) {
-			out << r[0] << ' ' << r[1] << ' ' << r[2] << "\n";
+			out << r[0] << ' ' << r[1] << ' ' << r[2] << ' ' << r[3] << ' ' << r[4] << "\n";
 		}
 	}
 }
@@ -1561,6 +1575,7 @@ static void Handle_events() {
 		}
 		Mouse::mouse()->show();    // Re-display mouse.
 		gwin->rotatecolours();
+		const auto bench_t1 = std::chrono::steady_clock::now();
 
 		if (!gwin->show() &&          // Blit to screen if necessary.
 			Mouse::mouse_update) {    // If not, did mouse change?
@@ -1574,7 +1589,9 @@ static void Handle_events() {
 			}
 			bench_raw.push_back(
 					{std::chrono::duration<float, std::milli>(bench_t0 - bench_first).count(), us,
-					 gwin->blits != bench_b0 ? 1.0f : 0.0f});
+					 gwin->blits != bench_b0 ? 1.0f : 0.0f,
+					 std::chrono::duration<float, std::micro>(bench_t1 - bench_t0).count(),
+					 std::chrono::duration<float, std::micro>(std::chrono::steady_clock::now() - bench_t1).count()});
 			if (gwin->blits != bench_b0) {
 				bench_shown_us.push_back(us);    // an iteration that presented a frame
 			}
