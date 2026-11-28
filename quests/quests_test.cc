@@ -19,7 +19,7 @@ static int failed = 0;
 			passed++;                                                         \
 		} else {                                                              \
 			failed++;                                                         \
-			std::cerr << "FAIL line " << __LINE__ << ": " #cond << std::endl; \
+			std::cerr << "FAIL line " << __LINE__ << ": " #cond << '\n' << std::flush; \
 		}                                                                     \
 	} while (0)
 // A world made of maps, counting every call.

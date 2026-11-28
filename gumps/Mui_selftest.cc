@@ -565,7 +565,7 @@ namespace {
 					}
 					if (roundtrip_skips(t, r)) {
 						skipped++;
-						std::cout << "MUI-TEST info roundtrip skip " << tab << "/" << r.id << std::endl;
+						std::cout << "MUI-TEST info roundtrip skip " << tab << "/" << r.id << '\n' << std::flush;
 					} else {
 						ids.push_back(r.id);
 					}
@@ -597,7 +597,8 @@ namespace {
 					const auto* r = m.find(id);
 					got           = r ? r->value : -2;
 					if (got != want) {
-						problems.push_back(tab + "/" + id + " read back " + std::to_string(got) + " not " + std::to_string(want));
+						problems.push_back(tab);
+						problems.back() += "/" + id + " read back " + std::to_string(got) + " not " + std::to_string(want);
 					}
 					if (r && orig >= 0) {
 						m.set_value(id, orig);
@@ -607,8 +608,8 @@ namespace {
 				M           m(t);
 				const auto* r = m.find(id);
 				if (!r || r->value != orig) {
-					problems.push_back(
-							tab + "/" + id + " restored to " + std::to_string(r ? r->value : -2) + " not " + std::to_string(orig));
+					problems.push_back(tab);
+					problems.back() += "/" + id + " restored to " + std::to_string(r ? r->value : -2) + " not " + std::to_string(orig);
 				}
 				for (const auto& kv : before) {
 					const std::string now = config_text(kv.first);
@@ -1060,7 +1061,7 @@ namespace {
 			for (const auto& pr : problems) {
 				text += "; " + pr;
 			}
-			std::cout << "MUI-TEST info roundtrip " << text << std::endl;
+			std::cout << "MUI-TEST info roundtrip " << text << '\n' << std::flush;
 			expect(problems.empty() && tested > 0, "options roundtrip", text);
 		} else if (cmd == "expect-standard") {
 			// The shell conventions hold for the window on top.

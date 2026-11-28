@@ -692,6 +692,7 @@ void Inventory_gump::rebuild_tree() {
 	}
 	tree_sig_ = sig;
 	std::vector<Mui_tree_node> tnodes;
+	tnodes.reserve(nodes.size());
 	for (const Inv_node& n : nodes) {
 		tnodes.push_back(to_tree_node(n));
 	}
@@ -809,8 +810,8 @@ std::string Inventory_gump::node_label() const {
 	}
 	// The path of the node: "Shamino > Backpack > Bag".
 	std::string                                                         out;
-	std::function<bool(const std::vector<Mui_tree_node>&, std::string)> find
-			= [&](const std::vector<Mui_tree_node>& list, std::string path) {
+	std::function<bool(const std::vector<Mui_tree_node>&, const std::string&)> find
+			= [&](const std::vector<Mui_tree_node>& list, const std::string& path) {
 				  for (const Mui_tree_node& n : list) {
 					  const std::string here = path.empty() ? n.label : path + " > " + n.label;
 					  if (n.id == node_) {
