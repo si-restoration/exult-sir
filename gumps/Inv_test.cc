@@ -30,6 +30,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "Inv_model.h"
 #include "Inventory_gump.h"
 #include "Mui_selftest.h"
+#include "Mui_widgets.h"
 #include "actors.h"
 #include "chunks.h"
 #include "contain.h"
@@ -385,6 +386,65 @@ namespace {
 		return Inventory_gump::Action::use;
 	}
 
+	// A tree node of the party inventory from a script: all | carried | npc:N | bag:LABEL | item:KEY.
+	bool node_of(const std::string& spec, std::string& id) {
+		if (spec == "all" || spec == "carried") {
+			id = spec;
+			return true;
+		}
+		if (spec.compare(0, 4, "npc:") == 0) {
+			id = Inv_model::member_node_id(std::atoi(spec.c_str() + 4));
+			return true;
+		}
+		if (Container_game_object* bag = bag_of(spec)) {
+			id = Inv_model::bag_node_id(bag);
+			return true;
+		}
+		Inv_tab tab;
+		if (spec.compare(0, 5, "item:") == 0 && Inv_categories::from_key(spec.substr(5), tab)) {
+			id = std::string("t") + Inv_categories::key(tab);
+			return true;
+		}
+		return false;
+	}
+
+	const Mui_tree_node* find_node(const std::vector<Mui_tree_node>& list, const std::string& id) {
+		for (const Mui_tree_node& n : list) {
+			if (n.id == id) {
+				return &n;
+			}
+			if (const Mui_tree_node* c = find_node(n.children, id)) {
+				return c;
+			}
+		}
+		return nullptr;
+	}
+
+	// Every item is under exactly one top-level node (besides "all") in each grouping.
+	std::string check_group_once(Inv_model& m, Inv_group group) {
+		const std::vector<Inv_node>       nodes = m.tree(group, Inv_filter{}, "all", "carried");
+		std::map<const Game_object*, int> seen;
+		for (const Inv_node& n : nodes) {
+			if (n.id == "all") {
+				continue;
+			}
+			Inv_filter f;
+			if (!m.node_filter(n.id, f)) {
+				return "node " + n.id + " has no filter";
+			}
+			for (const Inv_row* r : m.view(f, Inv_sort::name)) {
+				seen[r->obj]++;
+			}
+		}
+		for (const Inv_row& r : m.rows()) {
+			const int k = seen[r.obj];
+			if (k != 1) {
+				return r.name + " listed " + std::to_string(k) + " times";
+			}
+		}
+		return std::string();
+	}
+
 	void gump_command(const std::string& rest) {
 		Game_window*       gwin = Game_window::get_instance();
 		Gump_manager*      gm   = gwin->get_gump_man();
@@ -559,6 +619,89 @@ namespace {
 			} else {
 				fail("unknown tab");
 			}
+		} else if (sub == "group-by") {
+			std::string key;
+			args >> key;
+			if (key != "companion" && key != "item" && key != "container") {
+				fail("unknown grouping");
+			} else {
+				g->set_group(Inv_groups::from_key(key));
+			}
+		} else if (sub == "expect-group") {
+			std::string key;
+			args >> key;
+			report(key == Inv_groups::key(g->get_group()), "inv-gump group " + key, Inv_groups::key(g->get_group()));
+		} else if (sub == "tree-select" || sub == "tree-click" || sub == "tree-toggle") {
+			// tree-select SPEC: select the node; tree-click SPEC: a real click on its row;
+			// tree-toggle SPEC: a real click on its +/- box.
+			std::string spec;
+			std::string id;
+			args >> spec;
+			if (!node_of(spec, id)) {
+				fail("unknown node");
+			} else if (sub == "tree-select") {
+				if (!g->select_node(id)) {
+					fail("no such node in the tree");
+				}
+			} else {
+				int gx = 0;
+				int gy = 0;
+				if (!g->tree_centre(id, sub == "tree-toggle", gx, gy) || !click_game(g, gx, gy)) {
+					fail("node not shown");
+				}
+			}
+		} else if (sub == "expect-node") {
+			std::string spec;
+			std::string id;
+			args >> spec;
+			if (spec != "none" && !node_of(spec, id)) {
+				fail("unknown node");
+			} else {
+				report(g->get_node() == id, "inv-gump node " + spec, g->get_node().empty() ? "<none>" : g->get_node());
+			}
+		} else if (sub == "expect-tree") {
+			// expect-tree SPEC open|closed|shown|count N: a node's state in the sidebar tree.
+			std::string spec;
+			std::string what;
+			int         want = 0;
+			args >> spec >> what >> want;
+			std::string     id;
+			const Mui_tree* t = g->get_tree();
+			if (!node_of(spec, id) || !t) {
+				fail("unknown node");
+				return;
+			}
+			const Mui_tree_node* n = find_node(t->get_nodes(), id);
+			if (what == "open" || what == "closed") {
+				report(n && t->is_open(id) == (what == "open"), "inv-gump tree " + spec + " " + what,
+					   n ? (t->is_open(id) ? "open" : "closed") : "missing");
+			} else if (what == "count") {
+				report(n && n->count == want, "inv-gump tree " + spec + " count " + std::to_string(want),
+					   n ? std::to_string(n->count) : "missing");
+			} else {
+				report((n != nullptr) == (what == "shown"), "inv-gump tree " + spec + " " + what, n ? "in the tree" : "missing");
+			}
+		} else if (sub == "expect-tree-top") {
+			// The number of top-level nodes (with "all").
+			int want = 0;
+			args >> want;
+			const int got = g->get_tree() ? int(g->get_tree()->get_nodes().size()) : -1;
+			report(got == want, "inv-gump tree top " + std::to_string(want), std::to_string(got));
+		} else if (sub == "expect-group-once") {
+			// In every grouping each item is listed under exactly one top-level node.
+			Inv_model m;
+			m.collect();
+			std::string why;
+			for (const Inv_group grp : {Inv_group::companion, Inv_group::item, Inv_group::container}) {
+				const std::string w = check_group_once(m, grp);
+				if (!w.empty() && why.empty()) {
+					why = std::string(Inv_groups::key(grp)) + ": " + w;
+				}
+			}
+			report(why.empty(), "inv-gump every item once per grouping (" + std::to_string(m.rows().size()) + " items)", why);
+		} else if (sub == "expect-label-fits") {
+			std::string why;
+			report(g->labels_fit(why), "inv-gump labels fit", why);
 		} else if (sub == "member") {
 			std::string who;
 			args >> who;
@@ -657,6 +800,11 @@ namespace {
 				hit.kind = Inventory_gump::Kind::search;
 			} else if (what == "member") {
 				hit.kind = Inventory_gump::Kind::member;
+			} else if (what == "group") {
+				hit.kind = Inventory_gump::Kind::group;
+			} else if (what == "group-entry") {
+				hit.kind = Inventory_gump::Kind::group_entry;
+				hit.arg  = std::atoi(arg.c_str());
 			} else if (what == "sort") {
 				hit.kind = Inventory_gump::Kind::sort;
 			} else if (what == "tab") {
@@ -807,6 +955,10 @@ bool Inv_test::run(const std::string& cmd, const std::string& rest) {
 		return false;
 	}
 	std::istringstream args(rest);
+	if (cmd == "inv-expect-label-fits") {
+		gump_command("expect-label-fits");
+		return true;
+	}
 	if (cmd == "inv-expect-category") {
 		int         shape = 0;
 		int         frame = 0;

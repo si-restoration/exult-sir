@@ -42,6 +42,9 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
+#include <cstdio>
+#include <functional>
 
 namespace {
 	std::string lower(const std::string& s) {
@@ -221,6 +224,9 @@ std::vector<const Inv_row*> Inv_model::view(const Inv_filter& filter, Inv_sort s
 		if (filter.tab != Inv_tab::all && row.tab != filter.tab) {
 			continue;
 		}
+		if (filter.carried_only && row.depth != 0) {
+			continue;
+		}
 		if (filter.bag) {
 			bool inside = false;
 			for (Game_object* up = row.obj->get_owner(); up; up = up->get_owner()) {
@@ -283,6 +289,140 @@ std::vector<Container_game_object*> Inv_model::bags_of(const Actor* member) cons
 	for (const Inv_row& row : rows_) {
 		if (row.is_bag && row.member == member) {
 			out.push_back(row.obj->as_container());
+		}
+	}
+	return out;
+}
+
+const char* Inv_groups::key(Inv_group g) {
+	return g == Inv_group::item ? "item" : g == Inv_group::container ? "container" : "companion";
+}
+
+Inv_group Inv_groups::from_key(const std::string& text) {
+	return text == "item" ? Inv_group::item : text == "container" ? Inv_group::container : Inv_group::companion;
+}
+
+namespace {
+	std::string hex_id(const void* p) {
+		char buf[32];
+		snprintf(buf, sizeof(buf), "b%llx", static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(p)));
+		return buf;
+	}
+}    // namespace
+
+bool Inv_model::node_filter(const std::string& id, Inv_filter& out) const {
+	out.member_npc   = -1;
+	out.bag          = nullptr;
+	out.tab          = Inv_tab::all;
+	out.carried_only = false;
+	if (id == "all") {
+		return true;
+	}
+	if (id == "carried") {
+		out.carried_only = true;
+		return true;
+	}
+	if (id.size() > 1 && id[0] == 'm') {
+		for (const Inv_member& m : members_) {
+			if (id == "m" + std::to_string(m.npc)) {
+				out.member_npc = m.npc;
+				return true;
+			}
+		}
+		return false;
+	}
+	if (id.size() > 1 && id[0] == 't') {
+		Inv_tab tab;
+		if (Inv_categories::from_key(id.substr(1), tab)) {
+			out.tab = tab;
+			return true;
+		}
+		return false;
+	}
+	if (id.size() > 1 && id[0] == 'b') {
+		for (const Inv_row& row : rows_) {
+			if (row.is_bag && hex_id(row.obj) == id) {
+				out.bag = row.obj->as_container();
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+std::string Inv_model::bag_node_id(const Game_object* bag) {
+	return hex_id(bag);
+}
+
+std::string Inv_model::member_node_id(int npc) {
+	return "m" + std::to_string(npc);
+}
+
+std::vector<Inv_node> Inv_model::tree(
+		Inv_group group, const Inv_filter& base, const std::string& all_label, const std::string& carried_label) const {
+	auto rows_of = [&](Inv_filter f) {
+		f.search = base.search;
+		return int(view(f, Inv_sort::name).size());
+	};
+	std::vector<Inv_node> out;
+	Inv_node              all;
+	all.id    = "all";
+	all.label = all_label;
+	all.count = rows_of(Inv_filter{});
+	out.push_back(all);
+	// The bags directly in `holder`, nested: node with its bags below it.
+	std::function<void(const Container_game_object*, std::vector<Inv_node>&, bool)> bags_in
+			= [&](const Container_game_object* holder, std::vector<Inv_node>& into, bool with_member) {
+				  for (const Inv_row& row : rows_) {
+					  if (!row.is_bag || row.parent != holder) {
+						  continue;
+					  }
+					  Inv_node n;
+					  n.id    = hex_id(row.obj);
+					  n.label = row.name;
+					  if (with_member && row.member) {
+						  std::string who = row.member->get_npc_name();
+						  n.label += " (" + (who.empty() ? row.member->get_name() : who) + ")";
+					  }
+					  Inv_filter f;
+					  f.bag   = row.obj->as_container();
+					  n.count = rows_of(f);
+					  bags_in(row.obj->as_container(), n.children, false);
+					  into.push_back(n);
+				  }
+			  };
+	if (group == Inv_group::companion) {
+		for (const Inv_member& m : members_) {
+			Inv_node n;
+			n.id            = member_node_id(m.npc);
+			std::string who = m.actor->get_npc_name();
+			n.label         = who.empty() ? m.actor->get_name() : who;
+			Inv_filter f;
+			f.member_npc = m.npc;
+			n.count      = rows_of(f);
+			bags_in(m.actor, n.children, false);
+			out.push_back(n);
+		}
+	} else if (group == Inv_group::item) {
+		for (int i = 1; i < Inv_categories::tab_count; i++) {
+			Inv_node n;
+			n.id    = std::string("t") + Inv_categories::key(Inv_tab(i));
+			n.label = Inv_categories::label(Inv_tab(i));
+			Inv_filter f;
+			f.tab   = Inv_tab(i);
+			n.count = rows_of(f);
+			out.push_back(n);
+		}
+	} else {
+		Inv_node n;
+		n.id    = "carried";
+		n.label = carried_label;
+		Inv_filter f;
+		f.carried_only = true;
+		n.count        = rows_of(f);
+		out.push_back(n);
+		for (const Inv_member& m : members_) {
+			bags_in(m.actor, out, true);
 		}
 	}
 	return out;

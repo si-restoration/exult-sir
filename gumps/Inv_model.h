@@ -60,7 +60,30 @@ struct Inv_filter {
 	Container_game_object* bag        = nullptr;    // Only this bag and the bags in it.
 	Inv_tab                tab        = Inv_tab::all;
 	std::string            search;    // Case-insensitive part of the name.
+	bool                   carried_only = false;    // Only what a member holds itself, not what is in a bag.
 };
+
+// How the sidebar tree groups the items.
+enum class Inv_group {
+	companion,
+	item,
+	container
+};
+
+// One node of the sidebar tree. The id says what selecting it shows
+// (see Inv_model::node_filter); counts are the rows it shows.
+struct Inv_node {
+	std::string           id;
+	std::string           label;
+	int                   count = 0;
+	std::vector<Inv_node> children;
+};
+
+namespace Inv_groups {
+	const char* key(Inv_group g);
+	// "companion", "item" or "container"; anything else gives Companion.
+	Inv_group from_key(const std::string& text);
+}    // namespace Inv_groups
 
 enum class Inv_fail {
 	none,
@@ -114,6 +137,24 @@ public:
 	int count(const Inv_filter& filter, Inv_tab tab) const;
 	// The bags of a member (all depths), for the Where filter.
 	std::vector<Container_game_object*> bags_of(const Actor* member) const;
+
+	/*
+	 *  The sidebar tree. The first node is "all" (everything). Under it every
+	 *  row belongs to exactly one top-level node: Companion = a node per member
+	 *  (its bags nested as they are), Item = a node per category, Container =
+	 *  "carried" (what the members hold themselves) and a node per bag a member
+	 *  holds, bags inside bags nested. `base` (the search text) narrows the
+	 *  counts. `all_label` and `carried_label` name the two nodes that are not
+	 *  members, bags or categories.
+	 */
+	std::vector<Inv_node> tree(
+			Inv_group group, const Inv_filter& base, const std::string& all_label, const std::string& carried_label) const;
+	// What selecting a node shows: sets member_npc, bag, tab and carried_only of `out`
+	// (and leaves its search alone). False if the id is not in the model.
+	bool node_filter(const std::string& id, Inv_filter& out) const;
+	// The node ids of a bag and of a member.
+	static std::string bag_node_id(const Game_object* bag);
+	static std::string member_node_id(int npc);
 
 	/*
 	 *  Actions. Each goes through the same engine paths as dragging, with the

@@ -26,10 +26,13 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "objs.h"
 
 #include <array>
+#include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 class Actor;
+class Mui_tree;
 class Container_game_object;
 class Game_object;
 class Inventory_gump;
@@ -64,8 +67,11 @@ private:
  *  container or paperdoll gump or the ground through the usual paths.
  *
  *  Drawn through Gump_skin with the menu theme, or the Modern theme when the
- *  menu style is classic. The layout is made on a 560 x 420 grid in
- *  reference pixels and scaled by the menu size, like the themed menus.
+ *  menu style is classic. The layout is made on a grid in reference pixels
+ *  and scaled by the menu size, like the themed menus: a sidebar with the
+ *  +/- tree (Mui_tree) as wide as its longest label, then the 560 x 420
+ *  list part. "Group by" (Companion, Item, Container) at the top right
+ *  rebuilds the tree; selecting a node shows its items.
  */
 class Inventory_gump : public Gump {
 public:
@@ -79,7 +85,10 @@ public:
 		tab,        // arg: Inv_tab
 		action,     // arg: Action
 		popup,      // arg: index of the entry
-		portrait    // arg: index in the party strip
+		portrait,      // arg: index in the party strip
+		tree,          // A row of the sidebar tree (the point is queued with it).
+		group,         // The Group by button.
+		group_entry    // arg: Inv_group
 	};
 
 	enum class Action : int {
@@ -148,6 +157,33 @@ public:
 	}
 
 	int tab_count(Inv_tab tab) const;
+
+	// The sidebar tree: how it groups, the selected node (Inv_model::node_filter ids).
+	void set_group(Inv_group group);
+
+	Inv_group get_group() const {
+		return group_;
+	}
+
+	bool select_node(const std::string& id);
+
+	const std::string& get_node() const {
+		return node_;
+	}
+
+	const Mui_tree* get_tree() const {
+		return tree_.get();
+	}
+
+	const Inv_model& model() const {
+		return model_;
+	}
+
+	// Centre of a tree row (or its +/- box) in game coordinates; false if not shown.
+	bool tree_centre(const std::string& id, bool box, int& gx, int& gy) const;
+	// Do the tree labels, the Group by label and the heading fit unshortened?
+	// False with the first that does not in `why`.
+	bool labels_fit(std::string& why) const;
 	// Run an action on the selected row now. `to` (an index of the popup
 	// list the action would show, -1: none) and `quantity` (-1: ask for a
 	// number when a stack is split) are for the keyboard and the tests.
@@ -204,6 +240,7 @@ public:
 	// For Inv_hit_widget.
 	Hit  hit_at(int mx, int my) const;
 	void queue(Hit hit);
+	void queue_tree_click(int mx, int my);
 
 	// The last place and tab the window was left at (kept for the session).
 	static bool remembered_position(int& x, int& y);
@@ -225,6 +262,18 @@ private:
 	std::vector<const Inv_row*>                view_;
 	std::array<int, Inv_categories::tab_count> counts_{};
 	Inv_tab                                    tab_        = Inv_tab::all;
+	bool                                       carried_only_ = false;
+	Inv_group                                  group_        = Inv_group::companion;
+	std::unique_ptr<Mui_tree>                  tree_;
+	std::string                                tree_sig_;    // What the tree was built from.
+	std::string                                node_ = "all";
+	std::string                                pending_node_;
+	std::vector<std::pair<int, int>>           tree_clicks_;
+	float                                      side_w_      = 190;    // Sidebar width, reference pixels.
+	int                                        tree_scroll_ = 0;      // Skin pixels.
+	bool                                       group_open_  = false;
+	float                                      last_ks_     = 0;    // Skin pixels per reference pixel at the last paint.
+	int                                        last_tree_w_ = 0;
 	int                                        member_npc_ = -1;
 	Inv_sort                                   sort_       = Inv_sort::name;
 	bool                                       descending_ = false;
@@ -250,10 +299,20 @@ private:
 	void     refresh();
 	void     keep_on_screen();
 	bool     display_offset(int& dx, int& dy) const;
+	// A rectangle of the list part (x from its left edge), and of the whole window.
 	TileRect rect_of(const Ref& r) const;
+	TileRect    window_rect_of(const Ref& r) const;
+	float       total_w() const;
+	TileRect    side_rect() const;
+	TileRect    group_rect() const;
+	TileRect    group_entry_rect(int index) const;
+	bool        to_tree(int mx, int my, int& tx, int& ty) const;
+	void        rebuild_tree();
+	void        apply_node(const std::string& id);
+	void        sync_tree(const std::string& id);
+	std::string node_label() const;
 	// Layout, reference grid.
 	std::vector<Vis_row>                      visible_rows() const;
-	std::vector<std::pair<Inv_tab, TileRect>> tab_rects() const;
 	TileRect                                  action_rect(Action action, const TileRect& strip) const;
 	TileRect                                  popup_rect() const;
 	TileRect                                  popup_entry_rect(int index) const;
@@ -262,7 +321,6 @@ private:
 	int                                       member_at(int mx, int my) const;
 	TileRect                                  close_rect() const;
 	TileRect                                  search_rect() const;
-	TileRect                                  member_rect() const;
 	TileRect                                  sort_rect() const;
 	TileRect                                  rows_rect() const;
 	bool                                      action_enabled(Action action, const Inv_row& row) const;

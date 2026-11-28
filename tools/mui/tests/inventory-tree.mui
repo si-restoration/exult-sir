@@ -1,0 +1,223 @@
+# Party inventory as a +/- tree (Group D, item 15): Group by Companion, Item and Container rebuild
+# the sidebar tree; each lists every item once; selecting a node shows its items; search narrows the
+# counts; labels never shorten at Menu size 100 and 150. Run with tools/mui/tests/run.sh.
+display 1280 800
+wait 2500
+inv-gump free-avatar
+inv-party 1 2
+inv-gather 1 2
+inv-clear 0
+inv-clear 1
+inv-clear 2
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new sword 599 0 1 bag:pack
+inv-new bow 597 0 1 bag:pack
+inv-new arrows 722 0 30 bag:pack
+inv-new gold 644 0 100 bag:pack
+inv-new key 641 0 1 bag:bag
+inv-new bread 377 0 1 bag:bag
+inv-new shield 543 0 1 npc:0
+inv-new pack1 801 0 1 npc:1
+inv-new dagger 594 0 1 bag:pack1
+inv-new bread1 377 0 1 npc:2
+set-config config/gameplay/inventory_group_by none
+# ===== style ultima
+style ultima
+inv-gump open
+wait 400
+inv-gump menu-scale 100
+wait 200
+inv-gump expect-open yes
+# --- Companion (the default): Everything, then one node per member, bags nested as they are
+inv-gump expect-group companion
+inv-gump expect-node all
+inv-gump expect-tree-top 4
+inv-gump expect-tree all count 12
+inv-gump expect-tree npc:0 count 9
+inv-gump expect-tree npc:1 count 2
+inv-gump expect-tree npc:2 count 1
+inv-gump expect-tree npc:0 closed
+inv-gump expect-group-once
+inv-expect-label-fits
+shot ${SHOTS}/inventory-tree-ultima-companion.png
+# a real click on a member's +/- opens it; a click on its bag shows the bag
+inv-gump tree-toggle npc:0
+wait 300
+inv-gump expect-tree npc:0 open
+inv-gump tree-toggle bag:pack
+wait 300
+inv-gump tree-click bag:bag
+wait 300
+inv-gump expect-node bag:bag
+inv-gump expect-filter bag:bag
+inv-gump expect-rows 2
+inv-gump tree-click npc:1
+wait 300
+inv-gump expect-node npc:1
+inv-gump expect-member 1
+inv-gump expect-rows 2
+shot ${SHOTS}/inventory-tree-ultima-companion-open.png
+# clicking a member's name also opens it; the right arrow goes to the next row (its bag)
+inv-gump expect-tree npc:1 open
+key right
+wait 200
+inv-gump expect-node bag:pack1
+inv-gump expect-rows 1
+# --- Item: a node per category
+inv-gump click group
+wait 200
+inv-gump click group-entry 1
+wait 300
+inv-gump expect-group item
+inv-gump expect-node all
+inv-gump expect-tree-top 11
+inv-gump expect-tree item:weapons count 3
+inv-gump expect-tree item:food count 2
+inv-gump expect-group-once
+inv-gump tree-click item:food
+wait 300
+inv-gump expect-current-tab food
+inv-gump expect-rows 2
+inv-expect-label-fits
+shot ${SHOTS}/inventory-tree-ultima-item.png
+# search narrows the list and the counts
+inv-gump search bread
+wait 200
+inv-gump expect-rows 2
+inv-gump expect-tree item:weapons count 0
+inv-gump expect-tree all count 2
+inv-gump search none
+wait 200
+# --- Container: what the members hold themselves, then every bag, nested
+inv-gump group-by container
+wait 300
+inv-gump expect-group container
+inv-gump expect-tree carried count 4
+inv-gump expect-tree bag:pack count 7
+inv-gump expect-tree bag:pack1 count 1
+inv-gump expect-tree-top 4
+inv-gump expect-group-once
+inv-gump tree-select bag:bag
+wait 300
+inv-gump expect-rows 2
+inv-gump tree-click carried
+wait 300
+inv-gump expect-node carried
+inv-gump expect-rows 4
+inv-expect-label-fits
+shot ${SHOTS}/inventory-tree-ultima-container.png
+# --- Menu size 150: the window grows with the labels; nothing shortens
+inv-gump menu-scale 150
+wait 400
+inv-expect-label-fits
+inv-gump expect-on-screen
+shot ${SHOTS}/inventory-tree-ultima-150.png
+inv-gump menu-scale 100
+wait 300
+# the grouping chosen in the window lasts for the session; the next open starts from the setting
+inv-gump close
+wait 200
+# ===== style modern
+style modern
+inv-gump open
+wait 400
+inv-gump menu-scale 100
+wait 200
+inv-gump expect-open yes
+# --- Companion (the default): Everything, then one node per member, bags nested as they are
+inv-gump expect-group companion
+# the tree remembers its open nodes and selection for the session
+inv-gump expect-node bag:pack1
+inv-gump expect-tree npc:0 open
+inv-gump tree-select all
+wait 200
+inv-gump expect-node all
+inv-gump expect-tree-top 4
+inv-gump expect-tree all count 12
+inv-gump expect-tree npc:0 count 9
+inv-gump expect-tree npc:1 count 2
+inv-gump expect-tree npc:2 count 1
+inv-gump expect-group-once
+inv-expect-label-fits
+shot ${SHOTS}/inventory-tree-modern-companion.png
+# a real click on a member's +/- opens it; a click on its bag shows the bag
+inv-gump tree-click bag:bag
+wait 300
+inv-gump expect-node bag:bag
+inv-gump expect-filter bag:bag
+inv-gump expect-rows 2
+inv-gump tree-click npc:1
+wait 300
+inv-gump expect-node npc:1
+inv-gump expect-member 1
+inv-gump expect-rows 2
+shot ${SHOTS}/inventory-tree-modern-companion-open.png
+# it was open (remembered), so clicking its name closes it; the right arrow goes to the next member
+inv-gump expect-tree npc:1 closed
+key right
+wait 200
+inv-gump expect-node npc:2
+inv-gump expect-rows 1
+# --- Item: a node per category
+inv-gump click group
+wait 200
+inv-gump click group-entry 1
+wait 300
+inv-gump expect-group item
+inv-gump expect-node item:food
+inv-gump expect-tree-top 11
+inv-gump expect-tree item:weapons count 3
+inv-gump expect-tree item:food count 2
+inv-gump expect-group-once
+inv-gump tree-click item:food
+wait 300
+inv-gump expect-current-tab food
+inv-gump expect-rows 2
+inv-expect-label-fits
+shot ${SHOTS}/inventory-tree-modern-item.png
+# search narrows the list and the counts
+inv-gump search bread
+wait 200
+inv-gump expect-rows 2
+inv-gump expect-tree item:weapons count 0
+inv-gump expect-tree all count 2
+inv-gump search none
+wait 200
+# --- Container: what the members hold themselves, then every bag, nested
+inv-gump group-by container
+wait 300
+inv-gump expect-group container
+inv-gump expect-tree carried count 4
+inv-gump expect-tree bag:pack count 7
+inv-gump expect-tree bag:pack1 count 1
+inv-gump expect-tree-top 4
+inv-gump expect-group-once
+inv-gump tree-select bag:bag
+wait 300
+inv-gump expect-rows 2
+inv-gump tree-click carried
+wait 300
+inv-gump expect-node carried
+inv-gump expect-rows 4
+inv-expect-label-fits
+shot ${SHOTS}/inventory-tree-modern-container.png
+# --- Menu size 150: the window grows with the labels; nothing shortens
+inv-gump menu-scale 150
+wait 400
+inv-expect-label-fits
+inv-gump expect-on-screen
+shot ${SHOTS}/inventory-tree-modern-150.png
+inv-gump menu-scale 100
+wait 300
+# the grouping chosen in the window lasts for the session; the next open starts from the setting
+inv-gump close
+wait 200
+# config/gameplay/inventory_group_by picks the first grouping
+set-config config/gameplay/inventory_group_by item
+inv-gump open
+wait 300
+inv-gump expect-group item
+inv-gump close
+set-config config/gameplay/inventory_group_by none
+quit

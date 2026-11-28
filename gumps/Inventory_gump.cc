@@ -22,10 +22,12 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 #include "Inventory_gump.h"
 
+#include "Configuration.h"
 #include "Gump_manager.h"
 #include "Gump_skin.h"
 #include "Mui_font.h"
 #include "Mui_router.h"
+#include "Mui_widgets.h"
 #include "actors.h"
 #include "cheat.h"
 #include "contain.h"
@@ -60,21 +62,24 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include <cstdio>
 
 namespace {
-	// The grid the layout is made on, in reference pixels.
+	// The grid of the list part, in reference pixels (the sidebar is left of it).
 	constexpr float ref_w = 560;
 	constexpr float ref_h = 420;
+	constexpr float side_min = 190;
+	constexpr float side_max = 360;
+	constexpr float side_top = 44;
 
-	constexpr float row_h       = 24;
-	constexpr float strip_h     = 28;
-	constexpr float rows_x      = 8;
-	constexpr float rows_y      = 110;
-	constexpr float rows_w      = 544;
-	constexpr float rows_bottom = 356;
-	constexpr float popup_w     = 196;
-	constexpr float popup_entry = 20;
-	constexpr int   popup_max   = 7;
-	constexpr float party_y     = 366;
-	constexpr int   page_rows   = 8;
+	constexpr float row_h        = 24;
+	constexpr float strip_h      = 28;
+	constexpr float rows_x       = 8;
+	constexpr float rows_y       = 84;
+	constexpr float rows_w       = 544;
+	constexpr float rows_bottom  = 356;
+	constexpr float popup_w      = 196;
+	constexpr float popup_entry  = 20;
+	constexpr int   popup_max    = 7;
+	constexpr float party_y      = 366;
+	constexpr int   page_rows    = 8;
 
 	// The columns of a row, from the left edge of the panel.
 	constexpr float col_item  = 34;
@@ -82,6 +87,45 @@ namespace {
 	constexpr float col_wt    = 336;
 	constexpr float col_who   = 372;
 	constexpr float col_where = 440;
+
+	std::string msg(unsigned id, const char* fallback);
+
+	// The open nodes and selection of the tree per Group by, kept for the session.
+	Mui_tree_state g_tree_state[3];
+
+	std::string group_label(Inv_group g) {
+		switch (g) {
+		case Inv_group::item:
+			return msg(0x1069, "Item");
+		case Inv_group::container:
+			return msg(0x106A, "Container");
+		default:
+			return msg(0x1068, "Companion");
+		}
+	}
+
+	std::string group_button_text(Inv_group g) {
+		return msg(0x1078, "Group by:") + " " + group_label(g) + " v";
+	}
+
+	Mui_tree_node to_tree_node(const Inv_node& n) {
+		Mui_tree_node t;
+		t.id    = n.id;
+		t.label = n.label;
+		t.count = n.count;
+		for (const Inv_node& c : n.children) {
+			t.children.push_back(to_tree_node(c));
+		}
+		return t;
+	}
+
+	void signature(const std::vector<Inv_node>& nodes, std::string& out) {
+		for (const Inv_node& n : nodes) {
+			out += n.id + '\t' + n.label + '\t' + std::to_string(n.count) + '{';
+			signature(n.children, out);
+			out += '}';
+		}
+	}
 
 	// Where the position of the window is kept for the session.
 	bool g_have_position = false;
@@ -200,7 +244,9 @@ bool Inv_hit_widget::mouse_up(int mx, int my, MouseButton button) {
 	}
 	const Inventory_gump::Hit hit = gump->hit_at(mx, my);
 	// A release on the same control is a click.
-	if (static_cast<int>(hit.kind) == kind && hit.arg == arg && kind != 0) {
+	if (hit.kind == Inventory_gump::Kind::tree && kind == static_cast<int>(hit.kind)) {
+		gump->queue_tree_click(mx, my);    // The tree finds the row and the +/- box itself.
+	} else if (static_cast<int>(hit.kind) == kind && hit.arg == arg && kind != 0) {
 		gump->queue(hit);
 	}
 	kind = 0;
@@ -226,7 +272,13 @@ Inventory_gump::Inventory_gump(int initx, int inity) : Gump(nullptr, initx, init
 	} else if (initx < 0 || inity < 0) {
 		set_pos();
 	}
+	// config/gameplay/inventory_group_by (Options: Menus & Conversations) is the first grouping.
+	std::string group;
+	config->value("config/gameplay/inventory_group_by", group, "companion");
+	group_ = Inv_groups::from_key(group);
 	refresh();
+	const std::string sel = g_tree_state[static_cast<int>(group_)].get_selected();
+	apply_node(sel.empty() ? std::string("all") : sel);
 }
 
 Inventory_gump::~Inventory_gump() {
@@ -259,14 +311,22 @@ float Inventory_gump::game_scale() const {
 	return std::max(0.2f, f > 0.0f ? s / f : s);
 }
 
+float Inventory_gump::total_w() const {
+	return side_w_ + ref_w;
+}
+
 TileRect Inventory_gump::get_rect() const {
 	const float k = game_scale();
-	return TileRect(x, y, std::max(1, int(std::lround(ref_w * k))), std::max(1, int(std::lround(ref_h * k))));
+	return TileRect(x, y, std::max(1, int(std::lround(total_w() * k))), std::max(1, int(std::lround(ref_h * k))));
 }
 
 TileRect Inventory_gump::rect_of(const Ref& r) const {
+	return window_rect_of({r.x + side_w_, r.y, r.w, r.h});
+}
+
+TileRect Inventory_gump::window_rect_of(const Ref& r) const {
 	const TileRect p  = get_rect();
-	const float    kx = float(p.w) / ref_w;
+	const float    kx = float(p.w) / total_w();
 	const float    ky = float(p.h) / ref_h;
 	const int      x0 = p.x + int(std::lround(r.x * kx));
 	const int      y0 = p.y + int(std::lround(r.y * ky));
@@ -288,11 +348,21 @@ TileRect Inventory_gump::close_rect() const {
 }
 
 TileRect Inventory_gump::search_rect() const {
-	return rect_of({112, 10, 248, 24});
+	return rect_of({8, 10, 236, 24});
 }
 
-TileRect Inventory_gump::member_rect() const {
-	return rect_of({366, 10, 86, 24});
+// Group by, at the top right before Sort.
+TileRect Inventory_gump::group_rect() const {
+	return rect_of({250, 10, 202, 24});
+}
+
+TileRect Inventory_gump::group_entry_rect(int index) const {
+	return rect_of({250, 36 + 22.0f * float(index), 202, 22});
+}
+
+// The tree's part of the sidebar, below the title.
+TileRect Inventory_gump::side_rect() const {
+	return window_rect_of({8, side_top, side_w_ - 14, ref_h - side_top - 8});
 }
 
 TileRect Inventory_gump::sort_rect() const {
@@ -301,44 +371,6 @@ TileRect Inventory_gump::sort_rect() const {
 
 TileRect Inventory_gump::rows_rect() const {
 	return rect_of({rows_x, rows_y, rows_w, rows_bottom - rows_y});
-}
-
-/*
- *  The tabs share the strip by the width of their text.
- */
-
-std::vector<std::pair<Inv_tab, TileRect>> Inventory_gump::tab_rects() const {
-	std::vector<std::pair<Inv_tab, TileRect>> out;
-	const int                                 n = Inv_categories::tab_count;
-	std::vector<float>                        widths(size_t(n), 1.0f);
-	const auto                                theme = screen_theme();
-	Image_window*                             iwin  = gwin->get_win();
-	const float s = Mui_theme::ui_scale(iwin->get_display_width(), iwin->get_display_height(), Mui::menu_scale());
-	if (theme) {
-		const Mui_text_font* f = Mui_fonts::get().pick(theme->font(Mui_font_role::body).face, int(std::lround(11 * s)));
-		if (f) {
-			for (int i = 0; i < n; i++) {
-				const Inv_tab     tab  = Inv_tab(i);
-				const std::string text = std::string(Inv_categories::label(tab)) + " " + std::to_string(tab_count(tab));
-				widths[size_t(i)]      = float(f->width(text)) / s + 12.0f;
-			}
-		}
-	}
-	float total = 0;
-	for (const float w : widths) {
-		total += w;
-	}
-	const float avail = 540.0f - 2.0f * float(n - 1);
-	// Fit the strip: squeeze when too wide, share what is left when narrow.
-	const float extra = total < avail ? (avail - total) / float(n) : 0.0f;
-	const float scale = total > avail ? avail / total : 1.0f;
-	float       cx    = 10;
-	for (int i = 0; i < n; i++) {
-		const float w = widths[size_t(i)] * scale + extra;
-		out.emplace_back(Inv_tab(i), rect_of({cx, 44, w, 24}));
-		cx += w + 2.0f;
-	}
-	return out;
 }
 
 int Inventory_gump::tab_count(Inv_tab tab) const {
@@ -388,7 +420,7 @@ const Inv_row* Inventory_gump::row_at(int mx, int my, int* index) const {
 }
 
 TileRect Inventory_gump::action_rect(Action action, const TileRect& strip) const {
-	constexpr static float widths[] = {78, 64, 68, 40, 44, 56};
+	static constexpr float widths[] = {78, 64, 68, 40, 44, 56};
 	const int              n        = static_cast<int>(action);
 	float                  cx       = col_item;
 	for (int i = 0; i < n; i++) {
@@ -443,17 +475,17 @@ int Inventory_gump::popup_visible() const {
 }
 
 TileRect Inventory_gump::popup_rect() const {
-	const float h  = float(popup_visible()) * popup_entry + 8;
+	const float h = float(popup_visible()) * popup_entry + 8;
 	float       px = col_item;
 	float       py = 120;
 	for (const Vis_row& vr : visible_rows()) {
 		if (vr.strip.w > 0 && vr.row->obj == selected()) {
-			const TileRect p   = get_rect();
-			const TileRect btn = action_rect(popup_, vr.strip);
-			const float    kx  = float(p.w) / ref_w;
-			const float    ky  = float(p.h) / ref_h;
-			px                 = float(btn.x - p.x) / kx;
-			py                 = float(btn.y + btn.h - p.y) / ky + 2;
+			const TileRect  p   = get_rect();
+			const TileRect  btn = action_rect(popup_, vr.strip);
+			const float     kx  = float(p.w) / total_w();
+			const float     ky  = float(p.h) / ref_h;
+			px                  = float(btn.x - p.x) / kx - side_w_;
+			py                  = float(btn.y + btn.h - p.y) / ky + 2;
 			if (py + h > ref_h - 4) {
 				py = float(btn.y - p.y) / ky - h - 2;
 			}
@@ -465,12 +497,12 @@ TileRect Inventory_gump::popup_rect() const {
 }
 
 TileRect Inventory_gump::popup_entry_rect(int index) const {
-	const TileRect pr = popup_rect();
-	const TileRect p  = get_rect();
-	const float    kx = float(p.w) / ref_w;
-	const float    ky = float(p.h) / ref_h;
-	const float    px = float(pr.x - p.x) / kx;
-	const float    py = float(pr.y - p.y) / ky;
+	const TileRect  pr = popup_rect();
+	const TileRect  p  = get_rect();
+	const float     kx = float(p.w) / total_w();
+	const float     ky = float(p.h) / ref_h;
+	const float     px = float(pr.x - p.x) / kx - side_w_;
+	const float     py = float(pr.y - p.y) / ky;
 	return rect_of({px + 4, py + 4 + float(index - popup_top_) * popup_entry, popup_w - 8, popup_entry});
 }
 
@@ -490,21 +522,31 @@ Inventory_gump::Hit Inventory_gump::hit_at(int mx, int my) const {
 			return {Kind::popup, -1};    // Inside, between entries: stay open.
 		}
 	}
+	if (group_open_) {
+		for (int i = 0; i < 3; i++) {
+			if (group_entry_rect(i).has_point(mx, my)) {
+				return {Kind::group_entry, i};
+			}
+		}
+	}
 	if (close_rect().has_point(mx, my)) {
 		return {Kind::close, 0};
 	}
 	if (search_rect().has_point(mx, my)) {
 		return {Kind::search, 0};
 	}
-	if (member_rect().has_point(mx, my)) {
-		return {Kind::member, 0};
+	if (group_rect().has_point(mx, my)) {
+		return {Kind::group, 0};
 	}
 	if (sort_rect().has_point(mx, my)) {
 		return {Kind::sort, 0};
 	}
-	for (const auto& [tab, rect] : tab_rects()) {
-		if (rect.has_point(mx, my)) {
-			return {Kind::tab, static_cast<int>(tab)};
+	// A row of the tree (the empty part of the sidebar drags the window).
+	if (side_rect().has_point(mx, my)) {
+		int tx;
+		int ty;
+		if (to_tree(mx, my, tx, ty) && tree_->rect.has_point(tx, ty)) {
+			return {Kind::tree, 0};
 		}
 	}
 	const Inv_row* sel = row_of_selection();
@@ -535,19 +577,21 @@ bool Inventory_gump::hit_centre(Hit hit, int& gx, int& gy) const {
 	case Kind::search:
 		r = search_rect();
 		break;
-	case Kind::member:
-		r = member_rect();
+	case Kind::group:
+		r = group_rect();
+		break;
+	case Kind::group_entry:
+		if (group_open_ && hit.arg >= 0 && hit.arg < 3) {
+			r = group_entry_rect(hit.arg);
+		}
 		break;
 	case Kind::sort:
 		r = sort_rect();
 		break;
 	case Kind::tab:
-		for (const auto& [tab, rect] : tab_rects()) {
-			if (static_cast<int>(tab) == hit.arg) {
-				r = rect;
-			}
-		}
-		break;
+		// A tab is the category's node of the tree (Group by Item).
+		return hit.arg == 0 ? tree_centre("all", false, gx, gy)
+							: tree_centre(std::string("t") + Inv_categories::key(Inv_tab(hit.arg)), false, gx, gy);
 	case Kind::action:
 		for (const Vis_row& vr : visible_rows()) {
 			if (vr.strip.w > 0 && vr.row->obj == selected()) {
@@ -608,10 +652,12 @@ void Inventory_gump::refresh() {
 	filter.member_npc = member_npc_;
 	filter.tab        = tab_;
 	filter.search     = search_;
+	filter.carried_only = carried_only_;
 	if (const auto bag = bag_filter_.lock()) {
 		filter.bag = bag->as_container();
 	}
 	view_ = model_.view(filter, sort_, descending_);
+	rebuild_tree();
 	// The tab counts follow the other filters.
 	for (int i = 0; i < Inv_categories::tab_count; i++) {
 		counts_[size_t(i)] = model_.count(filter, Inv_tab(i));
@@ -627,6 +673,245 @@ void Inventory_gump::refresh() {
 	if (!status_.empty() && SDL_GetTicks() > status_until_) {
 		status_.clear();
 	}
+}
+
+/*
+ *  The sidebar tree. It is rebuilt when what it shows changed (items moved,
+ *  the search, the grouping); its open nodes and selection are kept for the
+ *  session per grouping. The window widens to its longest label.
+ */
+
+void Inventory_gump::rebuild_tree() {
+	Inv_filter base;
+	base.search                       = search_;
+	const std::vector<Inv_node> nodes = model_.tree(group_, base, msg(0x1079, "Everything"), msg(0x107A, "Carried, not in a bag"));
+	std::string                 sig   = std::to_string(static_cast<int>(group_)) + '|';
+	signature(nodes, sig);
+	if (tree_ && sig == tree_sig_) {
+		return;
+	}
+	tree_sig_ = sig;
+	std::vector<Mui_tree_node> tnodes;
+	for (const Inv_node& n : nodes) {
+		tnodes.push_back(to_tree_node(n));
+	}
+	Mui_tree_state& saved = g_tree_state[static_cast<int>(group_)];
+	tree_                 = std::make_unique<Mui_tree>("inv.tree", std::move(tnodes), [this](const std::string& id) {
+        pending_node_ = id;
+    });
+	tree_->state          = saved;
+	tree_->state.set_selected(node_);
+	tree_->on_toggle = [this] {
+		g_tree_state[static_cast<int>(group_)] = tree_->state;
+		gwin->set_all_dirty();
+	};
+	// The width: the longest label at its depth with its box, count and
+	// padding, as Mui_tree lays a row out, in reference pixels.
+	const auto    theme = screen_theme();
+	Image_window* iwin  = gwin->get_win();
+	const float   s     = Mui_theme::ui_scale(iwin->get_display_width(), iwin->get_display_height(), Mui::menu_scale());
+	float         need  = side_min;
+	if (theme && s > 0) {
+		const auto&          m    = theme->metrics;
+		const Mui_text_font* body = Mui_fonts::get().pick(
+				theme->font(Mui_font_role::body).face, int(std::lround(theme->font(Mui_font_role::body).px * s)));
+		const Mui_text_font* small = Mui_fonts::get().pick(
+				theme->font(Mui_font_role::small).face, int(std::lround(theme->font(Mui_font_role::small).px * s)));
+		const float                                            row  = m.control_h;
+		const float                                            ind  = m.indent * 0.75f;
+		const float                                            box  = std::max(8.0f / s, row / 2);
+		const float                                            pad  = std::max(2.0f / s, ind / 4);
+		std::function<void(const std::vector<Inv_node>&, int)> walk = [&](const std::vector<Inv_node>& list, int depth) {
+			for (const Inv_node& n : list) {
+				const float lw = body ? float(body->width(n.label)) / s : 0;
+				const float cw = small ? float(small->width(std::to_string(n.count))) / s : 0;
+				need           = std::max(need, 4 * pad + float(depth) * ind + box + lw + cw + 6 + 14);
+				walk(n.children, depth + 1);
+			}
+		};
+		walk(nodes, 0);
+	}
+	const float w = std::min(side_max, std::ceil(need));
+	if (w > side_w_) {
+		// Only grows while the window is open, so it does not jump about.
+		side_w_ = w;
+		gwin->set_all_dirty();
+	}
+}
+
+void Inventory_gump::apply_node(const std::string& id) {
+	Inv_filter f;
+	if (!model_.node_filter(id, f)) {
+		return;
+	}
+	node_         = id;
+	member_npc_   = f.member_npc;
+	tab_          = f.tab;
+	carried_only_ = f.carried_only;
+	if (f.bag) {
+		bag_filter_ = f.bag->weak_from_this();
+	} else {
+		bag_filter_.reset();
+	}
+	top_ = 0;
+	close_popup();
+	g_tree_state[static_cast<int>(group_)].set_selected(id);
+	refresh();
+	if (tree_) {
+		tree_->state.set_selected(id);
+	}
+	gwin->set_all_dirty();
+}
+
+// Show a filter that was set some other way as the matching node, if there is one.
+void Inventory_gump::sync_tree(const std::string& id) {
+	if (!tree_) {
+		return;
+	}
+	if (tree_->has_node(id)) {
+		node_ = id;
+		tree_->reveal(id);
+		tree_->state.set_selected(id);
+	} else {
+		node_.clear();
+		tree_->state.set_selected(std::string());
+	}
+	g_tree_state[static_cast<int>(group_)] = tree_->state;
+}
+
+bool Inventory_gump::select_node(const std::string& id) {
+	refresh();
+	if (!tree_ || !tree_->has_node(id)) {
+		return false;
+	}
+	tree_->reveal(id);
+	g_tree_state[static_cast<int>(group_)] = tree_->state;
+	apply_node(id);
+	return true;
+}
+
+void Inventory_gump::set_group(Inv_group group) {
+	group_open_ = false;
+	if (group == group_) {
+		return;
+	}
+	group_       = group;
+	tree_scroll_ = 0;
+	tree_.reset();
+	refresh();
+	const std::string sel = g_tree_state[static_cast<int>(group_)].get_selected();
+	apply_node(sel.empty() || !tree_ || !tree_->has_node(sel) ? std::string("all") : sel);
+}
+
+std::string Inventory_gump::node_label() const {
+	if (node_.empty() || !tree_) {
+		return Inv_categories::label(tab_);
+	}
+	// The path of the node: "Shamino > Backpack > Bag".
+	std::string                                                         out;
+	std::function<bool(const std::vector<Mui_tree_node>&, std::string)> find
+			= [&](const std::vector<Mui_tree_node>& list, std::string path) {
+				  for (const Mui_tree_node& n : list) {
+					  const std::string here = path.empty() ? n.label : path + " > " + n.label;
+					  if (n.id == node_) {
+						  out = here;
+						  return true;
+					  }
+					  if (find(n.children, here)) {
+						  return true;
+					  }
+				  }
+				  return false;
+			  };
+	find(tree_->get_nodes(), std::string());
+	return out;
+}
+
+// Game coordinates to the skin pixels the tree is laid out in.
+bool Inventory_gump::to_tree(int mx, int my, int& tx, int& ty) const {
+	if (!tree_ || !skin || last_ks_ <= 0) {
+		return false;
+	}
+	const TileRect r = skin->to_skin(TileRect(mx, my, 1, 1));
+	tx               = r.x;
+	ty               = r.y;
+	return true;
+}
+
+bool Inventory_gump::tree_centre(const std::string& id, bool box, int& gx, int& gy) const {
+	TileRect r;
+	if (!tree_ || !skin || last_ks_ <= 0 || !tree_->has_node(id)) {
+		return false;
+	}
+	if (!const_cast<Mui_tree*>(tree_.get())->find_part(tree_->id + "." + id + (box ? ".box" : ""), r)) {
+		return false;
+	}
+	const TileRect area = skin->to_skin(side_rect());
+	if (r.y < area.y || r.y + r.h > area.y + area.h) {
+		return false;    // Scrolled out of the sidebar.
+	}
+	const TileRect g = skin->to_game(r);
+	gx               = g.x + g.w / 2;
+	gy               = g.y + g.h / 2;
+	return true;
+}
+
+void Inventory_gump::queue_tree_click(int mx, int my) {
+	tree_clicks_.emplace_back(mx, my);
+}
+
+bool Inventory_gump::labels_fit(std::string& why) const {
+	const auto theme = screen_theme();
+	if (!tree_ || !theme || last_ks_ <= 0 || last_tree_w_ <= 0) {
+		why = "not painted yet";
+		return false;
+	}
+	// As Mui_tree lays a row out, with the painter the skin used.
+	const float          ks   = last_ks_;
+	const auto&          m    = theme->metrics;
+	const Mui_text_font* body = Mui_fonts::get().pick(
+			theme->font(Mui_font_role::body).face, int(std::lround(theme->font(Mui_font_role::body).px * ks)));
+	const Mui_text_font* small = Mui_fonts::get().pick(
+			theme->font(Mui_font_role::small).face, int(std::lround(theme->font(Mui_font_role::small).px * ks)));
+	auto px = [&](float ref) {
+		return ref <= 0 ? 0 : std::max(1, int(std::lround(ref * ks)));
+	};
+	const int                                                   row  = px(m.control_h);
+	const int                                                   ind  = px(m.indent * 0.75f);
+	const int                                                   box  = std::max(8, row / 2);
+	const int                                                   pad  = std::max(2, ind / 4);
+	bool                                                        ok   = true;
+	std::function<void(const std::vector<Mui_tree_node>&, int)> walk = [&](const std::vector<Mui_tree_node>& list, int depth) {
+		for (const Mui_tree_node& n : list) {
+			if (!ok) {
+				return;
+			}
+			const int lw   = body ? body->width(n.label) : 0;
+			const int cw   = n.count >= 0 && small ? small->width(std::to_string(n.count)) + pad : 0;
+			const int need = pad + depth * ind + box + pad + lw + pad + cw;
+			if (need > last_tree_w_) {
+				ok  = false;
+				why = "tree label \"" + n.label + "\" needs " + std::to_string(need) + " of " + std::to_string(last_tree_w_);
+			}
+			walk(n.children, depth + 1);
+		}
+	};
+	walk(tree_->get_nodes(), 0);
+	if (!ok) {
+		return false;
+	}
+	// The Group by button: body text at 12 reference pixels inside its plate.
+	const Mui_text_font* f12 = Mui_fonts::get().pick(theme->font(Mui_font_role::body).face, std::max(1, int(std::lround(12 * ks))));
+	for (int g = 0; g < 3 && f12; g++) {
+		const int need  = f12->width(group_button_text(Inv_group(g)));
+		const int avail = int(std::lround(202 * ks)) - 2 * px(4);
+		if (need > avail) {
+			why = "Group by label \"" + group_button_text(Inv_group(g)) + "\" needs " + std::to_string(need) + " of "
+				  + std::to_string(avail);
+			return false;
+		}
+	}
+	return true;
 }
 
 int Inventory_gump::selected_index() const {
@@ -688,11 +973,33 @@ void Inventory_gump::move_selection(int delta) {
 	select(view_[size_t(next)]->obj);
 }
 
+// The node that shows exactly the filter now, or none.
+static std::string node_for(int member, const Game_object* bag, Inv_tab tab, bool carried) {
+	const int set = (member >= 0) + (bag != nullptr) + (tab != Inv_tab::all) + carried;
+	if (set == 0) {
+		return "all";
+	}
+	if (set > 1) {
+		return std::string();
+	}
+	if (member >= 0) {
+		return Inv_model::member_node_id(member);
+	}
+	if (bag) {
+		return Inv_model::bag_node_id(bag);
+	}
+	if (carried) {
+		return "carried";
+	}
+	return std::string("t") + Inv_categories::key(tab);
+}
+
 void Inventory_gump::set_tab(Inv_tab tab) {
 	tab_ = tab;
 	top_ = 0;
 	close_popup();
 	refresh();
+	sync_tree(node_for(member_npc_, get_bag_filter(), tab_, carried_only_));
 	gwin->set_all_dirty();
 }
 
@@ -701,6 +1008,7 @@ void Inventory_gump::set_member(int npc) {
 	top_        = 0;
 	close_popup();
 	refresh();
+	sync_tree(node_for(member_npc_, get_bag_filter(), tab_, carried_only_));
 	gwin->set_all_dirty();
 }
 
@@ -726,6 +1034,7 @@ void Inventory_gump::set_bag_filter(Container_game_object* bag) {
 	}
 	top_ = 0;
 	refresh();
+	sync_tree(node_for(member_npc_, get_bag_filter(), tab_, carried_only_));
 	gwin->set_all_dirty();
 }
 
@@ -819,7 +1128,8 @@ void Inventory_gump::open_popup(Action action) {
 	popup_entries_ = targets_for(action);
 	if (popup_entries_.empty()) {
 		popup_ = Action::count_;
-		set_status(action == Action::give ? msg(0xE79, "No one to give it to.") : msg(0xE7A, "Nowhere to put it."));
+		set_status(
+				action == Action::give ? msg(0xE79, "No one to give it to.") : msg(0xE7A, "Nowhere to put it."));
 		return;
 	}
 	popup_     = action;
@@ -841,11 +1151,11 @@ Inv_result Inventory_gump::run_action(Action action, const Popup_entry* entry, i
 	if (!row) {
 		return Inv_result{false, Inv_fail::not_found};
 	}
-	Game_object*             obj    = row->obj;
-	const Game_object_shared keep   = obj->shared_from_this();
-	const int                have   = row->quantity;
-	Actor*                   holder = row->member;
-	Container_game_object*   parent = row->parent;
+	Game_object*       obj  = row->obj;
+	const Game_object_shared keep = obj->shared_from_this();
+	const int          have = row->quantity;
+	Actor*             holder = row->member;
+	Container_game_object* parent = row->parent;
 	if (action == Action::show) {
 		if (parent && parent->as_actor()) {
 			parent->as_actor()->show_inventory();
@@ -946,7 +1256,7 @@ void Inventory_gump::apply(Hit hit) {
 	}
 	case Kind::sort: {
 		// Cycle the key; the same key twice reverses it.
-		constexpr static Inv_sort order[] = {Inv_sort::name, Inv_sort::weight, Inv_sort::who, Inv_sort::quantity};
+		static constexpr Inv_sort order[] = {Inv_sort::name, Inv_sort::weight, Inv_sort::who, Inv_sort::quantity};
 		size_t                    at      = 0;
 		for (size_t i = 0; i < 4; i++) {
 			if (order[i] == sort_) {
@@ -964,6 +1274,13 @@ void Inventory_gump::apply(Hit hit) {
 	}
 	case Kind::tab:
 		set_tab(Inv_tab(hit.arg));
+		break;
+	case Kind::group:
+		group_open_ = !group_open_;
+		close_popup();
+		break;
+	case Kind::group_entry:
+		set_group(Inv_group(std::clamp(hit.arg, 0, 2)));
 		break;
 	case Kind::action: {
 		const Action action = Action(hit.arg);
@@ -1002,8 +1319,8 @@ void Inventory_gump::apply(Hit hit) {
  *  does for a new gump) when the menu size or the display changes.
  */
 bool Inventory_gump::display_offset(int& dx, int& dy) const {
-	Image_window* iwin = gwin->get_win();
-	const float   f    = iwin->get_ui_scale_factor(Image_window::UiLayerGumps);
+	Image_window*  iwin = gwin->get_win();
+	const float    f    = iwin->get_ui_scale_factor(Image_window::UiLayerGumps);
 	// With the frame round the panel (Gump_skin draws it outside the rect).
 	TileRect r = get_rect();
 	r.enlarge(4);
@@ -1068,6 +1385,26 @@ void Inventory_gump::update_gump() {
 		for (const Hit& h : todo) {
 			apply(h);
 		}
+	}
+	if (!tree_clicks_.empty()) {
+		const auto clicks = std::move(tree_clicks_);
+		tree_clicks_.clear();
+		for (const auto& [mx, my] : clicks) {
+			int tx;
+			int ty;
+			if (tree_ && to_tree(mx, my, tx, ty)) {
+				group_open_ = false;
+				tree_->on_mouse_down(tx, ty, 1);
+				tree_->on_mouse_up(tx, ty, 1, true);
+				g_tree_state[static_cast<int>(group_)] = tree_->state;
+				gwin->set_all_dirty();
+			}
+		}
+	}
+	if (!pending_node_.empty()) {
+		const std::string id = std::move(pending_node_);
+		pending_node_.clear();
+		apply_node(id);
 	}
 	if (want_close_) {
 		want_close_ = false;
@@ -1185,9 +1522,9 @@ bool Inventory_gump::add(Game_object* obj, int mx, int my, int sx, int sy, bool 
 		return done;
 	}
 	refresh();
-	Actor* avatar    = gwin->get_main_actor();
-	auto   reachable = [&](Actor* member) {
-        return cheat.in_hack_mover() || member == avatar || Fast_pathfinder_client::is_grabable(avatar, member);
+	Actor* avatar = gwin->get_main_actor();
+	auto reachable = [&](Actor* member) {
+		return cheat.in_hack_mover() || member == avatar || Fast_pathfinder_client::is_grabable(avatar, member);
 	};
 	const int slot = member_at(mx, my);
 	if (slot >= 0 && slot < int(model_.members().size())) {
@@ -1220,7 +1557,9 @@ Gump_widget* Inventory_gump::forward_mouse_down(int mx, int my, MouseButton butt
 }
 
 bool Inventory_gump::mousewheel_up(int mx, int my) {
-	if (popup_open() && popup_rect().has_point(mx, my)) {
+	if (side_rect().has_point(mx, my)) {
+		tree_scroll_ = std::max(0, tree_scroll_ - std::max(8, int(24 * last_ks_)));
+	} else if (popup_open() && popup_rect().has_point(mx, my)) {
 		popup_top_ = std::max(0, popup_top_ - 1);
 	} else {
 		top_ = std::max(0, top_ - 1);
@@ -1230,7 +1569,9 @@ bool Inventory_gump::mousewheel_up(int mx, int my) {
 }
 
 bool Inventory_gump::mousewheel_down(int mx, int my) {
-	if (popup_open() && popup_rect().has_point(mx, my)) {
+	if (side_rect().has_point(mx, my)) {
+		tree_scroll_ += std::max(8, int(24 * last_ks_));    // Clamped when painted.
+	} else if (popup_open() && popup_rect().has_point(mx, my)) {
 		popup_top_ = std::min(std::max(0, int(popup_entries_.size()) - popup_visible()), popup_top_ + 1);
 	} else {
 		top_ = std::min(std::max(0, int(view_.size()) - 1), top_ + 1);
@@ -1277,7 +1618,10 @@ bool Inventory_gump::key_down_event(SDL_Keycode chr, SDL_Keycode unicode) {
 	}
 	switch (chr) {
 	case SDLK_ESCAPE:
-		if (popup_open()) {
+		if (group_open_) {
+			group_open_ = false;
+			gwin->set_all_dirty();
+		} else if (popup_open()) {
 			close_popup();
 		} else {
 			want_close_ = true;
@@ -1306,12 +1650,20 @@ bool Inventory_gump::key_down_event(SDL_Keycode chr, SDL_Keycode unicode) {
 		}
 		return true;
 	case SDLK_LEFT:
-	case SDLK_RIGHT: {
-		const int n    = Inv_categories::tab_count;
-		const int next = (static_cast<int>(tab_) + (chr == SDLK_RIGHT ? 1 : n - 1)) % n;
-		set_tab(Inv_tab(next));
+	case SDLK_RIGHT:
+		// The previous or next row of the tree.
+		if (tree_) {
+			if (node_.empty()) {
+				tree_->state.set_selected("all");
+			}
+			tree_->on_key(chr == SDLK_RIGHT ? SDLK_DOWN : SDLK_UP, 0);
+			if (!pending_node_.empty()) {
+				const std::string id = std::move(pending_node_);
+				pending_node_.clear();
+				apply_node(id);
+			}
+		}
 		return true;
-	}
 	case SDLK_RETURN:
 	case SDLK_KP_ENTER: {
 		const Inv_row* row = row_of_selection();
@@ -1359,16 +1711,16 @@ void Inventory_gump::paint() {
 
 void Inventory_gump::paint_skin(Gump_skin& skin) {
 	refresh();
-	const Mui_theme& th    = skin.theme();
-	Mui_painter&     p     = skin.painter();
-	Image_buffer8*   buf   = p.get_buf();
+	const Mui_theme& th = skin.theme();
+	Mui_painter&     p  = skin.painter();
+	Image_buffer8*   buf = p.get_buf();
 	const TileRect   panel = get_rect();
 	const TileRect   none(0, 0, 0, 0);
 	if (!skin.base_valid(panel, none, none)) {
 		skin.panel(panel, none);
 		skin.store_base();
 	}
-	const float ks = float(skin.to_skin(panel).w) / ref_w;    // Skin pixels per reference pixel.
+	const float ks = float(skin.to_skin(panel).w) / total_w();    // Skin pixels per reference pixel.
 
 	const uint8 c_text   = th.colour(Mui_colour::text);
 	const uint8 c_dim    = th.colour(Mui_colour::text_dim);
@@ -1381,11 +1733,7 @@ void Inventory_gump::paint_skin(Gump_skin& skin) {
 	const uint8 c_focus  = th.colour(Mui_colour::focus);
 	const int   radius   = std::max(2, int(std::lround(4 * ks)));
 
-	enum class Al {
-		left,
-		centre,
-		right
-	};
+	enum class Al { left, centre, right };
 	auto font_at = [&](Mui_font_role role, float size) {
 		return Mui_fonts::get().pick(th.font(role).face, std::max(1, int(std::lround(size * ks))));
 	};
@@ -1395,8 +1743,8 @@ void Inventory_gump::paint_skin(Gump_skin& skin) {
 		if (!f || s.empty() || r.w <= 0) {
 			return 0;
 		}
-		const std::string t  = f->width(s) <= r.w ? s : f->elide(s, r.w);
-		const int         w  = f->width(t);
+		const std::string t = f->width(s) <= r.w ? s : f->elide(s, r.w);
+		const int         w = f->width(t);
 		const int         tx = al == Al::left ? r.x : al == Al::centre ? r.x + (r.w - w) / 2 : r.x + r.w - w;
 		f->draw(buf, t, tx, r.y + (r.h - f->height()) / 2, fg, bg);
 		return w;
@@ -1408,9 +1756,12 @@ void Inventory_gump::paint_skin(Gump_skin& skin) {
 		return skin.to_skin(rect_of(r));
 	};
 
-	// Title row.
-	text(ref_sk({14, 8, 96, 28}), msg(0xE7B, "Inventory"), Mui_font_role::heading, 15, th.colour(Mui_colour::title_text), c_panel,
-		 Al::left);
+	auto win_sk = [&](const Ref& r) {
+		return skin.to_skin(window_rect_of(r));
+	};
+	// Title, over the sidebar.
+	text(win_sk({14, 8, side_w_ - 20, 28}), msg(0xE7B, "Inventory"), Mui_font_role::heading, 15, th.colour(Mui_colour::title_text),
+		 c_panel, Al::left);
 	// Search box.
 	{
 		const TileRect r = sk(search_rect());
@@ -1426,94 +1777,68 @@ void Inventory_gump::paint_skin(Gump_skin& skin) {
 			if (search_focus_) {
 				const Mui_text_font* f = font_at(Mui_font_role::body, 12);
 				const int            h = f ? f->height() : inner.h;
-				p.fill_rect(
-						TileRect(std::min(inner.x + w + 1, inner.x + inner.w - 1), r.y + (r.h - h) / 2, std::max(1, int(ks)), h),
-						c_text);
+				p.fill_rect(TileRect(std::min(inner.x + w + 1, inner.x + inner.w - 1), r.y + (r.h - h) / 2, std::max(1, int(ks)), h), c_text);
 			}
 		}
 	}
-	// Member and sort buttons.
+	// Group by and sort buttons.
 	{
-		std::string who = msg(0xE58, "Everyone");
-		for (const Inv_member& m : model_.members()) {
-			if (m.npc == member_npc_) {
-				who = member_name(m.actor);
-			}
-		}
-		const TileRect mr = member_rect();
-		skin.plate(mr, false);
-		text(sk(mr), who + " v", Mui_font_role::body, 12, c_text, c_alt, Al::centre);
-		const char*    key = sort_ == Inv_sort::name     ? "Name"
-							 : sort_ == Inv_sort::weight ? "Weight"
-							 : sort_ == Inv_sort::who    ? "Member"
-														 : "Quantity";
-		const unsigned id  = sort_ == Inv_sort::name     ? 0xE5A
-							 : sort_ == Inv_sort::weight ? 0xE5B
-							 : sort_ == Inv_sort::who    ? 0xE5C
-														 : 0xE5D;
-		const TileRect sr  = sort_rect();
+		const TileRect gr = group_rect();
+		skin.plate(gr, group_open_);
+		text(sk(gr), group_button_text(group_), Mui_font_role::body, 12, c_text, c_alt, Al::centre);
+		const char* key = sort_ == Inv_sort::name     ? "Name"
+						  : sort_ == Inv_sort::weight ? "Weight"
+						  : sort_ == Inv_sort::who    ? "Member"
+													  : "Quantity";
+		const unsigned id = sort_ == Inv_sort::name ? 0xE5A : sort_ == Inv_sort::weight ? 0xE5B : sort_ == Inv_sort::who ? 0xE5C : 0xE5D;
+		const TileRect sr = sort_rect();
 		skin.plate(sr, false);
 		text(sk(sr), msg(id, key) + (descending_ ? " ^" : " v"), Mui_font_role::body, 12, c_text, c_alt, Al::centre);
-		skin.close_control(close_rect(), false);
+		skin.close_control(close_rect(), false, true);
 	}
-	// Tabs.
+	// The sidebar: the tree, then a rule between it and the list.
 	{
-		const TileRect strip = ref_sk({10, 42, 540, 28});
-		p.rounded_fill(strip, radius, c_alt);
-		for (const auto& [tab, rect] : tab_rects()) {
-			const bool     on = tab == tab_;
-			const TileRect r  = sk(rect);
-			if (on) {
-				p.rounded_fill(r, radius, c_accent);
-			}
-			const uint8 fg = on ? c_on_acc : c_text;
-			const uint8 bg = on ? c_accent : c_alt;
-			TileRect    in = r;
-			in.x += int(std::lround(5 * ks));
-			in.w -= int(std::lround(8 * ks));
-			const std::string    count = std::to_string(tab_count(tab));
-			const Mui_text_font* f     = font_at(Mui_font_role::body, 11);
-			const int            cw    = f ? f->width(count) : 0;
-			TileRect             label = in;
-			label.w                    = std::max(0, in.w - cw - int(std::lround(3 * ks)));
-			// Squeezed tabs cut the label short instead of eliding it.
-			std::string name = Inv_categories::label(tab);
-			while (f && name.size() > 1 && f->width(name) > label.w) {
-				name.pop_back();
-			}
-			text(label, name, Mui_font_role::body, 11, tab_count(tab) || on ? fg : c_dim, bg, Al::left);
-			text(in, count, Mui_font_role::body, 11, on ? c_on_acc : (tab_count(tab) ? (th.bevelled() ? c_text : c_accent) : c_dim),
-				 bg, Al::right);
+		const TileRect area = sk(side_rect());
+		Mui_painter    tp(buf, th, ks);    // Reference pixels of the grid, so the tree sizes with the window.
+		last_ks_ = ks;
+		if (tree_) {
+			int tw  = 0;
+			int tht = 0;
+			tree_->measure(tp, area.w, tw, tht);
+			tree_scroll_ = std::clamp(tree_scroll_, 0, std::max(0, tht - area.h));
+			tree_->rect  = TileRect(area.x, area.y - tree_scroll_, area.w, tht);
+			last_tree_w_ = area.w;
+			tp.push_clip(area);
+			tree_->paint(tp);
+			tp.pop_clip();
 		}
+		const TileRect rule = win_sk({side_w_ - 3, side_top, 1, ref_h - side_top - 8});
+		p.fill_rect(TileRect(rule.x, rule.y, std::max(1, int(ks)), rule.h), c_line);
 	}
 	// Heading and columns.
 	{
-		const Inv_tab shown = tab_;
-		text(ref_sk({12, 74, 330, 18}), Inv_categories::label(shown), Mui_font_role::body, 11, c_dim, c_panel, Al::left);
-
+		text(ref_sk({12, 44, 536, 18}), node_label(), Mui_font_role::body, 11, c_dim, c_panel, Al::left);
 		struct Col {
-			float       x, w;
-			unsigned    id;
+			float x, w;
+			unsigned id;
 			const char* en;
 		};
-
-		constexpr static Col cols[] = {
-				{ col_item, 200, 0xE53,  "ITEM"},
-				{  col_qty,  34, 0xE54,   "QTY"},
-				{   col_wt,  34, 0xE55,    "WT"},
-				{  col_who,  64, 0xE56,   "WHO"},
-				{col_where, 104, 0xE57, "WHERE"}
-        };
+		static constexpr Col cols[] = {
+				{col_item, 200, 0xE53, "ITEM"},
+				{col_qty, 34, 0xE54, "QTY"},
+				{col_wt, 34, 0xE55, "WT"},
+				{col_who, 64, 0xE56, "WHO"},
+				{col_where, 104, 0xE57, "WHERE"}};
 		for (const Col& c : cols) {
 			std::string label = msg(c.id, c.en);
 			std::transform(label.begin(), label.end(), label.begin(), [](unsigned char ch) {
 				return char(std::toupper(ch));
 			});
-			text(ref_sk({c.x, 94, c.w, 14}), label, Mui_font_role::small, 10, c_dim, c_panel, Al::left);
+			text(ref_sk({c.x, 66, c.w, 14}), label, Mui_font_role::small, 10, c_dim, c_panel, Al::left);
 		}
 	}
 	// Rows.
-	const auto     vis     = visible_rows();
+	const auto vis = visible_rows();
 	const Inv_row* sel_row = row_of_selection();
 	if (view_.empty()) {
 		text(ref_sk({rows_x, rows_y + 16, rows_w, 24}), msg(0xE66, "Nothing here."), Mui_font_role::body, 12, c_dim, c_panel,
@@ -1530,7 +1855,7 @@ void Inventory_gump::paint_skin(Gump_skin& skin) {
 			p.hline(r.x + 2, r.y + r.h - 1, r.w - 4, c_line);
 		}
 		auto col = [&](float cx, float cw) {
-			TileRect       c = r;
+			TileRect c = r;
 			const TileRect g = rect_of({cx, 0, cw, 1});
 			c.x              = sk(g).x;
 			c.w              = sk(g).w;
@@ -1588,7 +1913,7 @@ void Inventory_gump::paint_skin(Gump_skin& skin) {
 					label = msg(0xE63, "Show");
 					break;
 				}
-				const uint8 fg  = (main || open) ? c_on_acc : (usable ? c_text : c_dim);
+				const uint8 fg = (main || open) ? c_on_acc : (usable ? c_text : c_dim);
 				const uint8 bgc = (main || open) ? c_accent : c_alt;
 				text(bs, label, Mui_font_role::body, 11, fg, bgc, Al::centre);
 			}
@@ -1614,9 +1939,9 @@ void Inventory_gump::paint_skin(Gump_skin& skin) {
 	if (int(view_.size()) > int(vis.size()) && !view_.empty()) {
 		const TileRect track = ref_sk({548, rows_y, 4, rows_bottom - rows_y});
 		p.rounded_fill(track, 1, c_alt);
-		const float frac_top = float(top_) / float(view_.size());
-		const float frac_len = std::min(1.0f, float(vis.size()) / float(view_.size()));
-		TileRect    thumb    = track;
+		const float    frac_top = float(top_) / float(view_.size());
+		const float    frac_len = std::min(1.0f, float(vis.size()) / float(view_.size()));
+		TileRect       thumb    = track;
 		thumb.y += int(float(track.h) * frac_top);
 		thumb.h = std::max(int(4 * ks), int(float(track.h) * frac_len));
 		p.rounded_fill(thumb, 1, c_accent);
@@ -1625,8 +1950,8 @@ void Inventory_gump::paint_skin(Gump_skin& skin) {
 	{
 		const TileRect line = ref_sk({8, 360, 544, 1});
 		p.fill_rect(TileRect(line.x, line.y, line.w, std::max(1, int(ks))), c_line);
-		const auto rects = portrait_rects();
-		const int  n     = int(model_.members().size());
+		const auto  rects = portrait_rects();
+		const int   n     = int(model_.members().size());
 		for (int i = 0; i < n && i < int(rects.size()); i++) {
 			const Inv_member& m  = model_.members()[size_t(i)];
 			const TileRect    pr = sk(rects[size_t(i)]);
@@ -1641,26 +1966,43 @@ void Inventory_gump::paint_skin(Gump_skin& skin) {
 			if (on) {
 				p.rounded_frame(pr, radius, std::max(1, int(std::lround(2 * ks))), c_accent);
 			}
-			const float       full  = float(std::max(1, m.max_weight * 10));
-			const float       frac  = std::clamp(float(m.weight) / full, 0.0f, 1.0f);
-			const uint8       bar   = frac < 0.7f   ? th.colour(Mui_colour::success)
-									  : frac < 0.9f ? th.colour(Mui_colour::warning)
-													: th.colour(Mui_colour::danger);
+			const float full = float(std::max(1, m.max_weight * 10));
+			const float frac = std::clamp(float(m.weight) / full, 0.0f, 1.0f);
+			const uint8 bar  = frac < 0.7f ? th.colour(Mui_colour::success) : frac < 0.9f ? th.colour(Mui_colour::warning)
+																						  : th.colour(Mui_colour::danger);
 			const std::string wtext = std::to_string(m.weight / 10) + "/" + std::to_string(m.max_weight);
 			if (n <= 4) {
-				const float cx = 8.0f + 136.0f * float(i) + 50;
+				const float   cx  = 8.0f + 136.0f * float(i) + 50;
 				text(ref_sk({cx, party_y, 80, 16}), member_name(m.actor), Mui_font_role::body, 11, c_text, c_panel, Al::left);
 				const TileRect tr = ref_sk({cx, party_y + 24, 70, 6});
 				p.rounded_fill(tr, tr.h / 2, c_alt);
 				p.rounded_fill(TileRect(tr.x, tr.y, std::max(tr.h, int(float(tr.w) * frac)), tr.h), tr.h / 2, bar);
 				text(ref_sk({cx, party_y + 32, 80, 14}), wtext, Mui_font_role::small, 10, c_dim, c_panel, Al::left);
 			} else {
-				const float    slot = rows_w / float(n);
-				const float    cx   = 8.0f + slot * float(i) + 4;
-				const TileRect tr   = ref_sk({cx, party_y + 40, slot - 8, 5});
+				const float slot = rows_w / float(n);
+				const float cx   = 8.0f + slot * float(i) + 4;
+				const TileRect tr = ref_sk({cx, party_y + 40, slot - 8, 5});
 				p.rounded_fill(tr, tr.h / 2, c_alt);
 				p.rounded_fill(TileRect(tr.x, tr.y, std::max(tr.h, int(float(tr.w) * frac)), tr.h), tr.h / 2, bar);
 			}
+		}
+	}
+	// The Group by list.
+	if (group_open_) {
+		TileRect lr = sk(group_entry_rect(0));
+		lr.h        = sk(group_entry_rect(2)).y + sk(group_entry_rect(2)).h - lr.y;
+		lr.enlarge(int(std::lround(2 * ks)));
+		p.rounded_fill(lr, radius, c_alt);
+		p.rounded_frame(lr, radius, std::max(1, int(std::lround(ks))), c_accent);
+		for (int i = 0; i < 3; i++) {
+			TileRect   er = sk(group_entry_rect(i));
+			const bool on = Inv_group(i) == group_;
+			if (on) {
+				p.rounded_fill(er, radius, c_accent);
+			}
+			er.x += int(std::lround(8 * ks));
+			er.w -= int(std::lround(12 * ks));
+			text(er, group_label(Inv_group(i)), Mui_font_role::body, 12, on ? c_on_acc : c_text, on ? c_accent : c_alt, Al::left);
 		}
 	}
 	// The popup list over the rows.
