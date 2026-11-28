@@ -67,7 +67,18 @@ class Gump_manager : public Game_singletons {
 	bool right_click_close    = true;
 	bool dont_pause_game      = false;    // NEVER SET THIS MANUALLY! YOU MUST
 										  // CALL set_gumps_dont_pause_game.
+	// Bumped whenever gumps leave the chain, so a walk that runs usecode
+	// (which may close gumps) can tell its nodes may be gone.
+	unsigned chain_changes = 0;
+
 public:
+	// Test hook called once per frame of every do_modal_gump loop, before the
+	// gump runs (nullptr = none; set only by the themed menu test driver).
+	static inline void (*modal_frame_hook)(Modal_gump* gump) = nullptr;
+	// Set while a themed menu window is open: prompt_for_number asks in the
+	// menu style instead. Returns false if escaped; value is the number.
+	static inline bool (*themed_number_hook)(int minval, int maxval, int step, int defval, bool can_escape, int& value) = nullptr;
+
 	void add_gump(Gump* gump);    // Add a single gump to screen
 	// Show gump for obj
 	void add_gump(Game_object* obj, int shapenum, bool actorgump = false);
@@ -97,6 +108,11 @@ public:
 	Gump* find_gump(const Game_object* owner, int shapenum);
 
 	void update_gumps();
+
+	unsigned get_chain_changes() const {
+		return chain_changes;
+	}
+
 	void paint(bool modal);
 	// Map a game-coordinate point into a specific gump's (scaled) overlay
 	// layer, giving the gump-local coordinate used for hit-testing. Returns

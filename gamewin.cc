@@ -90,6 +90,7 @@
 #include <cstring>
 #include <memory>
 #include <sstream>
+#include <utility>
 
 #ifdef USE_EXULTSTUDIO
 #	include "servemsg.h"
@@ -1498,6 +1499,12 @@ void Game_window::write_gwin() {
 	gout.write1(ambient_light ? 1 : 0);
 	gout.write1(combat ? 1 : 0);
 	gout.write1(infravision_active ? 1 : 0);
+	// A map save goes to initgame.dat, and new games would start with it.
+	if (std::exchange(saving_map, false)) {
+		gout.write1(0);    // No weather.
+	} else {
+		effects->write_weather(gout);
+	}
 	if (!gout.good()) {
 		throw file_write_exception(GWINDAT);
 	}
@@ -1572,6 +1579,9 @@ void Game_window::read_gwin() {
 	if (!gin.good()) {
 		infravision_active = false;
 	}
+
+	// The weather, which setup_game() starts again.
+	effects->read_weather(gin);
 }
 
 /*
@@ -1600,6 +1610,7 @@ bool Game_window::was_map_modified() {
  */
 
 void Game_window::write_map() {
+	saving_map = true;    // No weather in initgame.dat (write_gwin).
 	for (auto* map : maps) {
 		if (map && map->was_map_modified()) {
 			map->write_static();    // Write ifix, map files.
@@ -2509,6 +2520,22 @@ void Game_window::remove_nearby_npc(Npc_actor* npc) {
 		npc_prox->remove(npc);
 	}
 }
+/*
+ *  Remove every nearby-list entry for an NPC, regardless of its 'nearby'
+ *  flag.  The proximity handler keeps raw Npc_actor pointers as time-queue
+ *  data, so this must run before the NPC is freed or get_nearby_npcs()
+ *  returns a dangling pointer.  Time_queue::remove() erases only the first
+ *  matching entry, hence the loop.  Safe during shutdown (null tqueue).
+ */
+void Game_window::purge_nearby_npc(Npc_actor* npc) {
+	npc->clear_nearby();
+	if (tqueue == nullptr || npc_prox == nullptr) {
+		return;
+	}
+	const auto udata = reinterpret_cast<uintptr>(npc);
+	while (tqueue->remove(npc_prox, udata)) {
+	}
+}
 
 /*
  *  Add all nearby NPC's to the given list.
@@ -2871,6 +2898,7 @@ void Game_window::setup_game(bool map_editing) {
 	}
 	// Init. current 'tick'.
 	Game::set_ticks(SDL_GetTicks());
+	read_play_time();
 	Face_stats::RemoveGump();    // it tries to update when reading actors so
 								 // delete it until finished loading
 	init_actors();               // Set up actors if not already done.
@@ -2935,6 +2963,13 @@ void Game_window::setup_game(bool map_editing) {
 	}
 	// Ensure time is stopped if map-editing.
 	time_stopped = map_editing ? -1 : 0;
+	// Weather from the savegame, before eggs can change it. The palette for
+	// it is set below. Not when map-editing, like the eggs.
+	if (map_editing) {
+		effects->clear_saved_weather();
+	} else {
+		effects->restore_weather();
+	}
 	//+++++The below wasn't prev. done by ::read(), so maybe it should be
 	//+++++controlled by a 'first-time' flag.
 	// Want to activate first egg.
@@ -2946,6 +2981,7 @@ void Game_window::setup_game(bool map_editing) {
 	if (!map_editing) {    // (Unless map-editing.)
 		olist->activate_eggs(main_actor, t.tx, t.ty, t.tz, -1, -1, true);
 	}
+	effects->end_weather_restore();
 	// Force entire repaint.
 	set_all_dirty();
 	painted = true;                     // Main loop uses this.
