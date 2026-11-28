@@ -34,6 +34,7 @@
 #include "ignore_unused_variable_warning.h"
 #include "utils.h"
 
+#include <chrono>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -47,6 +48,7 @@
 #include <iostream>
 #include <algorithm>
 #include <limits>
+#include <map>
 #include <set>
 
 // #include <crtdbg.h>
@@ -95,36 +97,61 @@ namespace {
 		bool         exists = false;
 	};
 
-	/** Loads a numbered WAV override from the active game's or mod's patch folder. */
+	/** What a numbered WAV override looked like the first time it was asked for. */
+	struct Patch_sfx_entry {
+		string       filename;
+		AudioSample* sample = nullptr;    // Owns one reference.
+		bool         exists = false;
+	};
+	std::map<int, Patch_sfx_entry> patch_sfx_cache;
+
+	/** Forgets the cached WAV overrides (the game or mod changed). */
+	void clear_patch_sfx_cache() {
+		for (auto& entry : patch_sfx_cache) {
+			if (entry.second.sample) {
+				entry.second.sample->Release();
+			}
+		}
+		patch_sfx_cache.clear();
+	}
+
+	/**
+	 * Loads a numbered WAV override from the active game's or mod's patch folder.
+	 * The file is looked for and read once per sound; later plays reuse the
+	 * decoded sample (the caller still Releases its own reference).
+	 */
 	Patch_sfx_load_result load_patch_sfx(int num, bool allowed) {
 		Patch_sfx_load_result result;
 		if (num < 0 || !allowed) {
 			return result;
 		}
-
-		char numbered_filename[16];
-		snprintf(numbered_filename, sizeof(numbered_filename), "%03d.wav", num);
-		result.filename = string("<PATCH>/sfx/") + numbered_filename;
-		result.exists   = U7exists(result.filename);
-		if (!result.exists) {
-			return result;
+		auto found = patch_sfx_cache.find(num);
+		if (found == patch_sfx_cache.end()) {
+			Patch_sfx_entry entry;
+			char            numbered_filename[16];
+			snprintf(numbered_filename, sizeof(numbered_filename), "%03d.wav", num);
+			entry.filename = string("<PATCH>/sfx/") + numbered_filename;
+			entry.exists   = U7exists(entry.filename);
+			if (entry.exists) {
+				IFileDataSource source(entry.filename);
+				if (source.good()) {
+					const size_t sample_size = source.getSize();
+					if (sample_size <= std::numeric_limits<uint32>::max()) {
+						auto sample_data = source.readN(sample_size);
+						entry.sample     = AudioSample::createAudioSample(std::move(sample_data), static_cast<uint32>(sample_size));
+					}
+				}
+			}
+			found = patch_sfx_cache.emplace(num, std::move(entry)).first;
 		}
-
-		IFileDataSource source(result.filename);
-		if (!source.good()) {
-			return result;
+		result.filename = found->second.filename;
+		result.exists   = found->second.exists;
+		result.sample   = found->second.sample;
+		if (result.sample) {
+			result.sample->IncRef();
 		}
-
-		const size_t sample_size = source.getSize();
-		if (sample_size > std::numeric_limits<uint32>::max()) {
-			return result;
-		}
-
-		auto sample_data = source.readN(sample_size);
-		result.sample    = AudioSample::createAudioSample(std::move(sample_data), static_cast<uint32>(sample_size));
 		return result;
 	}
-
 }    // namespace
 
 // Tries to locate a sfx in the cache based on sfx num.
@@ -407,6 +434,7 @@ void Audio::Init_sfx() {
  *	Loads <PATCH>/sound_map.txt, if the game or mod has one.
  */
 void Audio::Load_sound_map() {
+	clear_patch_sfx_cache();
 	Sound_map::clear();
 	const char* const mapname = "<PATCH>/sound_map.txt";
 	if (!U7exists(mapname)) {
@@ -767,9 +795,11 @@ int Audio::play_wave_sfx(
 		return -1;    // no .wav sfx available
 	}
 
+	const auto                  t_load    = std::chrono::steady_clock::now();
 	const Patch_sfx_load_result patch_sfx = load_patch_sfx(num, mod_sounds_);
 	if (Sound_map::tracing()) {
-		cerr << "SFX-PLAY num=" << num << " loose=" << (patch_sfx.exists ? 1 : 0) << endl;
+		cerr << "SFX-PLAY num=" << num << " loose=" << (patch_sfx.exists ? 1 : 0) << " load_us="
+			 << std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t_load).count() << endl;
 	}
 	AudioSample*                wave      = patch_sfx.sample;
 	if (patch_sfx.exists && !wave) {
