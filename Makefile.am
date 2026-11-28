@@ -3,13 +3,13 @@ ACLOCAL_AMFLAGS = -I m4
 AM_CPPFLAGS = -I$(srcdir) -I$(srcdir)/headers -I$(srcdir)/imagewin -I$(srcdir)/shapes \
 	-I$(srcdir)/server -I$(srcdir)/data -I$(srcdir)/gamemgr \
 	-I$(srcdir)/objs -I$(srcdir)/conf -I$(srcdir)/files -I$(srcdir)/gumps \
-	-I$(srcdir)/audio -I$(srcdir)/audio/midi_drivers -I$(srcdir)/pathfinder \
+	-I$(srcdir)/audio -I$(srcdir)/audio/midi_drivers -I$(srcdir)/pathfinder -I$(srcdir)/quests \
 	-I$(srcdir)/usecode -I$(srcdir)/shapes/shapeinf \
 	$(SDL_CFLAGS) $(OGG_CFLAGS) $(PNG_CFLAGS) $(INCDIRS) $(WINDOWING_SYSTEM) \
 	$(DEBUG_LEVEL) $(OPT_LEVEL) $(WARNINGS) $(CPPFLAGS) -DEXULT_DATADIR=\"$(EXULT_DATADIR)\"
 
 SUBDIRS = files conf data shapes imagewin pathfinder \
-	gamemgr flic usecode tools audio gumps objs server \
+	gamemgr flic usecode tools audio quests gumps objs server \
 	mapedit desktop docs
 
 if BUILD_MODS
@@ -108,6 +108,8 @@ EXULTSOURCES =	\
 	headers/pent_include.h	\
 	playscene.cc	\
 	playscene.h	\
+	questlog.cc	\
+	questlog.h	\
 	readnpcs.cc	\
 	rect.h		\
 	scene_layer.h	\
@@ -134,6 +136,7 @@ EXULTLIBS = \
 	audio/libaudio.la	\
 	audio/midi_drivers/libmididrv.la	\
 	audio/midi_drivers/timidity/libtimidity.la	\
+	quests/libquests.la	\
 	conf/libconf.la		\
 	imagewin/libimagewin.la	\
 	server/libserver.la \

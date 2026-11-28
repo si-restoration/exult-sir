@@ -159,6 +159,11 @@ public:
 		}
 	}
 
+	// Read global usecode static slot 'slot' (the negative-offset index used
+	// by bytecode) as an integer. Returns 0 if unset, out of range or not an int.
+	virtual int get_static_int(int /*slot*/) const {
+		return 0;
+	}
 	// Start speech, or show text.
 	virtual void do_speech(int num)                                      = 0;
 	virtual bool in_usecode()                                            = 0;    // Currently in a usecode function?

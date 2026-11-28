@@ -5,6 +5,9 @@
       <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
       <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
     </Filter>
+    <Filter Include="quests">
+      <UniqueIdentifier>{5c0e9d1a-2b7f-4e63-9a41-7d3f6b8e2c15}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Header Files">
       <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
       <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
@@ -67,6 +70,12 @@
     <None Include="..\..\audio\Makefile.am">
       <Filter>audio</Filter>
     </None>
+    <None Include="..\..\quests\Makefile.am">
+      <Filter>quests</Filter>
+    </None>
+    <None Include="..\..\quests\module.mk">
+      <Filter>quests</Filter>
+    </None>
     <None Include="..\..\audio\module.mk">
       <Filter>audio</Filter>
     </None>
@@ -121,6 +130,18 @@
   <ItemGroup>
     <ClCompile Include="..\..\files\crc.cc">
       <Filter>files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\questlog.cc">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\quests\quest_defs.cc">
+      <Filter>quests</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\quests\quest_expr.cc">
+      <Filter>quests</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\quests\quest_state.cc">
+      <Filter>quests</Filter>
     </ClCompile>
     <ClCompile Include="..\..\files\Flat.cc">
       <Filter>files</Filter>
@@ -858,6 +879,18 @@
   <ItemGroup>
     <ClInclude Include="..\..\actions.h">
       <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\questlog.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\quests\quest_defs.h">
+      <Filter>quests</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\quests\quest_expr.h">
+      <Filter>quests</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\quests\quest_state.h">
+      <Filter>quests</Filter>
     </ClInclude>
     <ClInclude Include="..\..\actors.h">
       <Filter>Header Files</Filter>

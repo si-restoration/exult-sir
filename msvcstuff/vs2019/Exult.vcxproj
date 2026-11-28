@@ -352,6 +352,8 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     </CustomBuild>
     <None Include="..\..\audio\Makefile.am" />
     <None Include="..\..\audio\module.mk" />
+    <None Include="..\..\quests\Makefile.am" />
+    <None Include="..\..\quests\module.mk" />
     <None Include="..\..\audio\mtest" />
     <None Include="..\..\audio\README" />
     <None Include="..\..\conf\Makefile.am" />
@@ -396,7 +398,9 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClCompile Include="..\..\audio\soundtest.cc" />
     <ClCompile Include="..\..\audio\VocAudioSample.cc" />
     <ClCompile Include="..\..\audio\WavAudioSample.cc" />
-    <ClCompile Include="..\..\audio\sound_map.cc" />
+    <ClCompile Include="..\..\quests\quest_defs.cc" />
+    <ClCompile Include="..\..\quests\quest_expr.cc" />
+    <ClCompile Include="..\..\quests\quest_state.cc" />
     <ClCompile Include="..\..\browser.cc" />
     <ClCompile Include="..\..\cheat.cc" />
     <ClCompile Include="..\..\cheat_screen.cc" />
@@ -438,6 +442,9 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClCompile Include="..\..\gamemgr\modmgr.cc" />
     <ClCompile Include="..\..\gamemgr\sigame.cc" />
     <ClCompile Include="..\..\gamerend.cc" />
+    <ClCompile Include="..\..\shadedlight.cc" />
+    <ClCompile Include="..\..\shadedgrid.cc" />
+    <ClCompile Include="..\..\shadedweather.cc" />
     <ClCompile Include="..\..\gamewin.cc" />
     <ClCompile Include="..\..\gumps\Actor_gump.cc" />
     <ClCompile Include="..\..\gumps\AudioOptions_gump.cc" />
@@ -460,6 +467,10 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClCompile Include="..\..\gumps\Gump_button.cc" />
     <ClCompile Include="..\..\gumps\Gump_manager.cc" />
     <ClCompile Include="..\..\gumps\Gump_skin.cc" />
+    <ClCompile Include="..\..\gumps\Inv_categories.cc" />
+    <ClCompile Include="..\..\gumps\Inv_model.cc" />
+    <ClCompile Include="..\..\gumps\Inv_test.cc" />
+    <ClCompile Include="..\..\gumps\Inventory_gump.cc" />
     <ClCompile Include="..\..\gumps\Gump_ToggleButton.cc" />
     <ClCompile Include="..\..\gumps\Gump_widget.cc" />
     <ClCompile Include="..\..\gumps\InputOptions_gump.cc" />
@@ -477,6 +488,7 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClCompile Include="..\..\gumps\Mui_font.cc" />
     <ClCompile Include="..\..\gumps\Mui_game_menu.cc" />
     <ClCompile Include="..\..\gumps\Mui_journey_log.cc" />
+    <ClCompile Include="..\..\gumps\Mui_quest_journal.cc" />
     <ClCompile Include="..\..\gumps\Mui_keys_editor.cc" />
     <ClCompile Include="..\..\gumps\Mui_keys_model.cc" />
     <ClCompile Include="..\..\gumps\Mui_options.cc" />
@@ -555,6 +567,7 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClCompile Include="..\..\paths.cc" />
     <ClCompile Include="..\..\perf.cc" />
     <ClCompile Include="..\..\playscene.cc" />
+    <ClCompile Include="..\..\questlog.cc" />
     <ClCompile Include="..\..\readnpcs.cc" />
     <ClCompile Include="..\..\schedule.cc" />
     <ClCompile Include="..\..\server\objserial.cc" />
@@ -647,7 +660,9 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClInclude Include="..\..\audio\soundtest.h" />
     <ClInclude Include="..\..\audio\VocAudioSample.h" />
     <ClInclude Include="..\..\audio\WavAudioSample.h" />
-    <ClInclude Include="..\..\audio\sound_map.h" />
+    <ClInclude Include="..\..\quests\quest_defs.h" />
+    <ClInclude Include="..\..\quests\quest_expr.h" />
+    <ClInclude Include="..\..\quests\quest_state.h" />
     <ClInclude Include="..\..\browser.h" />
     <ClInclude Include="..\..\cheat.h" />
     <ClInclude Include="..\..\cheat_screen.h" />
@@ -694,6 +709,10 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClInclude Include="..\..\gamemgr\modmgr.h" />
     <ClInclude Include="..\..\gamemgr\sigame.h" />
     <ClInclude Include="..\..\gamerend.h" />
+    <ClInclude Include="..\..\shadedlight.h" />
+    <ClInclude Include="..\..\shadedgrid.h" />
+    <ClInclude Include="..\..\shadedgrid_data.h" />
+    <ClInclude Include="..\..\shadedweather.h" />
     <ClInclude Include="..\..\gamewin.h" />
     <ClInclude Include="..\..\gitinfo.h" />
     <ClInclude Include="..\..\gumps\Actor_gump.h" />
@@ -719,6 +738,10 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClInclude Include="..\..\gumps\Gump_button.h" />
     <ClInclude Include="..\..\gumps\Gump_manager.h" />
     <ClInclude Include="..\..\gumps\Gump_skin.h" />
+    <ClInclude Include="..\..\gumps\Inv_categories.h" />
+    <ClInclude Include="..\..\gumps\Inv_model.h" />
+    <ClInclude Include="..\..\gumps\Inv_test.h" />
+    <ClInclude Include="..\..\gumps\Inventory_gump.h" />
     <ClInclude Include="..\..\gumps\Gump_ToggleButton.h" />
     <ClInclude Include="..\..\gumps\gump_types.h" />
     <ClInclude Include="..\..\gumps\gump_utils.h" />
@@ -738,6 +761,7 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClInclude Include="..\..\gumps\Mui_font.h" />
     <ClInclude Include="..\..\gumps\Mui_game_menu.h" />
     <ClInclude Include="..\..\gumps\Mui_journey_log.h" />
+    <ClInclude Include="..\..\gumps\Mui_quest_journal.h" />
     <ClInclude Include="..\..\gumps\Mui_keys_editor.h" />
     <ClInclude Include="..\..\gumps\Mui_keys_model.h" />
     <ClInclude Include="..\..\gumps\Mui_options.h" />
@@ -827,6 +851,7 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClInclude Include="..\..\paths.h" />
     <ClInclude Include="..\..\perf.h" />
     <ClInclude Include="..\..\playscene.h" />
+    <ClInclude Include="..\..\questlog.h" />
     <ClInclude Include="..\..\rect.h" />
     <ClInclude Include="..\..\schedule.h" />
     <ClInclude Include="..\..\server\objserial.h" />

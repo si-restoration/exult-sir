@@ -28,6 +28,7 @@
 #include "cheat.h"
 #include "game.h"
 #include "gamewin.h"
+#include "questlog.h"
 
 #include <iostream> /* Debugging. */
 
@@ -256,6 +257,7 @@ void Game_clock::increment(int num_minutes    // # of minutes to increment.
 	if (hour != old_hour) {    // Update NPC schedules.
 		gwin->schedule_npcs(hour);
 	}
+	Quest_log::get_instance().tick();
 }
 
 /*
@@ -306,6 +308,7 @@ void Game_clock::handle_event(
 	if ((hour != hour_old) || (minute / 15 != min_old / 15)) {
 		COUT("Clock updated to " << hour << ':' << minute);
 	}
+	Quest_log::get_instance().tick();    // Cheap; does nothing without a quests.txt.
 	curtime += gwin->get_std_delay();
 	tqueue->add(curtime, this, udata);
 }
