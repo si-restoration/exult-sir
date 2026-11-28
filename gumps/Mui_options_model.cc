@@ -38,6 +38,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "gamewin.h"
 #include "ibuf8.h"
 #include "items.h"
+#include "shadedlight.h"
 
 #include <algorithm>
 #include <cctype>
@@ -224,6 +225,74 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
                 row("fonts", G::id_fonts, 0x5D8, 0xC6C, "config/gameplay/fonts"),
                 row("containers", G::id_container_view, 0x5DC, 0xD2C, "config/gameplay/container_view"),
         };
+		// Shaded light has no classic screen: these rows keep their own
+		// config key. Only the on/off option waits for a restart; the
+		// others are read again when applied.
+		auto config_row = [&row](const char* id, unsigned label, unsigned help, const char* key, Apply apply,
+								 std::vector<std::string> labels, std::vector<std::string> values, const char* def) {
+			R r              = row(id, -1, label, help, key, apply);
+			r.config_labels  = std::move(labels);
+			r.config_values  = std::move(values);
+			r.config_default = def;
+			return r;
+		};
+		auto on_off = [&config_row](const char* id, unsigned label, unsigned help, const char* key, Apply apply, const char* def) {
+			return config_row(id, label, help, key, apply, {GumpStrings::Disabled(), GumpStrings::Enabled()}, {"no", "yes"}, def);
+		};
+		auto percent = [&config_row](
+							   const char* id, unsigned label, unsigned help, const char* key, int lo, int hi, int step,
+							   const char* def = "100") {
+			std::vector<std::string> labels;
+			std::vector<std::string> values;
+			for (int v = lo; v <= hi; v += step) {
+				labels.push_back(std::to_string(v) + "%");
+				values.push_back(std::to_string(v));
+			}
+			return config_row(id, label, help, key, Apply::now, std::move(labels), std::move(values), def);
+		};
+		auto count = [&config_row](
+							 const char* id, unsigned label, unsigned help, const char* key, int lo, int hi, int step,
+							 const char* def) {
+			std::vector<std::string> labels;
+			std::vector<std::string> values;
+			for (int v = lo; v <= hi; v += step) {
+				labels.push_back(std::to_string(v));
+				values.push_back(std::to_string(v));
+			}
+			return config_row(id, label, help, key, Apply::now, std::move(labels), std::move(values), def);
+		};
+		rows.push_back(on_off("shaded_light", 0xD95, 0xD96, "config/video/shaded_light/enabled", Apply::restart, "no"));
+		rows.push_back(percent("shaded_brightness", 0xD97, 0xD98, "config/video/shaded_light/brightness", 0, 200, 10));
+		rows.push_back(percent("shaded_radius", 0xD99, 0xD9A, "config/video/shaded_light/radius", 50, 200, 10));
+		rows.push_back(percent("shaded_ambient", 0xD9B, 0xD9C, "config/video/shaded_light/ambient", 0, 200, 10));
+		rows.push_back(percent("shaded_softness", 0xD9D, 0xD9E, "config/video/shaded_light/softness", 10, 200, 10));
+		rows.push_back(on_off("shaded_shadows", 0xD9F, 0xDA0, "config/video/shaded_light/shadows", Apply::now, "yes"));
+		rows.push_back(percent("shaded_shadow_strength", 0xDA1, 0xDA2, "config/video/shaded_light/shadow_strength", 0, 100, 10));
+		rows.push_back(percent("shaded_shadow_softness", 0xDA3, 0xDA4, "config/video/shaded_light/shadow_softness", 0, 200, 10));
+		rows.push_back(count("shaded_shadow_cheap", 0xE0F, 0xE10, "config/video/shaded_light/shadow_cheap", 0, 64, 4, "8"));
+		rows.push_back(percent("shaded_night_tint", 0xDA5, 0xDA6, "config/video/shaded_light/night_tint", 0, 100, 10, "0"));
+		rows.push_back(on_off("shaded_colour", 0xE11, 0xE12, "config/video/shaded_light/colour", Apply::now, "yes"));
+		rows.push_back(percent("shaded_colour_warmth", 0xE13, 0xE14, "config/video/shaded_light/colour_warmth", 0, 100, 10, "50"));
+		rows.push_back(on_off("shaded_roof_cover", 0xE0D, 0xE0E, "config/video/shaded_light/roof_cover", Apply::now, "yes"));
+		rows.push_back(on_off("shaded_sun", 0xDFF, 0xE00, "config/video/shaded_light/sun/enabled", Apply::now, "yes"));
+		rows.push_back(percent("shaded_sun_shade", 0xE01, 0xE02, "config/video/shaded_light/sun/shade", 0, 100, 2, "22"));
+		rows.push_back(percent("shaded_sun_indoor", 0xE03, 0xE04, "config/video/shaded_light/sun/indoor", 0, 100, 2, "18"));
+		rows.push_back(percent("shaded_sun_face", 0xE05, 0xE06, "config/video/shaded_light/sun/face", 0, 100, 10, "50"));
+		rows.push_back(percent("shaded_sun_beams", 0xE07, 0xE08, "config/video/shaded_light/sun/beams", 0, 100, 10));
+		rows.push_back(percent("shaded_sun_softness", 0xE09, 0xE0A, "config/video/shaded_light/sun/softness", 0, 200, 10));
+		rows.push_back(count("shaded_sun_reach", 0xE0B, 0xE0C, "config/video/shaded_light/sun/reach", 0, 12, 1, "5"));
+		rows.push_back(on_off("shaded_weather", 0xE15, 0xE16, "config/video/shaded_light/weather/enabled", Apply::now, "yes"));
+		rows.push_back(
+				percent("shaded_cloud_shadows", 0xE17, 0xE18, "config/video/shaded_light/weather/cloud_shadows", 0, 100, 10, "40"));
+		rows.push_back(percent(
+				"shaded_overcast_soften", 0xE19, 0xE1A, "config/video/shaded_light/weather/overcast_soften", 0, 100, 10, "50"));
+		rows.push_back(percent("shaded_fog", 0xE1B, 0xE1C, "config/video/shaded_light/weather/fog", 0, 200, 10));
+		rows.push_back(percent("shaded_fog_scatter", 0xE1D, 0xE1E, "config/video/shaded_light/weather/fog_scatter", 0, 200, 10));
+		rows.push_back(
+				on_off("shaded_lightning_shadows", 0xE1F, 0xE20, "config/video/shaded_light/weather/lightning_shadows", Apply::now,
+					   "yes"));
+		rows.push_back(
+				on_off("shaded_precipitation", 0xE21, 0xE22, "config/video/shaded_light/weather/precipitation", Apply::now, "yes"));
 		break;
 	}
 	case Tab::input: {
@@ -655,8 +724,8 @@ bool Mui_options_model::apply_config_rows() {
 }
 
 void Mui_options_model::apply() {
-	apply_config_rows();
-	Modal_gump* g = gump.get();
+	const bool  shaded = apply_config_rows();
+	Modal_gump* g      = gump.get();
 	switch (which) {
 	case Tab::video:
 		static_cast<VideoOptions_gump*>(g)->save_settings();
@@ -691,6 +760,9 @@ void Mui_options_model::apply() {
 		break;
 	default:
 		break;
+	}
+	if (shaded) {
+		Shaded_light::get().reload_sliders();
 	}
 	Game_window::get_instance()->set_all_dirty();
 	refresh();
