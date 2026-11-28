@@ -61,6 +61,30 @@ expect-quest-count 3
 select-quest Hawk's Tales
 expect-quest-selected tale
 shot ${QJ_SHOT_DIR}/modern-completed.png
+# Main quest first and open, Side quests below (kind: main marks Hawk's Tales in the fixture).
+expect-standard
+expect-tree quests.tree main open
+expect-tree quests.tree tale visible
+expect-tree quests.tree side open
+expect-tree quests.tree spare visible
+tree-collapse quests.tree side
+wait 200
+expect-tree quests.tree side closed
+expect-tree quests.tree spare hidden
+# A search that finds a side quest opens Side quests.
+key /
+type Spare
+wait 300
+expect-quest-count 1
+expect-tree quests.tree side open
+expect-tree quests.tree spare visible
+key backspace
+key backspace
+key backspace
+key backspace
+key backspace
+wait 300
+expect-quest-count 3
 select quests.state 3
 wait 300
 expect-quest-count 2

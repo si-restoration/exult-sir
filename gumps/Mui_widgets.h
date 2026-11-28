@@ -640,6 +640,9 @@ public:
 	Mui_tree_state                          state;
 	std::function<void(const std::string&)> on_select;    // Node id, on every selection.
 	std::function<void()>                   on_toggle;    // An open state changed.
+	// Optional painter of a node's label and count (the part right of the
+	// +/- box); returns false to draw the plain label and count instead.
+	std::function<bool(Mui_painter&, const Mui_tree_node&, const TileRect&, uint8 fill, bool selected)> paint_label;
 
 	const std::vector<Mui_tree_node>& get_nodes() const {
 		return nodes;

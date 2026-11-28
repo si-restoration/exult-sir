@@ -1,6 +1,7 @@
 # Test fixture for quest_journal.mui: flags 1989-1999 stand in for story flags.
 quest tale
   title:     Hawk's Tales
+  kind:      main
   giver:     40
   region:    Moonshade
   heard:     flag(1990)

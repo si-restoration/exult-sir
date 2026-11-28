@@ -1970,6 +1970,10 @@ void Mui_tree::paint(Mui_painter& p) {
 			ir.enlarge(-std::max(2, br.w / 5));
 			p.icon(state.is_open(n.id) ? Mui_icon::minus : Mui_icon::plus, ir, p.col(Mui_colour::text));
 		}
+		const int lx0 = br.x + br.w + pad;
+		if (paint_label && paint_label(p, n, TileRect(lx0, r.y, std::max(0, r.x + r.w - pad - lx0), r.h), fill, sel)) {
+			continue;
+		}
 		int right = r.x + r.w - pad;
 		if (n.count >= 0) {
 			const std::string c = std::to_string(n.count);

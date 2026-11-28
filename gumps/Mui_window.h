@@ -42,6 +42,25 @@ class Shape_frame;
  */
 class Mui_window : public Modal_gump {
 public:
+	/*
+	 *  What kind of screen a window is (docs/modern_ui.md, UI Standard).
+	 *  standard: settings and lists with the full shell. dialog: a small
+	 *  question centred over its parent, no help line. book: a page to read
+	 *  (the planned books, scrolls and journal view): the page fill and frame
+	 *  fade with the window opacity, the text stays solid, the page scrolls in
+	 *  the shared scroll view, and it has the X, Esc and title bar dragging of
+	 *  every window. No screen uses book yet.
+	 */
+	enum class Screen_kind {
+		standard,
+		dialog,
+		book
+	};
+
+	virtual Screen_kind screen_kind() const {
+		return Screen_kind::standard;
+	}
+
 	explicit Mui_window(std::string title_);
 	~Mui_window() override;
 
@@ -437,6 +456,11 @@ protected:
 
 	bool show_tick_tab() const override {
 		return false;
+	}
+
+public:
+	Screen_kind screen_kind() const override {
+		return Screen_kind::dialog;
 	}
 
 private:

@@ -83,9 +83,6 @@ namespace {
 			return Msg(0xE37);
 		}
 
-		static auto Close() {
-			return Msg(0xE38);
-		}
 
 		static auto GivenBy() {
 			return Msg(0xE39);
@@ -151,9 +148,6 @@ namespace {
 			return Msg(0xE4E);
 		}
 
-		static auto CloseHelp() {
-			return Msg(0xE4F);
-		}
 
 		static auto Done() {
 			return Msg(0xE93);
@@ -166,14 +160,24 @@ namespace {
 		static auto Day() {
 			return Msg(0xCA1);
 		}
+
+		static auto MainQuest() {
+			return Msg(0x107B);
+		}
+
+		static auto SideQuests() {
+			return Msg(0x107C);
+		}
 	};
 
 	// Remembered until the game is closed (not saved, no config key).
 	struct Memory {
-		int         state = 0;    // 0 All, 1 Not started, 2 Started, 3 Completed, 4 Failed.
-		int         sort  = 0;
-		std::string region;      // Empty = all regions.
-		std::string selected;    // Quest id.
+		int         state  = 0;    // 0 All, 1 Not started, 2 Started, 3 Completed, 4 Failed.
+		int         sort   = 0;
+		std::string region;       // Empty = all regions.
+		std::string selected;     // Quest id.
+		Mui_tree_state tree;         // Open groups of the list ("main", "side").
+		bool           tree_set = false;
 	};
 
 	Memory& memory() {
@@ -181,7 +185,6 @@ namespace {
 		return m;
 	}
 
-	constexpr float row_h_ref    = 60;
 	constexpr float portrait_ref = 88;
 
 	std::string lower(std::string s) {
@@ -238,8 +241,8 @@ namespace {
 	// Glyph and word, so the state never rests on colour alone. Returns the
 	// width used.
 	int paint_state(Mui_painter& p, Quest_status s, int x, int y, Mui_font_role role, uint8 ink, uint8 bg, int max_w) {
-		const int      lh = p.line_height(role);
-		const int      g  = std::max(p.px(10), lh * 7 / 10);
+		const int    lh = p.line_height(role);
+		const int    g  = std::max(p.px(10), lh * 7 / 10);
 		const TileRect gr(x, y + (lh - g) / 2, g, g);
 		switch (s) {
 		case Quest_status::started:
@@ -276,16 +279,16 @@ namespace {
  */
 
 struct Mui_quest_window::Row {
-	const Quest_def* def    = nullptr;
-	Quest_status     status = Quest_status::known;    // Never 'unknown' here.
-	int              day    = -1;
-	unsigned         seq    = 0;
-	size_t           order  = 0;    // Position in the quest file.
-	std::string      giver;         // NPC name, empty = none.
+	const Quest_def* def      = nullptr;
+	Quest_status     status   = Quest_status::known;    // Never 'unknown' here.
+	int              day      = -1;
+	unsigned         seq      = 0;
+	size_t           order    = 0;    // Position in the quest file.
+	std::string      giver;           // NPC name, empty = none.
 	std::string      region;
-	std::string      hay;              // Lower case text the search looks at.
-	int              face     = -1;    // Face shape of the giver, -1 = none.
-	int              cur_step = -1;    // Started quests only.
+	std::string      hay;             // Lower case text the search looks at.
+	int              face     = -1;   // Face shape of the giver, -1 = none.
+	int              cur_step = -1;   // Started quests only.
 };
 
 namespace {
@@ -313,9 +316,9 @@ namespace {
 				return;
 			}
 		}
-		const uint8    fill = p.col(on_accent ? Mui_colour::text_on_accent : Mui_colour::accent);
-		const uint8    ink  = p.col(on_accent ? Mui_colour::accent : Mui_colour::text_on_accent);
-		const int      d    = std::min(box.w, box.h);
+		const uint8 fill = p.col(on_accent ? Mui_colour::text_on_accent : Mui_colour::accent);
+		const uint8 ink  = p.col(on_accent ? Mui_colour::accent : Mui_colour::text_on_accent);
+		const int   d    = std::min(box.w, box.h);
 		const TileRect c(box.x + (box.w - d) / 2, box.y + (box.h - d) / 2, d, d);
 		p.rounded_fill(c, d / 2, fill);
 		const std::string letter(1, initial(r.giver.empty() ? r.def->title : r.giver));
@@ -383,8 +386,8 @@ namespace {
 	// A dropdown with a fixed least width, so a short choice still has room.
 	class Wide_dropdown : public Mui_dropdown {
 	public:
-		Wide_dropdown(
-				std::string id_, std::vector<std::string> options_, int index_, std::function<void(int)> change, float min_ref)
+		Wide_dropdown(std::string id_, std::vector<std::string> options_, int index_, std::function<void(int)> change,
+					  float min_ref)
 				: Mui_dropdown(std::move(id_), std::move(options_), index_, std::move(change)), min_w(min_ref) {}
 
 		void measure(Mui_painter& p, int avail_w, int& w, int& h) override {
@@ -410,127 +413,128 @@ namespace {
  */
 
 namespace {
-	class Quest_details : public Mui_widget {
-	public:
-		explicit Quest_details(Mui_quest_window& w) : Mui_widget("quests.details"), owner(w) {}
+class Quest_details : public Mui_widget {
+public:
+	explicit Quest_details(Mui_quest_window& w) : Mui_widget("quests.details"), owner(w) {}
 
-		void measure(Mui_painter& p, int avail_w, int& w, int& h) override {
-			w = avail_w;
-			h = run(p, nullptr, avail_w);
+	void measure(Mui_painter& p, int avail_w, int& w, int& h) override {
+		w = avail_w;
+		h = run(p, nullptr, avail_w);
+	}
+
+	void paint(Mui_painter& p) override {
+		if (p.get_theme().panel_parchment) {
+			p.fill_rect(rect, p.col(Mui_colour::panel_alt));
+			p.bevel(rect, std::max(1, p.px(2)), p.col(Mui_colour::frame_light), p.col(Mui_colour::frame_dark));
+		} else {
+			p.rounded_fill(rect, p.px(p.get_theme().metrics.radius), p.col(Mui_colour::panel_alt));
 		}
+		run(p, &p, rect.w);
+	}
 
-		void paint(Mui_painter& p) override {
-			if (p.get_theme().panel_parchment) {
-				p.fill_rect(rect, p.col(Mui_colour::panel_alt));
-				p.bevel(rect, std::max(1, p.px(2)), p.col(Mui_colour::frame_light), p.col(Mui_colour::frame_dark));
-			} else {
-				p.rounded_fill(rect, p.px(p.get_theme().metrics.radius), p.col(Mui_colour::panel_alt));
-			}
-			run(p, &p, rect.w);
+	uint8 surface(const Mui_painter& p) const override {
+		return p.col(Mui_colour::panel_alt);
+	}
+
+	// The id of the selected quest, for the test driver.
+	std::string value_text() const override {
+		const Row* r = owner.selected_row();
+		return r ? r->def->id : std::string("<none>");
+	}
+
+private:
+	Mui_quest_window& owner;
+
+	// Lay out (and paint when out is set); returns the height.
+	int run(Mui_painter& p, Mui_painter* out, int width) {
+		const Row*  r   = owner.selected_row();
+		const int   pad = p.px(14);
+		const int   x   = rect.x + pad;
+		const int   w   = std::max(1, width - 2 * pad);
+		int         y   = (out ? rect.y : 0) + pad;
+		const uint8 bg  = p.col(Mui_colour::panel_alt);
+		const uint8 ink = p.col(Mui_colour::text);
+		const uint8 dim = p.col(Mui_colour::text_dim);
+		const int   bd  = p.line_height(Mui_font_role::body);
+		const int   hd  = p.line_height(Mui_font_role::heading);
+		const int   gap = p.px(8);
+		if (!r) {
+			return 2 * pad + bd;
 		}
-
-		uint8 surface(const Mui_painter& p) const override {
-			return p.col(Mui_colour::panel_alt);
-		}
-
-		// The id of the selected quest, for the test driver.
-		std::string value_text() const override {
-			const Row* r = owner.selected_row();
-			return r ? r->def->id : std::string("<none>");
-		}
-
-	private:
-		Mui_quest_window& owner;
-
-		// Lay out (and paint when out is set); returns the height.
-		int run(Mui_painter& p, Mui_painter* out, int width) {
-			const Row*  r   = owner.selected_row();
-			const int   pad = p.px(14);
-			const int   x   = rect.x + pad;
-			const int   w   = std::max(1, width - 2 * pad);
-			int         y   = (out ? rect.y : 0) + pad;
-			const uint8 bg  = p.col(Mui_colour::panel_alt);
-			const uint8 ink = p.col(Mui_colour::text);
-			const uint8 dim = p.col(Mui_colour::text_dim);
-			const int   bd  = p.line_height(Mui_font_role::body);
-			const int   hd  = p.line_height(Mui_font_role::heading);
-			const int   gap = p.px(8);
-			if (!r) {
-				return 2 * pad + bd;
-			}
-			auto para = [&](const std::string& text, Mui_font_role role, uint8 colour, int px, int pw) {
-				const int lh = p.line_height(role);
-				for (const auto& line : p.font(role)->wrap(text, pw)) {
-					if (out) {
-						out->text_in_idx(line, TileRect(px, y, pw, lh), role, colour, bg, Mui_align::left);
-					}
-					y += lh;
-				}
-			};
-			auto heading = [&](const std::string& text) {
-				y += gap;
+		auto para = [&](const std::string& text, Mui_font_role role, uint8 colour, int px, int pw) {
+			const int lh = p.line_height(role);
+			for (const auto& line : p.font(role)->wrap(text, pw)) {
 				if (out) {
-					out->text_in_idx(text, TileRect(x, y, w, hd), Mui_font_role::heading, ink, bg, Mui_align::left);
-					out->divider(x, y + hd, w);
+					out->text_in_idx(line, TileRect(px, y, pw, lh), role, colour, bg, Mui_align::left);
 				}
-				y += hd + p.px(6);
-			};
-			// Portrait beside the title block.
-			const int      ps = p.px(portrait_ref);
-			const TileRect pr(x, y, ps, ps);
+				y += lh;
+			}
+		};
+		auto heading = [&](const std::string& text) {
+			y += gap;
 			if (out) {
-				paint_portrait(*out, *r, pr, false);
+				out->text_in_idx(text, TileRect(x, y, w, hd), Mui_font_role::heading, ink, bg, Mui_align::left);
+				out->divider(x, y + hd, w);
 			}
-			const int tx = x + ps + p.px(14);
-			const int tw = std::max(1, w - ps - p.px(14));
-			const int y0 = y;
-			para(r->def->title, Mui_font_role::title, ink, tx, tw);
-			y += p.px(2);
-			if (!r->giver.empty()) {
-				para(std::string(Strings::GivenBy()) + " " + r->giver, Mui_font_role::small, dim, tx, tw);
-			}
-			y += p.px(4);
-			if (out) {
-				paint_state(*out, r->status, tx, y, Mui_font_role::body, p.col(state_colour(r->status)), bg, tw);
-			}
-			y += bd;
-			if (r->day >= 0) {
-				para(std::string(Strings::Changed()) + " " + day_text(r->day), Mui_font_role::small, dim, tx, tw);
-			}
-			y = std::max(y, y0 + ps) + gap;
-			// The tale for this state.
-			const std::string& tale = r->def->text_for(r->status);
-			if (!tale.empty()) {
-				heading(Strings::Tale());
-				para(tale, Mui_font_role::body, ink, x, w);
-			}
-			if (r->status == Quest_status::started && r->cur_step >= 0) {
-				heading(Strings::CurrentStep());
-				para(r->def->steps[size_t(r->cur_step)].text, Mui_font_role::body, ink, x, w);
-			}
-			const std::string& fin = r->status == Quest_status::completed ? r->def->final_completed
-									 : r->status == Quest_status::failed  ? r->def->final_failed
-																		  : std::string();
-			if (!fin.empty()) {
-				y += gap;
-				const std::string lead = r->status == Quest_status::completed ? Strings::Done() : Strings::FailedLine();
-				para(lead + " " + fin, Mui_font_role::body, ink, x, w);
-			}
-			if (r->status == Quest_status::started && r->cur_step > 0) {
-				heading(Strings::StepsSoFar());
-				const int ic = std::max(p.px(10), bd * 7 / 10);
-				for (int i = 0; i < r->cur_step; i++) {
-					if (out) {
-						out->icon(Mui_icon::check, TileRect(x, y + (bd - ic) / 2, ic, ic), p.col(Mui_colour::success));
-					}
-					para(r->def->steps[size_t(i)].text, Mui_font_role::body, ink, x + ic + p.px(8), w - ic - p.px(8));
-					y += p.px(2);
-				}
-			}
-			y += pad;
-			return y - (out ? rect.y : 0);
+			y += hd + p.px(6);
+		};
+		// Portrait beside the title block.
+		const int      ps = p.px(portrait_ref);
+		const TileRect pr(x, y, ps, ps);
+		if (out) {
+			paint_portrait(*out, *r, pr, false);
 		}
-	};
+		const int tx = x + ps + p.px(14);
+		const int tw = std::max(1, w - ps - p.px(14));
+		const int y0 = y;
+		para(r->def->title, Mui_font_role::title, ink, tx, tw);
+		y += p.px(2);
+		if (!r->giver.empty()) {
+			para(std::string(Strings::GivenBy()) + " " + r->giver, Mui_font_role::small, dim, tx, tw);
+		}
+		y += p.px(4);
+		if (out) {
+			paint_state(*out, r->status, tx, y, Mui_font_role::body, p.col(state_colour(r->status)), bg, tw);
+		}
+		y += bd;
+		if (r->day >= 0) {
+			para(std::string(Strings::Changed()) + " " + day_text(r->day), Mui_font_role::small, dim, tx, tw);
+		}
+		y = std::max(y, y0 + ps) + gap;
+		// The tale for this state.
+		const std::string& tale = r->def->text_for(r->status);
+		if (!tale.empty()) {
+			heading(Strings::Tale());
+			para(tale, Mui_font_role::body, ink, x, w);
+		}
+		if (r->status == Quest_status::started && r->cur_step >= 0) {
+			heading(Strings::CurrentStep());
+			para(r->def->steps[size_t(r->cur_step)].text, Mui_font_role::body, ink, x, w);
+		}
+		const std::string& fin
+				= r->status == Quest_status::completed ? r->def->final_completed
+				  : r->status == Quest_status::failed  ? r->def->final_failed
+														: std::string();
+		if (!fin.empty()) {
+			y += gap;
+			const std::string lead = r->status == Quest_status::completed ? Strings::Done() : Strings::FailedLine();
+			para(lead + " " + fin, Mui_font_role::body, ink, x, w);
+		}
+		if (r->status == Quest_status::started && r->cur_step > 0) {
+			heading(Strings::StepsSoFar());
+			const int ic = std::max(p.px(10), bd * 7 / 10);
+			for (int i = 0; i < r->cur_step; i++) {
+				if (out) {
+					out->icon(Mui_icon::check, TileRect(x, y + (bd - ic) / 2, ic, ic), p.col(Mui_colour::success));
+				}
+				para(r->def->steps[size_t(i)].text, Mui_font_role::body, ink, x + ic + p.px(8), w - ic - p.px(8));
+				y += p.px(2);
+			}
+		}
+		y += pad;
+		return y - (out ? rect.y : 0);
+	}
+};
 }    // namespace
 
 /*
@@ -545,10 +549,41 @@ Mui_quest_window::Mui_quest_window() : Mui_window(Strings::Title()) {
 	if (shown_index(selected) < 0) {
 		select_default();
 	}
-	rebuild(shown.empty() ? "quests.search" : "quests.list");
+	Memory& mm = memory();
+	if (!mm.tree_set) {
+		// Main quest first and open; Side quests below, closed.
+		mm.tree.set_open("main", true);
+		mm.tree_set = true;
+	}
+	reveal_selected();
+	rebuild(shown.empty() ? "quests.search" : "quests.tree");
 }
 
 Mui_quest_window::~Mui_quest_window() = default;
+
+bool Mui_quest_window::is_main(const std::string& id) const {
+	for (const Row& r : all) {
+		if (r.def->id == id) {
+			return r.def->main;
+		}
+	}
+	return false;
+}
+
+// Open the group of the selected quest so it shows.
+void Mui_quest_window::reveal_selected() {
+	if (!selected.empty()) {
+		memory().tree.set_open(is_main(selected) ? "main" : "side", true);
+	}
+}
+
+int Mui_quest_window::group_count(bool main) const {
+	int n = 0;
+	for (const Row* r : shown) {
+		n += r->def->main == main ? 1 : 0;
+	}
+	return n;
+}
 
 void Mui_quest_window::preferred_size(float& w, float& h) const {
 	w = 900;
@@ -565,10 +600,10 @@ std::string Mui_quest_window::default_help() const {
 
 void Mui_quest_window::load_rows() {
 	all.clear();
-	Quest_log&   log   = Quest_log::get_instance();
-	const bool   spoil = Quest_log::show_all();
-	Game_window* gwin  = Game_window::get_instance();
-	size_t       order = 0;
+	Quest_log&         log = Quest_log::get_instance();
+	const bool         spoil = Quest_log::show_all();
+	Game_window*       gwin  = Game_window::get_instance();
+	size_t             order = 0;
 	for (const Quest_def& d : log.get_defs().quests()) {
 		const Quest_status st = log.get_state().status(d.id);
 		order++;
@@ -586,7 +621,7 @@ void Mui_quest_window::load_rows() {
 		r.region = d.region.empty() ? std::string(Strings::Elsewhere()) : d.region;
 		if (d.giver >= 0) {
 			if (const Actor* npc = gwin->get_npc(d.giver)) {
-				r.giver        = npc->get_npc_name();
+				r.giver = npc->get_npc_name();
 				const int face = npc->get_face_shapenum();
 				if (face >= 0) {
 					ShapeID      sid(face, 0, SF_FACES_VGA);
@@ -687,6 +722,10 @@ void Mui_quest_window::apply_filters() {
 			return a->seq != b->seq ? a->seq > b->seq : a->order < b->order;
 		}
 	});
+	// The Main quest group comes first; the sort orders each group.
+	std::stable_partition(shown.begin(), shown.end(), [](const Row* r) {
+		return r->def->main;
+	});
 }
 
 int Mui_quest_window::shown_index(const std::string& id) const {
@@ -699,7 +738,7 @@ int Mui_quest_window::shown_index(const std::string& id) const {
 }
 
 void Mui_quest_window::select_default() {
-	selected          = shown.empty() ? std::string() : shown.front()->def->id;
+	selected = shown.empty() ? std::string() : shown.front()->def->id;
 	memory().selected = selected;
 }
 
@@ -728,7 +767,8 @@ void Mui_quest_window::reset_filters() {
 	if (shown_index(selected) < 0) {
 		select_default();
 	}
-	rebuild(shown.empty() ? "quests.search" : "quests.list");
+	reveal_selected();
+	rebuild(shown.empty() ? "quests.search" : "quests.tree");
 }
 
 int Mui_quest_window::shown_count() const {
@@ -748,8 +788,11 @@ bool Mui_quest_window::select_by_title(const std::string& title) {
 		if (shown[i]->def->title == title) {
 			selected          = shown[i]->def->id;
 			memory().selected = selected;
-			if (auto* l = dynamic_cast<Mui_list*>(find("quests.list"))) {
-				l->set_selected(int(i), false);
+			reveal_selected();
+			if (auto* t = dynamic_cast<Mui_tree*>(find("quests.tree"))) {
+				t->state = memory().tree;
+				t->select(selected, false);
+				t->invalidate();
 			}
 			if (details_view) {
 				details_view->set_scroll(0);
@@ -772,18 +815,27 @@ void Mui_quest_window::build_title(Mui_box& bar) {
 	field->stretch     = true;
 	field->help        = Strings::SearchHelp();
 	field->on_change   = [this](const std::string& s) {
-        post([this, s] {
-            search = s;
-            apply_filters();
-            if (shown_index(selected) < 0) {
-                select_default();
-            }
-            rebuild("quests.search");
-        });
+		post([this, s] {
+			search = s;
+			apply_filters();
+			if (shown_index(selected) < 0) {
+				select_default();
+			}
+			// A search opens the groups it found something in.
+			if (!search.empty()) {
+				for (const bool main : {true, false}) {
+					if (group_count(main) > 0) {
+						memory().tree.set_open(main ? "main" : "side", true);
+					}
+				}
+			}
+			reveal_selected();
+			rebuild("quests.search");
+		});
 	};
 	field->on_submit = [this](const std::string&) {
 		post([this] {
-			set_focus(find("quests.list"));
+			set_focus(find("quests.tree"));
 		});
 	};
 }
@@ -795,18 +847,18 @@ void Mui_quest_window::build(Mui_box& body) {
 	jb->gap      = 10;
 
 	// Filters: state, region, sort.
-	auto* filters   = jb->add<Mui_box>(Mui_box::Dir::vertical, "quests.filters");
-	filters->gap    = 6;
+	auto* filters = jb->add<Mui_box>(Mui_box::Dir::vertical, "quests.filters");
+	filters->gap  = 6;
 	Mui_box* second = nullptr;
-	auto     group  = [filters, &second](const std::string& label, bool top = false) {
-        if (!top && !second) {
-            second      = filters->add<Mui_box>(Mui_box::Dir::horizontal);
-            second->gap = 12;
-        }
-        auto* g = (top ? filters : second)->add<Mui_box>(Mui_box::Dir::vertical);
-        g->gap  = 2;
-        g->add<Mui_label>(label, Mui_font_role::small, Mui_colour::text_dim);
-        return g;
+	auto group    = [filters, &second](const std::string& label, bool top = false) {
+		if (!top && !second) {
+			second      = filters->add<Mui_box>(Mui_box::Dir::horizontal);
+			second->gap = 12;
+		}
+		auto* g = (top ? filters : second)->add<Mui_box>(Mui_box::Dir::vertical);
+		g->gap  = 2;
+		g->add<Mui_label>(label, Mui_font_role::small, Mui_colour::text_dim);
+		return g;
 	};
 	{
 		auto*                    g = group(Strings::State(), true);
@@ -873,56 +925,65 @@ void Mui_quest_window::build(Mui_box& body) {
 	}
 
 	// Count line.
-	auto* count = jb->add<Mui_label>(format_shown(int(shown.size()), int(all.size())), Mui_font_role::small, Mui_colour::text_dim);
-	count->id   = "quests.count";
+	auto* count = jb->add<Mui_label>(
+			format_shown(int(shown.size()), int(all.size())), Mui_font_role::small, Mui_colour::text_dim);
+	count->id = "quests.count";
 
 	// List, or a note when there is nothing to list.
 	if (shown.empty()) {
 		jb->add<Empty_note>(all.empty() ? Strings::Nothing() : Strings::NoMatch());
 	} else {
-		std::vector<std::string> titles;
+		// Main quest and Side quests on the shared +/- tree; the quests are its leaves.
+		std::vector<Mui_tree_node> groups(2);
+		groups[0].id    = "main";
+		groups[0].label = Strings::MainQuest();
+		groups[1].id    = "side";
+		groups[1].label = Strings::SideQuests();
 		for (const Row* r : shown) {
-			titles.push_back(r->def->title);
+			Mui_tree_node leaf;
+			leaf.id    = r->def->id;
+			leaf.label = r->def->title;
+			groups[r->def->main ? 0 : 1].children.push_back(leaf);
 		}
-		auto* list         = jb->add<Mui_list>("quests.list", titles, shown_index(selected));
-		list->row_ref      = row_h_ref;
-		list->visible_rows = int(titles.size());
-		list->help         = Strings::ListHelp();
-		list->on_select    = [this](int i) {
-            post([this, i] {
-                if (i >= 0 && i < int(shown.size())) {
-                    choose(shown[size_t(i)]->def->id);
-                }
-            });
-		};
-		list->paint_row = [this, list](Mui_painter& p, int i, const TileRect& rr, bool is_sel) {
-			if (i < 0 || i >= int(shown.size())) {
+		for (auto& g : groups) {
+			g.count   = int(g.children.size());
+			g.enabled = !g.children.empty();
+		}
+		auto* tree  = new Mui_tree("quests.tree", std::move(groups));
+		tree->state = memory().tree;
+		tree->state.set_selected(selected);
+		tree->help      = Strings::ListHelp();
+		tree->on_select = [this](const std::string& id) {
+			if (id == "main" || id == "side") {
 				return;
 			}
-			const Row&  r   = *shown[size_t(i)];
-			const uint8 bg  = is_sel ? p.col(Mui_colour::accent) : list->surface(p);
-			const uint8 ink = p.col(is_sel ? Mui_colour::text_on_accent : Mui_colour::text);
-			const uint8 dim = is_sel ? ink : p.col(Mui_colour::text_dim);
-			const int   pad = p.px(6);
-			const int   ps  = rr.h - 2 * pad;
-			paint_portrait(p, r, TileRect(rr.x + pad, rr.y + pad, ps, ps), is_sel);
-			const int bd  = p.line_height(Mui_font_role::body);
-			const int sm  = p.line_height(Mui_font_role::small);
-			const int x   = rr.x + pad + ps + p.px(10);
-			const int rc  = std::min(p.px(118), (rr.x + rr.w - x) * 2 / 5);
-			const int tw  = std::max(1, rr.x + rr.w - pad - x - rc - pad);
-			const int top = rr.y + (rr.h - bd - sm) / 2;
-			p.text_in_idx(r.def->title, TileRect(x, top, tw, bd), Mui_font_role::body, ink, bg, Mui_align::left);
-			std::string who = r.giver;
-			who += who.empty() ? r.region : ", " + r.region;
-			p.text_in_idx(who, TileRect(x, top + bd, tw, sm), Mui_font_role::small, dim, bg, Mui_align::left);
-			const int sx = rr.x + rr.w - pad - rc;
-			paint_state(p, r.status, sx, top, Mui_font_role::small, is_sel ? ink : p.col(state_colour(r.status)), bg, rc);
-			p.text_in_idx(
-					day_text(r.day), TileRect(sx, top + sm + p.px(2), rc, sm), Mui_font_role::small, dim, bg, Mui_align::left);
+			post([this, id] {
+				choose(id);
+			});
 		};
+		tree->on_toggle = [tree] {
+			memory().tree = tree->state;
+		};
+		// A quest row: its title, and its state at the right in the state's colour.
+		tree->paint_label = [this](Mui_painter& p, const Mui_tree_node& n, const TileRect& rr, uint8 fill, bool is_sel) {
+			ignore_unused_variable_warning(is_sel);
+			const int i = shown_index(n.id);
+			if (i < 0) {
+				return false;
+			}
+			const Row& r  = *shown[size_t(i)];
+			const int  rc = std::min(p.px(118), rr.w * 2 / 5);
+			const int  sm = p.line_height(Mui_font_role::small);
+			p.text_in_idx(
+					r.def->title, TileRect(rr.x, rr.y, std::max(1, rr.w - rc - p.px(6)), rr.h), Mui_font_role::body,
+					p.col(Mui_colour::text), fill, Mui_align::left);
+			paint_state(
+					p, r.status, rr.x + rr.w - rc, rr.y + (rr.h - sm) / 2, Mui_font_role::small, p.col(state_colour(r.status)),
+					fill, rc);
+			return true;
+		};
+		jb->add_widget(std::make_unique<Mui_scroll_view>(std::unique_ptr<Mui_widget>(tree), "quests.tree.scroll"));
 	}
-
 	// Details of the selected quest.
 	auto* det    = new Quest_details(*this);
 	auto  scroll = std::make_unique<Mui_scroll_view>(std::unique_ptr<Mui_widget>(det), "quests.details.scroll");
@@ -930,18 +991,15 @@ void Mui_quest_window::build(Mui_box& body) {
 }
 
 void Mui_quest_window::build_footer(Mui_box& footer) {
-	auto* reset = footer.add<Mui_button>("quests.reset", Strings::Reset(), Mui_button::Style::flat, [this] {
+	// Link-style button at the left, then the standard Close (mui.btn.close).
+	auto* reset = new Mui_button("quests.reset", Strings::Reset(), Mui_button::Style::flat, [this] {
 		post([this] {
 			reset_filters();
 		});
 	});
 	reset->help = Strings::ResetHelp();
-	auto* close = footer.add<Mui_button>("quests.close", Strings::Close(), Mui_button::Style::primary, [this] {
-		post([this] {
-			finish();
-		});
-	});
-	close->help = Strings::CloseHelp();
+	footer.insert_widget(0, std::unique_ptr<Mui_widget>(reset));
+	add_standard_buttons(footer, Footer_kind::action);
 }
 
 bool Mui_quest_window::key_down(SDL_Keycode chr, SDL_Keycode unicode) {
@@ -976,7 +1034,7 @@ bool Mui_quest_window::key_down(SDL_Keycode chr, SDL_Keycode unicode) {
 		case SDLK_PAGEDOWN: {
 			// Choose a quest from wherever the focus is, unless it is a
 			// control that uses these keys itself.
-			Mui_widget* list = find("quests.list");
+			Mui_widget* list = find("quests.tree");
 			if (list && f != list && !dynamic_cast<Mui_dropdown*>(f) && !dynamic_cast<Mui_segmented*>(f)) {
 				list->on_key(chr, int(unicode));
 				set_dirty();

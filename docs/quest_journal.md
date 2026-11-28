@@ -34,6 +34,7 @@ quest hawk_tales                       # id
   title:      Hawk's Tales             # required
   giver:      40                       # NPC number, optional (none = no portrait and no giver line)
   region:     Moonshade                # free text, optional ("Elsewhere" in the window if missing)
+  kind:       side                     # main or side, optional (missing = side); the journal lists Main quest first
   heard:      flag(1555) or flag(1556) # becomes known (Not started). Missing = known from the start
   started:    flag(1555)
   completed:  flag(1557)
@@ -52,6 +53,7 @@ quest hawk_tales                       # id
 | `title` | The quest's name. Required. |
 | `giver` | The NPC number of the person who gave the quest. Decimal or `0x` hex (a leading zero is still decimal). |
 | `region` | Where it belongs, shown as a filter. |
+| `kind` | `main` or `side` (missing = `side`). The journal lists the Main quest group first and open, and Side quests below. |
 | `heard`, `started`, `completed`, `failed` | Conditions, see [Expressions](#expressions). A missing one is never true, except that a missing `heard` means the quest is known from the start. |
 | `text.known`, `text.started`, `text.completed`, `text.failed` | What the Avatar knows in that state. A missing `text.failed` or `text.completed` falls back to `text.started`, and a missing `text.started` falls back to `text.known`. Write each text so it says only what the Avatar knows at that point. |
 | `step` | `expression => text`. Zero or more, in order. While a quest is started, the last step whose expression is true is the current step. The steps before it are the "steps so far". |

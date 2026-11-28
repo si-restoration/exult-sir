@@ -53,6 +53,7 @@ struct Quest_def {
 	std::string                       title;
 	int                               giver = -1;    // NPC number, -1 = none.
 	std::string                       region;        // Empty = "Elsewhere" for the window.
+	bool                              main = false;    // "kind: main": part of the main quest (missing = side quest).
 	std::shared_ptr<const Quest_expr> heard;         // null = known from the start.
 	std::shared_ptr<const Quest_expr> started;
 	std::shared_ptr<const Quest_expr> completed;

@@ -177,6 +177,13 @@ namespace {
 				}
 			} else if (f.key == "region") {
 				q.region = f.value;
+			} else if (f.key == "kind") {
+				if (f.value != "main" && f.value != "side") {
+					msg  = "kind: expected main or side";
+					line = f.line;
+					return false;
+				}
+				q.main = f.value == "main";
 			} else if (f.key == "heard") {
 				ok = cond(f, q.heard);
 			} else if (f.key == "started") {
