@@ -72,6 +72,18 @@ namespace {
 			return Msg(0xC96);
 		}
 
+		static auto Clear() {
+			return Msg(0xA57);
+		}
+
+		static auto ClearHelp() {
+			return Msg(0xC38);
+		}
+
+		static auto Close() {
+			return Msg(0xC07);
+		}
+
 		static auto SortName(int i) {
 			return Msg(0xC97 + unsigned(i));
 		}
@@ -1003,6 +1015,20 @@ void Mui_journey_window::build_title(Mui_box& bar) {
 			set_focus(find(list_view ? "journey.list" : "journey.grid"));
 		});
 	};
+	if (!search.empty()) {
+		// A text button: the window's X is the only close icon.
+		auto* clear = bar.add<Mui_button>("journey.search.clear", Strings::Clear(), Mui_button::Style::flat, [this] {
+			post([this] {
+				search.clear();
+				make_cards();
+				if (card_index(sel_slot) < 0) {
+					sel_slot = default_slot();
+				}
+				rebuild("journey.search");
+			});
+		});
+		clear->help = Strings::ClearHelp();
+	}
 }
 
 void Mui_journey_window::build(Mui_box& body) {
@@ -1189,6 +1215,12 @@ void Mui_journey_window::build_footer(Mui_box& footer) {
         });
     });
 	save_button->help   = Strings::SaveHelp();
+	// Delete (danger), Rename, Save here, Close, then the confirming Load.
+	footer.add<Mui_button>("mui.btn.close", Strings::Close(), Mui_button::Style::secondary, [this] {
+		post([this] {
+			on_cancel();
+		});
+	});
 	load_button         = footer.add<Mui_button>("journey.load", Strings::Load(), Mui_button::Style::primary, [this] {
         post([this] {
             load_selected();

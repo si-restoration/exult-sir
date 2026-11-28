@@ -131,6 +131,11 @@ namespace {
 
 	const char* const tree_config_key = "config/gameplay/options_tree";
 	const char* const advanced_prefix = "advanced/";
+	const char* const keys_prefix     = "keys/";    // Purposes of the key bindings, under Controls > Key bindings.
+
+	bool is_keys_node(const std::string& id) {
+		return id.rfind(keys_prefix, 0) == 0;
+	}
 
 	const char* tab_key(int tab) {
 		return tab == advanced_tab ? "advanced" : Mui_options_model::tab_key(Mui_options_model::Tab(tab));
@@ -293,7 +298,8 @@ Mui_options_window::Mui_options_window(const char* tab) : Mui_window(Strings::Op
 	}
 	tree_state.parse(session_tree);
 	if (tree_state.get_selected().empty() || !Mui_options_model::find_group(tree_state.get_selected())) {
-		if (tree_state.get_selected().rfind(advanced_prefix, 0) != 0 && tree_state.get_selected() != "advanced") {
+		if (tree_state.get_selected().rfind(advanced_prefix, 0) != 0 && tree_state.get_selected() != "advanced"
+			&& !is_keys_node(tree_state.get_selected())) {
 			// First visit: Picture & Window, Window.
 			tree_state.set_open("picture", true);
 			tree_state.set_selected("picture/window");
@@ -364,7 +370,8 @@ std::vector<Mui_tree_node> Mui_options_window::tree_nodes() const {
 		if (g.id == "advanced") {
 			n.children = editor->tree_nodes(advanced_prefix);
 		} else if (g.id == "controls/keys") {
-			n.count = -1;
+			n.count    = -1;
+			n.children = keys->tree_nodes(keys_prefix);
 		} else {
 			n.count = group_count(g.id);
 			// Greyed, not hidden, while the page shows none of its rows
@@ -528,7 +535,7 @@ bool Mui_options_window::group_changed(const std::string& id) const {
 	if (id == "advanced" || id.rfind(advanced_prefix, 0) == 0) {
 		return editor->changed();
 	}
-	if (id == "controls/keys" || id == "controls") {
+	if (id == "controls/keys" || id == "controls" || is_keys_node(id)) {
 		if (keys->changed()) {
 			return true;
 		}
@@ -570,6 +577,10 @@ void Mui_options_window::build(Mui_box& body) {
 	const std::string sel = tree_state.get_selected();
 	if (sel == "advanced" || sel.rfind(advanced_prefix, 0) == 0) {
 		build_advanced(body);
+	} else if (is_keys_node(sel)) {
+		// One purpose of the key bindings.
+		body.gap = 6;
+		keys->build(body, sel.substr(std::string(keys_prefix).size()));
 	} else {
 		build_group(body, sel.empty() ? "picture/window" : sel);
 	}
@@ -838,7 +849,8 @@ void Mui_options_window::jump_to_key(const std::string& path) {
 void Mui_options_window::jump_to_key_row(const std::string& id) {
 	search.clear();
 	highlight.clear();
-	select_node("controls/keys");
+	const std::string category = keys->category_of_row(id);
+	select_node(category.empty() ? std::string("controls/keys") : keys_prefix + category);
 	keys->reveal(id);
 	rebuild(Mui_keys_editor::focus_id(id));
 }

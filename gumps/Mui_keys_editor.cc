@@ -44,28 +44,6 @@ namespace {
 		return s;
 	}
 
-	std::string group_name(Model::Group g) {
-		switch (g) {
-		case Model::Group::cheat:
-			return "cheat";
-		case Model::Group::mapedit:
-			return "mapedit";
-		default:
-			return "game";
-		}
-	}
-
-	std::string group_title(Model::Group g) {
-		switch (g) {
-		case Model::Group::cheat:
-			return tr(0xDD3);
-		case Model::Group::mapedit:
-			return tr(0xDD4);
-		default:
-			return tr(0xDD2);
-		}
-	}
-
 	// A wrapped small line.
 	class Note : public Mui_label {
 	public:
@@ -155,9 +133,7 @@ namespace {
 }    // namespace
 
 Mui_keys_editor::Mui_keys_editor(Mui_window& w, std::function<void(const std::string&)> rebuild_)
-		: win(w), rebuild(std::move(rebuild_)) {
-	expanded.insert(int(Model::Group::game));
-}
+		: win(w), rebuild(std::move(rebuild_)) {}
 
 std::string Mui_keys_editor::key_text(ExultKey key) {
 	return KeyBinder::DescribeKey(key);
@@ -206,16 +182,13 @@ std::vector<std::string> Mui_keys_editor::search(const std::string& needle, bool
 void Mui_keys_editor::reveal(const std::string& id) {
 	filter.clear();
 	highlight = id;
-	if (const auto* r = model.find(id)) {
-		expanded.insert(int(r->group));
-	}
 }
 
 /*
  *  Widgets.
  */
 
-void Mui_keys_editor::build(Mui_box& body) {
+void Mui_keys_editor::build(Mui_box& body, const std::string& category) {
 	if (!model.available()) {
 		return;
 	}
@@ -270,42 +243,56 @@ void Mui_keys_editor::build(Mui_box& body) {
 		body.add<Note>(status, status_error ? Mui_colour::danger : Mui_colour::text)->id = "keys.status";
 	}
 	const std::string needle = lower(filter);
-	for (const auto g : {Model::Group::game, Model::Group::cheat, Model::Group::mapedit}) {
+	// One category (a node of the tree), or every category under its own header
+	// when the whole section or a filter is showing.
+	const bool single = !category.empty() && needle.empty();
+	for (const auto& cat : Model::categories()) {
+		if (single && cat != category) {
+			continue;
+		}
 		std::vector<const Model::Row*> rows;
 		for (const auto& r : model.rows()) {
-			if (r.group == g && (needle.empty() || model.row_matches(r, needle))) {
+			if (r.category == cat && (needle.empty() || model.row_matches(r, needle))) {
 				rows.push_back(&r);
 			}
 		}
 		if (rows.empty()) {
 			continue;
 		}
-		const bool open = !needle.empty() || expanded.count(int(g)) != 0;
-		auto*      gh   = body.add<Mui_button>(
-                "keys.group." + group_name(g),
-                group_title(g) + "  (" + std::to_string(rows.size()) + ")  " + (open ? tr(0xDF2) : tr(0xDF1)),
-                Mui_button::Style::flat, [this, g] {
-                    win.post([this, g] {
-                        if (expanded.count(int(g))) {
-                            expanded.erase(int(g));
-                        } else {
-                            expanded.insert(int(g));
-                        }
-                        rebuild("keys.group." + group_name(g));
-                    });
-                });
-		gh->fill_w = true;
-		gh->help   = group_title(g);
-		if (!open) {
-			continue;
+		if (!single) {
+			body.add<Mui_section_header>(Model::category_label(cat))->id = "keys.category." + cat;
 		}
-		if (g == Model::Group::cheat) {
+		if (cat == "cheats") {
 			body.add<Note>(tr(0xDEF))->id = "keys.cheatnote";
 		}
 		for (const auto* r : rows) {
 			build_row(body, *r);
 		}
 	}
+}
+
+std::vector<Mui_tree_node> Mui_keys_editor::tree_nodes(const std::string& prefix) const {
+	std::vector<Mui_tree_node> out;
+	for (const auto& cat : Model::categories()) {
+		int n = 0;
+		for (const auto& r : model.rows()) {
+			n += r.category == cat ? 1 : 0;
+		}
+		if (n == 0) {
+			continue;
+		}
+		Mui_tree_node node;
+		node.id    = prefix + cat;
+		node.label = Model::category_label(cat);
+		node.count = n;
+		out.push_back(std::move(node));
+	}
+	return out;
+}
+
+std::string Mui_keys_editor::category_of_row(const std::string& id) const {
+	const auto* r = model.find(id);
+	return r ? r->category : std::string();
 }
 
 void Mui_keys_editor::build_row(Mui_box& col, const Mui_keys_model::Row& r) {

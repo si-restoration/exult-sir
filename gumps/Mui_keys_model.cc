@@ -270,6 +270,8 @@ void Mui_keys_model::load() {
 				r.group = Group::game;
 				break;
 			}
+			r.category = category_of(
+					info.name, info.type == KeyBinder::ActionInfo::Type::cheat, info.type == KeyBinder::ActionInfo::Type::mapedit);
 			r.mod_keys = std::any_of(mod.begin(), mod.end(), [&](const Entry& e) {
 				return e.row == id;
 			});
@@ -279,6 +281,73 @@ void Mui_keys_model::load() {
 	for (auto& r : rows_) {
 		r.label = label_for(r);
 	}
+}
+
+const std::vector<std::string>& Mui_keys_model::categories() {
+	static const std::vector<std::string> all
+			= {"movement", "combat", "inventory", "menus", "cheats", "camera", "mapedit", "other"};
+	return all;
+}
+
+std::string Mui_keys_model::category_label(const std::string& category) {
+	const auto& all = categories();
+	const auto  it  = std::find(all.begin(), all.end(), category);
+	return text(0x1070 + unsigned(it == all.end() ? all.size() - 1 : size_t(it - all.begin())));
+}
+
+std::string Mui_keys_model::category_of(const std::string& action, bool cheat, bool mapedit) {
+	static const std::map<std::string, std::string> places = {
+			{    "center_screen",    "camera"},
+			{         "brighter",    "camera"},
+			{           "darker",    "camera"},
+			{"toggle_fullscreen",    "camera"},
+			{       "screenshot",    "camera"},
+			{      "scroll_left",    "camera"},
+			{     "scroll_right",    "camera"},
+			{        "scroll_up",    "camera"},
+			{      "scroll_down",    "camera"},
+			{    "toggle_combat",    "combat"},
+			{     "pause_combat",    "combat"},
+			{      "target_mode",    "combat"},
+			{        "inventory", "inventory"},
+			{ "inventory_screen", "inventory"},
+			{          "usefood", "inventory"},
+			{"use_healing_items", "inventory"},
+			{         "try_keys", "inventory"},
+			{            "stats", "inventory"},
+			{     "combat_stats", "inventory"},
+			{       "face_stats", "inventory"},
+			{     "volume_mixer",     "menus"},
+			{			 "quit",     "menus"},
+			{     "save_restore",     "menus"},
+			{        "quicksave",     "menus"},
+			{     "quickrestore",     "menus"},
+			{            "about",     "menus"},
+			{			 "help",     "menus"},
+			{      "close_gumps",     "menus"},
+			{    "close_or_menu",     "menus"},
+			{        "game_menu",     "menus"},
+			{    "old_file_gump",     "menus"},
+			{       "menu_style",     "menus"},
+			{         "notebook",     "menus"},
+			{    "quest_journal",     "menus"},
+			{      "game_doctor",     "menus"},
+	};
+	if (action.rfind("walk_", 0) == 0) {
+		return "movement";
+	}
+	// Scrolling and other view keys that the table files under cheats stay with the camera.
+	const auto it = places.find(action);
+	if (it != places.end() && it->second == "camera") {
+		return it->second;
+	}
+	if (mapedit) {
+		return "mapedit";
+	}
+	if (cheat) {
+		return "cheats";
+	}
+	return it != places.end() ? it->second : "other";
 }
 
 std::string Mui_keys_model::label_for(const Row& r) const {

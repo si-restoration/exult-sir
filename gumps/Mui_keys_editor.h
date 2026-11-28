@@ -20,9 +20,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define MUI_KEYS_EDITOR_H
 
 #include "Mui_keys_model.h"
+#include "Mui_widgets.h"
 
 #include <functional>
-#include <set>
 #include <string>
 #include <vector>
 
@@ -40,7 +40,7 @@ class Mui_window;
  *  loads it at once (Mui_keys_model).
  *
  *  Widget ids: keys.header, keys.note, keys.file, keys.filter,
- *  keys.reset_all, keys.status, keys.group.<game|cheat|mapedit>, and per
+ *  keys.reset_all, keys.status, keys.category.<purpose> headers, and per
  *  action keys.row.<id> (a box) with .label, .key.<n>, .add, .unbind,
  *  .reset, .notset, .mod, .overridden, .changed, .now; keys.capture while
  *  a key is being chosen. <id> is the action in lower case, then "." and
@@ -56,7 +56,13 @@ public:
 		return model.available();
 	}
 
-	void build(Mui_box& body);
+	// Build the editor. category (a Mui_keys_model::categories() entry) shows
+	// that purpose only; empty shows every purpose under its own header.
+	void build(Mui_box& body, const std::string& category = {});
+	// The purposes as tree nodes (ids prefix + category; empty ones left out).
+	std::vector<Mui_tree_node> tree_nodes(const std::string& prefix) const;
+	// Purpose of a row, empty if there is no such row.
+	std::string category_of_row(const std::string& id) const;
 
 	bool changed() const {
 		return model.changed();
@@ -93,7 +99,6 @@ private:
 	Mui_window&                             win;
 	std::function<void(const std::string&)> rebuild;
 	Mui_keys_model                          model;
-	std::set<int>                           expanded;    // Mui_keys_model::Group values.
 	std::string                             filter;
 	std::string                             highlight;
 	std::string                             status;

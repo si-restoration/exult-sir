@@ -54,6 +54,7 @@ public:
 		int         nparams = 0;
 		std::string label;
 		Group       group    = Group::game;
+		std::string category;            // Purpose: one of categories().
 		bool        mod_keys = false;    // Has a key from a mod.
 	};
 
@@ -92,6 +93,12 @@ public:
 		std::string  path;       // The editor's keys file.
 	};
 
+	// The purposes rows are grouped by, in display order: movement, combat,
+	// inventory, menus, cheats, camera, mapedit, other. Labels from 0x1070.
+	static const std::vector<std::string>& categories();
+	static std::string                     category_label(const std::string& category);
+	// The purpose of an action (lower case name) of the given type.
+	static std::string category_of(const std::string& action, bool cheat, bool mapedit);
 	Mui_keys_model();
 
 	// Read the live bindings again; pending edits are dropped.

@@ -1,0 +1,145 @@
+# The other Mui_window screens: Game menu without Inventory, key bindings grouped by purpose on the
+# Options tree, Journey Log footer and search, dialogs on the standard footer. Run with run.sh.
+display 1280 800
+wait 1500
+style modern
+# --- game menu: Return first, Quit last, no Inventory and no Quest journal entry
+open menu
+wait 400
+expect-standard
+expect-has menu.return
+expect-has menu.journey
+expect-has menu.options
+expect-no-widget menu.inventory
+expect-no-widget menu.quests
+expect-has menu.quit
+close
+wait 300
+# --- key bindings: purposes under Controls > Key bindings
+open options controls/keys
+wait 400
+expect-standard
+expect-keys-categories
+expect-keys-roundtrip
+tree-expand options.tree controls/keys
+wait 100
+expect-tree options.tree controls/keys open
+expect-tree options.tree keys/movement visible
+expect-tree options.tree keys/combat visible
+expect-tree options.tree keys/inventory visible
+expect-tree options.tree keys/menus visible
+expect-tree options.tree keys/cheats visible
+expect-tree options.tree keys/camera visible
+expect-tree options.tree keys/other visible
+expect-has keys.category.movement
+expect-has keys.category.combat
+tree-select options.tree keys/movement
+wait 300
+expect-has keys.row.walk_west
+expect-no-widget keys.category.movement
+expect-no-widget keys.row.toggle_combat
+tree-select options.tree keys/combat
+wait 300
+expect-has keys.row.toggle_combat
+expect-no-widget keys.row.walk_west
+tree-collapse options.tree controls/keys
+wait 100
+expect-tree options.tree keys/movement hidden
+tree-expand options.tree controls/keys
+wait 100
+expect-tree options.tree keys/movement visible
+# search finds an action and opens its purpose
+click options.search
+type walk west
+wait 300
+click options.result.keys.walk_west
+wait 400
+expect-tree options.tree keys/movement selected
+expect-has keys.row.walk_west
+expect-keys-roundtrip
+shot ${SHOTS}/screens-keys-modern.png
+close
+wait 300
+# --- Journey Log: footer Delete, Rename, Save here, Close, Load; search clear is a text button
+open journey
+wait 500
+expect-open Mui_journey_window
+expect-standard
+expect-has journey.delete
+expect-has journey.rename
+expect-has journey.save
+expect-has mui.btn.close
+expect-has journey.load
+click journey.search
+type zzz
+wait 300
+expect-has journey.search.clear
+expect-standard
+click journey.search.clear
+wait 300
+expect-no-widget journey.search.clear
+shot ${SHOTS}/screens-journey-modern.png
+click mui.btn.close
+wait 300
+expect-window none
+# --- dialogs: standard footer ids, Enter/Esc/Y/N answers unchanged
+open shell-demo
+wait 300
+ask Really do it?
+wait 400
+expect-standard
+expect-has mui.btn.no
+expect-has mui.btn.yes
+expect-no-widget dialog.yes
+key y
+wait 300
+expect-answer yes
+ask Really do it?
+wait 400
+key n
+wait 300
+expect-answer no
+ask Really do it?
+wait 400
+key return
+wait 300
+expect-answer yes
+ask Really do it?
+wait 400
+key escape
+wait 300
+expect-answer no
+ask Really do it?
+wait 400
+click mui.btn.yes
+wait 300
+expect-answer yes
+ask Really do it?
+wait 400
+click mui.btn.no
+wait 300
+expect-answer no
+prompt-number 1 10 1 5
+wait 400
+expect-standard
+expect-has mui.btn.ok
+key return
+wait 300
+expect-number 5
+close
+wait 300
+# --- the other style
+style ultima
+open menu
+wait 400
+expect-standard
+expect-no-widget menu.inventory
+close
+wait 300
+open options controls/keys
+wait 400
+expect-standard
+expect-has keys.row.walk_west
+close
+wait 300
+quit

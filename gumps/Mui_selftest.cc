@@ -935,6 +935,24 @@ namespace {
 			} else {
 				expect(false, "expect-keysfile " + how, "has|lacks|absent");
 			}
+		} else if (cmd == "expect-keys-categories") {
+			// Every key row has exactly one known purpose, and the purposes' tree nodes count them all.
+			Mui_keys_model model;
+			int            in_nodes = 0;
+			std::string    bad;
+			for (const auto& r : model.rows()) {
+				const auto& all = Mui_keys_model::categories();
+				if (std::find(all.begin(), all.end(), r.category) == all.end()) {
+					bad += " " + r.id;
+				}
+			}
+			for (const auto& cat : Mui_keys_model::categories()) {
+				for (const auto& r : model.rows()) {
+					in_nodes += r.category == cat ? 1 : 0;
+				}
+			}
+			expect(!model.rows().empty() && bad.empty() && in_nodes == int(model.rows().size()), "keys categories",
+				   bad.empty() ? std::to_string(in_nodes) + " of " + std::to_string(model.rows().size()) : "no purpose:" + bad);
 		} else if (cmd == "expect-keys-roundtrip") {
 			// The editor's snapshot of the live keys reads back as the same keys.
 			Mui_keys_model model;

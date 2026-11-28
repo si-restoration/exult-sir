@@ -632,7 +632,7 @@ void Mui_window::paint_title(Mui_painter& p) {
 	TileRect    tr(title_rect.x + p.px(m.gap * 2), title_rect.y,
 				   title_rect.w - p.px(m.gap * 4) - close_button->rect.w - (title_bar ? title_bar->rect.w + p.px(m.gap * 2) : 0),
 				   title_rect.h);
-	p.text_in_idx(title, tr, Mui_font_role::title, th.colour(Mui_colour::title_text), title_bg, Mui_align::left);
+	p.text_in_idx(title, tr, title_font(), th.colour(Mui_colour::title_text), title_bg, Mui_align::left);
 }
 
 void Mui_window::paint_overlay(Mui_painter& p, Overlay& o) {
@@ -1562,7 +1562,10 @@ Mui_window::Standard_report Mui_window::check_standard() {
 		prev = std::max(prev, rank);
 	}
 	for (size_t i = 0; i + 1 < buttons.size(); i++) {
-		if (buttons[i]->style == Mui_button::Style::primary || buttons[i]->style == Mui_button::Style::destructive) {
+		// A verb button in the danger colour (Delete) may come first; a confirming Yes/OK may not.
+		const std::string tail = buttons[i]->id.substr(buttons[i]->id.rfind('.') + 1);
+		if (buttons[i]->style == Mui_button::Style::primary
+			|| (buttons[i]->style == Mui_button::Style::destructive && (tail == "ok" || tail == "yes"))) {
 			rep.problems.push_back("confirming button " + buttons[i]->id + " is not last");
 		}
 	}
@@ -1637,29 +1640,23 @@ void Mui_dialog_window::build(Mui_box& body) {
 void Mui_dialog_window::build_footer(Mui_box& footer) {
 	if (kind == Kind::number) {
 		if (can_escape) {
-			footer.add<Mui_button>("dialog.cancel", Strings::Cancel(), Mui_button::Style::secondary, [this] {
-				post([this] {
-					answer_with(false);
-				});
-			});
-		}
-		footer.add<Mui_button>("dialog.ok", Strings::OK(), Mui_button::Style::primary, [this] {
+			add_standard_buttons(footer, Footer_kind::ok_cancel);
+		} else {
+			// Nothing to cancel: only OK.
+			footer.add<Mui_button>("mui.btn.ok", Strings::OK(), Mui_button::Style::primary, [this] {
 			post([this] {
 				answer_with(true);
 			});
 		});
+		}
 		return;
 	}
-	footer.add<Mui_button>("dialog.no", GumpStrings::No(), Mui_button::Style::secondary, [this] {
-		post([this] {
-			answer_with(false);
-		});
-	});
-	footer.add<Mui_button>("dialog.yes", GumpStrings::Yes(), Mui_button::Style::primary, [this] {
-		post([this] {
+	add_standard_buttons(footer, Footer_kind::yes_no);
+}
+
+void Mui_dialog_window::on_apply() {
+	// The confirming button (Yes, OK).
 			answer_with(true);
-		});
-	});
 }
 
 void Mui_dialog_window::answer_with(bool yes) {
@@ -1711,7 +1708,7 @@ bool Mui_dialog_window::key_down(SDL_Keycode chr, SDL_Keycode unicode) {
 		}
 		// Enter answers Yes, as in the classic box, unless No has the focus.
 		const Mui_widget* f = get_focus();
-		if ((chr == SDLK_RETURN || chr == SDLK_KP_ENTER) && !(f && f->id == "dialog.no")) {
+		if ((chr == SDLK_RETURN || chr == SDLK_KP_ENTER) && !(f && f->id == "mui.btn.no")) {
 			post([this] {
 				answer_with(true);
 			});

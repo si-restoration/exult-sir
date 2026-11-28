@@ -202,6 +202,11 @@ protected:
 	virtual float sidebar_width() const {
 		return theme().sidebar_width;
 	}
+
+	// Type role of the title (small dialogs use the smaller heading).
+	virtual Mui_font_role title_font() const {
+		return Mui_font_role::title;
+	}
 	// Extra footer buttons (right side).
 	virtual void build_footer(Mui_box& footer) {
 		ignore_unused_variable_warning(footer);
@@ -415,6 +420,11 @@ protected:
 	void build(Mui_box& body) override;
 	void build_footer(Mui_box& footer) override;
 	void on_cancel() override;
+	void on_apply() override;
+
+	Mui_font_role title_font() const override {
+		return Mui_font_role::heading;
+	}
 
 	void preferred_size(float& w, float& h) const override {
 		w = 560;
