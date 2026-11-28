@@ -34,6 +34,7 @@
 #include "Face_stats.h"
 #include "Gump.h"
 #include "Gump_skin.h"
+#include "Inventory_gump.h"
 #include "Jawbone_gump.h"
 #include "Paperdoll_gump.h"
 #include "Scroll_gump.h"
@@ -209,6 +210,10 @@ void Gump_manager::render_gump_part_to_layer(Gump* g, int z, int part, bool is_h
 	std::shared_ptr<const Mui_theme> theme;
 	if (!is_hud && part == 0 && g->themable()) {
 		theme = Gump_theme::current();
+		// The party inventory is themed in every style; classic gets Modern.
+		if (!theme && dynamic_cast<Inventory_gump*>(g)) {
+			theme = Gump_theme::modern();
+		}
 	}
 	g->skin_pass        = theme != nullptr;
 	Image_buffer8* prev = gwin->push_render_target(lbuf);
@@ -739,6 +744,68 @@ void Gump_manager::add_gump(
 	const int sfx = Audio::game_sfx(14);
 	Audio::get_ptr()->play_sound_effect(sfx);    // The weird noise.
 	gwin->paint();                               // Show everything.
+}
+
+/*
+ *  The party inventory screen.
+ */
+
+Inventory_gump* Gump_manager::find_inventory() {
+	for (Gump_list* gmp = open_gumps; gmp; gmp = gmp->next) {
+		if (auto* inv = dynamic_cast<Inventory_gump*>(gmp->gump)) {
+			return inv;
+		}
+	}
+	return nullptr;
+}
+
+Inventory_gump* Gump_manager::open_inventory() {
+	if (Inventory_gump* inv = find_inventory()) {
+		// Already open: bring it to the front.
+		Gump_list* last = open_gumps;
+		while (last && last->next) {
+			last = last->next;
+		}
+		if (last && last->gump != inv) {
+			remove_gump(inv);
+			add_gump(inv);
+		} else {
+			set_kbd_focus(inv);
+		}
+		gwin->paint();
+		return inv;
+	}
+	auto* inv = new Inventory_gump(-1, -1);
+	add_gump(inv);
+	if (inv->isOffscreen(true)) {
+		inv->set_pos();
+	}
+	if (touchui != nullptr && !gumps_dont_pause_game()) {
+		touchui->hideGameControls();
+	}
+	Sfx_ctx ctx;
+	ctx.event      = Sfx_event::Gump_open;
+	ctx.sfx        = Audio::game_sfx(14);
+	ctx.gump_kind  = get_gump_sfx_kind(inv);
+	ctx.gump_shape = -1;
+	Audio::get_ptr()->play_mapped_sfx(ctx);
+	gwin->paint();
+	return inv;
+}
+
+void Gump_manager::close_inventory() {
+	if (Inventory_gump* inv = find_inventory()) {
+		close_gump(inv);
+		gwin->paint();
+	}
+}
+
+void Gump_manager::toggle_inventory() {
+	if (find_inventory()) {
+		close_inventory();
+	} else {
+		open_inventory();
+	}
 }
 
 /*

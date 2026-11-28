@@ -137,6 +137,10 @@ public:
 	// Activate entries that are 'due'.
 	void activate(uint32 curtime);
 
+	bool is_paused() const {
+		return paused > 0;
+	}
+
 	void pause(uint32 curtime) {    // Game paused.
 		if (!paused++) {
 			pause_time = curtime;

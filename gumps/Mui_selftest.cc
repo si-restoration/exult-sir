@@ -829,6 +829,38 @@ void Mui_selftest::click_window(float wx, float wy, int button) {
 	push_click(wx, wy, Uint8(button));
 }
 
+bool Mui_selftest::game_to_window(const Gump* g, int gx, int gy, float& wx, float& wy) {
+	if (g) {
+		return gump_to_window(g, gx - g->get_x(), gy - g->get_y(), wx, wy);
+	}
+	int sx;
+	int sy;
+	Game_window::get_instance()->get_win()->game_to_screen(gx, gy, false, sx, sy);
+	SDL_Renderer* r = SDL_GetRenderer(screen_window());
+	return r && SDL_RenderCoordinatesToWindow(r, float(sx), float(sy), &wx, &wy);
+}
+void Mui_selftest::mouse_event(float wx, float wy, int kind, int button) {
+	const SDL_WindowID id = SDL_GetWindowID(screen_window());
+	SDL_Event          e{};
+	if (kind == 0) {
+		e.type             = SDL_EVENT_MOUSE_MOTION;
+		e.motion.windowID  = id;
+		e.motion.x         = wx;
+		e.motion.y         = wy;
+		e.motion.state     = button ? SDL_BUTTON_MASK(button) : 0;
+		e.motion.timestamp = SDL_GetTicksNS();
+	} else {
+		e.type             = kind == 1 ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+		e.button.windowID  = id;
+		e.button.button    = Uint8(button);
+		e.button.down      = kind == 1;
+		e.button.clicks    = 1;
+		e.button.x         = wx;
+		e.button.y         = wy;
+		e.button.timestamp = SDL_GetTicksNS();
+	}
+	SDL_PushEvent(&e);
+}
 void Mui_selftest::wheel_window(float wx, float wy, int dy) {
 	SDL_Event e{};
 	e.type            = SDL_EVENT_MOUSE_WHEEL;

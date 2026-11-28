@@ -45,6 +45,7 @@ extern bool Translate_keyboard(const SDL_Event& event, SDL_Keycode& code, SDL_Ke
 
 class Gump;
 class Game_object;
+class Inventory_gump;
 class Game_window;
 class Modal_gump;
 class Paintable;
@@ -84,6 +85,12 @@ public:
 	// Show gump for obj
 	void add_gump(Game_object* obj, int shapenum, bool actorgump = false);
 
+	// The party inventory screen (Inventory_gump), one at a time: find it,
+	// open it (or bring it to the front), toggle it, close it.
+	Inventory_gump* find_inventory();
+	Inventory_gump* open_inventory();
+	void            toggle_inventory();
+	void            close_inventory();
 	bool remove_gump(Gump* gump);               // Detatch a gump from the list
 	bool close_gump(Gump* gump);                // Close a gump
 	void close_all_gumps(bool pers = false);    // Close all gumps

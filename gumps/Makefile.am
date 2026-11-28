@@ -135,6 +135,8 @@ libgumps_la_SOURCES = \
 	Inv_model.h \
 	Inv_test.cc \
 	Inv_test.h \
+	Inventory_gump.cc \
+	Inventory_gump.h \
 	Text_button.cc \
 	Text_button.h	\
 	Enabled_button.cc \

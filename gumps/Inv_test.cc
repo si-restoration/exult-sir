@@ -22,8 +22,12 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 #include "Inv_test.h"
 
+#include "Configuration.h"
+#include "Gump.h"
+#include "Gump_manager.h"
 #include "Inv_categories.h"
 #include "Inv_model.h"
+#include "Inventory_gump.h"
 #include "Mui_selftest.h"
 #include "actors.h"
 #include "chunks.h"
@@ -35,6 +39,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "shapeid.h"
 #include "shapeinf.h"
 #include "shapevga.h"
+#include "tqueue.h"
 
 #include <cstdlib>
 #include <fstream>
@@ -296,6 +301,445 @@ namespace {
 		const bool ok   = !view.empty() && view.front()->obj == labelled(label);
 		report(ok, "inv first of " + rest, view.empty() ? "<empty>" : view.front()->name);
 	}
+
+	// ---- The screen itself (inv-gump ...) ----
+
+	int last_width = 0;
+	int noted_x    = 0;
+	int noted_y    = 0;
+
+	bool inv_tab_from(const std::string& text, Inv_tab& tab) {
+		return Inv_categories::from_key(text, tab);
+	}
+
+	Actor* member_by_npc(long npc) {
+		return Game_window::get_instance()->get_npc(npc);
+	}
+
+	// The classic gump a "npc:N" or "bag:LABEL" spec is shown in, or nullptr.
+	Gump* classic_gump(const std::string& spec) {
+		Gump_manager* gm = Game_window::get_instance()->get_gump_man();
+		if (Actor* actor = member_of(spec)) {
+			return gm->find_gump(actor, c_any_shapenum);
+		}
+		if (Container_game_object* bag = bag_of(spec)) {
+			return gm->find_gump(bag, c_any_shapenum);
+		}
+		return nullptr;
+	}
+
+	// A drag in window coordinates: press, a few moves, release.
+	bool drag_between(const Gump* from, int fx, int fy, const Gump* to, int tx, int ty) {
+		float fwx;
+		float fwy;
+		float twx;
+		float twy;
+		if (!Mui_selftest::game_to_window(from, fx, fy, fwx, fwy) || !Mui_selftest::game_to_window(to, tx, ty, twx, twy)) {
+			return false;
+		}
+		Mui_selftest::mouse_event(fwx, fwy, 0, 0);
+		Mui_selftest::mouse_event(fwx, fwy, 1, 1);
+		for (int step = 1; step <= 4; step++) {
+			const float t = float(step) / 4.0f;
+			Mui_selftest::mouse_event(fwx + (twx - fwx) * t, fwy + (twy - fwy) * t, 0, 1);
+		}
+		Mui_selftest::mouse_event(twx, twy, 2, 1);
+		return true;
+	}
+
+	bool click_game(const Gump* g, int gx, int gy) {
+		float wx;
+		float wy;
+		if (!Mui_selftest::game_to_window(g, gx, gy, wx, wy)) {
+			return false;
+		}
+		Mui_selftest::click_window(wx, wy, 1);
+		return true;
+	}
+
+	Inventory_gump::Action action_from(const std::string& name, bool& ok) {
+		ok = true;
+		if (name == "ready") {
+			return Inventory_gump::Action::ready;
+		}
+		if (name == "give") {
+			return Inventory_gump::Action::give;
+		}
+		if (name == "put") {
+			return Inventory_gump::Action::put_in;
+		}
+		if (name == "use") {
+			return Inventory_gump::Action::use;
+		}
+		if (name == "drop") {
+			return Inventory_gump::Action::drop;
+		}
+		if (name == "show") {
+			return Inventory_gump::Action::show;
+		}
+		ok = false;
+		return Inventory_gump::Action::use;
+	}
+
+	void gump_command(const std::string& rest) {
+		Game_window*       gwin = Game_window::get_instance();
+		Gump_manager*      gm   = gwin->get_gump_man();
+		std::istringstream args(rest);
+		std::string        sub;
+		args >> sub;
+		Inventory_gump* g = gm->find_inventory();
+		auto            fail = [&](const std::string& why) {
+            report(false, "inv-gump " + rest, why);
+		};
+		if (sub == "open") {
+			gm->open_inventory();
+			return;
+		}
+		if (sub == "toggle") {
+			gm->toggle_inventory();
+			return;
+		}
+		if (sub == "close") {
+			gm->close_inventory();
+			return;
+		}
+		if (sub == "expect-open") {
+			std::string want;
+			args >> want;
+			report((g != nullptr) == (want == "yes"), "inv-gump open " + want, g ? "open" : "closed");
+			return;
+		}
+		if (sub == "pause-mode") {
+			std::string want;
+			args >> want;
+			gm->set_gumps_dont_pause_game(want == "off");
+			return;
+		}
+		if (sub == "expect-paused") {
+			std::string want;
+			args >> want;
+			const bool paused = gwin->get_tqueue()->is_paused();
+			report(paused == (want == "yes"), "inv-gump game paused " + want, paused ? "paused" : "running");
+			return;
+		}
+		if (sub == "free-avatar") {
+			// A new game may start with the Avatar held (dont_move), which
+			// makes the engine ignore the mouse: let it go for the input tests.
+			if (Actor* avatar = gwin->get_main_actor()) {
+				avatar->clear_flag(Obj_flags::dont_move);
+				avatar->clear_flag(Obj_flags::dont_render);
+			}
+			return;
+		}
+		if (sub == "open-classic") {
+			// The classic gump of a member or bag, for the drop targets.
+			std::string spec;
+			args >> spec;
+			if (Actor* actor = member_of(spec)) {
+				actor->show_inventory();
+			} else if (Container_game_object* bag = bag_of(spec)) {
+				bag->show_gump();
+			} else {
+				fail("unknown target");
+			}
+			return;
+		}
+		if (sub == "close-classic") {
+			std::string spec;
+			args >> spec;
+			if (Gump* cg = classic_gump(spec)) {
+				gm->close_gump(cg);
+			}
+			return;
+		}
+		if (sub == "move-classic") {
+			std::string spec;
+			int         mx = 0;
+			int         my = 0;
+			args >> spec >> mx >> my;
+			if (Gump* cg = classic_gump(spec)) {
+				cg->set_pos(mx, my);
+			} else {
+				fail("no such gump");
+			}
+			return;
+		}
+		if (!g) {
+			fail("the screen is not open");
+			return;
+		}
+		if (sub == "move") {
+			int mx = 0;
+			int my = 0;
+			args >> mx >> my;
+			g->set_pos(mx, my);
+		} else if (sub == "expect-pos") {
+			int mx = 0;
+			int my = 0;
+			args >> mx >> my;
+			report(g->get_x() == mx && g->get_y() == my, "inv-gump at " + std::to_string(mx) + "," + std::to_string(my),
+				   std::to_string(g->get_x()) + "," + std::to_string(g->get_y()));
+		} else if (sub == "note-pos") {
+			noted_x = g->get_x();
+			noted_y = g->get_y();
+		} else if (sub == "expect-delta") {
+			// The window moved by about (dx, dy) of game pixels since `note-pos`.
+			int dx  = 0;
+			int dy  = 0;
+			int tol = 2;
+			args >> dx >> dy >> tol;
+			const int ax = g->get_x() - noted_x;
+			const int ay = g->get_y() - noted_y;
+			report(std::abs(ax - dx) <= tol && std::abs(ay - dy) <= tol, "inv-gump moved by " + std::to_string(dx) + "," + std::to_string(dy),
+				   std::to_string(ax) + "," + std::to_string(ay));
+		} else if (sub == "tab") {
+			std::string key;
+			args >> key;
+			Inv_tab tab;
+			if (inv_tab_from(key, tab)) {
+				g->set_tab(tab);
+			} else {
+				fail("unknown tab");
+			}
+		} else if (sub == "member") {
+			std::string who;
+			args >> who;
+			g->set_member(who == "all" ? -1 : std::atoi(who.c_str()));
+		} else if (sub == "sort") {
+			std::string key;
+			std::string dir;
+			args >> key >> dir;
+			Inv_sort sort = Inv_sort::name;
+			if (key == "weight") {
+				sort = Inv_sort::weight;
+			} else if (key == "who") {
+				sort = Inv_sort::who;
+			} else if (key == "quantity") {
+				sort = Inv_sort::quantity;
+			}
+			g->set_sort(sort, dir == "desc");
+		} else if (sub == "search") {
+			std::string text;
+			std::getline(args, text);
+			const auto b = text.find_first_not_of(' ');
+			text         = b == std::string::npos ? std::string() : text.substr(b);
+			g->set_search(text == "none" ? std::string() : text);
+		} else if (sub == "select") {
+			std::string label;
+			args >> label;
+			g->select(labelled(label));
+		} else if (sub == "expect-selected") {
+			std::string label;
+			args >> label;
+			Game_object* want = label == "none" ? nullptr : labelled(label);
+			report(g->selected() == want, "inv-gump selected " + label, g->selected() ? "something else" : "none");
+		} else if (sub == "expect-rows") {
+			int want = 0;
+			args >> want;
+			report(int(g->view().size()) == want, "inv-gump rows " + std::to_string(want), std::to_string(g->view().size()));
+		} else if (sub == "expect-tab") {
+			std::string key;
+			int         want = 0;
+			args >> key >> want;
+			Inv_tab tab;
+			if (!inv_tab_from(key, tab)) {
+				fail("unknown tab");
+			} else {
+				report(g->tab_count(tab) == want, "inv-gump tab " + key + " count " + std::to_string(want),
+					   std::to_string(g->tab_count(tab)));
+			}
+		} else if (sub == "expect-current-tab") {
+			std::string key;
+			args >> key;
+			report(std::string(Inv_categories::key(g->get_tab())) == key, "inv-gump current tab " + key, Inv_categories::key(g->get_tab()));
+		} else if (sub == "expect-first") {
+			std::string label;
+			args >> label;
+			const bool ok = !g->view().empty() && g->view().front()->obj == labelled(label);
+			report(ok, "inv-gump first row " + label, g->view().empty() ? "<empty>" : g->view().front()->name);
+		} else if (sub == "expect-member") {
+			int want = -1;
+			args >> want;
+			report(g->get_member() == want, "inv-gump member " + std::to_string(want), std::to_string(g->get_member()));
+		} else if (sub == "expect-status") {
+			std::string text;
+			std::getline(args, text);
+			const auto b = text.find_first_not_of(' ');
+			text         = b == std::string::npos ? std::string() : text.substr(b);
+			report(g->status_text() == text, "inv-gump status " + text, g->status_text());
+		} else if (sub == "act") {
+			// Run an action on the selected row: act ACTION [TARGET-INDEX [QTY]].
+			std::string name;
+			int         to  = -1;
+			int         qty = 0;
+			args >> name >> to >> qty;
+			bool ok = false;
+			const auto action = action_from(name, ok);
+			if (!ok) {
+				fail("unknown action");
+			} else {
+				last_result = g->perform(action, to, qty);
+				std::cout << "MUI-TEST info inv-gump act " << rest << " -> " << (last_result.ok ? "ok" : "fail") << ' '
+						  << Inv_names::fail_name(last_result.reason) << std::endl;
+			}
+		} else if (sub == "expect-popup") {
+			int want = 0;
+			args >> want;
+			report(g->popup_open() == (want != 0), "inv-gump popup " + std::to_string(want), g->popup_open() ? "open" : "closed");
+		} else if (sub == "click") {
+			// A real click on a control: close | search | member | sort | tab KEY | action NAME | popup N | portrait NPC.
+			std::string what;
+			std::string arg;
+			args >> what >> arg;
+			Inventory_gump::Hit hit;
+			if (what == "close") {
+				hit.kind = Inventory_gump::Kind::close;
+			} else if (what == "search") {
+				hit.kind = Inventory_gump::Kind::search;
+			} else if (what == "member") {
+				hit.kind = Inventory_gump::Kind::member;
+			} else if (what == "sort") {
+				hit.kind = Inventory_gump::Kind::sort;
+			} else if (what == "tab") {
+				Inv_tab tab;
+				if (!inv_tab_from(arg, tab)) {
+					fail("unknown tab");
+					return;
+				}
+				hit.kind = Inventory_gump::Kind::tab;
+				hit.arg  = static_cast<int>(tab);
+			} else if (what == "action") {
+				bool ok = false;
+				hit.kind = Inventory_gump::Kind::action;
+				hit.arg  = static_cast<int>(action_from(arg, ok));
+				if (!ok) {
+					fail("unknown action");
+					return;
+				}
+			} else if (what == "popup") {
+				hit.kind = Inventory_gump::Kind::popup;
+				hit.arg  = std::atoi(arg.c_str());
+			} else if (what == "portrait") {
+				Actor* actor = member_by_npc(std::atol(arg.c_str()));
+				int    gx = 0;
+				int    gy = 0;
+				if (!actor || !g->portrait_centre(actor, gx, gy) || !click_game(g, gx, gy)) {
+					fail("no such portrait");
+				}
+				return;
+			} else if (what == "row") {
+				int gx = 0;
+				int gy = 0;
+				if (!g->row_centre(labelled(arg), gx, gy) || !click_game(g, gx, gy)) {
+					fail("row not in view");
+				}
+				return;
+			} else {
+				fail("unknown control");
+				return;
+			}
+			int gx = 0;
+			int gy = 0;
+			if (!g->hit_centre(hit, gx, gy) || !click_game(g, gx, gy)) {
+				fail("control not shown");
+			}
+		} else if (sub == "click-title") {
+			// A click on the title bar (should not do anything).
+			const TileRect r = g->get_rect();
+			click_game(g, r.x + r.w / 4, r.y + r.h / 30);
+		} else if (sub == "drag-title") {
+			int dx = 0;
+			int dy = 0;
+			args >> dx >> dy;
+			const TileRect r = g->get_rect();
+			const int      sx = r.x + r.w / 10;
+			const int      sy = r.y + std::max(1, r.h / 40);
+			// The mouse moves (dx, dy) game pixels from a point of the title bar.
+			float fwx;
+			float fwy;
+			float w0x;
+			float w0y;
+			float w1x;
+			float w1y;
+			if (!Mui_selftest::game_to_window(g, sx, sy, fwx, fwy) || !Mui_selftest::game_to_window(nullptr, 0, 0, w0x, w0y)
+				|| !Mui_selftest::game_to_window(nullptr, dx, dy, w1x, w1y)) {
+				fail("unmappable");
+				return;
+			}
+			const float twx = fwx + (w1x - w0x);
+			const float twy = fwy + (w1y - w0y);
+			Mui_selftest::mouse_event(fwx, fwy, 0, 0);
+			Mui_selftest::mouse_event(fwx, fwy, 1, 1);
+			for (int step = 1; step <= 4; step++) {
+				const float t = float(step) / 4.0f;
+				Mui_selftest::mouse_event(fwx + (twx - fwx) * t, fwy + (twy - fwy) * t, 0, 1);
+			}
+			Mui_selftest::mouse_event(twx, twy, 2, 1);
+		} else if (sub == "drag") {
+			// drag LABEL to-portrait NPC | to-row LABEL | to-gump npc:N|bag:LABEL | to-world X Y
+			std::string label;
+			std::string where;
+			args >> label >> where;
+			Game_object* obj = labelled(label);
+			int          fx  = 0;
+			int          fy  = 0;
+			if (!g->row_centre(obj, fx, fy)) {
+				fail("row not in view");
+				return;
+			}
+			bool done = false;
+			if (where == "to-portrait") {
+				long npc = 0;
+				args >> npc;
+				int tx = 0;
+				int ty = 0;
+				done   = g->portrait_centre(member_by_npc(npc), tx, ty) && drag_between(g, fx, fy, g, tx, ty);
+			} else if (where == "to-row") {
+				std::string other;
+				args >> other;
+				int tx = 0;
+				int ty = 0;
+				done   = g->row_centre(labelled(other), tx, ty) && drag_between(g, fx, fy, g, tx, ty);
+			} else if (where == "to-gump") {
+				std::string spec;
+				args >> spec;
+				Gump* target = classic_gump(spec);
+				if (target) {
+					const TileRect r = target->get_rect();
+					done             = drag_between(g, fx, fy, target, r.x + r.w / 2, r.y + r.h / 2);
+				}
+			} else if (where == "to-title") {
+				const TileRect r = g->get_rect();
+				done             = drag_between(g, fx, fy, g, r.x + r.w / 10, r.y + std::max(1, r.h / 40));
+			} else if (where == "to-world") {
+				int tx = 0;
+				int ty = 0;
+				args >> tx >> ty;
+				done = drag_between(g, fx, fy, nullptr, tx, ty);
+			}
+			if (!done) {
+				fail("could not drag");
+			}
+		} else if (sub == "remember-size") {
+			last_width = g->get_rect().w;
+		} else if (sub == "expect-size-ratio") {
+			// The width now over the remembered one, in percent, between MIN and MAX.
+			int lo = 0;
+			int hi = 0;
+			args >> lo >> hi;
+			const int pct = last_width > 0 ? g->get_rect().w * 100 / last_width : 0;
+			report(pct >= lo && pct <= hi, "inv-gump size ratio " + std::to_string(lo) + ".." + std::to_string(hi), std::to_string(pct));
+		} else if (sub == "menu-scale") {
+			int pct = 100;
+			args >> pct;
+			config->set("config/gameplay/menu_scale", pct, false);
+			gwin->set_all_dirty();
+		} else if (sub == "expect-on-screen") {
+			report(g->on_display(), "inv-gump fully on screen", "partly off screen");
+		} else {
+			fail("unknown subcommand");
+		}
+	}
 }    // namespace
 
 bool Inv_test::run(const std::string& cmd, const std::string& rest) {
@@ -400,6 +844,8 @@ bool Inv_test::run(const std::string& cmd, const std::string& rest) {
 		expect_count(rest);
 	} else if (cmd == "inv-expect-first") {
 		expect_first(rest);
+	} else if (cmd == "inv-gump") {
+		gump_command(rest);
 	} else if (cmd == "inv-expect-quantity") {
 		// inv-expect-quantity LABEL N
 		std::string label;

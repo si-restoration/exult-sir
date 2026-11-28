@@ -165,6 +165,7 @@ GUMPS_OBJS:= \
 	gumps/Inv_categories.o \
 	gumps/Inv_model.o \
 	gumps/Inv_test.o \
+	gumps/Inventory_gump.o \
 	gumps/GameDisplayOptions_gump.o \
 	gumps/Mixer_gump.o \
 	gumps/Mui_cheats.o \
