@@ -115,6 +115,8 @@ class Game_window {
 	bool painted;               // true if we updated image buffer.
 	bool ambient_light;         // Permanent version of special_light.
 	bool infravision_active;    // Infravision flag.
+	// Set by write_map(); write_gwin() then leaves the weather out.
+	bool saving_map = false;
 	// Game state values:
 	int           skip_above_actor;      // Level above actor to skip rendering.
 	unsigned int  in_dungeon;            // true if inside a dungeon.
@@ -718,6 +720,8 @@ public:
 	// Add npc to 'nearby' list.
 	void add_nearby_npc(Npc_actor* npc);
 	void remove_nearby_npc(Npc_actor* npc);
+	// Drop every 'nearby' queue entry for npc, whatever its flag says.
+	void purge_nearby_npc(Npc_actor* npc);
 	// Get all nearby NPC's.
 	void get_nearby_npcs(std::vector<Actor*>& list) const;
 	// Update NPCs' schedules.
