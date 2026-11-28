@@ -31,7 +31,6 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Gump_ToggleButton.h"
 #include "Gump_button.h"
 #include "InputOptions_gump.h"
-#include "Configuration.h"
 #include "Mui_router.h"
 #include "Mui_theme.h"
 #include "UIOptions_gump.h"
@@ -44,6 +43,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
+#include <map>
+#include <set>
+#include <sstream>
 
 namespace {
 	// Classic toggle callbacks repaint their gump; while the model changes a
@@ -311,31 +313,30 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 	case Tab::ui: {
 		using G = UIOptions_gump;
 		rows    = {
-				row("menu_style", -1, 0xD22, 0xD23, "config/gameplay/menu_style"),
-				row("menu_scale", -1, 0xD28, 0xD29, "config/gameplay/menu_scale"),
-				row("conversation_scale", -1, 0xDF9, 0xDFA, "config/gameplay/conversation_scale"),
-				row("conversation_text", -1, 0xDFB, 0xDFC, "config/gameplay/dialogue_text_size"),
-				row("size", G::id_size, 0xB00, 0xC76, "config/video/ui/width config/video/ui/height"),
-				row("scale_method", G::id_scale_method, 0xB01, 0xC77, "config/video/ui/scale_method"),
-				row("fill_mode", G::id_fill_mode, 0xB02, 0xC78, "config/video/ui/fill_mode"),
-				row("fill_scaler", G::id_fill_scaler, 0xB03, 0xC79, "config/video/ui/fill_scaler"),
-				row("palette", G::id_palette, 0xB10, 0xC7A, "config/video/ui/palette"),
-				row("universal", G::id_universal, 0xB04, 0xC7B, "config/video/ui/universal"),
-				row("layer_mouse", G::id_layer_mouse, 0xB09, 0xC7C, "config/video/ui/mouse_pointer", Apply::now,
-					Kind::action, true),
-				row("layer_conversations", G::id_layer_conversations, 0xB0A, 0xC7C, "config/video/ui/conversations",
-					Apply::now, Kind::action, true),
-				row("layer_gumps", G::id_layer_gumps, 0xB0B, 0xC7C, "config/video/ui/gumps", Apply::now, Kind::action,
-					true),
-				row("layer_hud_gumps", G::id_layer_hud_gumps, 0xB0C, 0xC7C, "config/video/ui/hud_gumps", Apply::now,
-					Kind::action, true),
-				row("layer_text_gumps", G::id_layer_text_gumps, 0xB0D, 0xC7C, "config/video/ui/text_gumps", Apply::now,
-					Kind::action, true),
-				row("layer_modal_gumps", G::id_layer_modal_gumps, 0xB0E, 0xC7C, "config/video/ui/modal_gumps", Apply::now,
-					Kind::action, true),
-				row("layer_text_effects", G::id_layer_text_effect, 0xB0F, 0xC7C, "config/video/ui/text_effects",
-					Apply::now, Kind::action, true),
-		};
+                row("menu_style", -1, 0xD22, 0xD23, "config/gameplay/menu_style"),
+                row("menu_scale", -1, 0xD28, 0xD29, "config/gameplay/menu_scale"),
+                row("conversation_scale", -1, 0xDF9, 0xDFA, "config/gameplay/conversation_scale"),
+                row("conversation_text", -1, 0xDFB, 0xDFC, "config/gameplay/dialogue_text_size"),
+                row("size", G::id_size, 0x1046, 0xC76, "config/video/ui/width config/video/ui/height"),
+                row("scale_method", G::id_scale_method, 0x1045, 0xC77, "config/video/ui/scale_method"),
+                row("fill_mode", G::id_fill_mode, 0x1043, 0xC78, "config/video/ui/fill_mode"),
+                row("fill_scaler", G::id_fill_scaler, 0x1044, 0xC79, "config/video/ui/fill_scaler"),
+                row("palette", G::id_palette, 0xB10, 0xC7A, "config/video/ui/palette"),
+                row("universal", G::id_universal, 0xB04, 0xC7B, "config/video/ui/universal"),
+                row("layer_mouse", G::id_layer_mouse, 0xB09, 0xC7C, "config/video/ui/mouse_pointer", Apply::now, Kind::action,
+					   true),
+                row("layer_conversations", G::id_layer_conversations, 0xB0A, 0xC7C, "config/video/ui/conversations", Apply::now,
+					   Kind::action, true),
+                row("layer_gumps", G::id_layer_gumps, 0xB0B, 0xC7C, "config/video/ui/gumps", Apply::now, Kind::action, true),
+                row("layer_hud_gumps", G::id_layer_hud_gumps, 0xB0C, 0xC7C, "config/video/ui/hud_gumps", Apply::now, Kind::action,
+					   true),
+                row("layer_text_gumps", G::id_layer_text_gumps, 0xB0D, 0xC7C, "config/video/ui/text_gumps", Apply::now,
+					   Kind::action, true),
+                row("layer_modal_gumps", G::id_layer_modal_gumps, 0xB0E, 0xC7C, "config/video/ui/modal_gumps", Apply::now,
+					   Kind::action, true),
+                row("layer_text_effects", G::id_layer_text_effect, 0xB0F, 0xC7C, "config/video/ui/text_effects", Apply::now,
+					   Kind::action, true),
+        };
 		rows[0].native_key = rows[0].keys;
 		rows[1].native_key = rows[1].keys;
 		rows[2].native_key = rows[2].keys;
@@ -353,6 +354,163 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 	}
 	default:
 		break;
+	}
+	return rows;
+}
+
+/*
+ *  The Options tree: where each row is shown. Only the place changes; the
+ *  rows, their config keys and the classic gumps behind them do not.
+ */
+
+const std::vector<Mui_options_model::Group>& Mui_options_model::tree() {
+	static const std::vector<Group> groups = {
+			{         "picture",0x1047,         "",																					{}													},
+			{  "picture/window", 0x1050,  "picture",												   {"video/fullscreen", "video/resolution", "video/share"}},
+			{    "picture/game",
+			 0x1051,  "picture",
+			 {"video/game_area", "video/scaler", "video/scaling", "video/fill_mode", "video/aspect", "video/fill_quality"}                                    },
+			{  "picture/layers",
+			 0x1052,  "picture",
+			 {"ui/size", "ui/scale_method", "ui/fill_mode", "ui/fill_scaler", "ui/palette", "ui/universal", "ui/layer_mouse",
+             "ui/layer_conversations", "ui/layer_gumps", "ui/layer_hud_gumps", "ui/layer_text_gumps", "ui/layer_modal_gumps",
+             "ui/layer_text_effects"}																														 },
+			{        "lighting", 0x1048,         "",																										{}},
+			{  "lighting/light",
+			 0x1053, "lighting",
+			 {"display/shaded_light", "display/shaded_brightness", "display/shaded_radius", "display/shaded_ambient",
+             "display/shaded_softness"}																													   },
+			{"lighting/shadows",
+			 0x1054, "lighting",
+			 {"display/shaded_shadows", "display/shaded_shadow_strength", "display/shaded_shadow_softness",
+             "display/shaded_shadow_cheap", "display/shaded_roof_cover"}																					  },
+			{ "lighting/colour",
+			 0x1055, "lighting",
+			 {"display/shaded_night_tint", "display/shaded_colour", "display/shaded_colour_warmth"}                                                           },
+			{    "lighting/sun",
+			 0x1056, "lighting",
+			 {"display/shaded_sun", "display/shaded_sun_shade", "display/shaded_sun_indoor", "display/shaded_sun_face",
+             "display/shaded_sun_beams", "display/shaded_sun_softness", "display/shaded_sun_reach"}                                                           },
+			{"lighting/weather",
+			 0x1057, "lighting",
+			 {"display/shaded_weather", "display/shaded_cloud_shadows", "display/shaded_overcast_soften", "display/shaded_fog",
+             "display/shaded_fog_scatter", "display/shaded_lightning_shadows", "display/shaded_precipitation"}                                                },
+			{           "sound", 0x1049,         "",																										{}},
+			{    "sound/output", 0x1058,    "sound",                                      {"audio/mixer", "audio/audio", "audio/sample_rate", "audio/speaker"}},
+			{     "sound/music",
+			 0x1059,    "sound",
+			 {"audio/music", "audio/looping", "audio/digital_music", "audio/midi_driver", "audio/midi_settings"}                                              },
+			{   "sound/effects", 0x105A,    "sound",													   {"audio/sfx", "audio/sfx_pack", "audio/mod_sounds"}},
+			{    "sound/speech", 0x105B,    "sound",																						  {"audio/speech"}},
+			{        "controls", 0x104A,         "",																										{}},
+			{  "controls/mouse",
+			 0x105C, "controls",
+			 {"input/doubleclick", "input/rightclick_close", "input/right_pathfind", "input/scroll_mouse", "input/mouse3rd",
+             "input/fastmouse"}																															   },
+			{  "controls/touch", 0x105D, "controls",                                                 {"input/item_menu", "input/dpad", "input/touch_pathfind"}},
+			{   "controls/keys", 0x105E, "controls",																										{}},
+			{        "gameplay", 0x104B,         "",																										{}},
+			{   "gameplay/pace",
+			 0x105F, "gameplay",
+			 {"engine/speed", "engine/autonotes", "engine/gumps_pause", "engine/alternate_drop"}                                                              },
+			{ "gameplay/combat",
+			 0x1060, "gameplay",
+			 {"engine/show_hits", "engine/combat_mode", "engine/charmed", "engine/difficulty"}                                                                },
+			{  "gameplay/rules", 0x1061, "gameplay",                                                {"engine/enhancements", "engine/cheats", "engine/feeding"}},
+			{          "screen", 0x104C,         "",																										{}},
+			{      "screen/hud",
+			 0x1062,   "screen",
+			 {"display/status_bars", "display/shortcut_bar", "display/outline", "display/hide_missing", "display/text_bg"}                                    },
+			{     "screen/look",
+			 0x1063,   "screen",
+			 {"display/smooth_scrolling", "display/paperdolls", "display/fonts", "display/language", "display/container_view"}                                },
+			{         "startup",
+			 0x104D,         "",
+			 {"display/skip_intro", "display/skip_first_scene", "display/extended_intro", "display/android_autolaunch"}                                       },
+			{           "menus",
+			 0x104E,         "",
+			 {"ui/menu_style", "ui/menu_scale", "ui/conversation_scale", "ui/conversation_text", "ui/quest_journal_show_all"}                                 },
+			{        "advanced", 0x104F,         "",																										{}},
+	};
+	return groups;
+}
+
+const Mui_options_model::Group* Mui_options_model::find_group(const std::string& id) {
+	for (const auto& g : tree()) {
+		if (g.id == id) {
+			return &g;
+		}
+	}
+	return nullptr;
+}
+
+std::string Mui_options_model::group_of(const std::string& tab_key, const std::string& id) {
+	const std::string ref = tab_key + "/" + id;
+	for (const auto& g : tree()) {
+		if (std::find(g.rows.cbegin(), g.rows.cend(), ref) != g.rows.cend()) {
+			return g.id;
+		}
+	}
+	return {};
+}
+
+std::string Mui_options_model::group_label(const Group& g) {
+	return msg(g.label);
+}
+
+std::vector<std::string> Mui_options_model::rows_under(const std::string& group_id) {
+	std::vector<std::string> out;
+	for (const auto& g : tree()) {
+		if (g.id == group_id || g.parent == group_id) {
+			out.insert(out.end(), g.rows.cbegin(), g.rows.cend());
+		}
+	}
+	return out;
+}
+
+std::vector<Mui_options_model::Row> Mui_options_model::table_of(Tab t) {
+	return build_table(t);
+}
+
+int Mui_options_model::check_tree(std::vector<std::string>& problems) {
+	std::map<std::string, int>                   refs;    // Tree reference -> times listed.
+	std::map<std::string, std::set<std::string>> key_groups;
+	for (const auto& g : tree()) {
+		if (!g.parent.empty() && !find_group(g.parent)) {
+			problems.push_back("group " + g.id + " has no parent " + g.parent);
+		}
+		for (const auto& ref : g.rows) {
+			refs[ref]++;
+		}
+	}
+	int rows = 0;
+	for (int t = 0; t < int(Tab::count); t++) {
+		const std::string tab = tab_key(Tab(t));
+		for (const auto& r : build_table(Tab(t))) {
+			rows++;
+			const std::string ref = tab + "/" + r.id;
+			const int         n   = refs.count(ref) ? refs[ref] : 0;
+			if (n != 1) {
+				problems.push_back("row " + ref + " is listed " + std::to_string(n) + " times");
+			}
+			refs.erase(ref);
+			const std::string  group = group_of(tab, r.id);
+			std::istringstream keys(r.keys);
+			for (std::string k; keys >> k;) {
+				key_groups[k].insert(group);
+			}
+		}
+	}
+	for (const auto& kv : refs) {
+		// A row of a mod only has its place when the mod provides it.
+		if (kv.first != "audio/mod_sounds") {
+			problems.push_back("tree lists " + kv.first + " but no table has it");
+		}
+	}
+	for (const auto& kv : key_groups) {
+		if (kv.second.size() != 1) {
+			problems.push_back("key " + kv.first + " is under " + std::to_string(kv.second.size()) + " groups");
+		}
 	}
 	return rows;
 }

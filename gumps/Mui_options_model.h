@@ -84,6 +84,34 @@ public:
 		int                      value = -1;
 	};
 
+	// A node of the Options tree: a section (no parent) or a group inside
+	// one. rows are "<tab key>/<row id>" references into the six tables
+	// (row ids are only unique per tab). Counts shown in the UI are derived
+	// from the rows, never typed.
+	struct Group {
+		std::string              id;
+		unsigned                 label = 0;    // exultmsg id.
+		std::string              parent;
+		std::vector<std::string> rows;
+	};
+
+	// The 8 sections plus Advanced, in order, each section followed by its
+	// groups. controls/keys (the key bindings editor) and advanced (the
+	// exult.cfg editor) list no rows.
+	static const std::vector<Group>& tree();
+	static const Group*              find_group(const std::string& id);
+	// Id of the group listing a row, empty if none.
+	static std::string group_of(const std::string& tab_key, const std::string& id);
+	static std::string group_label(const Group& g);
+	// Rows of a group and of the groups below it.
+	static std::vector<std::string> rows_under(const std::string& group_id);
+	// The rows of one page without building its classic gump.
+	static std::vector<Row> table_of(Tab t);
+	// Walk the six tables and the tree: every row once, no stray rows, every
+	// config key under exactly one group. Fills problems; returns the number
+	// of rows in the tables.
+	static int check_tree(std::vector<std::string>& problems);
+
 	explicit Mui_options_model(Tab t);
 	~Mui_options_model();
 

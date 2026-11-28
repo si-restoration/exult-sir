@@ -31,6 +31,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_dialogue_test.h"
 #include "Mui_journey_log.h"
 #include "Mui_keys_model.h"
+#include "Mui_options_model.h"
 #include "Mui_quest_journal.h"
 #include "Mui_router.h"
 #include "Mui_window.h"
@@ -871,6 +872,18 @@ namespace {
 			} else {
 				config->set(key, value, true);
 			}
+		} else if (cmd == "expect-options-coverage") {
+			// expect-options-coverage [ROWS]: every row of the six Options tables is in the tree
+			// once, every config key under one group; ROWS (optional) is the row count of the tables.
+			int want = -1;
+			args >> want;
+			std::vector<std::string> problems;
+			const int                rows = Mui_options_model::check_tree(problems);
+			std::string              text = std::to_string(rows) + " rows";
+			for (const auto& pr : problems) {
+				text += "; " + pr;
+			}
+			expect(problems.empty() && (want < 0 || want == rows), "options coverage " + rest, text);
 		} else if (cmd == "expect-standard") {
 			// The shell conventions hold for the window on top.
 			if (!win) {
