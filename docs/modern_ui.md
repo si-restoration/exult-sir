@@ -24,12 +24,19 @@ The themed conversation screen, which uses this toolkit, is described in [modern
    - Adding a Theme from a Mod
 5. [Fonts](#fonts)
 6. [Screens](#screens)
-7. [Configuration Keys](#configuration-keys)
-8. [Config Metadata Table](#config-metadata-table)
-9. [Save Format: Play Time and Rename](#save-format-play-time-and-rename)
-10. [Self-Test Driver](#self-test-driver)
-11. [Files](#files)
-12. [Known Limits](#known-limits)
+7. [Themed Dynamic Gumps](#themed-dynamic-gumps)
+   - What Is Themed
+   - The Skin Layer
+   - Fonts and Colours
+   - Controls
+   - Opting Out: `gump_theme`
+   - Limits
+8. [Configuration Keys](#configuration-keys)
+9. [Config Metadata Table](#config-metadata-table)
+10. [Save Format: Play Time and Rename](#save-format-play-time-and-rename)
+11. [Self-Test Driver](#self-test-driver)
+12. [Files](#files)
+13. [Known Limits](#known-limits)
 
 ---
 ## Selecting the Style
@@ -158,7 +165,7 @@ The themed menus use anti-aliased bitmap fonts rendered offline, not a runtime T
 - The 28 fonts are one Flex, `data/mui_fonts.vga`, committed with the generator and `data/fonts/DejaVu-LICENSE.txt` (Bitstream Vera licence), and embedded in exult.flx as `EXULT_FLX_MUI_FONTS_VGA`.
 - Byte codes follow data/fonts/font_map.txt: ASCII, the builtin special-character frames, and ISO-8859-1 160–255, so translated exultmsg strings work.
 - `Mui_fonts::get().pick(face, px)` returns the size nearest to the theme size × UI scale; `Mui_text_font::draw` remaps levels 1–4 to a ramp from the background to the text colour.
-- Regenerate: `gen_mui_fonts.py --ttf DIR -o data/mui_fonts.vga`; check: `gen_mui_fonts.py --verify data/mui_fonts.vga`.
+- Regenerate: `gen_mui_fonts.py --ttf-dir DIR -o data/mui_fonts.vga` (or set `MUI_TTF_DIR`; there is no default folder); check: `gen_mui_fonts.py --verify data/mui_fonts.vga`.
 
 Why not FreeType now: Exult itself links neither FreeType nor SDL_ttf (FreeType is only an optional Exult Studio dependency), and a runtime dependency would add work for the iOS, Android and MSVC builds while the TrueType discussion (RFC #561) is open. The glyph source sits behind `Mui_font`, so a FreeType backend could fill the same cache later.
 
@@ -328,6 +335,7 @@ Run it headless only: `SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy EXULT_MUI_T
 | gumps/Mui_journey_log.{h,cc} | Journey Log. |
 | gumps/Mui_cheats.{h,cc} | Cheat window. |
 | gumps/Mui_selftest.{h,cc} | Headless test driver. |
+| gumps/Gump_skin.{h,cc} | Themed dynamic gumps: `Gump_theme::current()`/`wants()`, the skin layer and its drawing helpers. |
 | data/mui_fonts.vga, data/mui_ultima.thm, data/mui_modern.thm, data/mui_config_keys.txt, data/fonts/DejaVu-LICENSE.txt | Data. |
 | tools/mui/gen_mui_fonts.py, tools/mui/scan_config_keys.py, tools/mui/test_scan_config_keys.py | Maintainer tools. |
 
@@ -341,3 +349,6 @@ User-visible strings are in data/exultmsg.txt, block 0xC00–0xDFF.
 - Saves do not record the Exult build that wrote them; the details panel shows the running build, labelled as such.
 - Comments in exult.cfg follow `Configuration::write_back` behaviour.
 - The Exult launcher menu stays classic.
+- Themed dynamic gumps draw their art (objects, shapes, icons, button art) in the day palette, without colour cycling or day/night palette change.
+- Themed dynamic buttons show their art on a plate; there is no label text for buttons.
+- A themed gump's skin is repainted with the gump each time it is drawn; only its frame, panel, tab and well are cached.
