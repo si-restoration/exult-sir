@@ -28,7 +28,7 @@ Pushes that only change docs or workflow files other than the CI file itself do 
 
 ## Tests
 
-- `make check` runs on Linux and macOS. This base has no automake test programs yet, so it succeeds without running anything. A feature branch that adds tests under `TESTS` gets them run automatically.
+- `make check` runs on Linux and macOS. This base has no automake test programs yet; the only thing it runs is `tools/mockup`'s `check-local`, which needs an SDL video driver (`SDL_VIDEODRIVER=dummy` on Linux, because the runner has no display). A feature branch that adds tests under `TESTS` gets them run automatically.
 - `Makefile.mingw` has no `check` target, so the Windows jobs only build.
 - The headless scenarios (`run-headless`, the mui `run.sh`) need the Serpent Isle game data, which cannot be in a public repository. They run locally only, using `tools/sir/check-feature.sh` once it exists. CI is the source of truth for "builds on all three" and for formatting, not for headless behaviour.
 

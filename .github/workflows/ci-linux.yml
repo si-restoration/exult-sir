@@ -132,6 +132,9 @@ jobs:
       - name: Build
         run: make -j 2
       - name: Check
+        # tools/mockup's check-local opens an SDL window; the runner has no display
+        env:
+          SDL_VIDEODRIVER: dummy
         run: make -j 2 check
   notify:
     if: ${{ always() }}
