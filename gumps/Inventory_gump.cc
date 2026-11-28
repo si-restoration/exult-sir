@@ -1210,7 +1210,13 @@ Inv_result Inventory_gump::perform(Action action, int to, int quantity) {
 		entry = &entries[size_t(to)];
 	}
 	close_popup();
-	const Inv_result res = run_action(action, entry, quantity);
+	const std::weak_ptr<char> life = model_.life();
+	const Inv_result          res  = run_action(action, entry, quantity);
+	if (life.expired()) {
+		// The action closed this screen (Show on an item of the bag the
+		// modern view already shows, or usecode): this gump is gone.
+		return res;
+	}
 	refresh();
 	ensure_visible();
 	if (!res.ok && res.reason != Inv_fail::none) {
@@ -1382,8 +1388,12 @@ void Inventory_gump::update_gump() {
 	if (!pending_.empty()) {
 		const std::vector<Hit> todo = std::move(pending_);
 		pending_.clear();
+		const std::weak_ptr<char> life = model_.life();
 		for (const Hit& h : todo) {
 			apply(h);
+			if (life.expired()) {
+				return;    // An action closed this screen.
+			}
 		}
 	}
 	if (!tree_clicks_.empty()) {
