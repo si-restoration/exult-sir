@@ -1,0 +1,53 @@
+# Options: Apply and read back every row in both styles; OK applies and closes, Apply stays,
+# Cancel and the X discard. New rows: Window opacity (menu_opacity) and Group party inventory by.
+display 1280 800
+wait 1500
+style modern
+options-roundtrip
+style ultima
+options-roundtrip
+style modern
+# Window opacity: 100 when missing, a written value after Apply.
+set-config config/gameplay/menu_opacity none
+open options menus
+wait 400
+expect-has opt.ui.menu_opacity
+expect-widget opt.ui.menu_opacity 8
+expect-widget opt.ui.inventory_group_by Companion
+select opt.ui.menu_opacity 4
+wait 200
+click mui.btn.apply
+wait 300
+expect-config config/gameplay/menu_opacity 80
+expect-opacity 80
+expect-has mui.btn.ok
+select opt.ui.inventory_group_by 1
+wait 200
+# OK applies and closes.
+click mui.btn.ok
+wait 400
+expect-config config/gameplay/inventory_group_by item
+expect-gump none
+# Cancel throws the change away.
+open options menus
+wait 400
+expect-widget opt.ui.inventory_group_by Item
+select opt.ui.inventory_group_by 2
+wait 200
+click mui.btn.cancel
+wait 400
+expect-config config/gameplay/inventory_group_by item
+# The X asks first, then discards.
+open options menus
+wait 400
+select opt.ui.menu_opacity 8
+wait 200
+click mui.close
+wait 300
+click mui.dialog.ok
+wait 400
+expect-config config/gameplay/menu_opacity 80
+# Back to the defaults for the next script.
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/inventory_group_by none
+quit

@@ -350,6 +350,20 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		show_all.config_values  = {"no", "yes"};
 		show_all.config_default = "no";
 		rows.insert(rows.begin() + 4, std::move(show_all));
+		// How solid every themed window is (frame and background only).
+		R opacity = row("menu_opacity", -1, 0x1064, 0x1065, "config/gameplay/menu_opacity");
+		for (int v = 60; v <= 100; v += 5) {
+			opacity.config_labels.push_back(std::to_string(v) + "%");
+			opacity.config_values.push_back(std::to_string(v));
+		}
+		opacity.config_default = "100";
+		rows.insert(rows.begin() + 5, std::move(opacity));
+		// The first grouping of the party inventory.
+		R group_by              = row("inventory_group_by", -1, 0x1066, 0x1067, "config/gameplay/inventory_group_by");
+		group_by.config_labels  = {msg(0x1068), msg(0x1069), msg(0x106A)};
+		group_by.config_values  = {"companion", "item", "container"};
+		group_by.config_default = "companion";
+		rows.insert(rows.begin() + 6, std::move(group_by));
 		break;
 	}
 	default:
@@ -364,74 +378,57 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
  */
 
 const std::vector<Mui_options_model::Group>& Mui_options_model::tree() {
+	// clang-format off
 	static const std::vector<Group> groups = {
-			{         "picture",0x1047,         "",																					{}													},
-			{  "picture/window", 0x1050,  "picture",												   {"video/fullscreen", "video/resolution", "video/share"}},
-			{    "picture/game",
-			 0x1051,  "picture",
-			 {"video/game_area", "video/scaler", "video/scaling", "video/fill_mode", "video/aspect", "video/fill_quality"}                                    },
-			{  "picture/layers",
-			 0x1052,  "picture",
-			 {"ui/size", "ui/scale_method", "ui/fill_mode", "ui/fill_scaler", "ui/palette", "ui/universal", "ui/layer_mouse",
-             "ui/layer_conversations", "ui/layer_gumps", "ui/layer_hud_gumps", "ui/layer_text_gumps", "ui/layer_modal_gumps",
-             "ui/layer_text_effects"}																														 },
-			{        "lighting", 0x1048,         "",																										{}},
-			{  "lighting/light",
-			 0x1053, "lighting",
-			 {"display/shaded_light", "display/shaded_brightness", "display/shaded_radius", "display/shaded_ambient",
-             "display/shaded_softness"}																													   },
-			{"lighting/shadows",
-			 0x1054, "lighting",
-			 {"display/shaded_shadows", "display/shaded_shadow_strength", "display/shaded_shadow_softness",
-             "display/shaded_shadow_cheap", "display/shaded_roof_cover"}																					  },
-			{ "lighting/colour",
-			 0x1055, "lighting",
-			 {"display/shaded_night_tint", "display/shaded_colour", "display/shaded_colour_warmth"}                                                           },
-			{    "lighting/sun",
-			 0x1056, "lighting",
-			 {"display/shaded_sun", "display/shaded_sun_shade", "display/shaded_sun_indoor", "display/shaded_sun_face",
-             "display/shaded_sun_beams", "display/shaded_sun_softness", "display/shaded_sun_reach"}                                                           },
-			{"lighting/weather",
-			 0x1057, "lighting",
-			 {"display/shaded_weather", "display/shaded_cloud_shadows", "display/shaded_overcast_soften", "display/shaded_fog",
-             "display/shaded_fog_scatter", "display/shaded_lightning_shadows", "display/shaded_precipitation"}                                                },
-			{           "sound", 0x1049,         "",																										{}},
-			{    "sound/output", 0x1058,    "sound",                                      {"audio/mixer", "audio/audio", "audio/sample_rate", "audio/speaker"}},
-			{     "sound/music",
-			 0x1059,    "sound",
-			 {"audio/music", "audio/looping", "audio/digital_music", "audio/midi_driver", "audio/midi_settings"}                                              },
-			{   "sound/effects", 0x105A,    "sound",													   {"audio/sfx", "audio/sfx_pack", "audio/mod_sounds"}},
-			{    "sound/speech", 0x105B,    "sound",																						  {"audio/speech"}},
-			{        "controls", 0x104A,         "",																										{}},
-			{  "controls/mouse",
-			 0x105C, "controls",
-			 {"input/doubleclick", "input/rightclick_close", "input/right_pathfind", "input/scroll_mouse", "input/mouse3rd",
-             "input/fastmouse"}																															   },
-			{  "controls/touch", 0x105D, "controls",                                                 {"input/item_menu", "input/dpad", "input/touch_pathfind"}},
-			{   "controls/keys", 0x105E, "controls",																										{}},
-			{        "gameplay", 0x104B,         "",																										{}},
-			{   "gameplay/pace",
-			 0x105F, "gameplay",
-			 {"engine/speed", "engine/autonotes", "engine/gumps_pause", "engine/alternate_drop"}                                                              },
-			{ "gameplay/combat",
-			 0x1060, "gameplay",
-			 {"engine/show_hits", "engine/combat_mode", "engine/charmed", "engine/difficulty"}                                                                },
-			{  "gameplay/rules", 0x1061, "gameplay",                                                {"engine/enhancements", "engine/cheats", "engine/feeding"}},
-			{          "screen", 0x104C,         "",																										{}},
-			{      "screen/hud",
-			 0x1062,   "screen",
-			 {"display/status_bars", "display/shortcut_bar", "display/outline", "display/hide_missing", "display/text_bg"}                                    },
-			{     "screen/look",
-			 0x1063,   "screen",
-			 {"display/smooth_scrolling", "display/paperdolls", "display/fonts", "display/language", "display/container_view"}                                },
-			{         "startup",
-			 0x104D,         "",
-			 {"display/skip_intro", "display/skip_first_scene", "display/extended_intro", "display/android_autolaunch"}                                       },
-			{           "menus",
-			 0x104E,         "",
-			 {"ui/menu_style", "ui/menu_scale", "ui/conversation_scale", "ui/conversation_text", "ui/quest_journal_show_all"}                                 },
-			{        "advanced", 0x104F,         "",																										{}},
+		{"picture", 0x1047, "", {}},
+		{"picture/window", 0x1050, "picture", {"video/fullscreen", "video/resolution", "video/share"}},
+		{"picture/game", 0x1051, "picture", {"video/game_area", "video/scaler", "video/scaling", "video/fill_mode",
+			"video/aspect", "video/fill_quality"}},
+		{"picture/layers", 0x1052, "picture", {"ui/size", "ui/scale_method", "ui/fill_mode", "ui/fill_scaler",
+			"ui/palette", "ui/universal", "ui/layer_mouse", "ui/layer_conversations", "ui/layer_gumps",
+			"ui/layer_hud_gumps", "ui/layer_text_gumps", "ui/layer_modal_gumps", "ui/layer_text_effects"}},
+		{"lighting", 0x1048, "", {}},
+		{"lighting/light", 0x1053, "lighting", {"display/shaded_light", "display/shaded_brightness",
+			"display/shaded_radius", "display/shaded_ambient", "display/shaded_softness"}},
+		{"lighting/shadows", 0x1054, "lighting", {"display/shaded_shadows", "display/shaded_shadow_strength",
+			"display/shaded_shadow_softness", "display/shaded_shadow_cheap", "display/shaded_roof_cover"}},
+		{"lighting/colour", 0x1055, "lighting", {"display/shaded_night_tint", "display/shaded_colour",
+			"display/shaded_colour_warmth"}},
+		{"lighting/sun", 0x1056, "lighting", {"display/shaded_sun", "display/shaded_sun_shade",
+			"display/shaded_sun_indoor", "display/shaded_sun_face", "display/shaded_sun_beams",
+			"display/shaded_sun_softness", "display/shaded_sun_reach"}},
+		{"lighting/weather", 0x1057, "lighting", {"display/shaded_weather", "display/shaded_cloud_shadows",
+			"display/shaded_overcast_soften", "display/shaded_fog", "display/shaded_fog_scatter",
+			"display/shaded_lightning_shadows", "display/shaded_precipitation"}},
+		{"sound", 0x1049, "", {}},
+		{"sound/output", 0x1058, "sound", {"audio/mixer", "audio/audio", "audio/sample_rate", "audio/speaker"}},
+		{"sound/music", 0x1059, "sound", {"audio/music", "audio/looping", "audio/digital_music", "audio/midi_driver",
+			"audio/midi_settings"}},
+		{"sound/effects", 0x105A, "sound", {"audio/sfx", "audio/sfx_pack", "audio/mod_sounds"}},
+		{"sound/speech", 0x105B, "sound", {"audio/speech"}},
+		{"controls", 0x104A, "", {}},
+		{"controls/mouse", 0x105C, "controls", {"input/doubleclick", "input/rightclick_close", "input/right_pathfind",
+			"input/scroll_mouse", "input/mouse3rd", "input/fastmouse"}},
+		{"controls/touch", 0x105D, "controls", {"input/item_menu", "input/dpad", "input/touch_pathfind"}},
+		{"controls/keys", 0x105E, "controls", {}},
+		{"gameplay", 0x104B, "", {}},
+		{"gameplay/pace", 0x105F, "gameplay", {"engine/speed", "engine/autonotes", "engine/gumps_pause",
+			"engine/alternate_drop"}},
+		{"gameplay/combat", 0x1060, "gameplay", {"engine/show_hits", "engine/combat_mode", "engine/charmed",
+			"engine/difficulty"}},
+		{"gameplay/rules", 0x1061, "gameplay", {"engine/enhancements", "engine/cheats", "engine/feeding"}},
+		{"screen", 0x104C, "", {}},
+		{"screen/hud", 0x1062, "screen", {"display/status_bars", "display/shortcut_bar", "display/outline",
+			"display/hide_missing", "display/text_bg"}},
+		{"screen/look", 0x1063, "screen", {"display/smooth_scrolling", "display/paperdolls", "display/fonts",
+			"display/language", "display/container_view"}},
+		{"startup", 0x104D, "", {"display/skip_intro", "display/skip_first_scene", "display/extended_intro",
+			"display/android_autolaunch"}},
+		{"menus", 0x104E, "", {"ui/menu_style", "ui/menu_scale", "ui/menu_opacity", "ui/conversation_scale",
+			"ui/conversation_text", "ui/quest_journal_show_all", "ui/inventory_group_by"}},
+		{"advanced", 0x104F, "", {}},
 	};
+	// clang-format on
 	return groups;
 }
 
@@ -688,9 +685,18 @@ int Mui_options_model::config_index(const Row& r) const {
 		config->value(r.keys, b, r.config_default == "yes");
 		return b ? 1 : 0;
 	}
+	// A word choice (e.g. companion, item, container).
+	const auto word = std::find(r.config_values.cbegin(), r.config_values.cend(), v);
+	if (word != r.config_values.cend()) {
+		return int(word - r.config_values.cbegin());
+	}
 	char*      end = nullptr;
 	const long n   = std::strtol(v.c_str(), &end, 10);
 	if (end == v.c_str()) {
+		const auto def = std::find(r.config_values.cbegin(), r.config_values.cend(), r.config_default);
+		if (def != r.config_values.cend()) {
+			return int(def - r.config_values.cbegin());
+		}
 		const long d = std::strtol(r.config_default.c_str(), nullptr, 10);
 		return config_index_near(r, d);
 	}

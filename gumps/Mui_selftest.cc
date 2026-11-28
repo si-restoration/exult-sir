@@ -519,6 +519,108 @@ namespace {
 		int  resets  = 0;
 	};
 
+	// Stored value of a config key, "<absent>" when it is not set.
+	std::string config_text(const std::string& key) {
+		if (!config->key_exists(key)) {
+			return "<absent>";
+		}
+		std::string v;
+		config->value(key, v, "");
+		return v;
+	}
+
+	// Rows whose Apply opens a classic countdown or reloads the game text,
+	// which the round trip cannot answer; they keep their own scripts.
+	bool roundtrip_skips(Mui_options_model::Tab t, const Mui_options_model::Row& r) {
+		using T = Mui_options_model::Tab;
+		if (r.kind != Mui_options_model::Kind::choice || r.keys.empty()) {
+			return true;
+		}
+		if (t == T::video) {
+			return true;    // Every Video apply asks "Keep these settings?" (headless answers No).
+		}
+		if (t == T::ui) {
+			return r.id == "menu_style" || r.id == "size" || r.id == "scale_method" || r.id == "fill_mode" || r.id == "fill_scaler"
+				   || r.id == "palette" || r.id == "universal";
+		}
+		if (t == T::display) {
+			return r.id == "language" || r.id == "fonts";
+		}
+		return false;
+	}
+
+	// Change every row of the six pages through its model, apply, read the
+	// value back from a fresh model, restore it, apply, and check the keys.
+	void options_roundtrip(std::vector<std::string>& problems, int& tested, int& skipped) {
+		using M = Mui_options_model;
+		for (int ti = 0; ti < int(M::Tab::count); ti++) {
+			const auto               t   = M::Tab(ti);
+			const std::string        tab = M::tab_key(t);
+			std::vector<std::string> ids;
+			{
+				M probe(t);
+				for (const auto& r : probe.rows()) {
+					if (!r.visible) {
+						continue;
+					}
+					if (roundtrip_skips(t, r)) {
+						skipped++;
+						std::cout << "MUI-TEST info roundtrip skip " << tab << "/" << r.id << std::endl;
+					} else {
+						ids.push_back(r.id);
+					}
+				}
+			}
+			for (const auto& id : ids) {
+				std::map<std::string, std::string> before;
+				int                                orig = -1;
+				int                                want = -1;
+				{
+					M           m(t);
+					const auto* r = m.find(id);
+					if (!r || !r->visible || r->choices.size() < 2) {
+						continue;    // Hidden by a change to another row.
+					}
+					std::istringstream keys(r->keys);
+					for (std::string k; keys >> k;) {
+						before[k] = config_text(k);
+					}
+					orig = r->value;
+					want = orig == int(r->choices.size()) - 1 ? 0 : int(r->choices.size()) - 1;
+					m.set_value(id, want);
+					m.apply();
+				}
+				tested++;
+				int got = -1;
+				{
+					M           m(t);
+					const auto* r = m.find(id);
+					got           = r ? r->value : -2;
+					if (got != want) {
+						problems.push_back(tab + "/" + id + " read back " + std::to_string(got) + " not " + std::to_string(want));
+					}
+					if (r && orig >= 0) {
+						m.set_value(id, orig);
+						m.apply();
+					}
+				}
+				M           m(t);
+				const auto* r = m.find(id);
+				if (!r || r->value != orig) {
+					problems.push_back(
+							tab + "/" + id + " restored to " + std::to_string(r ? r->value : -2) + " not " + std::to_string(orig));
+				}
+				for (const auto& kv : before) {
+					const std::string now = config_text(kv.first);
+					// A key that was missing may now hold the value that was in effect.
+					if (now != kv.second && kv.second != "<absent>") {
+						problems.push_back(kv.first + " = " + now + " not " + kv.second);
+					}
+				}
+			}
+		}
+	}
+
 	Mui_tree* find_tree(Mui_window* win, const std::string& id) {
 		return win ? dynamic_cast<Mui_tree*>(win->find(id)) : nullptr;
 	}
@@ -884,6 +986,18 @@ namespace {
 				text += "; " + pr;
 			}
 			expect(problems.empty() && (want < 0 || want == rows), "options coverage " + rest, text);
+		} else if (cmd == "options-roundtrip") {
+			// Apply and read back every Options row (see options_roundtrip()).
+			std::vector<std::string> problems;
+			int                      tested  = 0;
+			int                      skipped = 0;
+			options_roundtrip(problems, tested, skipped);
+			std::string text = std::to_string(tested) + " rows, " + std::to_string(skipped) + " skipped";
+			for (const auto& pr : problems) {
+				text += "; " + pr;
+			}
+			std::cout << "MUI-TEST info roundtrip " << text << std::endl;
+			expect(problems.empty() && tested > 0, "options roundtrip", text);
 		} else if (cmd == "expect-standard") {
 			// The shell conventions hold for the window on top.
 			if (!win) {
