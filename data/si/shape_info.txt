@@ -544,9 +544,8 @@
 :739/2/4
 :739/3/6
 
-#		Flaming oil.
+#		(782 is "wall" in SI, flaming oil in BG: not an SI light source.)
 #
-:782/-1/5
 
 #		Campfire. Has clandle-light strength in originals.
 #
@@ -560,9 +559,9 @@
 #
 :926/-1/5
 
-#		Burning urn. Has clandle-light strength in originals.
+#		(998 is "statue" in SI; the SI burning urn is 992, lit by its own
+#		light flag at the default strength: not an SI light source here.)
 #
-:998/-1/7
 
 #		Helm of light, when not being worn.
 #
