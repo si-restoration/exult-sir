@@ -139,7 +139,6 @@ config/video/shaded_light/sun/softness|int|100|0..1000|now|Shaded light: softnes
 config/video/shaded_light/sun/reach|int|5|0..12|now|Shaded light: how many tiles daylight spreads into a room.
 config/video/shaded_light/*|int|100|0..1000|now|Shaded light: a per cent slider of the light pass.
 config/video/shaded_light_grid|bool|no||restart|Build the occlusion grid of walls and roofs even with shadows off (for its debug dumps). Shadows turn it on by themselves.
-
 # --- Audio -------------------------------------------------------------------
 config/audio/enabled|bool|yes||restart|Turn all sound on or off. Anything other than no counts as on.
 config/audio/sample_rate|int|44100|8000..192000|restart|Mixer sample rate in Hz.
@@ -186,8 +185,9 @@ config/audio/midi/win32_device|int|-1|-1..64|restart|Windows MIDI output device 
 config/audio/midi/*|string|||restart|A setting of one MIDI device (see the MIDI settings in Audio options).
 
 # --- Gameplay ----------------------------------------------------------------
-config/gameplay/menu_style|enum|classic|classic,ultima,modern|now|Look of the game menu, Options, Journey Log and cheat screens: classic gumps or a themed window (Menu style on the UI page of Options). A mod theme name also works.
+config/gameplay/menu_style|enum|classic|classic,ultima,modern|now|Look of the game menu, Options, Journey Log and cheat screens: classic gumps or a themed window, ultima is shown as Classic: Enhanced and classic_enhanced is accepted as an alias (Menu style on the UI page of Options). A mod theme name also works.
 config/gameplay/menu_scale|int|100|50..200|now|Size of the themed menus in percent. 100 grows with the shorter side of the screen, so a wide screen gets the same size as a 16:9 one of the same height.
+config/gameplay/conversation_scale|int|100|50..400|now|Size of the themed conversation panel in percent, on top of its display-based size. The Options page offers 75, 90, 100, 110 and 125. Read when a conversation starts.
 config/gameplay/menu_journey_view|enum|grid|grid,list|now|How the themed Journey Log shows the saves: as cards with screenshots (grid) or as a list.
 config/gameplay/menu_journey_sort|enum|newest|newest,oldest,name,day|now|Order of the saves in the themed Journey Log: newest first, oldest first, by name, or furthest in-game day first.
 config/gameplay/dialogue_style|enum|follow|follow,classic,ultima,modern|now|Look of conversations: follow the menu style, the classic faces and text, or a themed screen. A mod theme name also works.
@@ -198,10 +198,10 @@ config/gameplay/cheat|bool|no||now|Allow cheats (cheat keys and the cheat screen
 config/gameplay/feeding|enum|manual|manual,automatic,disabled|now|How the party eats when cheats are on: manual, automatic, or not at all (disabled).
 config/gameplay/skip_splash|bool|no||restart|Skip the Origin and Exult splash screens and go straight to the menu.
 config/gameplay/skip_intro|bool|no||restart|Black Gate: skip the opening scene with Iolo and Petre in a new game.
-config/gameplay/container_view|enum|picture|picture,list,modern|now|Open backpacks, bags and chests as the original picture (Classic), as a list with names, quantities and weights (Classic: Lists), or in the Modern inventory screen filtered to the bag. Spellbooks, locked chests and containers off the party stay the picture.
 config/gameplay/extended_intro|bool|yes||now|Serpent Isle: play the longer opening of the Exult version.
 config/gameplay/fonts|enum|original|original,serif,disabled|restart|Fonts for game text: the original fonts, Exult's serif fonts, or none (disabled; plain ASCII text).
 config/gameplay/language|enum||en,fr,de,es,|restart|Language of Exult's own messages and of translated game text. Empty uses the game's language.
+config/gameplay/container_view|enum|picture|picture,list,modern|now|Open backpacks, bags and chests as the original picture (Classic), as a list with names, quantities and weights (Classic: Lists), or in the Modern inventory screen filtered to the bag. Spellbooks, locked chests and containers off the party stay the picture.
 config/gameplay/bg_paperdolls|bool|yes||restart|Black Gate: use Serpent Isle style paperdolls (needs Serpent Isle installed).
 config/gameplay/facestats|int|-1|-1..3|now|Party portraits with status bars: -1 off, 0 left, 1 middle, 2 right, 3 vertical.
 config/gameplay/textbackground|int|-1|-1..16|now|Background behind game text: -1 none, 0 to 16 one of the colours offered in Display options.
