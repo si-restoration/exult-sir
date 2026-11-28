@@ -82,7 +82,7 @@ expect-window none
 open options ui
 expect-config config/gameplay/quest_journal_show_all <absent>
 click opt.ui.quest_journal_show_all
-click options.apply
+click mui.btn.apply
 wait 300
 expect-config config/gameplay/quest_journal_show_all yes
 close
