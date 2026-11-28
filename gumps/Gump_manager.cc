@@ -81,6 +81,17 @@ Gump_manager::Gump_manager() {
 	config->value("config/gameplay/gumps_dont_pause_game", str, "no");
 	dont_pause_game = str == "yes";
 	config->set("config/gameplay/gumps_dont_pause_game", dont_pause_game ? "yes" : "no", true);
+	config->value("config/gameplay/container_view", str, "picture");
+	container_view_mode = container_view_from_name(str);
+	config->set("config/gameplay/container_view", container_view_name(container_view_mode), true);
+}
+
+const char* Gump_manager::container_view_name(int mode) {
+	return mode == container_list ? "list" : mode == container_modern ? "modern" : "picture";
+}
+
+Gump_manager::Container_view Gump_manager::container_view_from_name(const std::string& name) {
+	return name == "list" ? container_list : name == "modern" ? container_modern : container_picture;
 }
 
 // Per-gump overlay layers are composited above the conversation layer (z 0)
@@ -598,6 +609,24 @@ void Gump_manager::add_gump(
 		return;
 	}
 
+	// Modern: a plain bag the party carries opens the inventory screen
+	// filtered to it (a second open of the same bag closes the screen).
+	// Anything else (actors, spellbooks, locked or usecode gumps, containers
+	// on the ground) stays a classic picture.
+	if (container_view_mode == container_modern && obj && !actorgump && Container_list_gump::can_step_into(obj)
+		&& obj->get_outermost() != obj && obj->get_outermost()->get_flag(Obj_flags::in_party)) {
+		if (Inventory_gump* inv = find_inventory()) {
+			if (inv->get_bag_filter() == obj) {
+				close_inventory();
+				return;
+			}
+		}
+		if (Inventory_gump* inv = open_inventory()) {
+			inv->set_bag_filter(obj->as_container());
+			inv->set_tab(Inv_tab::all);
+			return;
+		}
+	}
 	static int cnt = 0;    // For staggering them.
 	Gump_list* gmp;        // See if already open.
 	for (gmp = open_gumps; gmp; gmp = gmp->next) {
@@ -688,7 +717,7 @@ void Gump_manager::add_gump(
 			// Check if this gump shape has container_area in gump_info.txt
 			if (Dynamic_container_gump::has_config(shapenum)) {
 				new_gump = new Dynamic_container_gump(obj->as_container(), x, y, shapenum);
-			} else if (container_list_view && !npc && Container_list_gump::is_available(shapenum)) {
+			} else if (container_view_mode == container_list && !npc && Container_list_gump::is_available(shapenum)) {
 				new_gump = new Container_list_gump(obj->as_container(), x, y, shapenum);
 			} else {
 				new_gump = new Container_gump(obj->as_container(), x, y, shapenum);

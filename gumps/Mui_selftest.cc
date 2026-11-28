@@ -23,6 +23,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_selftest.h"
 
 #include "Configuration.h"
+#include "GameDisplayOptions_gump.h"
 #include "Gamemenu_gump.h"
 #include "Gump_button.h"
 #include "Gump_manager.h"
@@ -322,6 +323,10 @@ namespace {
 				Gamemenu_gump menu;
 				gman->do_modal_gump(&menu, Mouse::hand);
 			}
+		} else if (what == "classic-display") {
+			// The classic Game Display options gump, whatever the style.
+			GameDisplayOptions_gump display;
+			gman->do_modal_gump(&display, Mouse::hand);
 		} else if (what == "cheats" || what == "classic-cheats") {
 			// The classic cheat screen has its own loop the driver cannot
 			// reach: queue Escape so it closes straight away.

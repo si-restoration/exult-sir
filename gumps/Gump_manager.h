@@ -68,7 +68,7 @@ class Gump_manager : public Game_singletons {
 	bool right_click_close    = true;
 	bool dont_pause_game      = false;    // NEVER SET THIS MANUALLY! YOU MUST
 										  // CALL set_gumps_dont_pause_game.
-	bool container_list_view = false;     // Open containers as a list.
+	int  container_view_mode = 0;         // Container_view: how containers open.
 	// Bumped whenever the chain changes, so a walk that runs usecode
 	// (which may open or close gumps) can tell its nodes may be gone.
 	unsigned chain_changes = 0;
@@ -148,12 +148,34 @@ public:
 
 	void set_gumps_dont_pause_game(bool p);
 
+	// How containers open: the original picture, a list, or the Modern
+	// inventory screen filtered to the bag. The ints match the Options order.
+	enum Container_view {
+		container_picture = 0,
+		container_list    = 1,
+		container_modern  = 2
+	};
+
+	Container_view get_container_view() const {
+		return Container_view(container_view_mode);
+	}
+
+	void set_container_view(Container_view v) {
+		container_view_mode = v;
+	}
+
+	// The config value of a mode, and the mode of a config value (unknown or
+	// absent: the picture).
+	static const char*    container_view_name(int mode);
+	static Container_view container_view_from_name(const std::string& name);
+
+	// Kept for callers that only ask about the list view.
 	bool get_container_list_view() const {
-		return container_list_view;
+		return container_view_mode == container_list;
 	}
 
 	void set_container_list_view(bool l) {
-		container_list_view = l;
+		container_view_mode = l ? container_list : container_picture;
 	}
 
 	bool okay_to_quit(Paintable* paint = nullptr);

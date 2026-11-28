@@ -118,6 +118,10 @@ public:
 
 	// Show only this bag and the bags in it (nullptr: everything).
 	void set_bag_filter(Container_game_object* bag);
+	// The bag the screen is filtered to, or nullptr (compare only).
+	Game_object* get_bag_filter() const {
+		return bag_filter_.lock().get();
+	}
 	void set_tab(Inv_tab tab);
 	void set_member(int npc);    // -1: the whole party.
 	void set_sort(Inv_sort sort, bool descending);

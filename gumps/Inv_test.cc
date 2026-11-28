@@ -452,6 +452,24 @@ namespace {
 			}
 			return;
 		}
+		if (sub == "expect-classic") {
+			// expect-classic SPEC yes|no: is the classic gump of the member or bag open?
+			std::string spec;
+			std::string want;
+			args >> spec >> want;
+			const bool open = classic_gump(spec) != nullptr;
+			report(open == (want == "yes"), "inv-gump classic " + spec + " " + want, open ? "open" : "closed");
+			return;
+		}
+		if (sub == "expect-filter") {
+			// expect-filter SPEC|none: the bag the screen is filtered to.
+			std::string spec;
+			args >> spec;
+			Game_object* want = spec == "none" ? nullptr : bag_of(spec);
+			report(g && g->get_bag_filter() == want && (spec == "none" || want), "inv-gump filter " + spec,
+				   g ? (g->get_bag_filter() ? "a bag" : "none") : "screen closed");
+			return;
+		}
 		if (sub == "move-classic") {
 			std::string spec;
 			int         mx = 0;
