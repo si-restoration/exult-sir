@@ -118,16 +118,19 @@ public:
 
 	// Show only this bag and the bags in it (nullptr: everything).
 	void set_bag_filter(Container_game_object* bag);
+
 	// The bag the screen is filtered to, or nullptr (compare only).
 	Game_object* get_bag_filter() const {
 		return bag_filter_.lock().get();
 	}
-	void set_tab(Inv_tab tab);
-	void set_member(int npc);    // -1: the whole party.
-	void set_sort(Inv_sort sort, bool descending);
-	void set_search(const std::string& text);
-	void select(Game_object* obj);
+
+	void         set_tab(Inv_tab tab);
+	void         set_member(int npc);    // -1: the whole party.
+	void         set_sort(Inv_sort sort, bool descending);
+	void         set_search(const std::string& text);
+	void         select(Game_object* obj);
 	Game_object* selected() const;
+
 	Inv_tab get_tab() const {
 		return tab_;
 	}
@@ -151,7 +154,8 @@ public:
 	Inv_result perform(Action action, int to = -1, int quantity = -1);
 	// The first popup entry list the action would offer for the selection.
 	std::vector<Popup_entry> targets_for(Action action) const;
-	bool                     popup_open() const {
+
+	bool popup_open() const {
 		return popup_ != Action::count_;
 	}
 
@@ -160,6 +164,7 @@ public:
 	bool row_centre(const Game_object* obj, int& gx, int& gy) const;
 	// The screen of a party member's portrait.
 	bool portrait_centre(const Actor* member, int& gx, int& gy) const;
+
 	std::string status_text() const {
 		return status_;
 	}
@@ -171,18 +176,17 @@ public:
 	float game_scale() const;
 
 	// Gump overrides.
-	TileRect     get_rect() const override;
-	bool         has_point(int sx, int sy) const override;
-	TileRect     get_dirty() override;
-	Game_object* get_owner() override;
+	TileRect               get_rect() const override;
+	bool                   has_point(int sx, int sy) const override;
+	TileRect               get_dirty() override;
+	Game_object*           get_owner() override;
 	Container_game_object* find_actor(int mx, int my) override;
-	TileRect     get_shape_rect(const Game_object* obj) const override;
-	void         get_shape_location(const Game_object* obj, int& ox, int& oy) const override;
-	Game_object* find_object(int mx, int my) override;
-	void         object_pressed(Game_object* obj) override;
-	bool         add(
-					Game_object* obj, int mx = -1, int my = -1, int sx = -1, int sy = -1, bool dont_check = false,
-					bool combine = false) override;
+	TileRect               get_shape_rect(const Game_object* obj) const override;
+	void                   get_shape_location(const Game_object* obj, int& ox, int& oy) const override;
+	Game_object*           find_object(int mx, int my) override;
+	void                   object_pressed(Game_object* obj) override;
+	bool add(Game_object* obj, int mx = -1, int my = -1, int sx = -1, int sy = -1, bool dont_check = false, bool combine = false)
+			override;
 	void         remove(Game_object* obj) override;
 	Gump_widget* forward_mouse_down(int mx, int my, MouseButton button) override;
 	bool         mousewheel_up(int mx, int my) override;
@@ -190,7 +194,8 @@ public:
 	bool         handle_kbd_event(void* ev) override;
 	void         update_gump() override;
 	void         paint() override;
-	bool         themable() const override {
+
+	bool themable() const override {
 		return true;
 	}
 
@@ -211,69 +216,69 @@ private:
 
 	struct Vis_row {
 		const Inv_row* row;
-		TileRect       rect;      // The row, game coordinates.
-		TileRect       strip;     // The action strip under it (w == 0: none).
-		int            index;     // In view_.
+		TileRect       rect;     // The row, game coordinates.
+		TileRect       strip;    // The action strip under it (w == 0: none).
+		int            index;    // In view_.
 	};
 
-	Inv_model                   model_;
-	std::vector<const Inv_row*> view_;
+	Inv_model                                  model_;
+	std::vector<const Inv_row*>                view_;
 	std::array<int, Inv_categories::tab_count> counts_{};
-	Inv_tab                     tab_       = Inv_tab::all;
-	int                         member_npc_ = -1;
-	Inv_sort                    sort_      = Inv_sort::name;
-	bool                        descending_ = false;
-	std::string                 search_;
-	bool                        search_focus_ = false;
-	Game_object_weak            selected_;
-	Game_object_weak            bag_filter_;
-	int                         top_ = 0;    // First visible row of view_.
-	Action                      popup_     = Action::count_;
-	std::vector<Popup_entry>    popup_entries_;
-	int                         popup_top_ = 0;
-	std::string                 status_;
-	unsigned                    status_until_ = 0;
-	bool                        want_close_   = false;
-	std::vector<Hit>            pending_;
-	Inv_hit_widget*             hit_widget_ = nullptr;
+	Inv_tab                                    tab_        = Inv_tab::all;
+	int                                        member_npc_ = -1;
+	Inv_sort                                   sort_       = Inv_sort::name;
+	bool                                       descending_ = false;
+	std::string                                search_;
+	bool                                       search_focus_ = false;
+	Game_object_weak                           selected_;
+	Game_object_weak                           bag_filter_;
+	int                                        top_   = 0;    // First visible row of view_.
+	Action                                     popup_ = Action::count_;
+	std::vector<Popup_entry>                   popup_entries_;
+	int                                        popup_top_ = 0;
+	std::string                                status_;
+	unsigned                                   status_until_ = 0;
+	bool                                       want_close_   = false;
+	std::vector<Hit>                           pending_;
+	Inv_hit_widget*                            hit_widget_ = nullptr;
 	// The member whose item was found last (for Dragging_info's range check)
 	// and where a dragged item came from (for put_back).
-	Actor*                      owner_member_ = nullptr;
-	Game_object_weak            origin_parent_;
-	int                         origin_slot_  = -1;
+	Actor*           owner_member_ = nullptr;
+	Game_object_weak origin_parent_;
+	int              origin_slot_ = -1;
 
-	void  refresh();
-	void  keep_on_screen();
-	bool  display_offset(int& dx, int& dy) const;
+	void     refresh();
+	void     keep_on_screen();
+	bool     display_offset(int& dx, int& dy) const;
 	TileRect rect_of(const Ref& r) const;
 	// Layout, reference grid.
-	std::vector<Vis_row> visible_rows() const;
+	std::vector<Vis_row>                      visible_rows() const;
 	std::vector<std::pair<Inv_tab, TileRect>> tab_rects() const;
-	TileRect action_rect(Action action, const TileRect& strip) const;
-	TileRect popup_rect() const;
-	TileRect popup_entry_rect(int index) const;
-	int      popup_visible() const;
-	std::vector<TileRect> portrait_rects() const;
-	int      member_at(int mx, int my) const;
-	TileRect close_rect() const;
-	TileRect search_rect() const;
-	TileRect member_rect() const;
-	TileRect sort_rect() const;
-	TileRect rows_rect() const;
-	bool     action_enabled(Action action, const Inv_row& row) const;
-	bool     main_action(const Inv_row& row, Action& which) const;
-	int      selected_index() const;
-	void     ensure_visible();
-	void     move_selection(int delta);
-	void     apply(Hit hit);
-	void     open_popup(Action action);
-	void     close_popup();
-	void     set_status(const std::string& text);
-	void     remember_position() const;
-	Inv_result run_action(Action action, const Popup_entry* entry, int quantity);
-	bool     key_down_event(SDL_Keycode chr, SDL_Keycode unicode);
-	const Inv_row* row_of_selection() const;
-	const Inv_row* row_at(int mx, int my, int* index = nullptr) const;
+	TileRect                                  action_rect(Action action, const TileRect& strip) const;
+	TileRect                                  popup_rect() const;
+	TileRect                                  popup_entry_rect(int index) const;
+	int                                       popup_visible() const;
+	std::vector<TileRect>                     portrait_rects() const;
+	int                                       member_at(int mx, int my) const;
+	TileRect                                  close_rect() const;
+	TileRect                                  search_rect() const;
+	TileRect                                  member_rect() const;
+	TileRect                                  sort_rect() const;
+	TileRect                                  rows_rect() const;
+	bool                                      action_enabled(Action action, const Inv_row& row) const;
+	bool                                      main_action(const Inv_row& row, Action& which) const;
+	int                                       selected_index() const;
+	void                                      ensure_visible();
+	void                                      move_selection(int delta);
+	void                                      apply(Hit hit);
+	void                                      open_popup(Action action);
+	void                                      close_popup();
+	void                                      set_status(const std::string& text);
+	void                                      remember_position() const;
+	Inv_result                                run_action(Action action, const Popup_entry* entry, int quantity);
+	bool                                      key_down_event(SDL_Keycode chr, SDL_Keycode unicode);
+	const Inv_row*                            row_of_selection() const;
+	const Inv_row*                            row_at(int mx, int my, int* index = nullptr) const;
 
 	friend class Inv_hit_widget;
 };

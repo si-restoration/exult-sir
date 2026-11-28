@@ -52,9 +52,11 @@ namespace {
 		static auto JourneyLog() {
 			return get_text_msg(0xC12 - msg_file_start);
 		}
+
 		static auto PartyInventory() {
 			return get_text_msg(0xE50 - msg_file_start);
 		}
+
 		static auto PartyInventoryHelp() {
 			return get_text_msg(0xE51 - msg_file_start);
 		}

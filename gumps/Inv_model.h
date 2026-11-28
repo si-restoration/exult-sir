@@ -47,11 +47,16 @@ struct Inv_row {
 	std::string            name;
 };
 
-enum class Inv_sort { name, weight, who, quantity };
+enum class Inv_sort {
+	name,
+	weight,
+	who,
+	quantity
+};
 
 // What the screen shows: any of these narrows the list.
 struct Inv_filter {
-	int                    member_npc = -1;       // NPC number, -1 for the whole party.
+	int                    member_npc = -1;         // NPC number, -1 for the whole party.
 	Container_game_object* bag        = nullptr;    // Only this bag and the bags in it.
 	Inv_tab                tab        = Inv_tab::all;
 	std::string            search;    // Case-insensitive part of the name.
@@ -93,7 +98,7 @@ public:
 	// Rebuild the rows and the member list from the party now.
 	void collect();
 
-	const std::vector<Inv_row>&    rows() const {
+	const std::vector<Inv_row>& rows() const {
 		return rows_;
 	}
 

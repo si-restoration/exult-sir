@@ -844,6 +844,7 @@ bool Mui_selftest::game_to_window(const Gump* g, int gx, int gy, float& wx, floa
 	SDL_Renderer* r = SDL_GetRenderer(screen_window());
 	return r && SDL_RenderCoordinatesToWindow(r, float(sx), float(sy), &wx, &wy);
 }
+
 void Mui_selftest::mouse_event(float wx, float wy, int kind, int button) {
 	const SDL_WindowID id = SDL_GetWindowID(screen_window());
 	SDL_Event          e{};

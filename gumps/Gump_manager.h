@@ -68,7 +68,7 @@ class Gump_manager : public Game_singletons {
 	bool right_click_close    = true;
 	bool dont_pause_game      = false;    // NEVER SET THIS MANUALLY! YOU MUST
 										  // CALL set_gumps_dont_pause_game.
-	int  container_view_mode = 0;         // Container_view: how containers open.
+	int container_view_mode = 0;          // Container_view: how containers open.
 	// Bumped whenever the chain changes, so a walk that runs usecode
 	// (which may open or close gumps) can tell its nodes may be gone.
 	unsigned chain_changes = 0;

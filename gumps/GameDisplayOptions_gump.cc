@@ -239,6 +239,7 @@ public:
 	static auto List() {
 		return get_text_msg(0x5DE - msg_file_start);
 	}
+
 	static auto ModernView() {
 		return get_text_msg(0xE7C - msg_file_start);
 	}

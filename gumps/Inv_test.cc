@@ -87,14 +87,14 @@ namespace {
 
 	// Every item shape: what the engine data says it is, and whether the tab agrees.
 	void check_all_classes() {
-		Shape_manager* shapes = Shape_manager::get_instance();
-		const int      count  = shapes->get_shapes().get_num_shapes();
+		Shape_manager* shapes  = Shape_manager::get_instance();
+		const int      count   = shapes->get_shapes().get_num_shapes();
 		int            checked = 0;
 		int            dual    = 0;
 		int            failed  = 0;
 		std::string    first_failures;
 		for (int shape = 0; shape < count; shape++) {
-			const Shape_info& inf = ShapeID::get_info(shape);
+			const Shape_info&    inf = ShapeID::get_info(shape);
 			std::vector<Inv_tab> classes;
 			if (inf.has_ammo_info()) {
 				classes.push_back(Inv_tab::ammo);
@@ -122,13 +122,15 @@ namespace {
 				if (!ok) {
 					failed++;
 					if (failed <= 10) {
-						first_failures += " " + std::to_string(shape) + "/" + std::to_string(frame) + "=" + Inv_categories::key(got);
+						first_failures
+								+= " " + std::to_string(shape) + "/" + std::to_string(frame) + "=" + Inv_categories::key(got);
 					}
 				}
 			}
 		}
 		std::cout << "MUI-TEST info classes checked " << checked << " shapes, " << dual << " with more than one class" << std::endl;
-		report(failed == 0 && checked > 0, "every weapon, armour and ammo shape in its tab", std::to_string(failed) + " wrong" + first_failures);
+		report(failed == 0 && checked > 0, "every weapon, armour and ammo shape in its tab",
+			   std::to_string(failed) + " wrong" + first_failures);
 	}
 
 	// A tab-separated list of every shape and frame with its name and tab, for
@@ -149,10 +151,11 @@ namespace {
 				if (auto obj = map->create_ireg_object(shape, frame)) {
 					name = obj->get_name();
 				}
-				Inv_tab shipped = Inv_tab::other;
+				Inv_tab    shipped  = Inv_tab::other;
 				const bool in_table = Inv_categories::table_lookup(shape, frame, shipped);
-				out << shape << '\t' << frame << '\t' << name << '\t' << ShapeID::get_info(shape).get_weight() << '\t' << Inv_categories::key(Inv_categories::categorise(shape, frame))
-					<< '\t' << (in_table ? "table" : "engine") << '\n';
+				out << shape << '\t' << frame << '\t' << name << '\t' << ShapeID::get_info(shape).get_weight() << '\t'
+					<< Inv_categories::key(Inv_categories::categorise(shape, frame)) << '\t' << (in_table ? "table" : "engine")
+					<< '\n';
 			}
 		}
 		std::cout << "MUI-TEST info inv-list wrote " << path << std::endl;
@@ -234,8 +237,8 @@ namespace {
 		} else {
 			return false;
 		}
-		std::cout << "MUI-TEST info inv-do " << rest << " -> " << (last_result.ok ? "ok" : "fail") << ' ' << Inv_names::fail_name(last_result.reason)
-				  << std::endl;
+		std::cout << "MUI-TEST info inv-do " << rest << " -> " << (last_result.ok ? "ok" : "fail") << ' '
+				  << Inv_names::fail_name(last_result.reason) << std::endl;
 		return true;
 	}
 
@@ -387,7 +390,7 @@ namespace {
 		std::istringstream args(rest);
 		std::string        sub;
 		args >> sub;
-		Inventory_gump* g = gm->find_inventory();
+		Inventory_gump* g    = gm->find_inventory();
 		auto            fail = [&](const std::string& why) {
             report(false, "inv-gump " + rest, why);
 		};
@@ -508,7 +511,8 @@ namespace {
 			args >> dx >> dy >> tol;
 			const int ax = g->get_x() - noted_x;
 			const int ay = g->get_y() - noted_y;
-			report(std::abs(ax - dx) <= tol && std::abs(ay - dy) <= tol, "inv-gump moved by " + std::to_string(dx) + "," + std::to_string(dy),
+			report(std::abs(ax - dx) <= tol && std::abs(ay - dy) <= tol,
+				   "inv-gump moved by " + std::to_string(dx) + "," + std::to_string(dy),
 				   std::to_string(ax) + "," + std::to_string(ay));
 		} else if (sub == "tab") {
 			std::string key;
@@ -569,7 +573,8 @@ namespace {
 		} else if (sub == "expect-current-tab") {
 			std::string key;
 			args >> key;
-			report(std::string(Inv_categories::key(g->get_tab())) == key, "inv-gump current tab " + key, Inv_categories::key(g->get_tab()));
+			report(std::string(Inv_categories::key(g->get_tab())) == key, "inv-gump current tab " + key,
+				   Inv_categories::key(g->get_tab()));
 		} else if (sub == "expect-first") {
 			std::string label;
 			args >> label;
@@ -591,7 +596,7 @@ namespace {
 			int         to  = -1;
 			int         qty = 0;
 			args >> name >> to >> qty;
-			bool ok = false;
+			bool       ok     = false;
 			const auto action = action_from(name, ok);
 			if (!ok) {
 				fail("unknown action");
@@ -627,7 +632,7 @@ namespace {
 				hit.kind = Inventory_gump::Kind::tab;
 				hit.arg  = static_cast<int>(tab);
 			} else if (what == "action") {
-				bool ok = false;
+				bool ok  = false;
 				hit.kind = Inventory_gump::Kind::action;
 				hit.arg  = static_cast<int>(action_from(arg, ok));
 				if (!ok) {
@@ -639,8 +644,8 @@ namespace {
 				hit.arg  = std::atoi(arg.c_str());
 			} else if (what == "portrait") {
 				Actor* actor = member_by_npc(std::atol(arg.c_str()));
-				int    gx = 0;
-				int    gy = 0;
+				int    gx    = 0;
+				int    gy    = 0;
 				if (!actor || !g->portrait_centre(actor, gx, gy) || !click_game(g, gx, gy)) {
 					fail("no such portrait");
 				}
@@ -669,7 +674,7 @@ namespace {
 			int dx = 0;
 			int dy = 0;
 			args >> dx >> dy;
-			const TileRect r = g->get_rect();
+			const TileRect r  = g->get_rect();
 			const int      sx = r.x + r.w / 10;
 			const int      sy = r.y + std::max(1, r.h / 40);
 			// The mouse moves (dx, dy) game pixels from a point of the title bar.
@@ -746,7 +751,8 @@ namespace {
 			int hi = 0;
 			args >> lo >> hi;
 			const int pct = last_width > 0 ? g->get_rect().w * 100 / last_width : 0;
-			report(pct >= lo && pct <= hi, "inv-gump size ratio " + std::to_string(lo) + ".." + std::to_string(hi), std::to_string(pct));
+			report(pct >= lo && pct <= hi, "inv-gump size ratio " + std::to_string(lo) + ".." + std::to_string(hi),
+				   std::to_string(pct));
 		} else if (sub == "menu-scale") {
 			int pct = 100;
 			args >> pct;
@@ -818,7 +824,8 @@ bool Inv_test::run(const std::string& cmd, const std::string& rest) {
 		long         npc    = 0;
 		while (args >> npc) {
 			if (Actor* actor = gwin->get_npc(npc)) {
-				const Tile_coord spot = Map_chunk::find_spot(avatar->get_tile(), 3, actor->get_shapenum(), actor->get_framenum(), 0);
+				const Tile_coord spot
+						= Map_chunk::find_spot(avatar->get_tile(), 3, actor->get_shapenum(), actor->get_framenum(), 0);
 				if (spot.tx != -1) {
 					actor->move(spot);
 				}
@@ -847,8 +854,8 @@ bool Inv_test::run(const std::string& cmd, const std::string& rest) {
 		args >> label;
 		std::string want;
 		std::getline(args, want);
-		const auto b = want.find_first_not_of(' ');
-		want         = b == std::string::npos ? std::string() : want.substr(b);
+		const auto b          = want.find_first_not_of(' ');
+		want                  = b == std::string::npos ? std::string() : want.substr(b);
 		const std::string got = where_is(labelled(label));
 		// A trailing * accepts any text after it; a bare "npc:N" any place in that member's own inventory.
 		bool ok = got == want;
@@ -869,7 +876,7 @@ bool Inv_test::run(const std::string& cmd, const std::string& rest) {
 		std::string label;
 		int         want = 0;
 		args >> label >> want;
-		Game_object* obj = labelled(label);
+		Game_object* obj  = labelled(label);
 		const bool   here = obj && obj->get_owner() != nullptr;
 		const int    got  = here ? obj->get_quantity() : 0;
 		report(got == want, "inv quantity of " + label + " is " + std::to_string(want), std::to_string(got));

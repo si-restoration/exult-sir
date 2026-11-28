@@ -53,19 +53,21 @@ namespace {
 	};
 
 	// In Inv_tab order.
-	constexpr std::array<Tab_name, Inv_categories::tab_count> tab_names{{
-			{"all", "Everything"},
-			{"weapons", "Weapons"},
-			{"armour", "Armour"},
-			{"ammo", "Ammo"},
-			{"food", "Food"},
-			{"reagents", "Reagents"},
-			{"keys", "Keys"},
-			{"valuables", "Valuables"},
-			{"books", "Books"},
-			{"quest", "Quest items"},
-			{"other", "Other"},
-	}};
+	constexpr std::array<Tab_name, Inv_categories::tab_count> tab_names{
+			{
+             {"all", "Everything"},
+             {"weapons", "Weapons"},
+             {"armour", "Armour"},
+             {"ammo", "Ammo"},
+             {"food", "Food"},
+             {"reagents", "Reagents"},
+             {"keys", "Keys"},
+             {"valuables", "Valuables"},
+             {"books", "Books"},
+             {"quest", "Quest items"},
+             {"other", "Other"},
+			 }
+    };
 
 	// frame -1 stands for every frame of the shape.
 	using Row_key = std::pair<int, int>;
@@ -97,8 +99,8 @@ namespace {
 		if (text.empty()) {
 			return false;
 		}
-		char* end = nullptr;
-		const long v = std::strtol(text.c_str(), &end, 0);
+		char*      end = nullptr;
+		const long v   = std::strtol(text.c_str(), &end, 0);
 		if (*end != '\0' || v < 0 || v > 0xFFFF) {
 			return false;
 		}
@@ -133,10 +135,10 @@ namespace {
 			if (section != "items" || line[0] != ':') {
 				continue;
 			}
-			std::istringstream      row(line.substr(1));
-			std::string             f_shape;
-			std::string             f_frame;
-			std::string             f_cat;
+			std::istringstream row(line.substr(1));
+			std::string        f_shape;
+			std::string        f_frame;
+			std::string        f_cat;
 			std::getline(row, f_shape, '/');
 			std::getline(row, f_frame, '/');
 			std::getline(row, f_cat, '/');
@@ -338,8 +340,8 @@ int Inv_categories::patch_rows() {
 }
 
 void Inv_categories::set_patch_override(const char* path) {
-	State& st        = state();
-	st.has_override  = path != nullptr;
+	State& st         = state();
+	st.has_override   = path != nullptr;
 	st.patch_override = path ? std::optional<std::string>(path) : std::nullopt;
-	st.loaded        = false;
+	st.loaded         = false;
 }

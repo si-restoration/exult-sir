@@ -89,6 +89,7 @@ public:
 	int get_open_fn() const {
 		return layout.open_fn;
 	}
+
 	// A plain bag, backpack or chest: not an actor, spellbook, locked or
 	// usecode-driven container.
 	static bool can_step_into(Game_object* obj);
