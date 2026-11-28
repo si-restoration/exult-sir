@@ -544,9 +544,8 @@
 :739/2/4
 :739/3/6
 
-#		Flaming oil.
+#		(782 is "wall" in SI, flaming oil in BG: not an SI light source.)
 #
-:782/-1/5
 
 #		Campfire. Has clandle-light strength in originals.
 #
@@ -556,13 +555,16 @@
 #
 :825/-1/7
 
-#	Firedoom staff.
+#		(926 is the Serpent Sceptre in SI, BG's Firedoom staff: not a light
+#		source here.)
 #
-:926/-1/5
+#		Burning urn. Every frame is a flame (the art cycles orange and blue
+#		flames), so one row covers them all; as bright as a lamp.
+#
+:992/-1/7
 
-#		Burning urn. Has clandle-light strength in originals.
+#		(998 is "statue" in SI, not a light source here; the SI burning urn is 992, above.)
 #
-:998/-1/7
 
 #		Helm of light, when not being worn.
 #
