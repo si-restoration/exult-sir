@@ -123,8 +123,8 @@ namespace {
 		}
 		// Local cell space; b is taken relative to a, so a ray never splits
 		// at the world wrap.
-		const double p[3] = {Wrap_delta(ray.a[0] - vol.origin_tx), Wrap_delta(ray.a[1] - vol.origin_ty), ray.a[2]};
-		const double d[3] = {Wrap_delta(ray.b[0] - ray.a[0]), Wrap_delta(ray.b[1] - ray.a[1]), ray.b[2] - ray.a[2]};
+		const double p[3]    = {Wrap_delta(ray.a[0] - vol.origin_tx), Wrap_delta(ray.a[1] - vol.origin_ty), ray.a[2]};
+		const double d[3]    = {Wrap_delta(ray.b[0] - ray.a[0]), Wrap_delta(ray.b[1] - ray.a[1]), ray.b[2] - ray.a[2]};
 		const int    size[3] = {vol.size_x, vol.size_y, vol.size_z};
 		// Clip the segment to the grid box.
 		double t0 = 0.0;
@@ -235,17 +235,17 @@ namespace {
 	// Blue (low) through cyan, green and yellow to red (high); t in [0, 1].
 	Rgb Height_colour(float t) {
 		static const Rgb stops[] = {
-				{30, 40, 150},
-				{40, 170, 220},
-				{60, 200, 80},
-				{240, 220, 60},
-				{230, 50, 40}
-		};
+				{ 30,  40, 150},
+                { 40, 170, 220},
+                { 60, 200,  80},
+                {240, 220,  60},
+                {230,  50,  40}
+        };
 		t               = std::clamp(t, 0.0f, 1.0f) * 4.0f;
 		const int   i   = std::min(static_cast<int>(t), 3);
 		const float f   = t - static_cast<float>(i);
 		auto        mix = [f](int a, int b) {
-			return static_cast<int>(static_cast<float>(a) + (static_cast<float>(b - a) * f));
+            return static_cast<int>(static_cast<float>(a) + (static_cast<float>(b - a) * f));
 		};
 		return Rgb{mix(stops[i].r, stops[i + 1].r), mix(stops[i].g, stops[i + 1].g), mix(stops[i].b, stops[i + 1].b)};
 	}
@@ -293,8 +293,7 @@ namespace {
 		}
 
 		bool is_black(int x, int y) const {
-			const unsigned char* px
-					= &data[(static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x)) * 3];
+			const unsigned char* px = &data[(static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x)) * 3];
 			return px[0] == 0 && px[1] == 0 && px[2] == 0;
 		}
 
@@ -328,8 +327,8 @@ namespace {
 	Shaded_grid_ray Make_ray(float ax, float ay, float az, float bx, float by, float bz) {
 		return Shaded_grid_ray{
 				{ax, ay, az, 0.0f},
-				{bx, by, bz, 0.0f}
-		};
+                {bx, by, bz, 0.0f}
+        };
 	}
 
 	void Report(bool ok, const std::string& group, const std::string& name, const std::string& detail, int& failures) {
@@ -458,9 +457,9 @@ bool Shaded_grid_rules::parse(std::string_view text, bool patch) {
 			if (shape < 0 || s.empty()) {
 				continue;
 			}
-			int frame = ReadInt(in, -1);
-			frame     = frame < 0 ? 63 : (frame & 31);
-			int pct   = std::clamp(ReadInt(in, 100), 0, 100);
+			int frame                          = ReadInt(in, -1);
+			frame                              = frame < 0 ? 63 : (frame & 31);
+			int pct                            = std::clamp(ReadInt(in, 100), 0, 100);
 			percent_rows[(shape << 6) | frame] = Shaded_grid_rule{pct, flag};
 			shapes.insert(shape);
 			rows++;
@@ -544,7 +543,7 @@ int Shaded_grid_selftest() {
 	int               failures = 0;
 	const std::string group    = "grid-synthetic";
 	auto              report   = [&](bool ok, const std::string& name, const std::string& detail = "") {
-		Report(ok, group, name, detail, failures);
+        Report(ok, group, name, detail, failures);
 	};
 	// A two-storey house: walls x, y 4..12 at lifts 0-9, a floor slab at
 	// lift 5, a roof at lift 10; a 90 % window on the east wall, a doorway
@@ -587,19 +586,16 @@ int Shaded_grid_selftest() {
 	h = Shaded_grid_cpu::trace(vol, world(6.5f, 6.5f, 2.5f, 10.5f, 10.5f, 7.5f), 0);
 	report((h.flags & shaded_hit_blocked) != 0, "slab-diagonal", "hit_z=" + std::to_string(h.hit_z));
 	h = Shaded_grid_cpu::trace(vol, world(14.5f, 5.5f, 1.5f, 20.5f, 5.5f, 1.5f), 0);
-	report(std::abs(h.transmittance - 0.5f) <= 0.02f && (h.flags & shaded_hit_canopy), "canopy-50",
-		   "T=" + Fmt(h.transmittance));
+	report(std::abs(h.transmittance - 0.5f) <= 0.02f && (h.flags & shaded_hit_canopy), "canopy-50", "T=" + Fmt(h.transmittance));
 	// Diagonal through the canopy: longer path, less light.
 	const Shaded_grid_hit hd = Shaded_grid_cpu::trace(vol, world(14.5f, 3.5f, 1.5f, 20.5f, 6.5f, 1.5f), 0);
-	report(hd.transmittance < h.transmittance && hd.transmittance > 0.2f, "canopy-path-length",
-		   "T=" + Fmt(hd.transmittance));
+	report(hd.transmittance < h.transmittance && hd.transmittance > 0.2f, "canopy-path-length", "T=" + Fmt(hd.transmittance));
 	report(!Shaded_grid_cpu::open_to_sky(vol, 8, 8, 0) && !Shaded_grid_cpu::open_to_sky(vol, 8, 8, 6)
 				   && Shaded_grid_cpu::open_to_sky(vol, 8, 8, 11) && Shaded_grid_cpu::open_to_sky(vol, 20, 20, 0)
 				   && Shaded_grid_cpu::open_to_sky(vol, 17, 5, 0),
 		   "open-to-sky", "sky(8,8)=" + std::to_string(vol.sky[8 * 24 + 8]));
-	h = Shaded_grid_cpu::trace(vol, world(12.5f, 9.5f, 1.5f, 14.5f, 9.5f, 1.5f), 0);
-	const Shaded_grid_hit he
-			= Shaded_grid_cpu::trace(vol, world(12.5f, 9.5f, 1.5f, 14.5f, 9.5f, 1.5f), shaded_ray_include_ends);
+	h                        = Shaded_grid_cpu::trace(vol, world(12.5f, 9.5f, 1.5f, 14.5f, 9.5f, 1.5f), 0);
+	const Shaded_grid_hit he = Shaded_grid_cpu::trace(vol, world(12.5f, 9.5f, 1.5f, 14.5f, 9.5f, 1.5f), shaded_ray_include_ends);
 	report(h.transmittance == 1.0f && (he.flags & shaded_hit_blocked), "end-cells",
 		   "skip T=" + Fmt(h.transmittance) + " include T=" + Fmt(he.transmittance));
 	h = Shaded_grid_cpu::trace(vol, world(-5.5f, 8.5f, 1.5f, 30.5f, 8.5f, 1.5f), 0);
@@ -631,26 +627,28 @@ int Shaded_grid_selftest() {
 		const int            rays             = 5000;
 		std::vector<int32_t> visited(rnd.cells.size() / 2, -1);    // Ray number.
 		for (int r = 0; r < rays; r++) {
-			const Shaded_grid_ray ray = Make_ray(
-					500 + coord(gen), 600 + coord(gen), lift(gen), 500 + coord(gen), 600 + coord(gen), lift(gen));
-			const Shaded_grid_hit hit = Trace_cells(rnd, ray, 0, [&visited, &rnd, r](int x, int y, int z, double, bool) {
-				visited[rnd.index(x, y, z) / 2] = r;
-			});
-			const double dx = ray.b[0] - ray.a[0];
-			const double dy = ray.b[1] - ray.a[1];
-			const double dz = ray.b[2] - ray.a[2];
-			const double len = std::sqrt(dx * dx + dy * dy + dz * dz);
-			const int    n   = static_cast<int>(std::ceil(len * 64.0)) + 1;
-			const std::array<int, 3> ea{static_cast<int>(std::floor(ray.a[0] - 500)), static_cast<int>(std::floor(ray.a[1] - 600)),
-										static_cast<int>(std::floor(ray.a[2]))};
-			const std::array<int, 3> eb{static_cast<int>(std::floor(ray.b[0] - 500)), static_cast<int>(std::floor(ray.b[1] - 600)),
-										static_cast<int>(std::floor(ray.b[2]))};
+			const Shaded_grid_ray ray
+					= Make_ray(500 + coord(gen), 600 + coord(gen), lift(gen), 500 + coord(gen), 600 + coord(gen), lift(gen));
+			const Shaded_grid_hit    hit = Trace_cells(rnd, ray, 0, [&visited, &rnd, r](int x, int y, int z, double, bool) {
+                visited[rnd.index(x, y, z) / 2] = r;
+            });
+			const double             dx  = ray.b[0] - ray.a[0];
+			const double             dy  = ray.b[1] - ray.a[1];
+			const double             dz  = ray.b[2] - ray.a[2];
+			const double             len = std::sqrt(dx * dx + dy * dy + dz * dz);
+			const int                n   = static_cast<int>(std::ceil(len * 64.0)) + 1;
+			const std::array<int, 3> ea{
+					static_cast<int>(std::floor(ray.a[0] - 500)), static_cast<int>(std::floor(ray.a[1] - 600)),
+					static_cast<int>(std::floor(ray.a[2]))};
+			const std::array<int, 3> eb{
+					static_cast<int>(std::floor(ray.b[0] - 500)), static_cast<int>(std::floor(ray.b[1] - 600)),
+					static_cast<int>(std::floor(ray.b[2]))};
 			bool sampled_block = false;
 			for (int k = 0; k <= n; k++) {
 				const double             s = static_cast<double>(k) / n;
-				const std::array<int, 3> cell{static_cast<int>(std::floor(ray.a[0] - 500 + dx * s)),
-											  static_cast<int>(std::floor(ray.a[1] - 600 + dy * s)),
-											  static_cast<int>(std::floor(ray.a[2] + dz * s))};
+				const std::array<int, 3> cell{
+						static_cast<int>(std::floor(ray.a[0] - 500 + dx * s)),
+						static_cast<int>(std::floor(ray.a[1] - 600 + dy * s)), static_cast<int>(std::floor(ray.a[2] + dz * s))};
 				if (!rnd.inside(cell[0], cell[1], cell[2])) {
 					continue;
 				}
@@ -684,11 +682,11 @@ int Shaded_grid_selftest() {
 		wrap.origin_tx = c_num_tiles - 8;
 		wrap.origin_ty = 100;
 		wrap.resize(24, 24, shaded_grid_lifts);
-		int lx = -1;
-		int ly = -1;
+		int        lx = -1;
+		int        ly = -1;
 		const bool in = wrap.local(2, 105, lx, ly);
 		wrap.stamp_box(lx, ly, 0, lx, ly, 3, 255, shaded_cell_solid | shaded_cell_object);
-		h = Shaded_grid_cpu::trace(wrap, Make_ray(c_num_tiles - 1.5f, 105.5f, 1.5f, 4.5f, 105.5f, 1.5f), 0);
+		h                        = Shaded_grid_cpu::trace(wrap, Make_ray(c_num_tiles - 1.5f, 105.5f, 1.5f, 4.5f, 105.5f, 1.5f), 0);
 		const Shaded_grid_hit h2 = Shaded_grid_cpu::trace(wrap, Make_ray(c_num_tiles - 1.5f, 106.5f, 1.5f, 4.5f, 106.5f, 1.5f), 0);
 		report(in && lx == 10 && ly == 5 && (h.flags & shaded_hit_blocked) && h.hit_x == 2 && h2.transmittance == 1.0f,
 			   "world-wrap", "local=" + std::to_string(lx) + "," + std::to_string(ly) + " hit_x=" + std::to_string(h.hit_x));
@@ -707,11 +705,11 @@ int Shaded_grid_selftest() {
 		const Shaded_grid_rule shut  = rules.lookup(322, 7);
 		const Shaded_grid_rule roof  = rules.lookup(156, 3);
 		report(door.percent == 0 && door2.percent == 0 && door5.percent == -1 && shut.percent == 50
-					   && (roof.flags & shaded_cell_roof) && roof.percent == -1 && rules.rows_default == 4
-					   && rules.rows_patch == 1 && rules.has_shape(347),
+					   && (roof.flags & shaded_cell_roof) && roof.percent == -1 && rules.rows_default == 4 && rules.rows_patch == 1
+					   && rules.has_shape(347),
 			   "rules-patch",
-			   "270/4=" + std::to_string(door.percent) + " 322/7=" + std::to_string(shut.percent) + " rows="
-					   + std::to_string(rules.rows_default) + "+" + std::to_string(rules.rows_patch));
+			   "270/4=" + std::to_string(door.percent) + " 322/7=" + std::to_string(shut.percent)
+					   + " rows=" + std::to_string(rules.rows_default) + "+" + std::to_string(rules.rows_patch));
 		Shaded_grid_rules bg;
 		Shaded_grid_rules si;
 		bg.parse(shaded_grid_bg_text, false);
@@ -778,7 +776,8 @@ Shaded_grid::Shaded_grid() {
 	int h   = 0;
 	desired_extent(cx0, cy0, w, h);
 	std::cout << "SHADED-GRID: on (" << w << "x" << h << " chunks, "
-			  << (static_cast<size_t>(w) * h * chunk_tiles * chunk_tiles * shaded_grid_lifts * 2 + static_cast<size_t>(w) * h * 256) / 1024
+			  << (static_cast<size_t>(w) * h * chunk_tiles * chunk_tiles * shaded_grid_lifts * 2 + static_cast<size_t>(w) * h * 256)
+						 / 1024
 			  << " KB), " << rules.rows_default << " default + " << rules.rows_patch << " patch rule rows"
 			  << (dump_dir.empty() ? "" : ", dumps in ") << dump_dir << std::endl;
 	if (test_mode) {
@@ -791,17 +790,17 @@ Shaded_grid::Shaded_grid() {
 
 void Shaded_grid::desired_extent(int& cx0, int& cy0, int& w, int& h) const {
 	// The chunk range Game_render::paint_map paints, plus the margin.
-	const Game_window* gwin = Game_window::get_instance();
-	auto range = [](int scroll, int pixels, int& start, int& count) {
-		start           = Floor_div(scroll - 1, chunk_tiles);
-		const int stop  = 2 + (scroll + (pixels + c_tilesize - 2) / c_tilesize + chunk_tiles / 2) / chunk_tiles;
-		count           = stop - start + 2 * shaded_grid_margin_chunks;
-		start          -= shaded_grid_margin_chunks;
-		if (count > shaded_grid_max_chunks) {
-			start += (count - shaded_grid_max_chunks) / 2;
-			count  = shaded_grid_max_chunks;
-		}
-		start = Wrap(start, c_num_chunks);
+	const Game_window* gwin  = Game_window::get_instance();
+	auto               range = [](int scroll, int pixels, int& start, int& count) {
+        start          = Floor_div(scroll - 1, chunk_tiles);
+        const int stop = 2 + (scroll + (pixels + c_tilesize - 2) / c_tilesize + chunk_tiles / 2) / chunk_tiles;
+        count          = stop - start + 2 * shaded_grid_margin_chunks;
+        start -= shaded_grid_margin_chunks;
+        if (count > shaded_grid_max_chunks) {
+            start += (count - shaded_grid_max_chunks) / 2;
+            count = shaded_grid_max_chunks;
+        }
+        start = Wrap(start, c_num_chunks);
 	};
 	range(gwin->get_scrolltx(), gwin->get_width(), cx0, w);
 	range(gwin->get_scrollty(), gwin->get_height(), cy0, h);
@@ -815,9 +814,9 @@ void Shaded_grid::recentre(int cx0, int cy0, int w, int h) {
 	std::vector<Slot> next_slots(static_cast<size_t>(w) * static_cast<size_t>(h));
 	for (int sy = 0; sy < h; sy++) {
 		for (int sx = 0; sx < w; sx++) {
-			Slot& slot = next_slots[static_cast<size_t>(sy * w + sx)];
-			slot.cx    = Wrap(cx0 + sx, c_num_chunks);
-			slot.cy    = Wrap(cy0 + sy, c_num_chunks);
+			Slot& slot   = next_slots[static_cast<size_t>(sy * w + sx)];
+			slot.cx      = Wrap(cx0 + sx, c_num_chunks);
+			slot.cy      = Wrap(cy0 + sy, c_num_chunks);
 			const int ox = Wrap(slot.cx - origin_cx, c_num_chunks);
 			const int oy = Wrap(slot.cy - origin_cy, c_num_chunks);
 			if (ox >= chunks_x || oy >= chunks_y || slots.empty()) {
@@ -830,14 +829,21 @@ void Shaded_grid::recentre(int cx0, int cy0, int w, int h) {
 				continue;
 			}
 			for (int ty = 0; ty < chunk_tiles; ty++) {
-				const int ny = sy * chunk_tiles + ty;
+				const int ny  = sy * chunk_tiles + ty;
 				const int oyt = oy * chunk_tiles + ty;
 				for (int z = 0; z < shaded_grid_lifts; z++) {
-					std::copy_n(&volume.cells[volume.index(ox * chunk_tiles, oyt, z)], chunk_tiles * 2,
-								&next.cells[next.index(sx * chunk_tiles, ny, z)]);
+					std::copy_n(
+							&volume.cells[volume.index(ox * chunk_tiles, oyt, z)], chunk_tiles * 2,
+							&next.cells[next.index(sx * chunk_tiles, ny, z)]);
 				}
-				std::copy_n(&volume.sky[static_cast<size_t>(oyt) * static_cast<size_t>(volume.size_x) + static_cast<size_t>(ox * chunk_tiles)],
-							chunk_tiles, &next.sky[static_cast<size_t>(ny) * static_cast<size_t>(next.size_x) + static_cast<size_t>(sx * chunk_tiles)]);
+				std::copy_n(
+						&volume
+								 .sky[static_cast<size_t>(oyt) * static_cast<size_t>(volume.size_x)
+									  + static_cast<size_t>(ox * chunk_tiles)],
+						chunk_tiles,
+						&next
+								 .sky[static_cast<size_t>(ny) * static_cast<size_t>(next.size_x)
+									  + static_cast<size_t>(sx * chunk_tiles)]);
 			}
 		}
 	}
@@ -868,7 +874,7 @@ void Shaded_grid::stamp_object(const Game_object& obj, int sx, int sy) {
 	if (!(solid && zt > 0) && !ruled) {
 		return;
 	}
-	const Shaded_grid_rule rule = ruled ? rules.lookup(shape, frame) : Shaded_grid_rule{};
+	const Shaded_grid_rule rule  = ruled ? rules.lookup(shape, frame) : Shaded_grid_rule{};
 	const uint8_t          cover = rule.flags & (shaded_cell_roof | shaded_cell_floor);
 	if (zt == 0) {
 		if (!cover) {
@@ -925,11 +931,11 @@ bool Shaded_grid::build_slot(int sx, int sy) {
 	const int  bx0    = sx * chunk_tiles;
 	const int  by0    = sy * chunk_tiles;
 	const auto rows   = [&](const auto& visit) {
-		for (int z = 0; z < volume.size_z; z++) {
-			for (int y = by0; y < by0 + chunk_tiles; y++) {
-				visit(&volume.cells[volume.index(bx0, y, z)]);
-			}
-		}
+        for (int z = 0; z < volume.size_z; z++) {
+            for (int y = by0; y < by0 + chunk_tiles; y++) {
+                visit(&volume.cells[volume.index(bx0, y, z)]);
+            }
+        }
 	};
 	// Keep the old cells of a rebuilt slot, to tell a real change from a
 	// dirty mark that left the cells as they were.
@@ -1001,15 +1007,16 @@ bool Shaded_grid::sync() {
 	const auto start   = Clock::now();
 	bool       changed = false;
 	if (map->get_num() != map_num || w != chunks_x || h != chunks_y) {
-		if (w * h > 0 && (w > chunks_x || h > chunks_y) && !warned_cap && (w == shaded_grid_max_chunks || h == shaded_grid_max_chunks)) {
+		if (w * h > 0 && (w > chunks_x || h > chunks_y) && !warned_cap
+			&& (w == shaded_grid_max_chunks || h == shaded_grid_max_chunks)) {
 			std::cout << "SHADED-GRID: view needs more than " << shaded_grid_max_chunks << " chunks; clamped around the centre"
 					  << std::endl;
 			warned_cap = true;
 		}
-		map_num   = map->get_num();
+		map_num = map->get_num();
 		slots.clear();
-		chunks_x  = 0;
-		chunks_y  = 0;
+		chunks_x      = 0;
+		chunks_y      = 0;
 		clipped_cells = 0;
 		recentre(cx0, cy0, w, h);
 		changed = true;
@@ -1082,7 +1089,7 @@ void Shaded_grid::object_changed(const Game_object& obj, bool frame_change) {
 	if (chunks_x == 0 || chunk->get_map()->get_num() != map_num) {
 		return;    // Nothing built yet, or another map.
 	}
-	const int         shape = obj.get_shapenum();
+	const int shape = obj.get_shapenum();
 	if (!(info.is_solid() && info.get_3d_height() > 0) && !rules.has_shape(shape)) {
 		return;
 	}
@@ -1097,9 +1104,9 @@ void Shaded_grid::object_changed(const Game_object& obj, bool frame_change) {
 }
 
 void Shaded_grid::world_cleared() {
-	map_num   = -1;    // Full rebuild on the next sync.
-	chunks_x  = 0;
-	chunks_y  = 0;
+	map_num  = -1;    // Full rebuild on the next sync.
+	chunks_x = 0;
+	chunks_y = 0;
 	slots.clear();
 	any_dirty = false;
 	scheduled = false;    // The time queue was cleared.
@@ -1219,7 +1226,7 @@ void Shaded_grid::dump(int number) {
 		alift = gwin->get_main_actor()->get_lift();
 	}
 	// Counts.
-	long long count_set = 0;
+	long long                    count_set = 0;
 	std::map<uint8_t, long long> per_flag;
 	std::vector<bool>            lift_used(static_cast<size_t>(volume.size_z), false);
 	for (int z = 0; z < volume.size_z; z++) {
@@ -1241,38 +1248,38 @@ void Shaded_grid::dump(int number) {
 	}
 	int written = 0;
 #ifdef HAVE_PNG_H
-	constexpr int scale = 4;
-	auto paint_lift = [&](Rgb_image& img, int ox, int oy, int z, int px) {
-		for (int y = 0; y < volume.size_y; y++) {
-			for (int x = 0; x < volume.size_x; x++) {
-				const uint8_t f = volume.flags(x, y, z);
-				img.fill(ox + x * px, oy + y * px, px, px, Cell_colour(volume.opacity(x, y, z), f));
-				if ((f & shaded_cell_door) && px >= 4) {
-					img.fill(ox + x * px + px / 2 - 1, oy + y * px + px / 2 - 1, 2, 2, Rgb{255, 230, 0});
-				} else if (f & shaded_cell_door) {
-					img.put(ox + x * px, oy + y * px, Rgb{255, 230, 0});
-				}
-			}
-		}
-		// Chunk lines over empty cells.
-		const int w = volume.size_x * px;
-		const int h = volume.size_y * px;
-		for (int y = 0; y < h; y++) {
-			for (int x = 0; x < w; x++) {
-				if ((x % (chunk_tiles * px) == 0 || y % (chunk_tiles * px) == 0) && img.is_black(ox + x, oy + y)) {
-					img.put(ox + x, oy + y, Rgb{60, 60, 60});
-				}
-			}
-		}
-		img.frame(ox + vx * px, oy + vy * px, view.w * px, view.h * px, Rgb{255, 255, 0});
-		if (avatar) {
-			const Rgb mag = Rgb{255, 0, 255};
-			if (z == alift || z == alift + 1 || z == alift + 2 || z == alift + 3) {
-				img.fill(ox + ax * px, oy + ay * px, px, px, mag);
-			} else {
-				img.frame(ox + ax * px - 1, oy + ay * px - 1, px + 2, px + 2, mag);
-			}
-		}
+	constexpr int scale      = 4;
+	auto          paint_lift = [&](Rgb_image& img, int ox, int oy, int z, int px) {
+        for (int y = 0; y < volume.size_y; y++) {
+            for (int x = 0; x < volume.size_x; x++) {
+                const uint8_t f = volume.flags(x, y, z);
+                img.fill(ox + x * px, oy + y * px, px, px, Cell_colour(volume.opacity(x, y, z), f));
+                if ((f & shaded_cell_door) && px >= 4) {
+                    img.fill(ox + x * px + px / 2 - 1, oy + y * px + px / 2 - 1, 2, 2, Rgb{255, 230, 0});
+                } else if (f & shaded_cell_door) {
+                    img.put(ox + x * px, oy + y * px, Rgb{255, 230, 0});
+                }
+            }
+        }
+        // Chunk lines over empty cells.
+        const int w = volume.size_x * px;
+        const int h = volume.size_y * px;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                if ((x % (chunk_tiles * px) == 0 || y % (chunk_tiles * px) == 0) && img.is_black(ox + x, oy + y)) {
+                    img.put(ox + x, oy + y, Rgb{60, 60, 60});
+                }
+            }
+        }
+        img.frame(ox + vx * px, oy + vy * px, view.w * px, view.h * px, Rgb{255, 255, 0});
+        if (avatar) {
+            const Rgb mag = Rgb{255, 0, 255};
+            if (z == alift || z == alift + 1 || z == alift + 2 || z == alift + 3) {
+                img.fill(ox + ax * px, oy + ay * px, px, px, mag);
+            } else {
+                img.frame(ox + ax * px - 1, oy + ay * px - 1, px + 2, px + 2, mag);
+            }
+        }
 	};
 	for (int z = 0; z < volume.size_z; z++) {
 		if (!lift_used[static_cast<size_t>(z)]) {
@@ -1326,26 +1333,32 @@ void Shaded_grid::dump(int number) {
 		const Tile_coord at = gwin->get_main_actor()->get_tile();
 		info << "avatar " << at.tx << "," << at.ty << "," << at.tz << " (local " << ax << "," << ay << ")\n";
 	}
-	info << "last build " << Fmt(last_build_ms) << " ms for " << last_built << " chunks, last recentre "
-		 << Fmt(last_recentre_ms) << " ms, chunks built in total " << chunks_built << " (" << chunks_unchanged
-		 << " to the same cells)\n";
+	info << "last build " << Fmt(last_build_ms) << " ms for " << last_built << " chunks, last recentre " << Fmt(last_recentre_ms)
+		 << " ms, chunks built in total " << chunks_built << " (" << chunks_unchanged << " to the same cells)\n";
 	info << "cells set " << count_set << ", clipped above lift " << (shaded_grid_lifts - 1) << ": " << clipped_cells << "\n";
-	static const std::pair<uint8_t, const char*> flag_names[]
-			= {{shaded_cell_solid, "solid"}, {shaded_cell_passes, "passes"}, {shaded_cell_roof, "roof"},
-			   {shaded_cell_floor, "floor"}, {shaded_cell_door, "door"},     {shaded_cell_canopy, "canopy"},
-			   {shaded_cell_object, "object"}};
+	static const std::pair<uint8_t, const char*> flag_names[] = {
+			{ shaded_cell_solid,  "solid"},
+            {shaded_cell_passes, "passes"},
+            {  shaded_cell_roof,   "roof"},
+			{ shaded_cell_floor,  "floor"},
+            {  shaded_cell_door,   "door"},
+            {shaded_cell_canopy, "canopy"},
+			{shaded_cell_object, "object"}
+    };
 	for (const auto& [flag, fname] : flag_names) {
 		info << "flag " << fname << " " << per_flag[flag] << "\n";
 	}
 	info << "rule rows " << rules.rows_default << " default, " << rules.rows_patch << " patch\n";
+
 	struct Shape_count {
 		std::set<int> frames;
-		long long     count = 0;
-		int           height = 0;
+		long long     count    = 0;
+		int           height   = 0;
 		int           max_lift = 0;
-		bool          solid = false;
+		bool          solid    = false;
 		bool          building = false;
 	};
+
 	std::map<int, Shape_count> shapes;
 	Game_map*                  map = gwin->get_map();
 	for (const Slot& slot : slots) {
@@ -1383,8 +1396,8 @@ void Shaded_grid::dump(int number) {
 		}
 		const char* name = get_item_name(static_cast<unsigned>(shape));
 		info << " " << sc.count << " h" << sc.height << " l" << sc.max_lift << (sc.solid ? " solid" : " -")
-			 << (sc.building ? " building" : " -") << (rules.has_shape(shape) ? " rule" : " NO-RULE") << " "
-			 << (name ? name : "?") << "\n";
+			 << (sc.building ? " building" : " -") << (rules.has_shape(shape) ? " rule" : " NO-RULE") << " " << (name ? name : "?")
+			 << "\n";
 	}
 	std::cout << "SHADED-GRID: dump " << number << " written to " << prefix << "* (" << written << " images, " << count_set
 			  << " cells set, " << chunks_x << "x" << chunks_y << " chunks)" << std::endl;
@@ -1402,12 +1415,12 @@ bool Shaded_grid::door_probe(const Game_object& door, float& transmittance, bool
 	// Across the door's thin side, from the tile before it to the tile after.
 	if (xt < yt) {
 		const float y = static_cast<float>(t.ty - yt / 2) + 0.5f;
-		hit = visibility(static_cast<float>(t.tx - xt) + 0.5f, y, z, static_cast<float>(t.tx + 1) + 0.5f, y, z);
-		cells = xt;
+		hit           = visibility(static_cast<float>(t.tx - xt) + 0.5f, y, z, static_cast<float>(t.tx + 1) + 0.5f, y, z);
+		cells         = xt;
 	} else {
 		const float x = static_cast<float>(t.tx - xt / 2) + 0.5f;
-		hit = visibility(x, static_cast<float>(t.ty - yt) + 0.5f, z, x, static_cast<float>(t.ty + 1) + 0.5f, z);
-		cells = yt;
+		hit           = visibility(x, static_cast<float>(t.ty - yt) + 0.5f, z, x, static_cast<float>(t.ty + 1) + 0.5f, z);
+		cells         = yt;
 	}
 	transmittance = hit.transmittance;
 	blocked       = (hit.flags & shaded_hit_blocked) != 0;
@@ -1426,25 +1439,25 @@ void Shaded_grid::poll_door_probes() {
 		if (!door || !door->get_chunk()) {
 			continue;
 		}
-		float      t       = 0;
-		bool       blocked = false;
-		int        cells   = 0;
-		const bool inside  = door_probe(*door, t, blocked, cells);
-		const Shaded_grid_rule rule = rules.lookup(door->get_shapenum(), door->get_framenum());
-		float      expect  = door->get_info().is_solid() ? 0.0f : 1.0f;
+		float                  t       = 0;
+		bool                   blocked = false;
+		int                    cells   = 0;
+		const bool             inside  = door_probe(*door, t, blocked, cells);
+		const Shaded_grid_rule rule    = rules.lookup(door->get_shapenum(), door->get_framenum());
+		float                  expect  = door->get_info().is_solid() ? 0.0f : 1.0f;
 		if (rule.percent >= 0) {
 			expect = std::pow(static_cast<float>(rule.percent) / 100.0f, static_cast<float>(cells));
 		}
-		const bool ok = expect == 0.0f ? blocked : std::abs(t - expect) <= 0.05f;
+		const bool       ok = expect == 0.0f ? blocked : std::abs(t - expect) <= 0.05f;
 		const Tile_coord at = door->get_tile();
 		if (!inside) {
-			std::cout << "TEST INFO grid-door-usecode door at " << at.tx << "," << at.ty << "," << at.tz
-					  << " is outside the grid" << std::endl;
+			std::cout << "TEST INFO grid-door-usecode door at " << at.tx << "," << at.ty << "," << at.tz << " is outside the grid"
+					  << std::endl;
 			continue;
 		}
 		Report(ok, "grid-door-usecode", "frame " + std::to_string(door->get_framenum()),
-			   "shape " + std::to_string(door->get_shapenum()) + " at " + std::to_string(at.tx) + "," + std::to_string(at.ty)
-					   + "," + std::to_string(at.tz) + " T=" + Fmt(t) + " expected " + Fmt(expect),
+			   "shape " + std::to_string(door->get_shapenum()) + " at " + std::to_string(at.tx) + "," + std::to_string(at.ty) + ","
+					   + std::to_string(at.tz) + " T=" + Fmt(t) + " expected " + Fmt(expect),
 			   failures);
 	}
 }
@@ -1454,7 +1467,7 @@ void Shaded_grid::run_world_tests(int number) {
 	const std::string group    = "grid-world";
 	const std::string tag      = "#" + std::to_string(number) + " ";
 	auto              report   = [&](bool ok, const std::string& name, const std::string& detail) {
-		Report(ok, group, tag + name, detail, failures);
+        Report(ok, group, tag + name, detail, failures);
 	};
 	auto info_line = [&](const std::string& name, const std::string& detail) {
 		std::cout << "TEST INFO " << group << " " << tag << name << " " << detail << std::endl;
@@ -1470,7 +1483,7 @@ void Shaded_grid::run_world_tests(int number) {
 	// Walls: a solid cell with clear cells on both sides blocks the ray
 	// between them.
 	{
-		int tested = 0;
+		int tested  = 0;
 		int blocked = 0;
 		for (int z = 0; z < volume.size_z && tested < 200; z++) {
 			for (int y = 1; y + 1 < volume.size_y && tested < 200; y++) {
@@ -1508,7 +1521,7 @@ void Shaded_grid::run_world_tests(int number) {
 	// Floors: an upper-storey slab with clear lifts above and below blocks
 	// vertical and 45 degree rays.
 	{
-		int tested = 0;
+		int tested  = 0;
 		int blocked = 0;
 		for (int z = 1; z + 1 < volume.size_z && tested < 100; z++) {
 			for (int y = 1; y + 1 < volume.size_y && tested < 100; y++) {
@@ -1549,19 +1562,19 @@ void Shaded_grid::run_world_tests(int number) {
 	}
 	// Sky: roofed columns are covered at lift 0; empty ones are open.
 	{
-		int roofed = 0;
+		int roofed    = 0;
 		int roofed_ok = 0;
-		int open = 0;
-		int open_ok = 0;
+		int open      = 0;
+		int open_ok   = 0;
 		for (int y = 0; y < volume.size_y; y += 2) {
 			for (int x = 0; x < volume.size_x; x += 2) {
 				bool roof = false;
 				for (int z = 0; z < volume.size_z && !roof; z++) {
 					roof = (volume.flags(x, y, z) & shaded_cell_roof) != 0;
 				}
-				const int  wx  = volume.origin_tx + x;
-				const int  wy  = volume.origin_ty + y;
-				const int  sky = volume.sky[static_cast<size_t>(y) * static_cast<size_t>(volume.size_x) + static_cast<size_t>(x)];
+				const int wx  = volume.origin_tx + x;
+				const int wy  = volume.origin_ty + y;
+				const int sky = volume.sky[static_cast<size_t>(y) * static_cast<size_t>(volume.size_x) + static_cast<size_t>(x)];
 				if (roof) {
 					roofed++;
 					roofed_ok += open_to_sky(wx, wy, 0) ? 0 : 1;
@@ -1623,10 +1636,11 @@ void Shaded_grid::run_world_tests(int number) {
 			}
 		}
 		const double n = std::max(rays, 1);
-		info_line("rooms", std::to_string(inside.size()) + " roofed cells, " + std::to_string(outside.size()) + " open cells, "
-								   + std::to_string(rays) + " rays: " + Fmt(100.0 * blocked / n, 1) + "% blocked, "
-								   + Fmt(100.0 * passes / n, 1) + "% through openings, " + Fmt(100.0 * clear_gap / n, 1)
-								   + "% through clear gaps");
+		info_line(
+				"rooms", std::to_string(inside.size()) + " roofed cells, " + std::to_string(outside.size()) + " open cells, "
+								 + std::to_string(rays) + " rays: " + Fmt(100.0 * blocked / n, 1) + "% blocked, "
+								 + Fmt(100.0 * passes / n, 1) + "% through openings, " + Fmt(100.0 * clear_gap / n, 1)
+								 + "% through clear gaps");
 	}
 	// A door, toggled through the real Game_object::change_frame path.
 	{
@@ -1653,11 +1667,10 @@ void Shaded_grid::run_world_tests(int number) {
 				if (!closed_frame || !known) {
 					continue;
 				}
-				const Tile_coord t = obj->get_tile();
+				const Tile_coord t  = obj->get_tile();
 				int              lx = 0;
 				int              ly = 0;
-				if (!volume.local(t.tx, t.ty, lx, ly) || lx < 2 || ly < 2 || lx + 2 >= volume.size_x
-					|| ly + 2 >= volume.size_y) {
+				if (!volume.local(t.tx, t.ty, lx, ly) || lx < 2 || ly < 2 || lx + 2 >= volume.size_x || ly + 2 >= volume.size_y) {
 					continue;
 				}
 				const int dist = t.distance(at);
@@ -1670,18 +1683,18 @@ void Shaded_grid::run_world_tests(int number) {
 		if (!door) {
 			info_line("door", "no closed door in the grid");
 		} else {
-			const int        frame = door->get_framenum();
-			const Tile_coord t     = door->get_tile();
+			const int         frame = door->get_framenum();
+			const Tile_coord  t     = door->get_tile();
 			const std::string where = "shape " + std::to_string(door->get_shapenum()) + " frame " + std::to_string(frame) + " at "
 									  + std::to_string(t.tx) + "," + std::to_string(t.ty) + "," + std::to_string(t.tz);
-			float      t_closed = 0;
-			float      t_open   = 0;
-			float      t_again  = 0;
-			bool       b_closed = false;
-			bool       b_open   = false;
-			bool       b_again  = false;
-			int        cells    = 0;
-			in_cpp_toggle       = true;
+			float t_closed = 0;
+			float t_open   = 0;
+			float t_again  = 0;
+			bool  b_closed = false;
+			bool  b_open   = false;
+			bool  b_again  = false;
+			int   cells    = 0;
+			in_cpp_toggle  = true;
 			door_probe(*door, t_closed, b_closed, cells);
 			const auto start = Clock::now();
 			door->change_frame(frame + 4);
@@ -1729,8 +1742,8 @@ void Shaded_grid::run_world_tests(int number) {
 			} while (n < 0.1f);
 			const float l = len(gen) / n;
 			ray           = Make_ray(
-					volume.origin_tx + x, volume.origin_ty + y, z, volume.origin_tx + x + d[0] * l, volume.origin_ty + y + d[1] * l,
-					std::max(z + d[2] * l, 0.0f));
+                    volume.origin_tx + x, volume.origin_ty + y, z, volume.origin_tx + x + d[0] * l, volume.origin_ty + y + d[1] * l,
+                    std::max(z + d[2] * l, 0.0f));
 		}
 		std::vector<Shaded_grid_hit> hits(count);
 		auto                         t0      = Clock::now();

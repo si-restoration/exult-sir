@@ -63,10 +63,10 @@
 class Game_object;
 class Shaded_grid_driver;
 
-constexpr int shaded_grid_lifts          = 16;    // Lifts 0..15; higher is clipped.
-constexpr int shaded_grid_margin_chunks  = 1;     // Around the painted chunks.
-constexpr int shaded_grid_max_chunks     = 48;    // Per axis.
-constexpr int shaded_grid_sky_threshold  = 128;   // Opacity that counts as cover.
+constexpr int   shaded_grid_lifts             = 16;     // Lifts 0..15; higher is clipped.
+constexpr int   shaded_grid_margin_chunks     = 1;      // Around the painted chunks.
+constexpr int   shaded_grid_max_chunks        = 48;     // Per axis.
+constexpr int   shaded_grid_sky_threshold     = 128;    // Opacity that counts as cover.
 constexpr float shaded_grid_min_transmittance = 1.0f / 256.0f;
 
 // Cell flags (byte 1 of a cell).
@@ -102,18 +102,18 @@ static_assert(Shaded_grid_opacity_for(100) == 0);
  *  Grid description, in vec4-sized groups of plain 32-bit values (std140).
  */
 struct alignas(16) Shaded_grid_params {
-	int32_t origin_tx = 0;    // World tile of cell (0, 0).
-	int32_t origin_ty = 0;
-	int32_t size_x    = 0;    // Cells.
-	int32_t size_y    = 0;
-	int32_t size_z         = shaded_grid_lifts;
-	int32_t cells_per_tile = 1;
-	int32_t cells_per_lift = 1;
-	int32_t world_tiles    = c_num_tiles;    // Wrap.
-	int32_t generation    = 0;    // Bumped on every change.
-	int32_t map_num       = 0;
-	int32_t sky_threshold = shaded_grid_sky_threshold;
-	int32_t enabled       = 0;
+	int32_t origin_tx         = 0;    // World tile of cell (0, 0).
+	int32_t origin_ty         = 0;
+	int32_t size_x            = 0;    // Cells.
+	int32_t size_y            = 0;
+	int32_t size_z            = shaded_grid_lifts;
+	int32_t cells_per_tile    = 1;
+	int32_t cells_per_lift    = 1;
+	int32_t world_tiles       = c_num_tiles;    // Wrap.
+	int32_t generation        = 0;              // Bumped on every change.
+	int32_t map_num           = 0;
+	int32_t sky_threshold     = shaded_grid_sky_threshold;
+	int32_t enabled           = 0;
 	float   min_transmittance = shaded_grid_min_transmittance;
 	float   reserved0         = 0.0f;
 	float   reserved1         = 0.0f;
@@ -136,10 +136,10 @@ struct alignas(16) Shaded_grid_ray {
  *  What a ray met.
  */
 struct alignas(16) Shaded_grid_hit {
-	float    transmittance = 1.0f;    // 0..1.
-	uint32_t flags         = 0;       // shaded_hit_*.
+	float    transmittance = 1.0f;                  // 0..1.
+	uint32_t flags         = 0;                     // shaded_hit_*.
 	int32_t  hit_x = -1, hit_y = -1, hit_z = -1;    // First covering cell (world).
-	int32_t  cells = 0;                              // Cells visited.
+	int32_t  cells  = 0;                            // Cells visited.
 	int32_t  pad[2] = {0, 0};
 };
 
@@ -193,8 +193,7 @@ namespace Shaded_grid_cpu {
 	// Cells outside the grid count as clear (shaded_hit_outside).
 	Shaded_grid_hit trace(const Shaded_grid_volume& vol, const Shaded_grid_ray& ray, uint32_t options);
 	void            trace_batch(
-					   const Shaded_grid_volume& vol, const Shaded_grid_ray* rays, Shaded_grid_hit* hits, size_t count,
-					   uint32_t options);
+					   const Shaded_grid_volume& vol, const Shaded_grid_ray* rays, Shaded_grid_hit* hits, size_t count, uint32_t options);
 	// Local cell coordinates; outside the grid counts as open.
 	bool open_to_sky(const Shaded_grid_volume& vol, int x, int y, int z);
 }    // namespace Shaded_grid_cpu
@@ -256,8 +255,8 @@ public:
 	bool sync();
 	// World points (tiles, lifts).
 	Shaded_grid_hit visibility(float ax, float ay, float az, float bx, float by, float bz, uint32_t options = 0);
-	void trace_batch(const Shaded_grid_ray* rays, Shaded_grid_hit* hits, size_t count, uint32_t options = 0);
-	bool open_to_sky(int tx, int ty, int lift);
+	void            trace_batch(const Shaded_grid_ray* rays, Shaded_grid_hit* hits, size_t count, uint32_t options = 0);
+	bool            open_to_sky(int tx, int ty, int lift);
 
 	const Shaded_grid_volume& get_volume() const {
 		return volume;
@@ -285,34 +284,34 @@ private:
 		bool dirty = false;
 	};
 
-	Shaded_grid_volume volume;
-	Shaded_grid_params params;
-	Shaded_grid_rules  rules;
-	std::vector<Slot>  slots;
-	int                origin_cx = 0, origin_cy = 0;    // Chunk of slot (0, 0).
-	int                chunks_x = 0, chunks_y = 0;
-	int                map_num  = -1;
-	bool               any_dirty = false;
-	bool               warned_cap = false;
-	int                dirty_x0 = 0, dirty_y0 = 0, dirty_x1 = -1, dirty_y1 = -1;
+	Shaded_grid_volume   volume;
+	Shaded_grid_params   params;
+	Shaded_grid_rules    rules;
+	std::vector<Slot>    slots;
+	int                  origin_cx = 0, origin_cy = 0;    // Chunk of slot (0, 0).
+	int                  chunks_x = 0, chunks_y = 0;
+	int                  map_num    = -1;
+	bool                 any_dirty  = false;
+	bool                 warned_cap = false;
+	int                  dirty_x0 = 0, dirty_y0 = 0, dirty_x1 = -1, dirty_y1 = -1;
 	std::vector<uint8_t> slot_scratch;    // Old cells of the slot being rebuilt.
 	// Statistics.
-	long long clipped_cells   = 0;    // Above lift 15, last full build.
-	long long chunks_built    = 0;
+	long long clipped_cells    = 0;    // Above lift 15, last full build.
+	long long chunks_built     = 0;
 	long long chunks_unchanged = 0;    // Rebuilt to the same cells.
-	double    last_build_ms   = 0;    // Last sync that built something.
+	double    last_build_ms    = 0;    // Last sync that built something.
 	double    last_recentre_ms = 0;
-	int       last_built      = 0;
+	int       last_built       = 0;
 	// Headless dumps and tests.
-	std::string                          dump_dir;
-	std::vector<int>                     dump_at;    // ms after activation.
-	size_t                               dump_next = 0;
-	bool                                 test_mode = false;
-	bool                                 scheduled = false;
-	bool                                 in_cpp_toggle = false;
-	unsigned                             activation_ticks = 0;
-	int                                  dump_number = 0;
-	std::unique_ptr<Shaded_grid_driver>  driver;
+	std::string                                   dump_dir;
+	std::vector<int>                              dump_at;    // ms after activation.
+	size_t                                        dump_next        = 0;
+	bool                                          test_mode        = false;
+	bool                                          scheduled        = false;
+	bool                                          in_cpp_toggle    = false;
+	unsigned                                      activation_ticks = 0;
+	int                                           dump_number      = 0;
+	std::unique_ptr<Shaded_grid_driver>           driver;
 	std::vector<std::weak_ptr<const Game_object>> door_probes;
 
 	Shaded_grid();

@@ -90,9 +90,9 @@ enum class Shaded_view : int32_t {
 	height,
 	facing,
 	object_id,
-	light,     // Light level as a grey ramp.
-	unlit,     // The frame without the light pass.
-	shadow,    // Shadowed share of the light as a grey ramp.
+	light,      // Light level as a grey ramp.
+	unlit,      // The frame without the light pass.
+	shadow,     // Shadowed share of the light as a grey ramp.
 	normals,    // Surface normal as false colour (x, y, z to red, green, blue).
 	weather,    // Sky factor (grey, black under cover), fog (cyan), flash (white).
 	count
@@ -134,10 +134,10 @@ struct alignas(16) Shaded_light_params {
 	int32_t buffer_stride = 0;
 	int32_t buffer_origin = 0;
 	// Scroll position of the recorded frame, to rebuild world positions.
-	int32_t scroll_tx = 0;    // Top-left tile.
-	int32_t scroll_ty = 0;
-	int32_t scroll_px = 0;    // Extra pixel offset (smooth scrolling).
-	int32_t scroll_py = 0;
+	int32_t scroll_tx             = 0;    // Top-left tile.
+	int32_t scroll_ty             = 0;
+	int32_t scroll_px             = 0;    // Extra pixel offset (smooth scrolling).
+	int32_t scroll_py             = 0;
 	float   pixels_per_tile       = 8.0f;
 	float   pixels_per_lift       = 4.0f;
 	float   height_units_per_lift = static_cast<float>(shaded_height_units_per_lift);
@@ -148,10 +148,10 @@ struct alignas(16) Shaded_light_params {
 	float radius_scale = 1.0f;
 	float softness     = 1.0f;
 	// Light pass.
-	int32_t light_count = 0;
-	int32_t level_count = shaded_light_levels;
-	int32_t dither      = 1;    // 4x4 ordered dither on the level.
-	int32_t lit         = 0;    // Lighting active (set by the palette step).
+	int32_t light_count    = 0;
+	int32_t level_count    = shaded_light_levels;
+	int32_t dither         = 1;       // 4x4 ordered dither on the level.
+	int32_t lit            = 0;       // Lighting active (set by the palette step).
 	float   ambient_level  = 0.3f;    // Level of unlit surfaces, 0..1.
 	float   facing_min     = 0.5f;    // Facing term for light at a grazing angle.
 	float   tiles_per_lift = 0.5f;    // Lift height in tiles, for 3D distance.
@@ -162,23 +162,23 @@ struct alignas(16) Shaded_light_params {
 	int32_t bins_y   = 0;
 	int32_t threads  = 0;    // Threads of the light pass (0 = auto until set up).
 	// Traced shadows.
-	int32_t shadows           = 1;     // On.
-	int32_t shadow_resolution = 2;     // Pixels per side of a screen map cell: 1, 2 or 4.
-	int32_t shadow_lights     = 4;     // Lights traced per map cell, 1..16.
-	int32_t shadow_steps      = 32;    // Most samples of a screen-space trace.
+	int32_t shadows           = 1;        // On.
+	int32_t shadow_resolution = 2;        // Pixels per side of a screen map cell: 1, 2 or 4.
+	int32_t shadow_lights     = 4;        // Lights traced per map cell, 1..16.
+	int32_t shadow_steps      = 32;       // Most samples of a screen-space trace.
 	float   shadow_strength   = 1.0f;     // 0 = no shadows, 1 = full.
 	float   shadow_softness   = 1.0f;     // 1 = light size 0.5 tile, 0 = hard edges.
 	float   shadow_bias       = 0.25f;    // Tiles skipped at the receiver.
 	// Lights beyond the shadow_lights strongest at a map cell that take the
 	// cheap height walk (0 = they keep 1, as before the cheap tier).
-	int32_t shadow_cheap      = 8;
+	int32_t shadow_cheap = 8;
 	// Rounded volumes.  rounded = 0 gives every object its box, exactly as
 	// before they were added; roof_seams only applies while rounded is on.
-	int32_t rounded          = 1;
-	int32_t roof_seams       = 1;
-	float   rounded_profile  = 1.0f;    // Reserved: bulge profile scale.
+	int32_t rounded         = 1;
+	int32_t roof_seams      = 1;
+	float   rounded_profile = 1.0f;    // Reserved: bulge profile scale.
 	// A light under a drawn roof does not light that roof (shaded_light_covered).
-	int32_t roof_cover       = 1;
+	int32_t roof_cover = 1;
 	// Weather (config/video/shaded_light/weather/...).  weather = 0 lights
 	// exactly as before it was added; weather_active is set per paint when
 	// the light pass has weather terms to apply.
@@ -204,15 +204,15 @@ struct alignas(16) Shaded_light_params {
 	float   fog_drift_y       = 0.0f;
 	float night_cap = 1.0f;    // How far the night palette's bright colours (water, pale stone) are held to the ambient level: 0 =
 							   // as the game's palette, 1 = fully.
-	float   fog_pad           = 0.0f;    // Keeps the struct's 16-byte layout.
-	float   fog_mix           = 0.0f;
+	float fog_pad = 0.0f;      // Keeps the struct's 16-byte layout.
+	float fog_mix = 0.0f;
 	// Night tint: 0 = the game's own NIGHT colours, 0.5 = neutral grey, 1 = cool
 	// blue.  Only the unlit (ambient) colours change; lamp and fire light stays.
-	float   night_tint        = 0.0f;
-	int32_t fog               = 0;
+	float   night_tint = 0.0f;
+	int32_t fog        = 0;
 	float   avatar_x = 0.0f, avatar_y = 0.0f, avatar_z = 0.0f;
 	int32_t cloud_count = 0;
-	float   flash   = 0.0f;
+	float   flash       = 0.0f;
 	float   flash_x = 0.0f, flash_y = 0.0f, flash_z = 0.0f;
 	float   flash_reserved[3] = {0.0f, 0.0f, 0.0f};
 	// Sun and daylight (config/video/shaded_light/sun/...).  sun = 0 lights
@@ -280,7 +280,7 @@ constexpr int32_t shaded_light_area    = 1;    // Even light, horizontal distanc
 constexpr int32_t shaded_light_off     = 2;    // Gives no shaded light.
 constexpr int32_t shaded_light_carried = 4;    // Readied by a party member.
 // A glow: a round pool that no shadow blocks (magic items, moongates).
-constexpr int32_t shaded_light_glow    = 32;
+constexpr int32_t shaded_light_glow = 32;
 // The glow flag in the flags column of shaded_light.txt.
 constexpr int32_t shaded_row_glow = 4;
 // Under a roof that is drawn (set per paint from the grid, never in the
@@ -300,13 +300,13 @@ constexpr int shaded_max_lights = 256;
  *  table row's.
  */
 struct Shaded_light_record {
-	float   x, y, z;              // World position: tiles, tiles, lifts.
-	float   radius;               // In tiles.
-	float   red, green, blue;     // 0..1.
-	float   intensity;            // Row brightness / 100 (1 = a torch).
-	int32_t flags;                // shaded_light_*.
-	int32_t object_id;            // Record id of the self-lit object (0 = none).
-	int32_t shape, frame;         // Of the light object.
+	float   x, y, z;             // World position: tiles, tiles, lifts.
+	float   radius;              // In tiles.
+	float   red, green, blue;    // 0..1.
+	float   intensity;           // Row brightness / 100 (1 = a torch).
+	int32_t flags;               // shaded_light_*.
+	int32_t object_id;           // Record id of the self-lit object (0 = none).
+	int32_t shape, frame;        // Of the light object.
 };
 
 static_assert(sizeof(Shaded_light_record) == 48);
@@ -350,11 +350,11 @@ constexpr Shaded_point Shaded_shadow_target(const Shaded_light_record& l, const 
  *  One row of shaded_light.txt.
  */
 struct Shaded_light_entry {
-	int radius;        // Tiles.
-	int brightness;    // Percent; 100 = a torch.
+	int radius;              // Tiles.
+	int brightness;          // Percent; 100 = a torch.
 	int red, green, blue;    // 0-255.
-	int height;        // Lifts above the base; -1 = top of the 3D box.
-	int flags;         // shaded_light_area, shaded_light_off, shaded_row_glow.
+	int height;              // Lifts above the base; -1 = top of the 3D box.
+	int flags;               // shaded_light_area, shaded_light_off, shaded_row_glow.
 };
 
 /*
@@ -362,9 +362,11 @@ struct Shaded_light_entry {
  */
 // Light spells in the magic section: Light and Great Light.
 constexpr int shaded_magic_kinds = 2;
+
 constexpr Shaded_light_entry Shaded_default_magic(int kind) {
 	return kind == 0 ? Shaded_light_entry{6, 140, 217, 235, 255, -1, 0} : Shaded_light_entry{12, 180, 217, 235, 255, -1, 0};
 }
+
 /*
  *  The row a light without its own row gets, from its light_data
  *  brightness b (candle 1, torch 5, lamp 7).
@@ -372,23 +374,27 @@ constexpr Shaded_light_entry Shaded_default_magic(int kind) {
 constexpr Shaded_light_entry Shaded_default_light(int b) {
 	return Shaded_light_entry{3 + b, 50 + 10 * b, 255, 214, 170, -1, 0};
 }
+
 // A field of a lights row left blank: it takes the value
 // Shaded_default_light gives for the light's own light_data brightness.
 constexpr int shaded_light_inherit = std::numeric_limits<int>::min();
+
 // The row for a light of light_data brightness b: row's fields, with the
 // blank ones from the formula, clamped as the reader clamps them.
 constexpr Shaded_light_entry Shaded_resolve_light(const Shaded_light_entry& row, const Shaded_light_entry& def) {
 	auto pick = [](int v, int d) {
 		return v == shaded_light_inherit ? d : v;
 	};
-	return Shaded_light_entry{pick(row.radius, def.radius), pick(row.brightness, def.brightness), pick(row.red, def.red),
-							  pick(row.green, def.green), pick(row.blue, def.blue),     pick(row.height, def.height),
+	return Shaded_light_entry{pick(row.radius, def.radius), pick(row.brightness, def.brightness),
+							  pick(row.red, def.red),       pick(row.green, def.green),
+							  pick(row.blue, def.blue),     pick(row.height, def.height),
 							  pick(row.flags, def.flags)};
 }
 
 constexpr Shaded_light_entry Shaded_resolve_light(const Shaded_light_entry& row, int b) {
 	return Shaded_resolve_light(row, Shaded_default_light(b));
 }
+
 /*
  *  The row a glow gets for its blank fields: a cool pool of a few tiles at
  *  the object's top, with no light_data brightness behind it.
@@ -414,25 +420,25 @@ struct Shaded_rect {
  *  The scene record.
  */
 struct Shaded_scene_buffers {
-	int                               width  = 0;    // Of the draw surface.
-	int                               height = 0;
-	int                               stride = 0;    // Elements per row.
-	int                               origin = 0;    // Index of game pixel (0, 0).
-	std::vector<uint16_t>             height_map;    // 1/16 lift above lift 0.
-	std::vector<uint8_t>              facing_map;    // shaded_face_* (+ clamped, merged bits).
-	std::vector<uint16_t>             object_ids;    // shaded_id_*.
-	std::vector<uint8_t>              light_levels;    // 0..level_count - 1.
-	std::vector<uint8_t>              shadow_levels;    // 255 * shadowed / unshadowed light.
+	int                   width  = 0;    // Of the draw surface.
+	int                   height = 0;
+	int                   stride = 0;       // Elements per row.
+	int                   origin = 0;       // Index of game pixel (0, 0).
+	std::vector<uint16_t> height_map;       // 1/16 lift above lift 0.
+	std::vector<uint8_t>  facing_map;       // shaded_face_* (+ clamped, merged bits).
+	std::vector<uint16_t> object_ids;       // shaded_id_*.
+	std::vector<uint8_t>  light_levels;     // 0..level_count - 1.
+	std::vector<uint8_t>  shadow_levels;    // 255 * shadowed / unshadowed light.
 	// Weather outputs and inputs, GPU format R8: sky factor (0 = covered,
 	// else 1 + 254 * factor), fog code, flash level, and 1 where a rain
 	// or snow drop was painted.
-	std::vector<uint8_t>              sky_levels;
-	std::vector<uint8_t>              fog_codes;
-	std::vector<uint8_t>              flash_levels;
-	std::vector<uint8_t>              particle_mask;
+	std::vector<uint8_t> sky_levels;
+	std::vector<uint8_t> fog_codes;
+	std::vector<uint8_t> flash_levels;
+	std::vector<uint8_t> particle_mask;
 	// Octahedral unit normal (Shaded_encode_normal), where facing is
 	// shaded_face_rounded; 0 elsewhere.  GPU format RG8_SNORM.
-	std::vector<uint16_t>             normal_map;
+	std::vector<uint16_t> normal_map;
 	// Mean lamp colour per pixel (0x00rrggbb), for the full-colour overlay.
 	std::vector<uint32_t>             light_tint;
 	std::vector<Shaded_object_record> objects;
@@ -618,8 +624,8 @@ constexpr Shaded_normalf Shaded_decode_normal(uint16_t code) {
  *  crown and the trunk capsule.
  */
 constexpr float Shaded_rounded_sd(const float q[3], const Shaded_object_volume& v, float tiles_per_lift) {
-	float k0 = 0.0f;
-	float k1 = 0.0f;
+	float k0   = 0.0f;
+	float k1   = 0.0f;
 	float rmin = 1e30f;
 	for (int i = 0; i < 3; i++) {
 		const float r = v.radius[i] > 1.0f / 64.0f ? v.radius[i] : 1.0f / 64.0f;
@@ -627,9 +633,9 @@ constexpr float Shaded_rounded_sd(const float q[3], const Shaded_object_volume& 
 		k1 += (q[i] / (r * r)) * (q[i] / (r * r));
 		rmin = r < rmin ? r : rmin;
 	}
-	k0             = Shaded_sqrt(k0);
-	k1             = Shaded_sqrt(k1);
-	float sd       = k1 > 1e-9f ? k0 * (k0 - 1.0f) / k1 : -rmin;
+	k0       = Shaded_sqrt(k0);
+	k1       = Shaded_sqrt(k1);
+	float sd = k1 > 1e-9f ? k0 * (k0 - 1.0f) / k1 : -rmin;
 	if (v.kind == static_cast<int32_t>(Shaded_volume::tree) && v.trunk_radius > 0.0f) {
 		// Trunk: the vertical axis through the centre, up to trunk_top.
 		const float top   = (v.trunk_top - v.centre[2]) * tiles_per_lift;
@@ -656,8 +662,8 @@ inline Shaded_normalf Shaded_pixel_normal(const Shaded_scene_buffers& buf, int i
  *  its light level (0 = black, 1 = DAY).
  */
 struct Shaded_ramp {
-	static constexpr int black   = -1;    // Palette code of the black stop.
-	static constexpr int ambient = -2;    // Palette code of the ambient stop.
+	constexpr static int black   = -1;    // Palette code of the black stop.
+	constexpr static int ambient = -2;    // Palette code of the ambient stop.
 	int                  count   = 0;
 	int                  palette[6]{};    // palettes.flx number, black or ambient.
 	float                level[6]{};
@@ -671,6 +677,7 @@ constexpr int shaded_last_lit_index = 0xdf;
 // night_y or below, none at dusk_y or above.
 constexpr float shaded_night_tint_night_y = 0.50f;
 constexpr float shaded_night_tint_dusk_y  = 0.72f;
+
 // The cycling ranges flames, embers and lava are drawn with (gamewin.cc
 // rotates 0xe8-0xef, 0xf8-0xfb and 0xfc-0xfe).  The night palettes turn
 // them green, and Exult only ever showed them through a light palette at
@@ -693,6 +700,7 @@ constexpr bool Shaded_water_index(int i) {
 constexpr bool Shaded_relit_index(int i) {
 	return i >= 1 && (i <= shaded_last_lit_index || Shaded_water_index(i));
 }
+
 // Reference palettes of the ramp, in Shaded_cpu::build_remap's refs order.
 constexpr int shaded_ref_palettes[4] = {0, 7, 11, 12};    // DAY, CANDLE, SINGLE_LIGHT, MANY_LIGHTS.
 
@@ -834,11 +842,11 @@ struct Shaded_light_box {
  */
 constexpr Shaded_point Shaded_clip_to_box(
 		const Shaded_point& p, const Shaded_point& t, const float lo[3], const float hi[3], float margin) {
-	const float a[3]   = {p.x, p.y, p.z};
-	const float d[3]   = {t.x - p.x, t.y - p.y, t.z - p.z};
-	float       enter  = 0.0f;
-	float       leave  = 1.0f;
-	int         axis   = -1;
+	const float a[3]  = {p.x, p.y, p.z};
+	const float d[3]  = {t.x - p.x, t.y - p.y, t.z - p.z};
+	float       enter = 0.0f;
+	float       leave = 1.0f;
+	int         axis  = -1;
 	for (int i = 0; i < 3; i++) {
 		if (d[i] == 0.0f) {
 			if (a[i] < lo[i] || a[i] > hi[i]) {
@@ -926,8 +934,8 @@ struct Shaded_shadow_set {
 	int32_t resolution = 2;
 	int32_t area_w = 0, area_h = 0;      // Game area.
 	int32_t grid_tx = 0, grid_ty = 0;    // World tile of grid cell (0, 0).
-	int32_t screen   = 1;    // Maps hold Ts.
-	int32_t ray_grid = 0;    // Maps also hold Tg, traced per cell.
+	int32_t screen   = 1;                // Maps hold Ts.
+	int32_t ray_grid = 0;                // Maps also hold Tg, traced per cell.
 	float   strength = 1.0f;
 	// Per light: its own object's box, and index into maps or fields, -1
 	// for none (T = 1).
@@ -940,12 +948,12 @@ struct Shaded_shadow_set {
 	std::vector<uint8_t>             field_data;
 	// CPU only: for a map with build 2, 1 where a cell is traced again
 	// (indexed as map_data); its other cells are kept from an older map.
-	std::vector<uint8_t>             trace_mask;
+	std::vector<uint8_t> trace_mask;
 	// CPU only: per light, the map cells its rectangle covers (w 0 for
 	// none).  A light without a map this paint still takes its turn among
 	// the strongest at a cell, so that a map traced in a partial paint is
 	// the one a full paint traces.
-	std::vector<Shaded_rect>         light_cells;
+	std::vector<Shaded_rect> light_cells;
 };
 
 struct Shaded_grid_volume;
@@ -971,14 +979,14 @@ namespace Shaded_cpu {
 	// distance transform, which gives each pixel a depth towards the viewer
 	// and so a height and a normal (rounded-report.md).
 	void build_silhouette(
-			const unsigned char* rle, int xleft, int yabove, int w, int h, int skip_from, Shaded_volume kind, int xpx,
-			int ypx, float axu, float axv, Shaded_silhouette& out);
+			const unsigned char* rle, int xleft, int yabove, int w, int h, int skip_from, Shaded_volume kind, int xpx, int ypx,
+			float axu, float axv, Shaded_silhouette& out);
 	// Record an RLE shape as record_spans does, with the heights and
 	// normals of its silhouette (facing shaded_face_rounded).  Adds the
 	// pixels written to written.
 	void record_rounded(
-			Shaded_scene_buffers& buf, const Shaded_rect& clip, const Shaded_object_context& obj,
-			const Shaded_silhouette& sil, const unsigned char* rle, int xoff, int yoff, int skip_from, long& written);
+			Shaded_scene_buffers& buf, const Shaded_rect& clip, const Shaded_object_context& obj, const Shaded_silhouette& sil,
+			const unsigned char* rle, int xoff, int yoff, int skip_from, long& written);
 	// Merge the thin south and east strips between stacked roof slabs
 	// whose tops meet at one height into those tops (facing top, the slab's
 	// top height), over r; reads outside r too.  Adds the pixels changed.
@@ -993,21 +1001,19 @@ namespace Shaded_cpu {
 	// Game pixels a light's reach may cover, unclipped and inclusive (x0 to
 	// x1, y0 to y1); false if it reaches nothing.
 	bool light_screen_span(
-			const Shaded_light_params& params, const Shaded_light_record& light, float& x0, float& y0, float& x1,
-			float& y1);
+			const Shaded_light_params& params, const Shaded_light_record& light, float& x0, float& y0, float& x1, float& y1);
 	// The same as a rectangle clipped to a w x h game area (maybe empty).
 	Shaded_rect light_screen_rect(const Shaded_light_params& params, const Shaded_light_record& light, int w, int h);
 	// Sort the lights into params.bins_x x params.bins_y screen bins, each
 	// light into every bin its reach may cover.
 	void build_bins(
-			const Shaded_light_params& params, const std::vector<Shaded_light_record>& lights,
-			std::vector<uint32_t>& offsets, std::vector<uint16_t>& list);
+			const Shaded_light_params& params, const std::vector<Shaded_light_record>& lights, std::vector<uint32_t>& offsets,
+			std::vector<uint16_t>& list);
 	// Grid transmittance from p to a light whose own object is box: the
 	// ray stops before that box, and is blocked if the cell it stops in is
 	// solid (the end cells are otherwise skipped).
 	float grid_transmittance(
-			const Shaded_grid_volume& vol, const Shaded_light_record& light, const Shaded_light_box& box,
-			const Shaded_point& p);
+			const Shaded_grid_volume& vol, const Shaded_light_record& light, const Shaded_light_box& box, const Shaded_point& p);
 	// Rows [y0, y1) of a grid field: the grid's transmittance from each
 	// cell centre to the light into data + field.offset.
 	void grid_field_rows(
@@ -1022,8 +1028,8 @@ namespace Shaded_cpu {
 	// of cheap walks to cheap.
 	void screen_shadow_rows(
 			const Shaded_scene_buffers& buf, const Shaded_light_params& params, const Shaded_light_record* lights,
-			const uint32_t* bin_offsets, const uint16_t* bin_lights, const Shaded_grid_volume* ray_grid,
-			Shaded_shadow_set& set, const Shaded_rect& cells, int y0, int y1, long& traces, long& cheap);
+			const uint32_t* bin_offsets, const uint16_t* bin_lights, const Shaded_grid_volume* ray_grid, Shaded_shadow_set& set,
+			const Shaded_rect& cells, int y0, int y1, long& traces, long& cheap);
 	// Cell rows [y0, y1) of the lightning flash's screen map (set.maps[0],
 	// over the cells rectangle): the transmittance from each recorded
 	// receiver along the flash's direction (flash.x, y, z, as a
@@ -1032,8 +1038,7 @@ namespace Shaded_cpu {
 	// of screen traces to traces.
 	void flash_shadow_rows(
 			const Shaded_scene_buffers& buf, const Shaded_light_params& params, const Shaded_grid_volume* vol,
-			const Shaded_light_record& flash, Shaded_shadow_set& set, const Shaded_rect& cells, int y0, int y1,
-			long& traces);
+			const Shaded_light_record& flash, Shaded_shadow_set& set, const Shaded_rect& cells, int y0, int y1, long& traces);
 	// Rows [y0, y1) (of the map) of a depth-aware 3x3 blur of a screen map
 	// into out + map.offset.
 	void blur_shadow_rows(
@@ -1042,8 +1047,7 @@ namespace Shaded_cpu {
 	// Ts at a game pixel of the given height (height units): bilinear over
 	// the 4 nearest cells, those of another height weighted down.
 	float shadow_screen_at(
-			const Shaded_scene_buffers& buf, const Shaded_shadow_set& set, const Shaded_shadow_map& map, int x, int y,
-			int height);
+			const Shaded_scene_buffers& buf, const Shaded_shadow_set& set, const Shaded_shadow_map& map, int x, int y, int height);
 	// Tg at a world point (unwrapped is fine) from a grid field.
 	float shadow_grid_at(const Shaded_shadow_set& set, const Shaded_shadow_field& field, const Shaded_point& p);
 	// Light level of every pixel of rows [y0, y1) of r into levels (indexed
@@ -1058,27 +1062,26 @@ namespace Shaded_cpu {
 	// adds, as 0x00rrggbb (shaded_default_tint where no lamp reaches).
 	void light_rows(
 			const Shaded_scene_buffers& buf, const Shaded_light_params& params, const Shaded_light_record* lights,
-			const uint32_t* bin_offsets, const uint16_t* bin_lights, const Shaded_rect& r, int y0, int y1,
-			uint8_t* levels, const Shaded_shadow_set* shadows = nullptr, uint8_t* shadow_out = nullptr,
-			const Shaded_weather_set* weather = nullptr, const Shaded_weather_out* wout = nullptr,
-			uint32_t* tint_out = nullptr);
+			const uint32_t* bin_offsets, const uint16_t* bin_lights, const Shaded_rect& r, int y0, int y1, uint8_t* levels,
+			const Shaded_shadow_set* shadows = nullptr, uint8_t* shadow_out = nullptr, const Shaded_weather_set* weather = nullptr,
+			const Shaded_weather_out* wout = nullptr, uint32_t* tint_out = nullptr);
 	// Relight rows [y0, y1) of r of an 8-bit frame (indexed like the
 	// buffers): frame[i] = remap[levels[i] * 256 + frame[i]].
 	void apply_light_rows(
-			const Shaded_scene_buffers& buf, const Shaded_rect& r, int y0, int y1, const uint8_t* levels,
-			const uint8_t* remap, unsigned char* frame);
+			const Shaded_scene_buffers& buf, const Shaded_rect& r, int y0, int y1, const uint8_t* levels, const uint8_t* remap,
+			unsigned char* frame);
 	// apply_light_rows, then the flash row of flash_table (8 rows of 256)
 	// and the fog row of fog_table (64 rows of 256) for each pixel's codes;
 	// a null table (or code 0) leaves the pixel as remapped.
 	void apply_weather_rows(
-			const Shaded_scene_buffers& buf, const Shaded_rect& r, int y0, int y1, const uint8_t* levels,
-			const uint8_t* remap, const uint8_t* fog_codes, const uint8_t* fog_table, const uint8_t* flash_levels,
-			const uint8_t* flash_table, unsigned char* frame);
+			const Shaded_scene_buffers& buf, const Shaded_rect& r, int y0, int y1, const uint8_t* levels, const uint8_t* remap,
+			const uint8_t* fog_codes, const uint8_t* fog_table, const uint8_t* flash_levels, const uint8_t* flash_table,
+			unsigned char* frame);
 	// Relight rows [y0, y1) of r of an 8-bit frame at one light level,
 	// dithered against world pixels as light_rows does for unlit pixels.
 	void apply_level_rows(
-			const Shaded_scene_buffers& buf, const Shaded_light_params& params, const Shaded_rect& r, int y0, int y1,
-			float level, const uint8_t* remap, unsigned char* frame);
+			const Shaded_scene_buffers& buf, const Shaded_light_params& params, const Shaded_rect& r, int y0, int y1, float level,
+			const uint8_t* remap, unsigned char* frame);
 	// Mean luminance of indices 1..0xdf of a 6-bit palette, relative to day.
 	float palette_luminance(const uint8_t* pal768, const uint8_t* day768);
 	// Index in [first, last] of the colour of pal768 nearest (r, g, b).
@@ -1110,8 +1113,8 @@ namespace Shaded_cpu {
 	// its place between the ambient and full light) and DAY.
 	// shaded_remap_size entries each.
 	void build_colour_ramp(
-			const uint8_t* ambient768, const uint8_t* const refs[4], const Shaded_light_params& params, float pool,
-			float warmth, const uint8_t* remap, uint32_t* mul, uint32_t* add);
+			const uint8_t* ambient768, const uint8_t* const refs[4], const Shaded_light_params& params, float pool, float warmth,
+			const uint8_t* remap, uint32_t* mul, uint32_t* add);
 	// Overlay texels for rows y0..y1 of r: the ramp texel for each pixel's
 	// level and unlit index; where the lamp light is not the table's
 	// default colour (tint, may be null), the lamps' share above the
@@ -1120,9 +1123,9 @@ namespace Shaded_cpu {
 	// gw wide.  The unlit pixels are copied to world for the shown check.
 	void colour_rows(
 			const Shaded_scene_buffers& buf, const Shaded_rect& r, int y0, int y1, const uint8_t* levels,
-			const unsigned char* frame, const uint32_t* mul_tab, const uint32_t* add_tab, const uint32_t* tint,
-			int amb_q, const uint8_t* day768, const uint8_t* fog_codes, const int* fog_rgb, int gw, uint32_t* out_mul,
-			uint32_t* out_add, uint8_t* world);
+			const unsigned char* frame, const uint32_t* mul_tab, const uint32_t* add_tab, const uint32_t* tint, int amb_q,
+			const uint8_t* day768, const uint8_t* fog_codes, const int* fog_rgb, int gw, uint32_t* out_mul, uint32_t* out_add,
+			uint8_t* world);
 }    // namespace Shaded_cpu
 
 // Which parts of the shadows are traced (EXULT_SHADED_SHADOW_PARTS).
@@ -1236,7 +1239,7 @@ public:
 	// Record a flat plane (chunk flats, dungeon blackness) at a lift.
 	void record_plane(int x, int y, int w, int h, int lift, uint8_t face);
 	// Next debug view; returns it.
-	Shaded_view cycle_view();
+	Shaded_view        cycle_view();
 	static const char* view_name(Shaded_view view);
 	// World position (tiles, lifts) of a recorded game pixel.
 	void world_position(int x, int y, float& wx, float& wy, float& wz) const;
@@ -1263,16 +1266,16 @@ public:
 private:
 	using Clock = std::chrono::steady_clock;
 
-	static Shaded_light*  active;    // Set while recording a paint.
-	Shaded_light_params   params;
-	Shaded_scene_buffers  buffers;
-	Image_buffer8*        target = nullptr;    // Buffer painted into.
-	Shaded_rect           clip;                // Paint clip, within bounds.
-	Shaded_object_context object;
-	bool                  in_object    = false;
-	bool                  in_particles = false;      // Marking rain or snow.
-	Image_buffer8*        recorded     = nullptr;    // Recorded paint, until finish_paint.
-	bool                  record_on    = false;      // Config or dump.
+	static Shaded_light*                             active;    // Set while recording a paint.
+	Shaded_light_params                              params;
+	Shaded_scene_buffers                             buffers;
+	Image_buffer8*                                   target = nullptr;    // Buffer painted into.
+	Shaded_rect                                      clip;                // Paint clip, within bounds.
+	Shaded_object_context                            object;
+	bool                                             in_object    = false;
+	bool                                             in_particles = false;      // Marking rain or snow.
+	Image_buffer8*                                   recorded     = nullptr;    // Recorded paint, until finish_paint.
+	bool                                             record_on    = false;      // Config or dump.
 	std::unordered_map<const Game_object*, uint16_t> object_index;
 	std::vector<const Game_object*>                  object_owners;    // By id - 1.
 	uint16_t                                         main_actor_id = shaded_id_none;
@@ -1301,6 +1304,7 @@ private:
 	std::array<Shaded_light_entry, shaded_magic_kinds> magic_table{Shaded_default_magic(0), Shaded_default_magic(1)};
 	// The volumes section, keyed by (shape, frame or -1): Shaded_volume.
 	std::map<std::pair<int, int>, uint8_t> volume_table;
+
 	// Rounded silhouettes by frame, skip value, kind, box and offset of the
 	// shape from the box origin; cleared with the game or when large.
 	struct Silhouette_key {
@@ -1324,10 +1328,10 @@ private:
 	};
 
 	std::unordered_map<Silhouette_key, Shaded_silhouette, Silhouette_hash> silhouettes;
-	Shaded_rounded_extent              object_extent;     // Of the object being painted.
-	std::vector<Shaded_rounded_extent> object_extents;    // Per object record, for the dump check.
-	long                  rounded_pixels = 0;    // Written this paint.
-	long                  seam_pixels    = 0;    // Merged this paint.
+	Shaded_rounded_extent                                                  object_extent;    // Of the object being painted.
+	std::vector<Shaded_rounded_extent> object_extents;        // Per object record, for the dump check.
+	long                               rounded_pixels = 0;    // Written this paint.
+	long                               seam_pixels    = 0;    // Merged this paint.
 	// Lights of the current paint: the object lit by each (the bearer for
 	// carried lights), the light object itself and where its row came from.
 	std::vector<Shaded_light_record> lights;
@@ -1338,67 +1342,70 @@ private:
 	bool                             warned_lights = false;
 	// Palette state (filter_palette): the ambient palette A, the remap
 	// tables built from it, and the palette displayed while active.
-	bool                               lit_active         = false;
-	bool                               need_full          = false;    // Next paint must be full.
-	bool                               seen_world_palette = false;
-	bool                               applied_palette    = false;    // prepare_paint's one apply.
-	bool                               have_ambient       = false;
-	int                                clock_palette      = -1;    // Last palnum filtered.
-	float                              ambient_y          = 0;     // Y of A, relative to DAY.
-	float                              remap_slider       = -1;    // params.ambient of the remap.
-	float                              remap_tint         = -1;    // params.night_tint of the remap.
-	std::string                        remap_game;
-	std::vector<unsigned char>         ambient_pal;    // 768: A.
-	std::vector<unsigned char>         displayed_pal;    // 768: B'.
-	std::vector<uint8_t>               remap;    // shaded_remap_size.
+	bool                       lit_active         = false;
+	bool                       need_full          = false;    // Next paint must be full.
+	bool                       seen_world_palette = false;
+	bool                       applied_palette    = false;    // prepare_paint's one apply.
+	bool                       have_ambient       = false;
+	int                        clock_palette      = -1;    // Last palnum filtered.
+	float                      ambient_y          = 0;     // Y of A, relative to DAY.
+	float                      remap_slider       = -1;    // params.ambient of the remap.
+	float                      remap_tint         = -1;    // params.night_tint of the remap.
+	std::string                remap_game;
+	std::vector<unsigned char> ambient_pal;      // 768: A.
+	std::vector<unsigned char> displayed_pal;    // 768: B'.
+	std::vector<uint8_t>       remap;            // shaded_remap_size.
 	// The full-colour light overlay (see Shaded_cpu::build_colour_ramp).
-	bool                  colour_option = true;     // config colour.
-	int                   colour_env    = -1;       // EXULT_SHADED_COLOUR: 0 off, 1 on, 2 forced without a renderer.
-	float                 colour_warmth = 0.5f;     // How warm the lamp colour is (1 = amber, 0 = the game's palette).
-	float                 colour_pool   = 0.55f;    // Where the candle colours sit between ambient and full light.
+	bool                  colour_option     = true;     // config colour.
+	int                   colour_env        = -1;       // EXULT_SHADED_COLOUR: 0 off, 1 on, 2 forced without a renderer.
+	float                 colour_warmth     = 0.5f;     // How warm the lamp colour is (1 = amber, 0 = the game's palette).
+	float                 colour_pool       = 0.55f;    // Where the candle colours sit between ambient and full light.
 	float                 colour_tab_warmth = -1;
-	float                 colour_tab_pool = -1;     // colour_pool of the tables.
-	bool                  colour_mode   = false;    // Lighting is shown by the overlay, not by the remap.
-	bool                  overlay_sent   = false;   // The window has the whole overlay.
+	float                 colour_tab_pool   = -1;            // colour_pool of the tables.
+	bool                  colour_mode       = false;         // Lighting is shown by the overlay, not by the remap.
+	bool                  overlay_sent      = false;         // The window has the whole overlay.
 	int                   ov_send_y0 = 0, ov_send_y1 = 0;    // Rows to send at the next show.
-	bool                  colour_resend  = false;   // The overlay moved (a scroll): send all of it.
-	bool                  colour_painted = false;   // This paint made overlay texels.
-	std::vector<uint32_t> colour_mul_tab;           // shaded_remap_size.
+	bool                  colour_resend  = false;            // The overlay moved (a scroll): send all of it.
+	bool                  colour_painted = false;            // This paint made overlay texels.
+	std::vector<uint32_t> colour_mul_tab;                    // shaded_remap_size.
 	std::vector<uint32_t> colour_add_tab;
-	std::vector<uint32_t> ov_mul;                   // Game area, as sent to the window.
+	std::vector<uint32_t> ov_mul;    // Game area, as sent to the window.
 	std::vector<uint32_t> ov_add;
-	std::vector<uint8_t>  ov_world;                 // The unlit world the overlay was made for.
+	std::vector<uint8_t>  ov_world;    // The unlit world the overlay was made for.
 	int                   ov_w = 0, ov_h = 0;
-	void shift_overlay(int dx, int dy);
-	bool screen_dumps = false;    // EXULT_SHADED_DUMP_SCREEN.
-	int  screen_every = 0;        // EXULT_SHADED_SCREEN_EVERY (ms).
-	int  screens_taken = 0;
+	void                  shift_overlay(int dx, int dy);
+	bool                  screen_dumps  = false;    // EXULT_SHADED_DUMP_SCREEN.
+	int                   screen_every  = 0;        // EXULT_SHADED_SCREEN_EVERY (ms).
+	int                   screens_taken = 0;
 	std::chrono::steady_clock::time_point last_screen{};
-	int  screen_dump  = -1;       // Dump whose screen is read back next paint.
-	void dump_screen(int number);
+	int                                   screen_dump = -1;    // Dump whose screen is read back next paint.
+	void                                  dump_screen(int number);
 	// Colour mode follows the options and the window; true if it changed.
 	bool update_colour_mode();
+
 	// Fills the overlay for a band; null outside the colour pass.
 	struct Colour_target {
 		const unsigned char* frame;
 		int                  fog_rgb[3];
 		bool                 fog;
 	};
-	const Colour_target* colour_target = nullptr;
-	uint32_t*            tint_target   = nullptr;    // light_pass's tint_out.
-	int                  colour_amb_q  = 0;          // Ambient row of the colour ramp.
-	Shaded_ramp                        ramp;
-	std::vector<std::vector<uint8_t>>  ref_pals;    // shaded_ref_palettes, 768 each.
-	std::string                        refs_game;    // Game the refs were read for.
-	uint64_t                           lit_hash    = 0;    // Light hash of the last lit paint.
-	std::array<float, 43>              lit_sliders{};      // Sliders of the last lit paint.
-	int                                lit_grid    = -1;    // Grid generation of the last lit paint.
-	std::vector<unsigned char>         unlit_frame;    // Frame before the pass, for dumps.
-	long                               relit_pixels = 0;
-	long long                          widened_need   = 0;    // prepare_paint's full paints, by cause.
-	long long                          widened_lights = 0;
-	long long                          widened_scroll = 0;
-	long long                          widened_shadow = 0;    // widen_paint and grid changes.
+
+	const Colour_target*              colour_target = nullptr;
+	uint32_t*                         tint_target   = nullptr;    // light_pass's tint_out.
+	int                               colour_amb_q  = 0;          // Ambient row of the colour ramp.
+	Shaded_ramp                       ramp;
+	std::vector<std::vector<uint8_t>> ref_pals;         // shaded_ref_palettes, 768 each.
+	std::string                       refs_game;        // Game the refs were read for.
+	uint64_t                          lit_hash = 0;     // Light hash of the last lit paint.
+	std::array<float, 43>             lit_sliders{};    // Sliders of the last lit paint.
+	int                               lit_grid = -1;    // Grid generation of the last lit paint.
+	std::vector<unsigned char>        unlit_frame;      // Frame before the pass, for dumps.
+	long                              relit_pixels   = 0;
+	long long                         widened_need   = 0;    // prepare_paint's full paints, by cause.
+	long long                         widened_lights = 0;
+	long long                         widened_scroll = 0;
+	long long                         widened_shadow = 0;    // widen_paint and grid changes.
+
 	// Traced shadows of the current paint, and their caches: grid fields
 	// and screen maps by everything they depend on.
 	struct Shadow_stats {
@@ -1425,7 +1432,8 @@ private:
 	struct Shadow_timers {
 		double    sync = 0, hash = 0, key = 0, copy = 0, field = 0, screen = 0, total = 0;
 		long long maps_built = 0, maps = 0, traces = 0, cheap = 0, partial = 0, kept = 0;
-		void      add(const Shadow_stats& st, double us) {
+
+		void add(const Shadow_stats& st, double us) {
 			sync += st.sync_us;
 			hash += st.hash_us;
 			key += st.key_us;
@@ -1441,6 +1449,7 @@ private:
 			kept += st.cells_kept;
 		}
 	};
+
 	// The parts of the last map cache key of each light, to count which
 	// part of the key changes (timing only).
 	struct Key_parts {
@@ -1450,10 +1459,10 @@ private:
 	};
 
 	struct Shadow_cache_entry {
-		Shaded_shadow_map     map;
-		Shaded_shadow_field   field;
-		std::vector<uint8_t>  data;
-		long long             used = 0;    // shadow_paints when last used.
+		Shaded_shadow_map    map;
+		Shaded_shadow_field  field;
+		std::vector<uint8_t> data;
+		long long            used = 0;    // shadow_paints when last used.
 		// Maps: the values before the blur, and the record blocks under
 		// the light's rectangle they were traced from, so that a newer
 		// version traces again only what the record changes can shade.
@@ -1466,27 +1475,28 @@ private:
 	using Shadow_key = std::vector<int64_t>;
 	// A map key starts with the light's own part (shape, frame, position,
 	// radius, intensity, flags).
-	static constexpr size_t shadow_base_size     = 8;
-	static constexpr size_t shadow_versions_kept = 4;
-	Shaded_shadow_set                          shadow_set;
-	bool                                       shadow_set_on = false;    // This paint's pass used it.
-	Shadow_stats                               shadow_stats;
-	std::map<Shadow_key, Shadow_cache_entry>   field_cache;
-	std::map<Shadow_key, Shadow_cache_entry>   map_cache;
-	std::vector<uint8_t>                       shadow_scratch;
+	constexpr static size_t                  shadow_base_size     = 8;
+	constexpr static size_t                  shadow_versions_kept = 4;
+	Shaded_shadow_set                        shadow_set;
+	bool                                     shadow_set_on = false;    // This paint's pass used it.
+	Shadow_stats                             shadow_stats;
+	std::map<Shadow_key, Shadow_cache_entry> field_cache;
+	std::map<Shadow_key, Shadow_cache_entry> map_cache;
+	std::vector<uint8_t>                     shadow_scratch;
 	// Hashes of the record (heights, ids, normals) in blocks of
 	// shaded_record_block pixels over the game area, for the screen map
 	// keys; the blocks under the paints since the last update are hashed
 	// again.
-	std::vector<uint64_t>                      record_blocks;
-	int                                        record_blocks_w = 0;    // Game area they cover.
-	int                                        record_blocks_h = 0;
-	Shaded_rect                                record_dirty;
-	bool                                       record_dirty_all = true;
-	std::vector<uint64_t>                      object_keys;    // By id - 1: what the traces read of it.
-	std::vector<uint8_t>                       object_key_stale;    // By id - 1: painted since.
-	std::vector<Shaded_rect>                   retrace_box;    // By light: cells traced of a build 2 map.
-	std::vector<std::vector<uint8_t>>          map_raws;    // Of the maps built, before the blur.
+	std::vector<uint64_t>             record_blocks;
+	int                               record_blocks_w = 0;    // Game area they cover.
+	int                               record_blocks_h = 0;
+	Shaded_rect                       record_dirty;
+	bool                              record_dirty_all = true;
+	std::vector<uint64_t>             object_keys;         // By id - 1: what the traces read of it.
+	std::vector<uint8_t>              object_key_stale;    // By id - 1: painted since.
+	std::vector<Shaded_rect>          retrace_box;         // By light: cells traced of a build 2 map.
+	std::vector<std::vector<uint8_t>> map_raws;            // Of the maps built, before the blur.
+
 	// Light levels kept from the last lit paint: what they were lit from
 	// (the record blocks, a key of the parameters, each light's map), and
 	// the blocks of this paint to light afresh.
@@ -1494,39 +1504,40 @@ private:
 		Shaded_shadow_map    map;
 		std::vector<uint8_t> data;
 	};
-	bool                                       levels_valid = false;
-	uint64_t                                   lit_key      = 0;
-	uint64_t                                   paint_key    = 0;
-	std::vector<uint64_t>                      lit_blocks;
-	std::map<Shadow_key, Lit_map>              lit_maps;
-	std::vector<uint8_t>                       fresh_blocks;
-	long long                                  shadow_paints = 0;
-	int                                        field_generation = -1;    // Grid generation of field_cache.
-	std::string                                shadow_info;    // For the dump info.
+
+	bool                          levels_valid = false;
+	uint64_t                      lit_key      = 0;
+	uint64_t                      paint_key    = 0;
+	std::vector<uint64_t>         lit_blocks;
+	std::map<Shadow_key, Lit_map> lit_maps;
+	std::vector<uint8_t>          fresh_blocks;
+	long long                     shadow_paints    = 0;
+	int                           field_generation = -1;    // Grid generation of field_cache.
+	std::string                   shadow_info;              // For the dump info.
 	// Weather: what the effects reported, the pass's inputs, and caches.
 	// (Held by pointer: shadedweather.h includes this header.)
-	std::unique_ptr<Shaded_weather_input> weather_input;
-	std::unique_ptr<Shaded_weather_set>   weather_set;    // Sky map, clouds and masks.
-	bool                 weather_set_on       = false;    // This paint's pass used it.
-	bool                 weather_present      = false;    // Clouds or fog now (last gather).
-	bool                 last_weather_present = false;
-	float                overcast_target      = 0.0f;    // 1 while the world palette is OVERCAST.
-	float                shadow_strength_config = 1.0f;    // Before the overcast softening.
-	float                shadow_softness_config = 1.0f;
-	float                sun_soft_config        = 0.5f;    // Penumbra before the overcast widening, tiles.
-	uint64_t             cloud_hash      = 0;
-	uint64_t             lit_cloud_hash  = 0;
-	int                  open_generation = -1;    // What the sky map was built for.
-	int                  open_origin_tx = 0, open_origin_ty = 0, open_size_x = 0, open_size_y = 0;
-	float                open_fade = -1.0f;
-	std::unordered_map<const Shape_frame*, int32_t> cloud_mask_cache;    // Frame to index in weather_set.masks.
-	int                  cloud_mask_blur = -1;    // Blur of the cached masks.
-	std::string          cloud_mask_game;
+	std::unique_ptr<Shaded_weather_input>           weather_input;
+	std::unique_ptr<Shaded_weather_set>             weather_set;                       // Sky map, clouds and masks.
+	bool                                            weather_set_on         = false;    // This paint's pass used it.
+	bool                                            weather_present        = false;    // Clouds or fog now (last gather).
+	bool                                            last_weather_present   = false;
+	float                                           overcast_target        = 0.0f;    // 1 while the world palette is OVERCAST.
+	float                                           shadow_strength_config = 1.0f;    // Before the overcast softening.
+	float                                           shadow_softness_config = 1.0f;
+	float                                           sun_soft_config = 0.5f;    // Penumbra before the overcast widening, tiles.
+	uint64_t                                        cloud_hash      = 0;
+	uint64_t                                        lit_cloud_hash  = 0;
+	int                                             open_generation = -1;    // What the sky map was built for.
+	int                                             open_origin_tx = 0, open_origin_ty = 0, open_size_x = 0, open_size_y = 0;
+	float                                           open_fade = -1.0f;
+	std::unordered_map<const Shape_frame*, int32_t> cloud_mask_cache;        // Frame to index in weather_set.masks.
+	int                                             cloud_mask_blur = -1;    // Blur of the cached masks.
+	std::string                                     cloud_mask_game;
 	// The clouds as lit: the effect moves them every 100 ms, and each step
 	// would relight the whole game area, so the shadows follow in steps of
 	// cloud_step_ms (EXULT_SHADED_CLOUD_STEP; 0 = every paint).
-	Clock::time_point                cloud_latch_at;
-	int                              cloud_step_ms = 250;
+	Clock::time_point cloud_latch_at;
+	int               cloud_step_ms = 250;
 	// The weather palettes (FOG, LIGHTNING; raw 6-bit, 768 each) and the
 	// fog tables fitted to FOG, built once per game.
 	std::vector<std::vector<uint8_t>> weather_pals;
@@ -1535,11 +1546,11 @@ private:
 	float                             fog_fit_mix   = 0.0f;
 	float                             fog_colour[3] = {0.0f, 0.0f, 0.0f};
 	// The Avatar's tile and the scroll tile of the last lit paint with fog.
-	std::array<int, 6>   fog_track{};    // Avatar tile, scroll, drift step.
-	std::array<int, 6>   lit_fog_track{-1, -1, -1, -1, -1, -1};
-	float                fog_drift_speed    = 0.2f;     // Tiles per second (config weather/fog_drift, percent of 0.2).
-	bool                 weather_test       = false;    // EXULT_SHADED_WEATHER_TEST.
-	bool                 weather_test_done  = false;
+	std::array<int, 6> fog_track{};    // Avatar tile, scroll, drift step.
+	std::array<int, 6> lit_fog_track{-1, -1, -1, -1, -1, -1};
+	float              fog_drift_speed   = 0.2f;     // Tiles per second (config weather/fog_drift, percent of 0.2).
+	bool               weather_test      = false;    // EXULT_SHADED_WEATHER_TEST.
+	bool               weather_test_done = false;
 	// Lightning: the flash shown now, its direction (tiles, tiles, lifts
 	// per unit, towards the flash), the flash tables fitted to LIGHTNING
 	// and the flash dumps left to take (EXULT_SHADED_DUMP_FLASH).
@@ -1554,19 +1565,19 @@ private:
 	long                 flash_traces      = 0;    // Of the last flash pass.
 	double               flash_pass_us     = 0;
 	double               flash_us          = 0;    // Totals over all flash passes.
-	std::string          weather_info;    // For the dump info.
+	std::string          weather_info;             // For the dump info.
 	// Sun: the clock's minute the direction was worked out for (-1 =
 	// none), the configured shadow settings it scales, and what the
 	// ceilings and the daylight map were built for.
-	int                  sun_minute      = -1;
-	bool                 sun_lit         = false;    // The sun's daylight lights DAY (last gather).
-	bool                 last_sun_lit    = false;
-	float                sun_up          = 0.0f;     // Sine of the sun's hour angle, 0 at night.
-	float                sun_hour        = 0.0f;     // Hours of the clock, fractional.
-	std::array<int, 9>   sun_built{};                // Grid generation, origin, size, direction, slope, canopy.
-	bool                 sun_built_valid = false;
-	long long            sun_builds      = 0;    // Ceilings built, all paints.
-	double               sun_prep_us     = 0;
+	int                sun_minute   = -1;
+	bool               sun_lit      = false;    // The sun's daylight lights DAY (last gather).
+	bool               last_sun_lit = false;
+	float              sun_up       = 0.0f;    // Sine of the sun's hour angle, 0 at night.
+	float              sun_hour     = 0.0f;    // Hours of the clock, fractional.
+	std::array<int, 9> sun_built{};            // Grid generation, origin, size, direction, slope, canopy.
+	bool               sun_built_valid = false;
+	long long          sun_builds      = 0;    // Ceilings built, all paints.
+	double             sun_prep_us     = 0;
 	// Headless debug hooks (EXULT_SHADED_HOUR, EXULT_SHADED_TELEPORT).
 	int  pending_hour     = -1;
 	int  pending_minute   = 0;
@@ -1579,124 +1590,122 @@ private:
 	bool              clock_started = false;
 	Clock::time_point first_paint;
 	// Timing (EXULT_SHADED_TIMING).
-	bool              timing = false;
-	Clock::time_point paint_start;
-	long long         full_paints        = 0;
-	double            paint_map_us       = 0;    // Totals over full paints.
-	double            record_us          = 0;
-	double            paint_record_us    = 0;    // In the current paint.
-	long long         paints             = 0;    // All paints, full or not.
-	double            paint_pixels       = 0;    // Total clip area.
-	double            all_paint_us       = 0;
-	double            all_record_us      = 0;
-	long long         light_passes       = 0;    // Light pass, all and full paints.
-	long long         full_light_passes  = 0;
-	double            all_light_us       = 0;
-	double            full_light_us      = 0;
-	long long         shadow_passes      = 0;    // Shadow pass, all and full paints.
-	long long         full_shadow_passes = 0;
-	double            all_shadow_us      = 0;
-	double            full_shadow_us     = 0;
-	double            shadow_field_us    = 0;    // Totals over all passes.
-	double            shadow_screen_us   = 0;
-	double            weather_prep_us    = 0;    // Sky maps and cloud masks, all paints.
-	long long         shadow_cache_hits  = 0;
-	Shadow_timers     all_shadow_timers;
-	Shadow_timers     full_shadow_timers;
-	double            prepare_sync_us    = 0;    // grid sync in prepare_paint, all paints.
-	long long         widen_calls        = 0;    // widen_paint calls that could grow a paint,
-	long long         widen_grew         = 0;    // those that did,
-	double            widen_px_before    = 0;    // and the pixels before and after.
-	double            widen_px_after     = 0;
-	long long         maps_built_total   = 0;    // Screen maps built and reused, all passes.
-	long long         maps_reused_total  = 0;
-	long long         fields_built_total = 0;
-	long long         fields_reused_total = 0;
+	bool                            timing = false;
+	Clock::time_point               paint_start;
+	long long                       full_paints        = 0;
+	double                          paint_map_us       = 0;    // Totals over full paints.
+	double                          record_us          = 0;
+	double                          paint_record_us    = 0;    // In the current paint.
+	long long                       paints             = 0;    // All paints, full or not.
+	double                          paint_pixels       = 0;    // Total clip area.
+	double                          all_paint_us       = 0;
+	double                          all_record_us      = 0;
+	long long                       light_passes       = 0;    // Light pass, all and full paints.
+	long long                       full_light_passes  = 0;
+	double                          all_light_us       = 0;
+	double                          full_light_us      = 0;
+	long long                       shadow_passes      = 0;    // Shadow pass, all and full paints.
+	long long                       full_shadow_passes = 0;
+	double                          all_shadow_us      = 0;
+	double                          full_shadow_us     = 0;
+	double                          shadow_field_us    = 0;    // Totals over all passes.
+	double                          shadow_screen_us   = 0;
+	double                          weather_prep_us    = 0;    // Sky maps and cloud masks, all paints.
+	long long                       shadow_cache_hits  = 0;
+	Shadow_timers                   all_shadow_timers;
+	Shadow_timers                   full_shadow_timers;
+	double                          prepare_sync_us     = 0;    // grid sync in prepare_paint, all paints.
+	long long                       widen_calls         = 0;    // widen_paint calls that could grow a paint,
+	long long                       widen_grew          = 0;    // those that did,
+	double                          widen_px_before     = 0;    // and the pixels before and after.
+	double                          widen_px_after      = 0;
+	long long                       maps_built_total    = 0;    // Screen maps built and reused, all passes.
+	long long                       maps_reused_total   = 0;
+	long long                       fields_built_total  = 0;
+	long long                       fields_reused_total = 0;
 	std::map<Shadow_key, Key_parts> last_key_parts;
-	long long         key_new            = 0;    // Map key checks: no earlier key for the light,
-	long long         key_same           = 0;    // the same key,
-	long long         key_light          = 0;    // the global light hash differed,
-	long long         key_record         = 0;    // the record rectangle hash differed,
-	long long         key_scroll         = 0;    // the scroll differed,
-	long long         key_only_light     = 0;    // only the light hash differed,
-	long long         key_only_scroll    = 0;    // only the scroll differed,
-	long long         key_only_ls        = 0;    // only light hash and scroll differed.
+	long long                       key_new         = 0;    // Map key checks: no earlier key for the light,
+	long long                       key_same        = 0;    // the same key,
+	long long                       key_light       = 0;    // the global light hash differed,
+	long long                       key_record      = 0;    // the record rectangle hash differed,
+	long long                       key_scroll      = 0;    // the scroll differed,
+	long long                       key_only_light  = 0;    // only the light hash differed,
+	long long                       key_only_scroll = 0;    // only the scroll differed,
+	long long                       key_only_ls     = 0;    // only light hash and scroll differed.
 	// Verify (EXULT_SHADED_VERIFY): after each lit paint, light the whole
 	// game area afresh and count the pixels where the levels differ.
-	bool              verify_on          = false;
-	long long         verify_paints      = 0;
-	long long         verify_bad_paints  = 0;
-	long long         verify_bad_px      = 0;
+	bool              verify_on            = false;
+	long long         verify_paints        = 0;
+	long long         verify_bad_paints    = 0;
+	long long         verify_bad_px        = 0;
 	long long         verify_colour_bad_px = 0;    // Overlay texels that differ from a fresh pass's.
 	long long         overlay_shows        = 0;    // before_show calls, and their time.
 	double            overlay_show_us      = 0;
-	long long         verify_skipped     = 0;
-	long long         reuse_paints       = 0;    // Lit paints that kept levels,
-	double            reuse_px_fresh     = 0;    // the pixels they lit afresh,
-	double            reuse_px_clip      = 0;    // and their clips.
+	long long         verify_skipped       = 0;
+	long long         reuse_paints         = 0;    // Lit paints that kept levels,
+	double            reuse_px_fresh       = 0;    // the pixels they lit afresh,
+	double            reuse_px_clip        = 0;    // and their clips.
 	Clock::time_point last_report;
 	int               game_width     = 0;    // Of the last full paint.
 	int               game_height    = 0;
 	bool              warned_backend = false;
 
 	Shaded_light();
-	Shaded_backend     backend();
-	bool               setup_buffers(Image_window8& win);
-	void               read_config();
-	void               read_sliders();
-	void               run_debug_hooks();
-	void               load_table();
-	Shaded_volume      volume_for(const Game_object& obj) const;
+	Shaded_backend           backend();
+	bool                     setup_buffers(Image_window8& win);
+	void                     read_config();
+	void                     read_sliders();
+	void                     run_debug_hooks();
+	void                     load_table();
+	Shaded_volume            volume_for(const Game_object& obj) const;
 	const Shaded_silhouette& silhouette_for(Shape_frame& shape, int xoff, int yoff, int skip_from);
-	Shaded_light_entry find_row(int shape, int frame, int brightness, Shaded_light_row& row) const;
+	Shaded_light_entry       find_row(int shape, int frame, int brightness, Shaded_light_row& row) const;
 	// The glow row of an object that is not a light source, if it has one.
 	bool find_glow(int shape, int frame, Shaded_light_entry& entry, Shaded_light_row& row) const;
-	void               gather_lights();
-	void               add_light(
-						  const Game_object& source, const Game_object& owner, const Shaded_light_entry& entry,
-						  Shaded_light_row row, bool carried);
-	void               shift(int dx, int dy);
+	void gather_lights();
+	void add_light(
+			const Game_object& source, const Game_object& owner, const Shaded_light_entry& entry, Shaded_light_row row,
+			bool carried);
+	void                  shift(int dx, int dy);
 	std::array<float, 43> slider_values() const;
-	bool               load_weather_refs();
-	bool               prepare_weather();
-	void               prepare_weather_pass();
-	void               update_sun_clock();
-	void               finish_sun_params();
-	void               flash_pass(const Shaded_rect& r);
-	void               end_flash();
-	int                light_pass(
-					   const Shaded_rect& r, uint8_t* levels, bool threaded, unsigned char* frame = nullptr,
-					   const Shaded_shadow_set* shadows = nullptr, uint8_t* shadow_out = nullptr,
-					   const Shaded_weather_set* weather = nullptr, const Shaded_weather_out* wout = nullptr,
-					   const uint8_t* fresh = nullptr);
-	void               run_bands(int bands, const std::function<void(int)>& job);
-	bool               shadow_pass(const Shaded_rect& r, Shaded_shadow_set& set, bool threaded, bool use_cache, Shadow_stats& stats);
-	void               check_shadows(const Shaded_rect& r);
-	void               check_weather(const Shaded_rect& r);
-	void               verify_paint();
-	void               update_record_blocks(int gw, int gh, bool threaded);
-	uint64_t           record_hash(const Shaded_rect& r) const;
-	std::vector<uint64_t> record_blocks_under(const Shaded_rect& r) const;
-	Shadow_key            light_key(const Shaded_light_record& l) const;
-	uint64_t              levels_key() const;
-	bool                  plan_relight(bool reuse_wanted, int gw, int gh);
-	void                  remember_lit(bool valid, int gw, int gh);
+	bool                  load_weather_refs();
+	bool                  prepare_weather();
+	void                  prepare_weather_pass();
+	void                  update_sun_clock();
+	void                  finish_sun_params();
+	void                  flash_pass(const Shaded_rect& r);
+	void                  end_flash();
+	int                   light_pass(
+							  const Shaded_rect& r, uint8_t* levels, bool threaded, unsigned char* frame = nullptr,
+							  const Shaded_shadow_set* shadows = nullptr, uint8_t* shadow_out = nullptr, const Shaded_weather_set* weather = nullptr,
+							  const Shaded_weather_out* wout = nullptr, const uint8_t* fresh = nullptr);
+	void     run_bands(int bands, const std::function<void(int)>& job);
+	bool     shadow_pass(const Shaded_rect& r, Shaded_shadow_set& set, bool threaded, bool use_cache, Shadow_stats& stats);
+	void     check_shadows(const Shaded_rect& r);
+	void     check_weather(const Shaded_rect& r);
+	void     verify_paint();
+	void     update_record_blocks(int gw, int gh, bool threaded);
+	uint64_t record_hash(const Shaded_rect& r) const;
+	std::vector<uint64_t>     record_blocks_under(const Shaded_rect& r) const;
+	Shadow_key                light_key(const Shaded_light_record& l) const;
+	uint64_t                  levels_key() const;
+	bool                      plan_relight(bool reuse_wanted, int gw, int gh);
+	void                      remember_lit(bool valid, int gw, int gh);
 	const Shadow_cache_entry* older_map(
 			const Shadow_key& key, const Shaded_shadow_map& m, const Shaded_rect& lr, int gw, int gh) const;
 	void retrace_changes(
 			const Shadow_cache_entry& older, const Shaded_light_record& l, const Shaded_rect& lr, Shaded_shadow_set& set,
 			Shaded_shadow_map& m, Shadow_stats& stats);
-	bool               load_refs();
-	void               set_lit(bool on);
-	void               build_lut(uint8_t* lut) const;
-	void               dump(Image_window8& win, int number, bool view, bool full);
-	void               write_lighting_info(std::ostream& info);
-	void               report_timing() const;
+	bool load_refs();
+	void set_lit(bool on);
+	void build_lut(uint8_t* lut) const;
+	void dump(Image_window8& win, int number, bool view, bool full);
+	void write_lighting_info(std::ostream& info);
+	void report_timing() const;
 };
 
 // Writes 8-bit RGB (or 16-bit big-endian grey) rows as a PNG; false on
 // failure or when built without PNG support.
-bool Shaded_write_png(
-		const std::string& path, int w, int h, bool grey16, const std::vector<unsigned char>& data);
+bool Shaded_write_png(const std::string& path, int w, int h, bool grey16, const std::vector<unsigned char>& data);
 
 #endif

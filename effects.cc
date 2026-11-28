@@ -1589,7 +1589,7 @@ public:
 
 	// Rain and snow take the lamps' light in shaded light; sparkles glow
 	// by themselves.
-	static constexpr bool lamp_lit = std::is_same_v<Functor, Raindrop> || std::is_same_v<Functor, Snowflake>;
+	constexpr static bool lamp_lit = std::is_same_v<Functor, Raindrop> || std::is_same_v<Functor, Snowflake>;
 
 	void add_shaded_weather(Shaded_weather_input& in) const override {
 		if constexpr (std::is_same_v<Functor, Raindrop>) {

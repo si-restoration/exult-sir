@@ -1280,8 +1280,9 @@ bool Image_window::read_screen(std::vector<unsigned char>& rgb, int& w, int& h) 
 	h = conv->h;
 	rgb.resize(size_t(w) * h * 3);
 	for (int y = 0; y < h; y++) {
-		std::memcpy(rgb.data() + size_t(y) * w * 3, static_cast<const unsigned char*>(conv->pixels) + size_t(y) * conv->pitch,
-					size_t(w) * 3);
+		std::memcpy(
+				rgb.data() + size_t(y) * w * 3, static_cast<const unsigned char*>(conv->pixels) + size_t(y) * conv->pitch,
+				size_t(w) * 3);
 	}
 	SDL_DestroySurface(conv);
 	return true;
@@ -2136,14 +2137,14 @@ void Image_window::free_light_texture() {
 	light_w = light_h = 0;
 	light_on          = false;
 }
+
 /*
  *  The light overlay's textures, rows row0 to row1 only (a whole layer is
  *  megabytes a frame at high resolutions).  The multiply texture is drawn
  *  as 2 * scene * texel, so 128 leaves a pixel as it is.
  *  Portions adapted from Quest of the Companions (xcast3d/exult-co-op-mode), GPL-2.0.
  */
-bool Image_window::set_light_overlay(
-		const uint32* mul, const uint32* add, int gx, int gy, int w, int h, int row0, int row1) {
+bool Image_window::set_light_overlay(const uint32* mul, const uint32* add, int gx, int gy, int w, int h, int row0, int row1) {
 	if (screen_renderer == nullptr || w <= 0 || h <= 0) {
 		return false;
 	}
@@ -2173,8 +2174,8 @@ bool Image_window::set_light_overlay(
 			SDL_SetTextureBlendMode(light_texture, SDL_BLENDMODE_MOD);
 		}
 	}
-	row0 = std::clamp(row0, 0, h);
-	row1 = std::clamp(row1, row0, h);
+	row0                = std::clamp(row0, 0, h);
+	row1                = std::clamp(row1, row0, h);
 	const SDL_Rect rows = {0, row0, w, row1 - row0};
 	if (light_mul2) {
 		if (rows.h > 0) {
@@ -2214,17 +2215,17 @@ bool Image_window::set_light_overlay(
 	light_on = true;
 	return true;
 }
+
 void Image_window::render_light_overlay() {
 	if (!light_on || light_texture == nullptr || scene_mode) {
 		return;
 	}
 	// The game image fills the window, so a game pixel maps straight across,
 	// whatever the scaler and fill scaler did in between.
-	const float kx = float(display_width) / float(get_full_width());
-	const float ky = float(display_height) / float(get_full_height());
-	SDL_FRect   dst
-			= {float(light_gx - get_start_x()) * kx, float(light_gy - get_start_y()) * ky, float(light_w) * kx,
-			   float(light_h) * ky};
+	const float kx  = float(display_width) / float(get_full_width());
+	const float ky  = float(display_height) / float(get_full_height());
+	SDL_FRect   dst = {
+            float(light_gx - get_start_x()) * kx, float(light_gy - get_start_y()) * ky, float(light_w) * kx, float(light_h) * ky};
 	SDL_RenderTexture(screen_renderer, light_texture, nullptr, &dst);
 	if (glow_on && glow_texture != nullptr) {
 		SDL_RenderTexture(screen_renderer, glow_texture, nullptr, &dst);

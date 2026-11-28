@@ -33,14 +33,14 @@
 #ifndef SHADEDWEATHER_H
 #define SHADEDWEATHER_H 1
 
-#	include "shadedgrid.h"
-#	include "shadedlight.h"
+#include "shadedgrid.h"
+#include "shadedlight.h"
 
-#	include <algorithm>
-#	include <array>
-#	include <cmath>
-#	include <cstdint>
-#	include <vector>
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <vector>
 
 class Shape_frame;
 
@@ -175,8 +175,7 @@ inline float Shaded_weather_open(const Shaded_weather_set& set, const Shaded_poi
 		// Neighbours past the grid's edge are left out.
 		const int x = cx < 0 ? -1 : cx + (i & 1);
 		const int y = cy < 0 ? -1 : cy + (i >> 1);
-		if (x < 0 || y < 0 || x >= set.open_w || y >= set.open_h
-			|| vol->opacity(x, y, lift) >= shaded_grid_sky_threshold) {
+		if (x < 0 || y < 0 || x >= set.open_w || y >= set.open_h || vol->opacity(x, y, lift) >= shaded_grid_sky_threshold) {
 			continue;
 		}
 		const float w = ((i & 1) ? fx : 1.0f - fx) * ((i & 2) ? fy : 1.0f - fy);
@@ -214,7 +213,7 @@ inline float Shaded_cloud_cover(const Shaded_weather_set& set, const Shaded_poin
 	};
 	float cover = 0.0f;
 	for (const Shaded_cloud& c : set.clouds) {
-		const Shaded_cloud_mask& m  = set.masks[static_cast<size_t>(c.mask)];
+		const Shaded_cloud_mask& m = set.masks[static_cast<size_t>(c.mask)];
 		// Most pixels are outside most clouds: test x before working out y.
 		const float u  = wrap(p.x * static_cast<float>(c_tilesize) - c.wx);
 		const int   mx = static_cast<int>(std::floor(u)) - m.x0;
@@ -226,7 +225,8 @@ inline float Shaded_cloud_cover(const Shaded_weather_set& set, const Shaded_poin
 		if (my < 0 || my >= m.h) {
 			continue;
 		}
-		cover += static_cast<float>(set.mask_data[m.offset + static_cast<size_t>(my) * static_cast<size_t>(m.w) + static_cast<size_t>(mx)])
+		cover += static_cast<float>(
+						 set.mask_data[m.offset + static_cast<size_t>(my) * static_cast<size_t>(m.w) + static_cast<size_t>(mx)])
 				 / 255.0f;
 		if (cover >= 1.0f) {
 			return 1.0f;
@@ -372,8 +372,7 @@ namespace Shaded_cpu {
 	// fk + 8 * fl maps each relit DAY index to the DAY colour nearest (CIELAB,
 	// lightness and hue weighted 4) DAY * (1 - fk / 8) + colour * (fl / 7) * (fk / 8); rows with fk = 0,
 	// index 0 and the cycling colours are left as they are.
-	void build_fog_tables(
-			const uint8_t* day768, const uint8_t* fog768, float& fog_mix, float colour[3], uint8_t* table);
+	void build_fog_tables(const uint8_t* day768, const uint8_t* fog768, float& fog_mix, float colour[3], uint8_t* table);
 	// The grid's transmittance for the flash from p to target (both in
 	// world tiles, tiles, lifts): a grid ray with its end cells skipped,
 	// as for the lamps.
@@ -386,8 +385,7 @@ namespace Shaded_cpu {
 	void build_flash_table(const uint8_t* day768, const uint8_t* lightning768, uint8_t* table);
 	// Mark every pixel an RLE frame (a drop or flake) paints at (xoff,
 	// yoff), translucent ones too, as 1 in particle_mask, clipped to clip.
-	void mark_spans(
-			Shaded_scene_buffers& buf, const Shaded_rect& clip, const unsigned char* rle, int xoff, int yoff);
+	void mark_spans(Shaded_scene_buffers& buf, const Shaded_rect& clip, const unsigned char* rle, int xoff, int yoff);
 	// The sun's shadow ceilings over a volume's columns (size_x x size_y).
 	// (dx, dy) is the unit direction towards the sun in the ground plane
 	// and slope the lifts its ray climbs per tile.  A column's ceiling is
@@ -428,25 +426,28 @@ struct Shaded_sun_result {
 	float level = 1.0f;
 	float lamp  = 1.0f;
 };
+
 // The sun's direction as a unit vector in tiles (x, y, z).
 inline Shaded_normalf Shaded_sun_direction(const Shaded_light_params& params) {
 	return Shaded_normalf{params.sun_x, params.sun_y, params.sun_z * params.tiles_per_lift};
 }
+
 // The face factor, 1 for a surface turned to the sun (ground and tops
 // included), 0 for one turned away or at a grazing angle.
 inline float Shaded_sun_face(const Shaded_light_params& params, const Shaded_normalf& n) {
-	const Shaded_normalf l = Shaded_sun_direction(params);
-	const float ndotl      = n.x * l.x + n.y * l.y + n.z * l.z;
+	const Shaded_normalf l     = Shaded_sun_direction(params);
+	const float          ndotl = n.x * l.x + n.y * l.y + n.z * l.z;
 	return std::clamp(ndotl / std::max(l.z, 0.2f), 0.0f, 1.0f);
 }
+
 inline Shaded_sun_result Shaded_sun_term(
 		const Shaded_light_params& params, const Shaded_weather_set& set, const Shaded_point& p, const Shaded_normalf& n,
 		float cloud) {
-	Shaded_sun_result out;
-	const float       face_lit = Shaded_sun_face(params, n);
-	const float       face     = 1.0f - params.sun_face * (1.0f - face_lit);
-	const Shaded_grid_volume* vol = set.grid;
-	const bool have = vol && set.open_w > 0 && set.open_h > 0
+	Shaded_sun_result         out;
+	const float               face_lit = Shaded_sun_face(params, n);
+	const float               face     = 1.0f - params.sun_face * (1.0f - face_lit);
+	const Shaded_grid_volume* vol      = set.grid;
+	const bool                have     = vol && set.open_w > 0 && set.open_h > 0
 					  && set.sun_ceiling.size() >= static_cast<size_t>(set.open_w) * static_cast<size_t>(set.open_h);
 	out.lamp = 1.0f - params.sun_fade;
 	if (!have) {
@@ -494,7 +495,8 @@ inline Shaded_sun_result Shaded_sun_term(
 		if (!set.day_open.empty()) {
 			const float spill = blend([&](size_t i) {
 									return static_cast<float>(set.day_open[i]);
-								}) / 255.0f;
+								})
+								/ 255.0f;
 			day = 0.8f * spill * spill;
 			if (params.sun_beams > 0.0f && spill > 0.0f && params.sun_z > 0.0f && p.z < shaded_flash_top) {
 				// The beam: the grid's transmittance from the surface up
@@ -520,7 +522,8 @@ inline Shaded_sun_result Shaded_sun_term(
 	if (set.sun_canopy.size() == set.sun_ceiling.size()) {
 		const float op = blend([&](size_t i) {
 							 return static_cast<float>(set.sun_canopy_op[i]);
-						 }) / 255.0f;
+						 })
+						 / 255.0f;
 		const float cv = seen(blend([&](size_t i) {
 			return set.sun_canopy[i];
 		}));

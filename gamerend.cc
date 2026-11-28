@@ -430,8 +430,7 @@ void Game_window::paint(
 		}
 		// Set palette for lights.  Shaded light lights the world itself, so
 		// the clock picks palettes with the lamps ignored.
-		clock->set_light_source(
-				Shaded_light::get().lighting_enabled() ? 0 : carried_light + light_sources, in_dungeon);
+		clock->set_light_source(Shaded_light::get().lighting_enabled() ? 0 : carried_light + light_sources, in_dungeon);
 	}
 
 	if (main_actor) {

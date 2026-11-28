@@ -86,8 +86,8 @@ namespace {
 			}
 			for (int i = 0; i < n; i++) {
 				img[base + static_cast<size_t>(i) * static_cast<size_t>(step)] = static_cast<uint8_t>((sum + width / 2) / width);
-				const int out = i - r;
-				const int in  = i + r + 1;
+				const int out                                                  = i - r;
+				const int in                                                   = i + r + 1;
 				sum -= out >= 0 ? line[static_cast<size_t>(out)] : 0;
 				sum += in < n ? line[static_cast<size_t>(in)] : 0;
 			}
@@ -99,9 +99,9 @@ namespace {
 	// DAY has few greyed blues: with hue weighted 1 a fogged night sea
 	// matched dark magentas of the same lightness.
 	int Nearest_fog_colour(const float (*pal_lab)[3], const float lab[3]) {
-		int   best      = 1;
-		float best_dist = std::numeric_limits<float>::max();
-		const float c1  = std::sqrt(lab[1] * lab[1] + lab[2] * lab[2]);
+		int         best      = 1;
+		float       best_dist = std::numeric_limits<float>::max();
+		const float c1        = std::sqrt(lab[1] * lab[1] + lab[2] * lab[2]);
 		for (int i = 1; i <= shaded_last_lit_index; i++) {
 			const float dl   = lab[0] - pal_lab[i][0];
 			const float da   = lab[1] - pal_lab[i][1];
@@ -136,9 +136,9 @@ void Shaded_cpu::build_sky_open(const Shaded_grid_volume& vol, float fade_tiles,
 	if (w <= 0 || h <= 0 || vol.sky.size() < open.size()) {
 		return;
 	}
-	constexpr float      unreached  = std::numeric_limits<float>::max();
-	constexpr float      diag = 1.41421356f;
-	const int            lift = std::min(1, vol.size_z - 1);
+	constexpr float      unreached = std::numeric_limits<float>::max();
+	constexpr float      diag      = 1.41421356f;
+	const int            lift      = std::min(1, vol.size_z - 1);
 	std::vector<float>   dist(open.size(), unreached);
 	std::vector<uint8_t> pass(open.size(), 0);
 	for (int y = 0; y < h; y++) {
@@ -149,15 +149,16 @@ void Shaded_cpu::build_sky_open(const Shaded_grid_volume& vol, float fade_tiles,
 		}
 	}
 	auto at = [&](int x, int y) {
-		return x < 0 || y < 0 || x >= w || y >= h ? unreached : dist[static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x)];
+		return x < 0 || y < 0 || x >= w || y >= h ? unreached
+												  : dist[static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x)];
 	};
 	auto relax = [&](int x, int y, int sx, int sy) {
 		const size_t i = static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x);
 		if (dist[i] == 0.0f || !pass[i]) {
 			return;
 		}
-		dist[i] = std::min({dist[i], at(x - sx, y) + 1.0f, at(x, y - sy) + 1.0f, at(x - sx, y - sy) + diag,
-							at(x + sx, y - sy) + diag});
+		dist[i] = std::min(
+				{dist[i], at(x - sx, y) + 1.0f, at(x, y - sy) + 1.0f, at(x - sx, y - sy) + diag, at(x + sx, y - sy) + diag});
 	};
 	// Twice: a path round a corner may need a second pair of sweeps.
 	for (int round = 0; round < 2; round++) {
@@ -189,9 +190,9 @@ void Shaded_cpu::build_sky_open(const Shaded_grid_volume& vol, float fade_tiles,
 void Shaded_cpu::build_sun_ceiling(
 		const Shaded_grid_volume& vol, float dx, float dy, float slope, int max_tiles, std::vector<float>& solid,
 		std::vector<float>& canopy, std::vector<uint8_t>& canopy_op) {
-	const int    w     = vol.size_x;
-	const int    h     = vol.size_y;
-	const size_t count = static_cast<size_t>(std::max(w, 0)) * static_cast<size_t>(std::max(h, 0));
+	const int       w     = vol.size_x;
+	const int       h     = vol.size_y;
+	const size_t    count = static_cast<size_t>(std::max(w, 0)) * static_cast<size_t>(std::max(h, 0));
 	constexpr float clear = -8.0f;
 	solid.assign(count, clear);
 	canopy.assign(count, clear);
@@ -238,8 +239,8 @@ void Shaded_cpu::build_sun_ceiling(
 				if (nx < 0 || ny < 0 || nx >= w || ny >= h) {
 					break;
 				}
-				const size_t j     = static_cast<size_t>(ny) * static_cast<size_t>(w) + static_cast<size_t>(nx);
-				const float  rise  = std::max(static_cast<float>(k) * per - 0.5f, 0.0f) * slope;
+				const size_t j    = static_cast<size_t>(ny) * static_cast<size_t>(w) + static_cast<size_t>(nx);
+				const float  rise = std::max(static_cast<float>(k) * per - 0.5f, 0.0f) * slope;
 				if (vol.sky[j] > 0) {
 					hs = std::max(hs, static_cast<float>(vol.sky[j]) - rise);
 				}
@@ -251,12 +252,13 @@ void Shaded_cpu::build_sun_ceiling(
 					}
 				}
 			}
-			solid[i] = hs;
-			canopy[i] = hc;
+			solid[i]     = hs;
+			canopy[i]    = hc;
 			canopy_op[i] = hc > clear ? op : 0;
 		}
 	}
 }
+
 /*
  *  The daylight map: chamfer distances from the open columns, through
  *  covered columns that are clear at lift 1 (cost 1 a tile) or walls with
@@ -298,7 +300,8 @@ void Shaded_cpu::build_day_open(const Shaded_grid_volume& vol, float reach_tiles
 		}
 	}
 	auto at = [&](int x, int y) {
-		return x < 0 || y < 0 || x >= w || y >= h ? unreached : dist[static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x)];
+		return x < 0 || y < 0 || x >= w || y >= h ? unreached
+												  : dist[static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x)];
 	};
 	auto relax = [&](int x, int y, int sx, int sy) {
 		const size_t i = static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x);
@@ -306,8 +309,8 @@ void Shaded_cpu::build_day_open(const Shaded_grid_volume& vol, float reach_tiles
 			return;
 		}
 		const float c = cost[i];
-		dist[i]       = std::min({dist[i], at(x - sx, y) + c, at(x, y - sy) + c, at(x - sx, y - sy) + diag * c,
-								  at(x + sx, y - sy) + diag * c});
+		dist[i]       = std::min(
+                {dist[i], at(x - sx, y) + c, at(x, y - sy) + c, at(x - sx, y - sy) + diag * c, at(x + sx, y - sy) + diag * c});
 	};
 	for (int round = 0; round < 2; round++) {
 		for (int y = 0; y < h; y++) {
@@ -329,6 +332,7 @@ void Shaded_cpu::build_day_open(const Shaded_grid_volume& vol, float reach_tiles
 		}
 	}
 }
+
 /*
  *  A cloud frame's soft mask.  The padding is twice the blur radius, the
  *  reach of two box passes, so the soft edge is never cut off.
@@ -366,8 +370,7 @@ void Shaded_cpu::build_cloud_mask(
  *  least squares, then every (amount, light) row matched back to DAY.
  */
 
-void Shaded_cpu::build_fog_tables(
-		const uint8_t* day768, const uint8_t* fog768, float& fog_mix, float colour[3], uint8_t* table) {
+void Shaded_cpu::build_fog_tables(const uint8_t* day768, const uint8_t* fog768, float& fog_mix, float colour[3], uint8_t* table) {
 	constexpr int first = 1;
 	constexpr int last  = shaded_last_lit_index;
 	constexpr int count = last - first + 1;
@@ -424,8 +427,8 @@ void Shaded_cpu::build_fog_tables(
 float Shaded_cpu::flash_grid_transmittance(const Shaded_grid_volume& vol, const Shaded_point& p, const Shaded_point& target) {
 	const Shaded_grid_ray ray{
 			{     p.x,      p.y,      p.z, 0.0f},
-			{target.x, target.y, target.z, 0.0f}
-	};
+            {target.x, target.y, target.z, 0.0f}
+    };
 	return Shaded_grid_cpu::trace(vol, ray, 0).transmittance;
 }
 
@@ -435,8 +438,8 @@ float Shaded_cpu::flash_grid_transmittance(const Shaded_grid_volume& vol, const 
  */
 
 void Shaded_cpu::build_flash_table(const uint8_t* day768, const uint8_t* lightning768, uint8_t* table) {
-	constexpr int first = 1;
-	constexpr int last  = shaded_last_lit_index;
+	constexpr int first                = 1;
+	constexpr int last                 = shaded_last_lit_index;
 	float         day_lab[last + 1][3] = {};
 	for (int i = first; i <= last; i++) {
 		colour_lab(day768[3 * i], day768[3 * i + 1], day768[3 * i + 2], day_lab[i]);
@@ -453,8 +456,9 @@ void Shaded_cpu::build_flash_table(const uint8_t* day768, const uint8_t* lightni
 		for (int i = first; i <= last; i++) {
 			int mixed[3];
 			for (int c = 0; c < 3; c++) {
-				const float v = static_cast<float>(day768[3 * i + c]) * (1.0f - t) + static_cast<float>(lightning768[3 * i + c]) * t;
-				mixed[c]      = static_cast<int>(std::lround(v));
+				const float v
+						= static_cast<float>(day768[3 * i + c]) * (1.0f - t) + static_cast<float>(lightning768[3 * i + c]) * t;
+				mixed[c] = static_cast<int>(std::lround(v));
 			}
 			float lab[3];
 			colour_lab(mixed[0], mixed[1], mixed[2], lab);
@@ -467,8 +471,7 @@ void Shaded_cpu::build_flash_table(const uint8_t* day768, const uint8_t* lightni
  *  The pixels a rain drop or snowflake paints, translucent ones too.
  */
 
-void Shaded_cpu::mark_spans(
-		Shaded_scene_buffers& buf, const Shaded_rect& clip, const unsigned char* rle, int xoff, int yoff) {
+void Shaded_cpu::mark_spans(Shaded_scene_buffers& buf, const Shaded_rect& clip, const unsigned char* rle, int xoff, int yoff) {
 	const int right  = clip.x + clip.w;
 	const int bottom = clip.y + clip.h;
 	For_rle_pixels(rle, [&](int x, int y) {
@@ -490,8 +493,8 @@ int Shaded_weather_selftest(const uint8_t* day768, const uint8_t* fog768, const 
 	int  passed   = 0;
 	int  failures = 0;
 	auto report   = [&](bool ok, const std::string& name, const std::string& detail) {
-		(ok ? passed : failures)++;
-		std::cout << "SHADED-WEATHER: TEST " << (ok ? "PASS " : "FAIL ") << name << " " << detail << std::endl;
+        (ok ? passed : failures)++;
+        std::cout << "SHADED-WEATHER: TEST " << (ok ? "PASS " : "FAIL ") << name << " " << detail << std::endl;
 	};
 	// Room A: walls x, y 4..12 at lifts 0-4, a roof at lift 5 over the
 	// inside (5..11), a doorway at (8, 12).  Room B: walls 15..21, roof over
@@ -501,14 +504,14 @@ int Shaded_weather_selftest(const uint8_t* day768, const uint8_t* fog768, const 
 	vol.origin_ty = 2000;
 	vol.resize(24, 24, shaded_grid_lifts);
 	constexpr uint8_t wall = shaded_cell_solid | shaded_cell_object;
-	auto room = [&vol](int lo, int hi) {
-		for (int i = lo; i <= hi; i++) {
-			vol.stamp_box(i, lo, 0, i, lo, 4, 255, wall);
-			vol.stamp_box(i, hi, 0, i, hi, 4, 255, wall);
-			vol.stamp_box(lo, i, 0, lo, i, 4, 255, wall);
-			vol.stamp_box(hi, i, 0, hi, i, 4, 255, wall);
-		}
-		vol.stamp_box(lo + 1, lo + 1, 5, hi - 1, hi - 1, 5, 255, wall | shaded_cell_roof);
+	auto              room = [&vol](int lo, int hi) {
+        for (int i = lo; i <= hi; i++) {
+            vol.stamp_box(i, lo, 0, i, lo, 4, 255, wall);
+            vol.stamp_box(i, hi, 0, i, hi, 4, 255, wall);
+            vol.stamp_box(lo, i, 0, lo, i, 4, 255, wall);
+            vol.stamp_box(hi, i, 0, hi, i, 4, 255, wall);
+        }
+        vol.stamp_box(lo + 1, lo + 1, 5, hi - 1, hi - 1, 5, 255, wall | shaded_cell_roof);
 	};
 	room(4, 12);
 	room(15, 21);
@@ -528,8 +531,7 @@ int Shaded_weather_selftest(const uint8_t* day768, const uint8_t* fog768, const 
 	};
 	report(at(2, 2) == 255 && at(8, 13) == 255 && at(8, 12) == 255 && at(23, 0) == 255, "open-outside",
 		   "open(2,2)=" + std::to_string(at(2, 2)) + " doorway=" + std::to_string(at(8, 12)));
-	report(close_to(at(8, 11), 255.0 - 255.0 / 3.0), "open-doorway-1",
-		   "open(8,11)=" + std::to_string(at(8, 11)) + " want 170");
+	report(close_to(at(8, 11), 255.0 - 255.0 / 3.0), "open-doorway-1", "open(8,11)=" + std::to_string(at(8, 11)) + " want 170");
 	report(close_to(at(7, 11), 255.0 * (1.0 - 1.41421356 / 3.0)), "open-doorway-diagonal",
 		   "open(7,11)=" + std::to_string(at(7, 11)) + " want 135");
 	report(at(8, 8) == 0 && at(8, 9) == 0 && at(6, 6) == 0, "open-deep-inside",
@@ -555,8 +557,9 @@ int Shaded_weather_selftest(const uint8_t* day768, const uint8_t* fog768, const 
 	set.open    = open;
 	const Shaded_normalf up{0.0f, 0.0f, 1.0f};
 	const Shaded_normalf south{0.0f, 1.0f, 0.0f};
-	auto o = [&set](float x, float y, float z, const Shaded_normalf& n) {
-		return Shaded_weather_open(set, Shaded_point{static_cast<float>(set.open_tx) + x, static_cast<float>(set.open_ty) + y, z}, n);
+	auto                 o = [&set](float x, float y, float z, const Shaded_normalf& n) {
+        return Shaded_weather_open(
+                set, Shaded_point{static_cast<float>(set.open_tx) + x, static_cast<float>(set.open_ty) + y, z}, n);
 	};
 	const float roof_top = o(8.5f, 8.5f, 6.0f, up);
 	const float floor_in = o(8.5f, 6.5f, 0.0f, up);
@@ -569,14 +572,13 @@ int Shaded_weather_selftest(const uint8_t* day768, const uint8_t* fog768, const 
 	report(wall_in == 0.0f, "weather-open-north-wall-inside", "O=" + Fmt(wall_in));
 	report(ground == 1.0f, "weather-open-ground", "O=" + Fmt(ground));
 	Shaded_weather_set none;
-	report(o(8.5f, 6.5f, 0.0f, up) == 0.0f
-				   && Shaded_weather_open(none, Shaded_point{1008.5f, 2006.5f, 0.0f}, up) == 1.0f,
+	report(o(8.5f, 6.5f, 0.0f, up) == 0.0f && Shaded_weather_open(none, Shaded_point{1008.5f, 2006.5f, 0.0f}, up) == 1.0f,
 		   "weather-open-no-grid", "O(no grid)=" + Fmt(Shaded_weather_open(none, Shaded_point{1008.5f, 2006.5f, 0.0f}, up)));
 	// A 16 x 16 square frame round its origin (rows -8..7, plain runs).
 	std::vector<unsigned char> rle;
-	auto put2 = [&rle](int v) {
-		rle.push_back(static_cast<unsigned char>(v & 0xff));
-		rle.push_back(static_cast<unsigned char>((v >> 8) & 0xff));
+	auto                       put2 = [&rle](int v) {
+        rle.push_back(static_cast<unsigned char>(v & 0xff));
+        rle.push_back(static_cast<unsigned char>((v >> 8) & 0xff));
 	};
 	for (int y = -8; y < 8; y++) {
 		put2(16 << 1);
@@ -595,7 +597,8 @@ int Shaded_weather_selftest(const uint8_t* day768, const uint8_t* fog768, const 
 		if (mx < 0 || my < 0 || mx >= mask.w || my >= mask.h) {
 			return 0;
 		}
-		return static_cast<int>(data[mask.offset + static_cast<size_t>(my) * static_cast<size_t>(mask.w) + static_cast<size_t>(mx)]);
+		return static_cast<int>(
+				data[mask.offset + static_cast<size_t>(my) * static_cast<size_t>(mask.w) + static_cast<size_t>(mx)]);
 	};
 	const int centre = mval(0, 0);
 	const int edge   = mval(7, 0);    // Last painted column.
@@ -626,9 +629,9 @@ int Shaded_weather_selftest(const uint8_t* day768, const uint8_t* fog768, const 
 	fp.fog_mix       = 0.5f;
 	fp.fog_variation = 0.0f;    // Patches tested below.
 	fp.avatar_x      = 100.5f;
-	fp.avatar_y = 200.5f;
-	auto fog_at = [&fp](float dx, float z, float open) {
-		return Shaded_fog_factor(fp, Shaded_point{fp.avatar_x + dx, fp.avatar_y, z}, open);
+	fp.avatar_y      = 200.5f;
+	auto fog_at      = [&fp](float dx, float z, float open) {
+        return Shaded_fog_factor(fp, Shaded_point{fp.avatar_x + dx, fp.avatar_y, z}, open);
 	};
 	const float f_closed = fog_at(20.0f, 0.0f, 0.0f);
 	const float f_clear  = fog_at(fp.fog_clear - 0.25f, 0.0f, 1.0f);
@@ -682,20 +685,20 @@ int Shaded_weather_selftest(const uint8_t* day768, const uint8_t* fog768, const 
 	// the volume on the ground towards azimuth deg (0 = east, 90 = south)
 	// at the flash's elevation, up to the top of the grid.
 	auto flash_t = [&vol](float x, float y, float deg) {
-		constexpr float to_rad = 3.14159265f / 180.0f;
-		const float     e      = shaded_flash_elevation * to_rad;
-		const float     dx     = std::cos(e) * std::cos(deg * to_rad);
-		const float     dy     = std::cos(e) * std::sin(deg * to_rad);
-		const float     dz     = std::sin(e) / 0.5f;    // Lifts per tile of path (half a tile per lift).
+		constexpr float    to_rad = 3.14159265f / 180.0f;
+		const float        e      = shaded_flash_elevation * to_rad;
+		const float        dx     = std::cos(e) * std::cos(deg * to_rad);
+		const float        dy     = std::cos(e) * std::sin(deg * to_rad);
+		const float        dz     = std::sin(e) / 0.5f;    // Lifts per tile of path (half a tile per lift).
 		const Shaded_point p{static_cast<float>(vol.origin_tx) + x, static_cast<float>(vol.origin_ty) + y, 0.0f};
 		const float        s = shaded_flash_top / dz;
 		return Shaded_cpu::flash_grid_transmittance(vol, p, Shaded_point{p.x + dx * s, p.y + dy * s, p.z + dz * s});
 	};
 	const float t_open    = flash_t(2.5f, 2.5f, 225.0f);    // North-west, over open ground.
 	const float t_roof    = flash_t(8.5f, 8.5f, 90.0f);
-	const float t_door    = flash_t(8.5f, 11.5f, 90.0f);    // Under the roof, out through the doorway.
+	const float t_door    = flash_t(8.5f, 11.5f, 90.0f);     // Under the roof, out through the doorway.
 	const float t_back    = flash_t(8.5f, 11.5f, 270.0f);    // The same point, towards the roof.
-	const float t_outside = flash_t(8.5f, 13.5f, 90.0f);    // Just outside the doorway.
+	const float t_outside = flash_t(8.5f, 13.5f, 90.0f);     // Just outside the doorway.
 	report(t_open == 1.0f, "flash-grid-open", "T=" + Fmt(t_open));
 	report(t_roof == 0.0f, "flash-grid-under-roof", "T=" + Fmt(t_roof));
 	report(t_door == 1.0f && t_back == 0.0f, "flash-grid-through-doorway",
@@ -727,7 +730,8 @@ int Shaded_weather_selftest(const uint8_t* day768, const uint8_t* fog768, const 
 			return solid[static_cast<size_t>(y) * 24 + static_cast<size_t>(x)];
 		};
 		report(std::abs(ceil_at(10, 5) - 2.5f) < 1e-4f && std::abs(ceil_at(8, 5) - 0.5f) < 1e-4f && ceil_at(7, 5) < 0.0f,
-			   "sun-ceiling-shadow-length", "x=10: " + Fmt(ceil_at(10, 5)) + " x=8: " + Fmt(ceil_at(8, 5)) + " x=7: " + Fmt(ceil_at(7, 5)));
+			   "sun-ceiling-shadow-length",
+			   "x=10: " + Fmt(ceil_at(10, 5)) + " x=8: " + Fmt(ceil_at(8, 5)) + " x=7: " + Fmt(ceil_at(7, 5)));
 		report(ceil_at(13, 5) < 0.0f && ceil_at(20, 5) < 0.0f, "sun-ceiling-sunward-clear",
 			   "x=13: " + Fmt(ceil_at(13, 5)) + " x=20: " + Fmt(ceil_at(20, 5)));
 		// A canopy of 80 opacity over (3, 3), lifts 6-8 (top 9): its shadow
@@ -738,14 +742,14 @@ int Shaded_weather_selftest(const uint8_t* day768, const uint8_t* fog768, const 
 		// A shadowed point is dark, a point above the ceiling or sunward of
 		// the wall lit.
 		Shaded_weather_set ss;
-		ss.grid = &sv;
-		ss.open_w = 24;
-		ss.open_h = 24;
-		ss.open_tx = 1000;
-		ss.open_ty = 2000;
-		ss.sun_on = true;
-		ss.sun_ceiling = solid;
-		ss.sun_canopy = canopy;
+		ss.grid          = &sv;
+		ss.open_w        = 24;
+		ss.open_h        = 24;
+		ss.open_tx       = 1000;
+		ss.open_ty       = 2000;
+		ss.sun_on        = true;
+		ss.sun_ceiling   = solid;
+		ss.sun_canopy    = canopy;
 		ss.sun_canopy_op = canopy_op;
 		Shaded_light_params sp;
 		sp.sun_active = 1;
@@ -756,8 +760,8 @@ int Shaded_weather_selftest(const uint8_t* day768, const uint8_t* fog768, const 
 		sp.sun_z      = 0.8f / sp.tiles_per_lift;
 		sp.sun_slope  = 1.0f;
 		const Shaded_normalf up2{0.0f, 0.0f, 1.0f};
-		auto term = [&](float x, float y, float z) {
-			return Shaded_sun_term(sp, ss, Shaded_point{1000.0f + x, 2000.0f + y, z}, up2, 1.0f).level;
+		auto                 term = [&](float x, float y, float z) {
+            return Shaded_sun_term(sp, ss, Shaded_point{1000.0f + x, 2000.0f + y, z}, up2, 1.0f).level;
 		};
 		const float lit_ground = term(18.5f, 5.5f, 0.0f);
 		const float shaded     = term(10.5f, 5.5f, 0.0f);
@@ -799,14 +803,13 @@ int Shaded_weather_selftest(const uint8_t* day768, const uint8_t* fog768, const 
 			return static_cast<int>(day[static_cast<size_t>(y) * 24 + static_cast<size_t>(x)]);
 		};
 		report(d(0, 0) == 255 && d(5, 8) > 150 && d(5, 5) > 0 && d(5, 5) < d(5, 8) && d(3, 3) == 0, "day-open-doorway",
-			   "door " + std::to_string(d(5, 9)) + " 1 in " + std::to_string(d(5, 8)) + " 4 in " + std::to_string(d(5, 5)) + " far corner "
-					   + std::to_string(d(3, 3)));
+			   "door " + std::to_string(d(5, 9)) + " 1 in " + std::to_string(d(5, 8)) + " 4 in " + std::to_string(d(5, 5))
+					   + " far corner " + std::to_string(d(3, 3)));
 		report(d(16, 14) > 0 && d(16, 14) < d(5, 8) && d(16, 18) == 0 && d(19, 14) == 0, "day-open-window",
 			   "behind the window " + std::to_string(d(16, 14)) + " far " + std::to_string(d(16, 18)) + " beside "
 					   + std::to_string(d(19, 14)));
 		// A wall without an opening lets nothing in.
-		report(d(14, 14) == 0 && d(16, 14) > 0, "day-open-no-wall-leak",
-			   "beside the window " + std::to_string(d(14, 14)));
+		report(d(14, 14) == 0 && d(16, 14) > 0, "day-open-no-wall-leak", "beside the window " + std::to_string(d(14, 14)));
 	}
 	if (day768 && lightning768) {
 		std::vector<uint8_t> table(shaded_flash_table_size);
@@ -851,10 +854,10 @@ int Shaded_weather_selftest(const uint8_t* day768, const uint8_t* fog768, const 
 		// FOG: the mix itself (before matching), the table's DAY colours,
 		// and the best DAY can do (each FOG colour's own nearest DAY colour;
 		// FOG's pale greys are not in DAY, so the table cannot beat it).
-		const int fk   = std::clamp(static_cast<int>(std::lround(8.0f * mix)), 1, 7);
-		const int code = fk + 8 * 7;
-		auto lab_of = [](const uint8_t* pal, int i, float lab[3]) {
-			Shaded_cpu::colour_lab(pal[3 * i], pal[3 * i + 1], pal[3 * i + 2], lab);
+		const int fk     = std::clamp(static_cast<int>(std::lround(8.0f * mix)), 1, 7);
+		const int code   = fk + 8 * 7;
+		auto      lab_of = [](const uint8_t* pal, int i, float lab[3]) {
+            Shaded_cpu::colour_lab(pal[3 * i], pal[3 * i + 1], pal[3 * i + 2], lab);
 		};
 		auto dist = [](const float a[3], const float b[3]) {
 			return std::sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));

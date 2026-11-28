@@ -539,8 +539,7 @@ void Palette::create_palette_map(const Palette* to, unsigned char* buf) const {
  *  Creates a palette in-between two palettes.
  */
 
-std::unique_ptr<Palette> Palette::create_intermediate(
-		const Palette& to, int nsteps, int pos, bool shaded_transition) const {
+std::unique_ptr<Palette> Palette::create_intermediate(const Palette& to, int nsteps, int pos, bool shaded_transition) const {
 	auto newpal = std::make_unique<Palette>();
 	if (fades_enabled) {
 		for (int c = 0; c < 768; c++) {
