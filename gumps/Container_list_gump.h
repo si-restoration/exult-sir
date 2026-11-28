@@ -66,8 +66,9 @@ public:
 	void         get_shape_location(const Game_object* obj, int& ox, int& oy) const override;
 	Game_object* find_object(int mx, int my) override;
 	void         object_pressed(Game_object* obj) override;
-	bool add(Game_object* obj, int mx = -1, int my = -1, int sx = -1, int sy = -1, bool dont_check = false, bool combine = false)
-			override;
+	bool add(
+			Game_object* obj, int mx = -1, int my = -1, int sx = -1, int sy = -1, bool dont_check = false,
+			bool combine = false) override;
 	void remove(Game_object* obj) override;
 
 	void paint() override;

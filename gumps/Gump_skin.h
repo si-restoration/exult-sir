@@ -146,7 +146,8 @@ private:
 		TileRect         well{0, 0, 0, 0};
 
 		bool operator==(const Base_key& o) const {
-			return theme == o.theme && name == o.name && w == o.w && h == o.h && panel == o.panel && tab == o.tab && well == o.well;
+			return theme == o.theme && name == o.name && w == o.w && h == o.h && panel == o.panel && tab == o.tab
+				   && well == o.well;
 		}
 	};
 

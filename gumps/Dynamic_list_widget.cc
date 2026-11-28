@@ -94,8 +94,8 @@ namespace {
 					table.colors[i] = static_cast<unsigned char>(i);
 					continue;
 				}
-				table.colors[i] = static_cast<unsigned char>(
-						pal->find_color(pal->get_red(i) * pct / 100, pal->get_green(i) * pct / 100, pal->get_blue(i) * pct / 100));
+				table.colors[i] = static_cast<unsigned char>(pal->find_color(
+						pal->get_red(i) * pct / 100, pal->get_green(i) * pct / 100, pal->get_blue(i) * pct / 100));
 			}
 		};
 		make(shade70, 70);
@@ -923,9 +923,8 @@ void Dynamic_list_widget::paint_skin(Gump_skin& skin) {
 	const int sel   = selected_row();
 	if (count == 0) {
 		if (def.flags & DYNLIST_EMPTY_TEXT) {
-			skin.text(
-					Strings::Empty(), sx + (def.width + 15) / 2, sy + def.rows * def.row_height / 2, 2, 2, def.font,
-					Mui_colour::text_dim, Mui_colour::panel);
+			skin.text(Strings::Empty(), sx + (def.width + 15) / 2, sy + def.rows * def.row_height / 2, 2, 2, def.font,
+					  Mui_colour::text_dim, Mui_colour::panel);
 		}
 	} else {
 		for (int i = 0; i < def.rows && first + i < count; i++) {
@@ -953,9 +952,8 @@ void Dynamic_list_widget::paint_skin(Gump_skin& skin) {
 		if (def.flags & DYNLIST_COUNT_LINE) {
 			char buf[64];
 			snprintf(buf, sizeof(buf), "%d-%d %s %d", first + 1, std::min(first + def.rows, count), Strings::of(), count);
-			skin.text(
-					buf, sx + def.width / 2, sy + def.rows * def.row_height + 2, 2, 0, count_font, Mui_colour::text_dim,
-					Mui_colour::panel);
+			skin.text(buf, sx + def.width / 2, sy + def.rows * def.row_height + 2, 2, 0, count_font, Mui_colour::text_dim,
+					  Mui_colour::panel);
 		}
 	}
 	// The built-in controls' groove, unless the slider shows its own.
