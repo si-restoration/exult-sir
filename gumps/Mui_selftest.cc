@@ -573,8 +573,8 @@ namespace {
 			Mui_widget* f = win ? win->get_focus() : nullptr;
 			expect(f && f->id == rest, "focus " + rest, f ? f->id : "<none>");
 		} else if (cmd == "focus") {
-			Mui_widget* w = win ? win->find(rest) : nullptr;
-			if (w) {
+			Mui_widget* w = win != nullptr ? win->find(rest) : nullptr;
+			if (w != nullptr) {
 				win->set_focus(w);
 			} else {
 				expect(false, "focus " + rest, "no such widget");
@@ -584,7 +584,7 @@ namespace {
 			SDL_Window* sw  = gwin->get_win()->get_screen_window();
 			const bool  sdl = SDL_TextInputActive(sw);
 			const bool  own = TextInput::owner() != nullptr;
-			const bool  ok  = rest == "on" ? (sdl && own && (!win || TextInput::held_by(win))) : (!sdl && !own);
+			const bool  ok  = rest == "on" ? (sdl && own && (win == nullptr || TextInput::held_by(win))) : (!sdl && !own);
 			expect(ok, "text-input " + rest, std::string("sdl ") + (sdl ? "on" : "off") + ", owner " + (own ? "yes" : "none"));
 		} else if (cmd == "expect-text-input-balanced") {
 			// Every start has a stop, no takeover, no stray start, no lost input (EXULT_TEXTINPUT_TRACE logs each).
@@ -593,7 +593,8 @@ namespace {
 			const bool  ok = TextInput::balanced(&why);
 			std::cout << "MUI-TEST info text-input starts " << ts.starts << " stops " << ts.stops << " takeovers " << ts.takeovers
 					  << " strays " << ts.strays << " lost " << ts.lost << " unpumped " << ts.unpumped << " ignored " << ts.ignored
-					  << std::endl;
+					  << '\n'
+					  << std::flush;
 			expect(ok, "text-input balanced", why);
 		} else if (cmd == "expect-text-input-starts") {
 			unsigned at_least = 0;

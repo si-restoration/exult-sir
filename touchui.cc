@@ -27,6 +27,7 @@
 #include <cstring>
 #include <iostream>
 #include <limits>
+#include <string>
 
 uint32 TouchUI::eventType = std::numeric_limits<uint32>::max();
 
@@ -100,7 +101,7 @@ namespace TextInput {
 				if (extra != nullptr) {
 					std::cerr << " " << extra;
 				}
-				std::cerr << " (" << st.stats.starts << " starts, " << st.stats.stops << " stops)" << std::endl;
+				std::cerr << " (" << st.stats.starts << " starts, " << st.stats.stops << " stops)\n";
 			}
 		}
 
@@ -222,33 +223,36 @@ namespace TextInput {
 		return st.stats;
 	}
 
+	namespace {
+		// What breaks the rules now, or empty.
+		std::string first_problem() {
+			const unsigned held = st.owner != nullptr ? 1U : 0U;
+			if (st.stats.starts != st.stats.stops + held) {
+				return std::to_string(st.stats.starts) + " starts, " + std::to_string(st.stats.stops) + " stops, held "
+					   + std::to_string(held);
+			}
+			if (st.window != nullptr && !SDL_TextInputActive(st.window)) {
+				return "holder recorded but SDL text input is off";
+			}
+			if (st.owner == nullptr) {
+				SDL_Window* w = SDL_GetKeyboardFocus();
+				if (w != nullptr && SDL_TextInputActive(w)) {
+					return "SDL text input is on and no owner holds it";
+				}
+			}
+			if (st.stats.takeovers != 0 || st.stats.strays != 0 || st.stats.lost != 0 || st.stats.unpumped != 0) {
+				return std::to_string(st.stats.takeovers) + " takeovers, " + std::to_string(st.stats.strays) + " strays, "
+					   + std::to_string(st.stats.lost) + " lost, " + std::to_string(st.stats.unpumped) + " unpumped";
+			}
+			return {};
+		}
+	}    // namespace
+
 	bool balanced(std::string* why) {
-		auto fail = [why](const std::string& m) {
-			if (why != nullptr) {
-				*why = m;
-			}
-			return false;
-		};
-		const unsigned held = st.owner != nullptr ? 1U : 0U;
-		if (st.stats.starts != st.stats.stops + held) {
-			return fail(
-					std::to_string(st.stats.starts) + " starts, " + std::to_string(st.stats.stops) + " stops, held "
-					+ std::to_string(held));
+		const std::string problem = first_problem();
+		if (why != nullptr) {
+			*why = problem;
 		}
-		if (st.window != nullptr && !SDL_TextInputActive(st.window)) {
-			return fail("holder recorded but SDL text input is off");
-		}
-		if (st.owner == nullptr) {
-			SDL_Window* w = SDL_GetKeyboardFocus();
-			if (w != nullptr && SDL_TextInputActive(w)) {
-				return fail("SDL text input is on and no owner holds it");
-			}
-		}
-		if (st.stats.takeovers != 0 || st.stats.strays != 0 || st.stats.lost != 0 || st.stats.unpumped != 0) {
-			return fail(
-					std::to_string(st.stats.takeovers) + " takeovers, " + std::to_string(st.stats.strays) + " strays, "
-					+ std::to_string(st.stats.lost) + " lost, " + std::to_string(st.stats.unpumped) + " unpumped");
-		}
-		return true;
+		return problem.empty();
 	}
 }    // namespace TextInput
