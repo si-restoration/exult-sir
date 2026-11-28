@@ -71,21 +71,21 @@ public:
 
 	// What the NPC browser shows about one NPC.
 	struct Npc_info {
-		int         num = -1;
-		std::string name;
-		bool        alive    = true;
-		bool        on_map   = false;
-		bool        in_party = false;
-		Tile_coord  tile;               // Valid when on_map.
-		int         map      = -1;
-		bool        has_body = false;    // Dead with a body somewhere.
-		Tile_coord  body_tile;
-		int         body_map = -1;
-		std::string body_where;    // Containers holding the body, if any.
-		int         schedule = 0;
-		std::string schedule_name;
-		int         alignment = 0;
-		std::string alignment_name;
+		int                        num = -1;
+		std::string                name;
+		bool                       alive    = true;
+		bool                       on_map   = false;
+		bool                       in_party = false;
+		Tile_coord                 tile;    // Valid when on_map.
+		int                        map      = -1;
+		bool                       has_body = false;    // Dead with a body somewhere.
+		Tile_coord                 body_tile;
+		int                        body_map = -1;
+		std::string                body_where;    // Containers holding the body, if any.
+		int                        schedule = 0;
+		std::string                schedule_name;
+		int                        alignment = 0;
+		std::string                alignment_name;
 		std::vector<std::string>   flags;    // asleep, poisoned, ...
 		int                        health   = 0;
 		int                        strength = 0;
@@ -234,8 +234,7 @@ public:
 	// snapshot changes first write <SAVEGAME>/doctor/undo-N.sav.
 	bool          ensure_backup(std::string* err = nullptr);
 	Action_result apply_change(
-			const std::string& label, Undo_entry::Kind kind, const std::function<Action_result()>& fn,
-			unsigned flag = 0);
+			const std::string& label, Undo_entry::Kind kind, const std::function<Action_result()>& fn, unsigned flag = 0);
 	Action_result            undo();
 	size_t                   undo_depth() const;
 	std::vector<std::string> undo_labels() const;    // Newest first.
@@ -264,8 +263,8 @@ public:
 	// forgotten.
 	void on_game_restored();
 
-	static constexpr size_t log_capacity = 500;
-	static constexpr size_t max_undo     = 5;
+	constexpr static size_t log_capacity = 500;
+	constexpr static size_t max_undo     = 5;
 
 private:
 	Game_doctor() = default;

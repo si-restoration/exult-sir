@@ -2903,8 +2903,8 @@ USECODE_INTRINSIC(set_flag_by_name) {
 USECODE_INTRINSIC(doctor_find_npcs) {
 	// doctor_find_npcs(text): NPCs whose name contains the text, or whose
 	// number it is; an empty text finds every NPC.
-	const char*            text = parms[0].get_str_value();
-	std::string            query;
+	const char* text = parms[0].get_str_value();
+	std::string query;
 	if (text != nullptr) {
 		query = text;
 	} else if (parms[0].is_int()) {
@@ -2929,11 +2929,11 @@ USECODE_INTRINSIC(doctor_find_items) {
 	// doctor_find_items(shape[, frame, quality, max]): objects anywhere in
 	// the loaded maps and NPC inventories; -359 means any.
 	Game_doctor::Item_query query;
-	query.shape         = parms[0].get_int_value();
-	query.frame         = parms.size() > 1 ? parms[1].get_int_value() : c_any_framenum;
-	query.quality       = parms.size() > 2 ? parms[2].get_int_value() : c_any_qual;
-	const int max_count = parms.size() > 3 ? parms[3].get_int_value() : 500;
-	const auto hits = Game_doctor::get().find_items(query, static_cast<size_t>(std::max(max_count, 0)));
+	query.shape                               = parms[0].get_int_value();
+	query.frame                               = parms.size() > 1 ? parms[1].get_int_value() : c_any_framenum;
+	query.quality                             = parms.size() > 2 ? parms[2].get_int_value() : c_any_qual;
+	const int                       max_count = parms.size() > 3 ? parms[3].get_int_value() : 500;
+	const auto                      hits      = Game_doctor::get().find_items(query, static_cast<size_t>(std::max(max_count, 0)));
 	std::vector<Game_object_shared> objs;
 	for (const auto& hit : hits) {
 		if (Game_object_shared obj = hit.obj.lock()) {
