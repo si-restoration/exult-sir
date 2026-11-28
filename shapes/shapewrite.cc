@@ -334,10 +334,10 @@ void Shapes_vga_file::Write_Gumpinf_text_data_file(Exult_Game game) {
 	}
 
 	// list_layout entries read from the patch (key -1 first).
-	const bool has_layouts = std::any_of(
-			Gump_info::get_list_layouts().begin(), Gump_info::get_list_layouts().end(), [](const auto& entry) {
-				return entry.second.patch_parts != 0;
-			});
+	const bool has_layouts
+			= std::any_of(Gump_info::get_list_layouts().begin(), Gump_info::get_list_layouts().end(), [](const auto& entry) {
+				  return entry.second.patch_parts != 0;
+			  });
 
 	if (container_data.empty() && checkmark_data.empty() && special_data.empty() && snapzones_data.empty()
 		&& dynbuttons_data.empty() && dyntexts_data.empty() && dynshapes_data.empty() && dynsliders_data.empty()

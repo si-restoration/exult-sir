@@ -76,7 +76,7 @@ class Dynamic_slider : public Gump_widget {
 	bool call_usecode_callback();
 	int  hit_arrow(int mx, int my) const;    // -1=dec, 1=inc, 0=none
 	bool thumb_shown() const;
-	int  cross_extent() const;    // Size across the travel axis
+	int  cross_extent() const;                    // Size across the travel axis
 	void thumb_origin(int& tx, int& ty) const;    // Thumb hotspot, slider-local
 
 public:

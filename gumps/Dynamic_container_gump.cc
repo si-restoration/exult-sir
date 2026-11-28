@@ -27,8 +27,8 @@
 #include "Dynamic_list_widget.h"
 #include "Gump_manager.h"
 #include "Gump_widget.h"
-#include "contain.h"
 #include "cheat.h"
+#include "contain.h"
 #include "game.h"
 #include "gamewin.h"
 #include "gumpinf.h"
@@ -350,8 +350,7 @@ TileRect Dynamic_container_gump::get_shape_rect(const Game_object* obj) const {
 		if (frame) {
 			for (const auto* list : contents_lists()) {
 				if (list->row_location(obj, ox, oy)) {
-					return TileRect(
-							ox - frame->get_xleft(), oy - frame->get_yabove(), frame->get_width(), frame->get_height());
+					return TileRect(ox - frame->get_xleft(), oy - frame->get_yabove(), frame->get_width(), frame->get_height());
 				}
 			}
 		}

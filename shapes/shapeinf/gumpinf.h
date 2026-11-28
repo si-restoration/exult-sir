@@ -179,8 +179,8 @@ enum Dynamic_list_flags {
 };
 
 struct Dynamic_list_def {
-	int field_id;       // Unique ID for usecode to address this list
-	int pos_x;          // Top-left of the first row, relative to gump origin
+	int field_id;    // Unique ID for usecode to address this list
+	int pos_x;       // Top-left of the first row, relative to gump origin
 	int pos_y;
 	int width;          // Row width in pixels (scroll controls to the right)
 	int rows;           // Visible rows
@@ -621,8 +621,9 @@ public:
 	// Effective list view layout for a container gump shape: the built-in
 	// layout, overlaid with the -1 entry's parts, then the shape's own.
 	// off if either entry has it.
-	static List_layout                        get_list_layout(int gump_shape);
-	static List_layout&                       get_or_create_list_layout(int key);
+	static List_layout  get_list_layout(int gump_shape);
+	static List_layout& get_or_create_list_layout(int key);
+
 	static const std::map<int, List_layout>& get_list_layouts() {
 		return list_layout_map;
 	}

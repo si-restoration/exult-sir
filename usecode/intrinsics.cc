@@ -4320,7 +4320,7 @@ static W* Find_gump_widget(Game_object* item, int fid) {
 	}
 	Gump_manager* gman  = Game_window::get_instance()->get_gump_man();
 	Game_object*  owner = item->get_owner();
-	Gump* gumps[] = {gman->find_gump(item), owner ? gman->find_gump(owner) : nullptr, gman->find_gump(item, c_any_shapenum)};
+	Gump* gumps[]       = {gman->find_gump(item), owner ? gman->find_gump(owner) : nullptr, gman->find_gump(item, c_any_shapenum)};
 	for (Gump* gump : gumps) {
 		if (!gump) {
 			continue;
@@ -4452,7 +4452,7 @@ static Dynamic_list_widget* Find_list_widget(Game_object* item, int fid) {
 	}
 	Gump_manager* gman  = Game_window::get_instance()->get_gump_man();
 	Game_object*  owner = item->get_owner();
-	Gump* gumps[] = {gman->find_gump(item, c_any_shapenum), gman->find_gump(item), owner ? gman->find_gump(owner) : nullptr};
+	Gump* gumps[]       = {gman->find_gump(item, c_any_shapenum), gman->find_gump(item), owner ? gman->find_gump(owner) : nullptr};
 	for (Gump* gump : gumps) {
 		if (!gump) {
 			continue;
