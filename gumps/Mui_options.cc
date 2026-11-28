@@ -139,7 +139,7 @@ namespace {
 	public:
 		void measure(Mui_painter& p, int avail_w, int& w, int& h) override {
 			ignore_unused(avail_w);
-			w = p.px(24);
+			w = p.px(p.get_theme().metrics.indent);
 			h = 0;
 		}
 	};
@@ -525,7 +525,7 @@ void Mui_options_window::build_row(Mui_box& body, int tab, const Row& r) {
 	label->help   = help;
 	if (!help.empty()) {
 		// Line up with the label: indent plus the theme gap of the row.
-		const float margin = r.indent ? 24 + theme().metrics.gap : 0;
+		const float margin                     = r.indent ? theme().metrics.indent + theme().metrics.gap : 0;
 		row->add<Help_label>(help, margin)->id = cid + ".help";
 	}
 }

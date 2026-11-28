@@ -376,12 +376,68 @@ namespace {
 		return !files.empty();
 	}
 
+	// A scratch window holding one Mui_tree, for tools/mui/tests/tree.mui.
+	class Tree_demo_window : public Mui_window {
+	public:
+		Tree_demo_window() : Mui_window("Tree demo") {}
+
+	protected:
+		void build(Mui_box& body) override {
+			std::vector<Mui_tree_node> nodes;
+			Mui_tree_node              sound{"sound", "Sound", 3, true, {}};
+			sound.children.push_back({"sound/music", "Music", 2, true, {}});
+			sound.children.push_back({"sound/effects", "Effects", 1, true, {}});
+			Mui_tree_node video{"video", "Video", 2, true, {}};
+			Mui_tree_node fill{"video/fill", "Fill", 1, true, {}};
+			fill.children.push_back({"video/fill/scaler", "Scaler", -1, true, {}});
+			video.children.push_back({"video/window", "Window", 1, true, {}});
+			video.children.push_back(fill);
+			nodes.push_back(sound);
+			nodes.push_back(video);
+			nodes.push_back({"misc", "Misc", -1, true, {}});
+			nodes.push_back({"off", "Switched off", -1, false, {}});
+			auto* tree = body.add<Mui_tree>("demo.tree", nodes, [this](const std::string& node) {
+				picked = node;
+				if (auto* l = dynamic_cast<Mui_label*>(find("demo.picked"))) {
+					l->text = node;
+					l->invalidate();
+				}
+			});
+			tree->state.parse(saved);
+			tree->on_toggle = [this, tree] {
+				saved = tree->state.serialise();
+			};
+			auto prev       = tree->on_select;
+			tree->on_select = [this, tree, prev](const std::string& node) {
+				saved = tree->state.serialise();
+				prev(node);
+			};
+			body.add<Mui_label>(picked, Mui_font_role::body, Mui_colour::text)->id = "demo.picked";
+		}
+
+		void preferred_size(float& w, float& h) const override {
+			w = 640;
+			h = 480;
+		}
+
+	private:
+		std::string saved;     // Tree state kept over rebuilds.
+		std::string picked;    // Last selected node.
+	};
+
+	Mui_tree* find_tree(Mui_window* win, const std::string& id) {
+		return win ? dynamic_cast<Mui_tree*>(win->find(id)) : nullptr;
+	}
+
 	void open_target(const std::string& what, const std::string& arg) {
 		State& st   = state();
 		st.log_open = true;
 		auto* gman  = Game_window::get_instance()->get_gump_man();
 		if (what == "menu") {
 			ActionMenuGump(nullptr);
+		} else if (what == "tree-demo") {
+			Tree_demo_window demo;
+			gman->do_modal_gump(&demo, Mouse::hand);
 		} else if (what == "journey") {
 			bool restored = false;
 			if (Mui::open_journey_log(&restored)) {
@@ -642,6 +698,70 @@ namespace {
 			const auto want = flatten_bindings(keybinder ? keybinder->ListBindings() : std::vector<KeyBinder::Binding>(), true);
 			const auto got  = flatten_bindings(scratch.ListBindings(), false);
 			expect(!want.empty() && want == got, "keys round trip", std::to_string(got.size()) + " keys read back, " + std::to_string(want.size()) + " expected");
+		} else if (
+				cmd == "tree-expand" || cmd == "tree-collapse" || cmd == "tree-select" || cmd == "tree-reveal"
+				|| cmd == "tree-expand-all") {
+			// tree-expand TREE NODE (also -collapse, -select, -reveal, -expand-all).
+			std::string tid;
+			std::string node;
+			args >> tid >> node;
+			Mui_tree* t = find_tree(win, tid);
+			if (!t || !t->has_node(node)) {
+				expect(false, cmd + " " + rest, t ? "no such node" : "no such tree");
+			} else if (cmd == "tree-expand") {
+				t->expand(node);
+			} else if (cmd == "tree-collapse") {
+				t->collapse(node);
+			} else if (cmd == "tree-select") {
+				t->select(node);
+			} else if (cmd == "tree-reveal") {
+				t->reveal(node);
+			} else {
+				t->expand_all_under(node);
+			}
+		} else if (cmd == "tree-state") {
+			// tree-state TREE STATE...: set the open and selected nodes from a state string.
+			std::string tid;
+			args >> tid;
+			std::string text;
+			std::getline(args, text);
+			Mui_tree* t = find_tree(win, tid);
+			if (!t) {
+				expect(false, "tree-state " + tid, "no such tree");
+			} else {
+				t->state.parse(text);
+				t->invalidate();
+			}
+		} else if (cmd == "expect-tree") {
+			// expect-tree TREE NODE open|closed|selected|visible|hidden
+			std::string tid;
+			std::string node;
+			std::string want;
+			args >> tid >> node >> want;
+			Mui_tree* t  = find_tree(win, tid);
+			bool      ok = false;
+			if (t && t->has_node(node)) {
+				TileRect r;
+				if (want == "open") {
+					ok = t->is_open(node);
+				} else if (want == "closed") {
+					ok = !t->is_open(node);
+				} else if (want == "selected") {
+					ok = t->is_selected(node);
+				} else if (want == "visible") {
+					ok = t->find_part(tid + "." + node, r);
+				} else if (want == "hidden") {
+					ok = !t->find_part(tid + "." + node, r);
+				}
+			}
+			expect(ok, "tree " + rest, t ? t->value_text() : "no such tree");
+		} else if (cmd == "expect-tree-visible") {
+			// Number of rows showing.
+			std::string tid;
+			int         want = 0;
+			args >> tid >> want;
+			Mui_tree* t = find_tree(win, tid);
+			expect(t && t->visible_count() == want, "tree rows " + rest, t ? std::to_string(t->visible_count()) : "no such tree");
 		} else if (cmd == "expect-widget") {
 			std::string id;
 			std::string want;

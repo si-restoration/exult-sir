@@ -27,6 +27,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include <functional>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -117,6 +118,13 @@ public:
 	// Called when the widget loses keyboard focus.
 	virtual void on_blur() {}
 
+	// The pointer is over the widget (x, y in layer pixels) or left it
+	// (-1, -1). Return true when the widget needs painting again.
+	virtual bool on_hover_move(int x, int y) {
+		ignore_unused(x, y);
+		return false;
+	}
+
 	// Tree access.
 	virtual Mui_widget* hit(int x, int y);
 	virtual void        collect(std::vector<Mui_widget*>& out);
@@ -186,6 +194,8 @@ public:
 	}
 
 	Mui_widget* add_widget(std::unique_ptr<Mui_widget> w);
+	// Insert before the child at index (0 = first).
+	Mui_widget* insert_widget(size_t index, std::unique_ptr<Mui_widget> w);
 	void        clear();
 
 	const std::vector<std::unique_ptr<Mui_widget>>& get_children() const {
@@ -575,6 +585,123 @@ private:
 	std::vector<int> widths;
 	int              tab_px = 0;
 	int              press  = -1;
+};
+
+// One entry of a Mui_tree. Ids are unique in the tree and have no spaces.
+struct Mui_tree_node {
+	std::string                id;
+	std::string                label;
+	int                        count   = -1;    // Small number at the right; -1 = none.
+	bool                       enabled = true;
+	std::vector<Mui_tree_node> children;
+};
+
+// Which nodes are open and which is selected. Round-trips through one space
+// separated string: the open ids, then ">" and the selected id when there is
+// one ("sound video > video/window").
+class Mui_tree_state {
+public:
+	bool is_open(const std::string& id) const {
+		return open.count(id) > 0;
+	}
+
+	void set_open(const std::string& id, bool value) {
+		if (value) {
+			open.insert(id);
+		} else {
+			open.erase(id);
+		}
+	}
+
+	const std::string& get_selected() const {
+		return selected;
+	}
+
+	void set_selected(const std::string& id) {
+		selected = id;
+	}
+
+	std::string serialise() const;
+	void        parse(const std::string& text);
+
+private:
+	std::set<std::string> open;
+	std::string           selected;
+};
+
+// Expandable list: a "+" or "-" box, the name and a small count per node.
+// The caller owns persistence (copy state in before use, read it back on
+// change) and puts the tree in a Mui_scroll_view when it can be taller than
+// its space.
+class Mui_tree : public Mui_widget {
+public:
+	Mui_tree(std::string id_, std::vector<Mui_tree_node> nodes_, std::function<void(const std::string&)> select = {});
+
+	Mui_tree_state                          state;
+	std::function<void(const std::string&)> on_select;    // Node id, on every selection.
+	std::function<void()>                   on_toggle;    // An open state changed.
+
+	const std::vector<Mui_tree_node>& get_nodes() const {
+		return nodes;
+	}
+
+	bool has_node(const std::string& node_id) const;
+
+	bool is_open(const std::string& node_id) const {
+		return state.is_open(node_id);
+	}
+
+	bool is_selected(const std::string& node_id) const {
+		return state.get_selected() == node_id;
+	}
+
+	// Open or close a node that has children.
+	void expand(const std::string& node_id);
+	void collapse(const std::string& node_id);
+	// Select a node (notifies on_select unless notify is false).
+	void select(const std::string& node_id, bool notify = true);
+	// Open every ancestor of a node so it shows.
+	void reveal(const std::string& node_id);
+	// Open a node and all its descendants.
+	void expand_all_under(const std::string& node_id);
+	// Rows showing now.
+	int visible_count() const;
+
+	void measure(Mui_painter& p, int avail_w, int& w, int& h) override;
+	void paint(Mui_painter& p) override;
+	bool on_mouse_down(int x, int y, int button) override;
+	bool on_mouse_up(int x, int y, int button, bool inside) override;
+	bool on_hover_move(int x, int y) override;
+	bool on_key(SDL_Keycode key, int unicode) override;
+	bool activate() override;
+	bool find_part(const std::string& want, TileRect& r) override;
+
+	std::string value_text() const override {
+		return state.serialise();
+	}
+
+private:
+	struct Row {
+		const Mui_tree_node* node;
+		const Mui_tree_node* parent;
+		int                  depth;
+	};
+
+	std::vector<Mui_tree_node> nodes;
+	int                        row_px    = 0;
+	int                        indent_px = 0;
+	int                        box_px    = 0;
+	int                        press     = -1;
+	int                        hover     = -1;
+
+	std::vector<Row> rows() const;
+	int              row_at(int y) const;
+	int              row_of(const std::string& node_id) const;
+	TileRect         row_rect(int i) const;
+	TileRect         box_rect(int i, int depth) const;
+	void             set_open(const Mui_tree_node& n, bool value);
+	void             move_to(int i);
+	void             scroll_to(int i);
 };
 
 // Vertical scrolling container with a scrollbar.

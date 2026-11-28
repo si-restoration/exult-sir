@@ -1,0 +1,100 @@
+# Mui_tree: mouse, keyboard, reveal and state round trip. Run with tools/mui/tests/run.sh.
+# The demo tree has sound (music, effects), video (window, fill > scaler), misc and a disabled node.
+display 1280 800
+wait 1500
+style modern
+open tree-demo
+wait 400
+expect-tree-visible demo.tree 4
+expect-tree demo.tree sound closed
+expect-tree demo.tree sound/music hidden
+# Click on the + box opens, on the - box closes.
+click demo.tree.sound.box
+wait 200
+expect-tree demo.tree sound open
+expect-tree-visible demo.tree 6
+expect-tree demo.tree sound/music visible
+click demo.tree.sound.box
+wait 200
+expect-tree demo.tree sound closed
+expect-tree-visible demo.tree 4
+# Click on a group name selects and opens; on a leaf it selects.
+click demo.tree.video
+wait 200
+expect-tree demo.tree video selected
+expect-tree demo.tree video open
+click demo.tree.video/window
+wait 200
+expect-tree demo.tree video/window selected
+expect-widget demo.picked video/window
+# Closing a group that holds the selection moves the selection to the group.
+click demo.tree.video.box
+wait 200
+expect-tree demo.tree video closed
+expect-tree demo.tree video selected
+# Keyboard: Down, Right (expand, then first child), Left (parent, then collapse).
+tree-state demo.tree
+tree-select demo.tree sound
+wait 100
+key right
+wait 100
+expect-tree demo.tree sound open
+key right
+wait 100
+expect-tree demo.tree sound/music selected
+key down
+wait 100
+expect-tree demo.tree sound/effects selected
+key left
+wait 100
+expect-tree demo.tree sound selected
+key left
+wait 100
+expect-tree demo.tree sound closed
+# Plus, minus and star.
+key down
+wait 100
+expect-tree demo.tree video selected
+key +
+wait 100
+expect-tree demo.tree video open
+key -
+wait 100
+expect-tree demo.tree video closed
+key shift+8
+wait 100
+expect-tree demo.tree video open
+expect-tree demo.tree video/fill open
+expect-tree-visible demo.tree 7
+# Home and End skip the disabled node.
+key end
+wait 100
+expect-tree demo.tree misc selected
+key home
+wait 100
+expect-tree demo.tree sound selected
+# Enter toggles a group.
+key return
+wait 100
+expect-tree demo.tree sound open
+key return
+wait 100
+expect-tree demo.tree sound closed
+# Reveal opens every ancestor and leaves the rest alone.
+tree-state demo.tree
+tree-reveal demo.tree video/fill/scaler
+wait 100
+expect-tree demo.tree video open
+expect-tree demo.tree video/fill open
+expect-tree demo.tree sound closed
+# The state round-trips through its string.
+tree-state demo.tree sound video > video/window
+wait 100
+expect-widget demo.tree sound video > video/window
+expect-tree demo.tree video/window selected
+tree-state demo.tree
+wait 100
+expect-widget demo.tree
+close
+wait 300
+quit

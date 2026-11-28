@@ -26,6 +26,7 @@
 		<border>3</border>
 		<title_h>48</title_h>
 		<footer_h>52</footer_h>
+		<indent>24</indent>
 	</metrics>
 	<colours>
 		<backdrop>#000000</backdrop>

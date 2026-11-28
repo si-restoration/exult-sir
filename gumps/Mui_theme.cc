@@ -278,6 +278,7 @@ void Mui_theme::apply(const Configuration& conf) {
 	get_float("metrics/border", metrics.border);
 	get_float("metrics/title_h", metrics.title_h);
 	get_float("metrics/footer_h", metrics.footer_h);
+	get_float("metrics/indent", metrics.indent);
 	for (int i = 0; i < int(Mui_colour::count); i++) {
 		uint32 v;
 		if (get((std::string("colours/") + colour_names[i]).c_str(), s) && parse_rgb(s, v)) {

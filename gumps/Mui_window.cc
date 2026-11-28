@@ -657,7 +657,13 @@ bool Mui_window::run() {
 			display_to_local(int(rx), int(ry), lx, ly);
 			Mui_widget* h = pressed ? hover : hit_widget(lx, ly);
 			if (h != hover) {
+				if (hover) {
+					hover->on_hover_move(-1, -1);
+				}
 				hover = h;
+				dirty = true;
+			}
+			if (hover && hover->on_hover_move(lx, ly)) {
 				dirty = true;
 			}
 		}
@@ -1088,7 +1094,13 @@ bool Mui_window::mouse_drag(int mx, int my) {
 	} else {
 		Mui_widget* h = hit_widget(mx, my);
 		if (h != hover) {
+			if (hover) {
+				hover->on_hover_move(-1, -1);
+			}
 			hover = h;
+			dirty = true;
+		}
+		if (hover && hover->on_hover_move(mx, my)) {
 			dirty = true;
 		}
 	}

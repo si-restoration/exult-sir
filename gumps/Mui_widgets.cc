@@ -31,6 +31,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
+#include <functional>
+#include <sstream>
 
 namespace {
 	const Mui_theme::Metrics& metrics(const Mui_painter& p) {
@@ -153,6 +155,14 @@ Mui_widget* Mui_box::add_widget(std::unique_ptr<Mui_widget> w) {
 	w->attach(win);
 	children.push_back(std::move(w));
 	return children.back().get();
+}
+
+Mui_widget* Mui_box::insert_widget(size_t index, std::unique_ptr<Mui_widget> w) {
+	w->parent = this;
+	w->attach(win);
+	index   = std::min(index, children.size());
+	auto it = children.insert(children.begin() + std::ptrdiff_t(index), std::move(w));
+	return it->get();
 }
 
 void Mui_box::clear() {
@@ -1775,6 +1785,472 @@ std::string Mui_tabs::value_text() const {
 		return keys[index];
 	}
 	return std::to_string(index);
+}
+
+/*
+ *  Mui_tree_state
+ */
+
+std::string Mui_tree_state::serialise() const {
+	std::string out;
+	for (const auto& id : open) {
+		if (!out.empty()) {
+			out += ' ';
+		}
+		out += id;
+	}
+	if (!selected.empty()) {
+		if (!out.empty()) {
+			out += ' ';
+		}
+		out += "> " + selected;
+	}
+	return out;
+}
+
+void Mui_tree_state::parse(const std::string& text) {
+	open.clear();
+	selected.clear();
+	std::istringstream in(text);
+	std::string        tok;
+	bool               sel = false;
+	while (in >> tok) {
+		if (tok == ">") {
+			sel = true;
+		} else if (sel) {
+			selected = tok;
+			sel      = false;
+		} else {
+			open.insert(tok);
+		}
+	}
+}
+
+/*
+ *  Mui_tree
+ */
+
+namespace {
+	const Mui_tree_node* find_tree_node(const std::vector<Mui_tree_node>& list, const std::string& id) {
+		for (const auto& n : list) {
+			if (n.id == id) {
+				return &n;
+			}
+			if (const Mui_tree_node* c = find_tree_node(n.children, id)) {
+				return c;
+			}
+		}
+		return nullptr;
+	}
+
+	// Ids of the ancestors of id, outermost first. False when id is unknown.
+	bool tree_path(const std::vector<Mui_tree_node>& list, const std::string& id, std::vector<const Mui_tree_node*>& path) {
+		for (const auto& n : list) {
+			if (n.id == id) {
+				return true;
+			}
+			path.push_back(&n);
+			if (tree_path(n.children, id, path)) {
+				return true;
+			}
+			path.pop_back();
+		}
+		return false;
+	}
+
+	void open_all(const Mui_tree_node& n, Mui_tree_state& st) {
+		if (!n.children.empty()) {
+			st.set_open(n.id, true);
+		}
+		for (const auto& c : n.children) {
+			open_all(c, st);
+		}
+	}
+}    // namespace
+
+Mui_tree::Mui_tree(std::string id_, std::vector<Mui_tree_node> nodes_, std::function<void(const std::string&)> select_)
+		: Mui_widget(std::move(id_)), on_select(std::move(select_)), nodes(std::move(nodes_)) {
+	focusable = true;
+}
+
+std::vector<Mui_tree::Row> Mui_tree::rows() const {
+	std::vector<Row>                                                                  out;
+	std::function<void(const std::vector<Mui_tree_node>&, const Mui_tree_node*, int)> walk;
+	walk = [&](const std::vector<Mui_tree_node>& list, const Mui_tree_node* parent, int depth) {
+		for (const auto& n : list) {
+			out.push_back({&n, parent, depth});
+			if (!n.children.empty() && state.is_open(n.id)) {
+				walk(n.children, &n, depth + 1);
+			}
+		}
+	};
+	walk(nodes, nullptr, 0);
+	return out;
+}
+
+int Mui_tree::visible_count() const {
+	return int(rows().size());
+}
+
+bool Mui_tree::has_node(const std::string& node_id) const {
+	return find_tree_node(nodes, node_id) != nullptr;
+}
+
+int Mui_tree::row_of(const std::string& node_id) const {
+	if (node_id.empty()) {
+		return -1;
+	}
+	const auto rs = rows();
+	for (size_t i = 0; i < rs.size(); i++) {
+		if (rs[i].node->id == node_id) {
+			return int(i);
+		}
+	}
+	return -1;
+}
+
+int Mui_tree::row_at(int y) const {
+	if (row_px <= 0 || y < rect.y) {
+		return -1;
+	}
+	const int i = (y - rect.y) / row_px;
+	return i < visible_count() ? i : -1;
+}
+
+TileRect Mui_tree::row_rect(int i) const {
+	return TileRect(rect.x, rect.y + i * row_px, rect.w, row_px);
+}
+
+TileRect Mui_tree::box_rect(int i, int depth) const {
+	const TileRect r   = row_rect(i);
+	const int      pad = std::max(2, indent_px / 4);
+	return TileRect(r.x + pad + depth * indent_px, r.y + (row_px - box_px) / 2, box_px, box_px);
+}
+
+void Mui_tree::measure(Mui_painter& p, int avail_w, int& w, int& h) {
+	row_px    = p.px(metrics(p).control_h);
+	indent_px = p.px(metrics(p).indent * 0.75f);
+	box_px    = std::max(8, row_px / 2);
+	w         = avail_w;
+	h         = row_px * visible_count();
+}
+
+void Mui_tree::paint(Mui_painter& p) {
+	if (row_px <= 0) {
+		return;
+	}
+	const uint8    base = surface(p);
+	const TileRect clip = p.get_clip();
+	const auto     rs   = rows();
+	const int      pad  = std::max(2, indent_px / 4);
+	for (int i = 0; i < int(rs.size()); i++) {
+		const TileRect r = row_rect(i);
+		if (r.y + r.h <= clip.y || r.y >= clip.y + clip.h) {
+			continue;
+		}
+		const Mui_tree_node& n    = *rs[size_t(i)].node;
+		const bool           sel  = state.get_selected() == n.id;
+		uint8                fill = base;
+		if (sel || i == hover) {
+			fill = sel ? p.col(Mui_colour::panel_alt) : Mui_theme::blend_index(base, p.col(Mui_colour::panel_alt), 1, 2);
+			if (stone(p)) {
+				p.fill_rect(r, fill);
+			} else {
+				p.rounded_fill(r, radius(p), fill);
+			}
+			if (sel) {
+				p.fill_rect(TileRect(r.x, r.y + r.h / 5, std::max(3, p.px(4)), r.h * 3 / 5), p.col(Mui_colour::accent));
+			}
+		}
+		const int      depth = rs[size_t(i)].depth;
+		const TileRect br    = box_rect(i, depth);
+		if (!n.children.empty()) {
+			control_box(p, br, fill, p.col(Mui_colour::frame_light));
+			TileRect ir = br;
+			ir.enlarge(-std::max(2, br.w / 5));
+			p.icon(state.is_open(n.id) ? Mui_icon::minus : Mui_icon::plus, ir, p.col(Mui_colour::text));
+		}
+		int right = r.x + r.w - pad;
+		if (n.count >= 0) {
+			const std::string c = std::to_string(n.count);
+			p.text_in_idx(
+					c, TileRect(r.x, r.y, r.w - pad, r.h), Mui_font_role::small, p.col(Mui_colour::text_dim), fill,
+					Mui_align::right);
+			right -= p.text_width(c, Mui_font_role::small) + pad;
+		}
+		const int lx = br.x + br.w + pad;
+		p.text_in_idx(
+				n.label, TileRect(lx, r.y, std::max(0, right - lx), r.h), Mui_font_role::body,
+				p.col(n.enabled ? Mui_colour::text : Mui_colour::text_dim), fill, Mui_align::left);
+	}
+	const int sel_row = row_of(state.get_selected());
+	if (is_focus() && sel_row >= 0) {
+		p.focus_ring(row_rect(sel_row), stone(p) ? 0 : radius(p));
+	}
+}
+
+void Mui_tree::scroll_to(int i) {
+	if (i < 0 || row_px <= 0) {
+		return;
+	}
+	for (Mui_widget* w = parent; w; w = w->parent) {
+		if (auto* sv = dynamic_cast<Mui_scroll_view*>(w)) {
+			sv->ensure_visible(row_rect(i));
+			return;
+		}
+	}
+}
+
+void Mui_tree::set_open(const Mui_tree_node& n, bool value) {
+	if (n.children.empty() || state.is_open(n.id) == value) {
+		return;
+	}
+	state.set_open(n.id, value);
+	// A hidden selection moves up to the node that was closed.
+	bool moved = false;
+	if (!value && !state.get_selected().empty() && find_tree_node(n.children, state.get_selected())) {
+		state.set_selected(n.id);
+		moved = true;
+	}
+	invalidate();
+	if (on_toggle) {
+		auto cb = on_toggle;
+		cb();
+	}
+	if (moved && on_select) {
+		auto cb = on_select;
+		cb(n.id);
+	}
+}
+
+void Mui_tree::expand(const std::string& node_id) {
+	if (const Mui_tree_node* n = find_tree_node(nodes, node_id)) {
+		set_open(*n, true);
+	}
+}
+
+void Mui_tree::collapse(const std::string& node_id) {
+	if (const Mui_tree_node* n = find_tree_node(nodes, node_id)) {
+		set_open(*n, false);
+	}
+}
+
+void Mui_tree::select(const std::string& node_id, bool notify) {
+	const Mui_tree_node* n = find_tree_node(nodes, node_id);
+	if (!n || !n->enabled) {
+		return;
+	}
+	state.set_selected(node_id);
+	invalidate();
+	scroll_to(row_of(node_id));
+	if (notify && on_select) {
+		auto cb = on_select;
+		cb(node_id);
+	}
+}
+
+void Mui_tree::reveal(const std::string& node_id) {
+	std::vector<const Mui_tree_node*> path;
+	if (!tree_path(nodes, node_id, path)) {
+		return;
+	}
+	bool changed = false;
+	for (const Mui_tree_node* a : path) {
+		if (!state.is_open(a->id)) {
+			state.set_open(a->id, true);
+			changed = true;
+		}
+	}
+	if (changed) {
+		invalidate();
+		if (on_toggle) {
+			auto cb = on_toggle;
+			cb();
+		}
+	}
+}
+
+void Mui_tree::expand_all_under(const std::string& node_id) {
+	if (const Mui_tree_node* n = find_tree_node(nodes, node_id)) {
+		open_all(*n, state);
+		invalidate();
+		if (on_toggle) {
+			auto cb = on_toggle;
+			cb();
+		}
+	}
+}
+
+void Mui_tree::move_to(int i) {
+	const auto rs = rows();
+	if (i >= 0 && i < int(rs.size())) {
+		select(rs[size_t(i)].node->id);
+	}
+}
+
+bool Mui_tree::on_mouse_down(int x, int y, int button) {
+	ignore_unused(x);
+	press = -1;
+	if (button != 1) {
+		return false;
+	}
+	press = row_at(y);
+	return true;
+}
+
+bool Mui_tree::on_mouse_up(int x, int y, int button, bool inside) {
+	const int i = press;
+	press       = -1;
+	if (button != 1 || !inside || i < 0 || i != row_at(y)) {
+		return true;
+	}
+	const auto rs = rows();
+	if (i >= int(rs.size())) {
+		return true;
+	}
+	const Mui_tree_node& n = *rs[size_t(i)].node;
+	if (!n.enabled) {
+		return true;
+	}
+	if (n.children.empty()) {
+		select(n.id);
+		return true;
+	}
+	TileRect br = box_rect(i, rs[size_t(i)].depth);
+	br.enlarge(std::max(2, indent_px / 4));
+	if (br.has_point(x, y)) {
+		set_open(n, !state.is_open(n.id));
+	} else {
+		select(n.id);
+		set_open(n, !state.is_open(n.id));
+	}
+	return true;
+}
+
+bool Mui_tree::on_hover_move(int x, int y) {
+	const int h = x < 0 || !rect.has_point(x, y) ? -1 : row_at(y);
+	if (h == hover) {
+		return false;
+	}
+	hover = h;
+	return true;
+}
+
+bool Mui_tree::on_key(SDL_Keycode key, int unicode) {
+	// Shifted keys arrive as the unshifted key plus the character typed.
+	if (unicode == '*') {
+		key = SDLK_ASTERISK;
+	} else if (unicode == '+') {
+		key = SDLK_PLUS;
+	}
+	const auto rs = rows();
+	if (rs.empty()) {
+		return false;
+	}
+	const int cur = row_of(state.get_selected());
+	switch (key) {
+	case SDLK_UP:
+	case SDLK_DOWN: {
+		// Next enabled row in that direction; none left lets the focus move on.
+		const int dir = key == SDLK_UP ? -1 : 1;
+		for (int i = cur < 0 ? (dir > 0 ? 0 : int(rs.size()) - 1) : cur + dir; i >= 0 && i < int(rs.size()); i += dir) {
+			if (rs[size_t(i)].node->enabled) {
+				move_to(i);
+				return true;
+			}
+		}
+		return cur < 0;
+	}
+	case SDLK_HOME:
+	case SDLK_END: {
+		const int dir = key == SDLK_HOME ? 1 : -1;
+		for (int i = dir > 0 ? 0 : int(rs.size()) - 1; i >= 0 && i < int(rs.size()); i += dir) {
+			if (rs[size_t(i)].node->enabled) {
+				move_to(i);
+				break;
+			}
+		}
+		return true;
+	}
+	case SDLK_RIGHT:
+	case SDLK_PLUS:
+	case SDLK_KP_PLUS:
+	case SDLK_EQUALS: {
+		if (cur < 0) {
+			move_to(0);
+			return true;
+		}
+		const Mui_tree_node& n = *rs[size_t(cur)].node;
+		if (!n.children.empty()) {
+			if (!state.is_open(n.id)) {
+				set_open(n, true);
+			} else {
+				move_to(cur + 1);
+			}
+		}
+		return true;
+	}
+	case SDLK_LEFT:
+	case SDLK_MINUS:
+	case SDLK_KP_MINUS: {
+		if (cur < 0) {
+			return true;
+		}
+		const Mui_tree_node& n = *rs[size_t(cur)].node;
+		if (!n.children.empty() && state.is_open(n.id)) {
+			set_open(n, false);
+		} else if (rs[size_t(cur)].parent) {
+			select(rs[size_t(cur)].parent->id);
+		}
+		return true;
+	}
+	case SDLK_ASTERISK:
+	case SDLK_KP_MULTIPLY:
+		if (cur >= 0) {
+			expand_all_under(rs[size_t(cur)].node->id);
+		}
+		return true;
+	default:
+		return false;
+	}
+}
+
+bool Mui_tree::activate() {
+	const auto rs = rows();
+	if (rs.empty()) {
+		return false;
+	}
+	const int cur = row_of(state.get_selected());
+	if (cur < 0) {
+		move_to(0);
+		return true;
+	}
+	const Mui_tree_node& n = *rs[size_t(cur)].node;
+	if (!n.children.empty()) {
+		set_open(n, !state.is_open(n.id));
+	}
+	select(n.id);
+	return true;
+}
+
+bool Mui_tree::find_part(const std::string& want, TileRect& r) {
+	if (id.empty() || want.size() <= id.size() + 1 || want.compare(0, id.size(), id) != 0 || want[id.size()] != '.') {
+		return false;
+	}
+	std::string part = want.substr(id.size() + 1);
+	bool        box  = false;
+	if (part.size() > 4 && part.compare(part.size() - 4, 4, ".box") == 0) {
+		box  = true;
+		part = part.substr(0, part.size() - 4);
+	}
+	const int i = row_of(part);
+	if (i < 0) {
+		return false;
+	}
+	scroll_to(i);
+	const auto rs = rows();
+	r             = box ? box_rect(i, rs[size_t(i)].depth) : row_rect(i);
+	return true;
 }
 
 /*
