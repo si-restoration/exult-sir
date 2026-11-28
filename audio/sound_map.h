@@ -44,6 +44,17 @@ enum class Sfx_event {
 	Gump_close,
 	Page_turn,
 	Engine,          // other numbered engine sounds
+	Usecode_call,    // the engine enters usecode function fn (no sound call needed); see docs/sound_map.md
+	Count_
+};
+// Volume categories: one player volume each (see sound_categories.h). The names are the config keys
+// config/audio/categories/<name> and the rule key category=<name>.
+enum class Sfx_category {
+	Combat,
+	Interface,
+	Ambience,
+	World,
+	Magic,
 	Count_
 };
 
@@ -96,6 +107,7 @@ struct Sfx_ctx {
 	int       ty            = -1;
 	int       dir           = 0;     // page turn: 1 next, -1 previous
 	int       site          = -1;    // Sfx_site, or -1 when the hook does not say
+	int       category      = -1;    // Sfx_category, or -1 = from the table in sound_categories.cc
 };
 
 struct Sfx_result {
@@ -104,6 +116,7 @@ struct Sfx_result {
 	bool        silent         = false;    // rule said 'none'
 	bool        mapped         = false;    // a rule matched
 	int         line           = 0;        // line of the winning rule
+	int         category       = 0;        // Sfx_category: the rule's category=, else ctx.category, else the table
 };
 
 class Sound_map {
@@ -130,8 +143,17 @@ public:
 	static const std::string& mod_name();
 	static int rule_count();
 	static bool tracing();    // EXULT_SFX_TRACE set
+	static bool               tracing_categories();    // EXULT_SFX_TRACE=2: trace lines also name the category and its percent
+
+	// True when at least one event=usecode_call rule is loaded. One inline test per usecode function entry.
+	static bool has_call_rules() {
+		return call_rules;
+	}
 	static const char* event_name(Sfx_event e);
 	static const char*        site_name(Sfx_site s);
+
+private:
+	static inline bool call_rules = false;
 };
 
 #endif

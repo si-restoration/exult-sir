@@ -22,6 +22,8 @@
 
 #include "sound_map.h"
 
+#include "sound_categories.h"
+
 #include <cstdio>
 #include <cstdlib>
 #include <iostream>
@@ -59,6 +61,7 @@ namespace {
 		int       out        = -1;
 		bool      silent     = false;
 		int       volume     = 100;
+		int                  category   = -1;    // category= override, -1 = from the table
 		int       line       = 0;
 		int       score      = 0;
 	};
@@ -73,8 +76,9 @@ namespace {
 
 	State state;
 
-	const char* const event_names[] = {"any", "usecode", "usecode_item", "script", "egg", "shape_sfx", "swing", "hit",
-									   "hit_layer", "deflect", "gump_open", "gump_close", "page_turn", "engine"};
+	const char* const event_names[]
+			= {"any",       "usecode", "usecode_item", "script",     "egg",       "shape_sfx", "swing",       "hit",
+			   "hit_layer", "deflect", "gump_open",    "gump_close", "page_turn", "engine",    "usecode_call"};
 	const char* const site_names[]  = {"gump_button", "pickup_refused", "drop_refused", "drop_gump",     "drop_map",
 									   "ready_drop",  "schedule",       "guard_hammer", "deflect_actor", "deflect_object"};
 	const char* const gump_names[]  = {"container", "paperdoll", "stats", "combat_stats", "spellbook", "spellscroll",
@@ -321,9 +325,19 @@ namespace {
 		} else if (check && !check(r.out)) {
 			return "target " + tok[i] + " has no sound file and is not in the stock pack";
 		}
+		if (r.event == Sfx_event::Usecode_call && r.fn < 0) {
+			return "event=usecode_call needs fn=<function number>";
+		}
 		for (i++; i < tok.size(); i++) {
-			if (tok[i].compare(0, 7, "volume=") != 0 || !parse_int(tok[i].substr(7), r.volume) || r.volume < 1 || r.volume > 400) {
-				return "bad option '" + tok[i] + "' (volume=1..400)";
+			if (tok[i].compare(0, 9, "category=") == 0) {
+				r.category = category_from_name(tok[i].c_str() + 9);
+				if (r.category < 0) {
+					return "unknown category '" + tok[i].substr(9) + "'";
+				}
+			} else if (
+					tok[i].compare(0, 7, "volume=") != 0 || !parse_int(tok[i].substr(7), r.volume) || r.volume < 1
+					|| r.volume > 400) {
+				return "bad option '" + tok[i] + "' (volume=1..400 or category=<name>)";
 			}
 		}
 		return "";
@@ -334,6 +348,7 @@ void Sound_map::clear() {
 	const bool ena = state.enabled;
 	state          = State();
 	state.enabled  = ena;
+	call_rules     = false;
 }
 
 int Sound_map::load_text(const std::string& text, const std::string& game_name, const Target_check& check, const std::string& source) {
@@ -420,16 +435,23 @@ int Sound_map::load_text(const std::string& text, const std::string& game_name, 
 		const bool ena = state.enabled;
 		state          = State();
 		state.enabled  = ena;
+		call_rules     = false;
 		return 0;
 	}
 	state.rules = std::move(rules);
 	state.name  = name;
+	for (const Rule& r : state.rules) {
+		if (r.event == Sfx_event::Usecode_call) {
+			call_rules = true;
+		}
+	}
 	return static_cast<int>(state.rules.size());
 }
 
 Sfx_result Sound_map::resolve(const Sfx_ctx& ctx) {
 	Sfx_result res;
-	res.sfx = ctx.sfx;
+	res.sfx      = ctx.sfx;
+	res.category = static_cast<int>(category_of(ctx));
 	if (!state.enabled || !state.loaded) {
 		return res;
 	}
@@ -440,6 +462,9 @@ Sfx_result Sound_map::resolve(const Sfx_ctx& ctx) {
 	res.mapped         = true;
 	res.line           = r->line;
 	res.volume_percent = r->volume;
+	if (r->category >= 0) {
+		res.category = r->category;
+	}
 	if (r->silent) {
 		res.silent = true;
 	} else {
@@ -478,6 +503,13 @@ bool Sound_map::tracing() {
 	return on;
 }
 
+bool Sound_map::tracing_categories() {
+	static const bool on = [] {
+		const char* v = std::getenv("EXULT_SFX_TRACE");
+		return v && v[0] == '2';
+	}();
+	return on;
+}
 const char* Sound_map::event_name(Sfx_event e) {
 	return event_names[static_cast<int>(e)];
 }

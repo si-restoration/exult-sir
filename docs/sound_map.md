@@ -12,12 +12,14 @@ With no `sound_map.txt` nothing changes. Every sound plays the number the engine
 2. [Events](#events)
 3. [Keys](#keys)
 4. [Which rule wins](#which-rule-wins)
-5. [Examples](#examples)
-6. [Black Gate and Serpent Isle](#black-gate-and-serpent-isle)
-7. [Choosing original or mod sounds](#choosing-original-or-mod-sounds)
-8. [Loading and error handling](#loading-and-error-handling)
-9. [Debugging](#debugging)
-10. [Compatibility notes](#compatibility-notes)
+5. [Volume categories](#volume-categories)
+6. [usecode_call](#usecode_call)
+7. [Examples](#examples)
+8. [Black Gate and Serpent Isle](#black-gate-and-serpent-isle)
+9. [Choosing original or mod sounds](#choosing-original-or-mod-sounds)
+10. [Loading and error handling](#loading-and-error-handling)
+11. [Debugging](#debugging)
+12. [Compatibility notes](#compatibility-notes)
 ---
 ## File format
 One statement per line. A `#` starts a comment, either on its own line or after whitespace at the end of a line. Blank lines are ignored. Keywords and keys are lower case. Numbers are decimal or `0x` hex.
@@ -30,9 +32,9 @@ One statement per line. A `#` starts a comment, either on its own line or after 
 | `define wclass <name> <shape>...` | A named list of weapon shapes. |
 | `define armour <name> <shape>...` | A named list of armour shapes. |
 | `define surface <name> <shape>...` | A named list of target shapes (monsters or NPCs), for example everything made of flesh. |
-| `rule <key>=<value>... -> <target> [volume=<percent>]` | A rule. |
+| `rule <key>=<value>... -> <target> [volume=<percent>] [category=<name>]` | A rule. |
 
-A rule needs an `event=` key. `<target>` is a sound number, or `none` to play nothing. `volume` is a percentage of the volume the engine would have used (1 to 400, default 100, never above the mixer maximum).
+A rule needs an `event=` key. `<target>` is a sound number, or `none` to play nothing. `volume` is a percentage of the volume the engine would have used (1 to 400, default 100, never above the mixer maximum). `category` puts the sound in one of the [volume categories](#volume-categories) instead of the default for its event.
 
 A sound number is the number in the running game. Serpent Isle numbers are used in Serpent Isle and Black Gate numbers in Black Gate.
 
@@ -53,6 +55,7 @@ A target number must have a loose `sfx/NNN.wav` file or exist in the stock sound
 | `gump_close` | A window closes. Stock plays nothing, except for the checkmark button. |
 | `page_turn` | A page of a spell book or a book is turned. Stock plays nothing. |
 | `engine` | Other numbered sounds the engine chooses itself (drag and drop, schedules such as forging and weaving, thunder, earthquakes, ambient sounds, monster spells). |
+| `usecode_call` | The engine enters usecode function `fn`. Plays no sound by itself; a rule gives it one. See [usecode_call](#usecode_call). |
 | `any` | Matches every event. The least specific rule. |
 
 `hit_layer`, `gump_close` and `page_turn` have no stock sound, so they play only when a rule matches.
@@ -105,6 +108,26 @@ The most specific matching rule wins. Each key has a weight, and one heavier key
 | 1 | `event` other than `any` |
 
 When two rules have the same weight, the one later in the file wins. A mod can therefore append an override. The engine asks once per sound. There is no chaining, except that `hit_layer` is asked after `hit` and plays in addition.
+## Volume categories
+Every sound that goes through the sound map belongs to one of five categories, and the player sets one volume (0 to 100 percent, never above 100) for each. Music and speech keep their own volumes.
+| Category | Default for |
+|---|---|
+| `combat` | `swing`, `hit`, `hit_layer`, `deflect`, and the `deflect_actor` and `deflect_object` sites. |
+| `interface` | `gump_open`, `gump_close`, `page_turn`, and the `gump_button`, `pickup_refused`, `drop_refused`, `drop_gump`, `drop_map` and `ready_drop` sites. |
+| `ambience` | `egg`, and `engine` sounds that name no site (ambient sounds, weather). |
+| `world` | `usecode`, `usecode_item`, `script`, `shape_sfx`, `usecode_call`, and the `schedule` and `guard_hammer` sites. |
+| `magic` | Explosions, thunder and the fire field spell, which the engine puts in `magic` itself. Sounds a spell plays from usecode are `world` unless a rule says `category=magic`. |
+A rule can move a sound to another category with `category=<name>` after the target, for example `rule event=usecode sfx=12 -> 1800 category=magic`. A rule with an unknown category name is reported with its line and dropped, and the rest of the file loads.
+The volumes are the keys `config/audio/categories/<name>` in `exult.cfg` (percent, default 100). The tables (the names, the default of each event and site, the 0 to 100 range) are in `audio/sound_categories.cc`.
+The final volume of a sound is worked out in this order: the volume the engine chose, the rule's `volume=` percent, the category percent, then `sfx_volume`. A category at 100 changes nothing, so with all categories at 100 every sound plays exactly as before. A category at 0 plays nothing. With `EXULT_SFX_TRACE=2` each `SFX-MAP` line also ends with `cat=<name> catpct=<percent>`.
+Sound calls that do not go through the sound map (speech, music, and a few direct calls) are not in a category.
+## usecode_call
+`event=usecode_call` fires when the engine enters a usecode function, so a sound can be attached to a function that plays none. It needs `fn=`. `shape` and `frame` are those of the object the function was called for (the `itemref`), for example the bucket. The rule's target plays once for each entry into the function. A function a mod overrides and then calls with `.original` counts once, not twice.
+```
+# Using a bucket on a well. Retail fn 0x889 runs once per use, when the bucket is filled.
+rule event=usecode_call fn=0x889 shape=810 -> 30
+```
+With no `usecode_call` rule loaded the cost is one boolean test for each function entry. To find which function runs at the moment you want, add a `usecode_call` rule for any function and run with `EXULT_SFX_TRACE=1`: every function entry then prints a `SFX-MAP event=usecode_call` line with its number and the caller's shape.
 ## Examples
 ```
 # sound_map.txt
@@ -152,7 +175,7 @@ The key is global, not per game. The themed Options window shows it as a row on 
 ## Loading and error handling
 The map is read when the game starts and again when the audio settings are applied. A bad line is reported once on standard error as `SOUNDMAP: sound_map.txt:<line>: <reason>` and skipped. It is never fatal. A file with `game bg` is ignored in Serpent Isle, and the reverse.
 ## Debugging
-Set the environment variable `EXULT_SFX_TRACE=1`. Exult then prints one `SFX-MAP` line to standard error for every sound the engine asks about (event, number, function, shape, the number it became, and the line of the winning rule) and one `SFX-PLAY` line for every sample it plays (`loose=1` means a loose file was used).
+Set the environment variable `EXULT_SFX_TRACE=1` (`2` adds the category). Exult then prints one `SFX-MAP` line to standard error for every sound the engine asks about (event, number, function, shape, the number it became, and the line of the winning rule) and one `SFX-PLAY` line for every sample it plays (`loose=1` means a loose file was used).
 ## Compatibility notes
 * Scripts restored from a save game lose the usecode function that created them. `fn` does not match them (their `fn` is -1). Key such sounds by `shape` or `sfx` instead.
 * Sounds played through the Audio code by number only, such as speech and music, are not affected.

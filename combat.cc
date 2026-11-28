@@ -325,7 +325,8 @@ bool Combat_schedule::teleport() {
 	const bool        fire_safe = inf.get_monster_info_safe()->get_immune() & (1 << Weapon_data::fire_damage);
 	eman->add_effect(std::make_unique<Fire_field_effect>(src, npc->get_property(Actor::intelligence), fire_safe));
 	const int sfx = Audio::game_sfx(43);
-	Audio::get_ptr()->play_engine_sfx(sfx, npc);    // The weird noise.
+	Audio::get_ptr()->play_engine_sfx(
+			sfx, npc, AUDIO_MAX_VOLUME, 0, -1, static_cast<int>(Sfx_category::Magic));    // The weird noise.
 	// check line of sight now to give it the appearance of the spell
 	// failing as in the original
 	if (!Fast_pathfinder_client::is_straight_path(npc, trg)) {

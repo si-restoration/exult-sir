@@ -132,6 +132,8 @@
 		E700DC241A6E2CE7006C8BE4 /* RawAudioSample.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DBA51A6E2CE7006C8BE4 /* RawAudioSample.cc */; };
 		E700DC281A6E2CE7006C8BE4 /* VocAudioSample.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DBAB1A6E2CE7006C8BE4 /* VocAudioSample.cc */; };
 		E700DC291A6E2CE7006C8BE4 /* WavAudioSample.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DBAD1A6E2CE7006C8BE4 /* WavAudioSample.cc */; };
+		A53D0E7B4C1F9A2D6B83E501 /* sound_map.cc in Sources */ = {isa = PBXBuildFile; fileRef = A53D0E7B4C1F9A2D6B83E503 /* sound_map.cc */; };
+		A53D0E7B4C1F9A2D6B83E511 /* sound_categories.cc in Sources */ = {isa = PBXBuildFile; fileRef = A53D0E7B4C1F9A2D6B83E513 /* sound_categories.cc */; };
 		E700DC2C1A6E2D6A006C8BE4 /* soundtest.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC2A1A6E2D6A006C8BE4 /* soundtest.cc */; };
 		E700DC8D1A6E30A7006C8BE4 /* actions.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC341A6E30A7006C8BE4 /* actions.cc */; };
 		E700DC8E1A6E30A7006C8BE4 /* actorio.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC361A6E30A7006C8BE4 /* actorio.cc */; };
@@ -592,6 +594,10 @@
 		E700DBAC1A6E2CE7006C8BE4 /* VocAudioSample.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = VocAudioSample.h; sourceTree = "<group>"; };
 		E700DBAD1A6E2CE7006C8BE4 /* WavAudioSample.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = WavAudioSample.cc; sourceTree = "<group>"; };
 		E700DBAE1A6E2CE7006C8BE4 /* WavAudioSample.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = WavAudioSample.h; sourceTree = "<group>"; };
+		A53D0E7B4C1F9A2D6B83E503 /* sound_map.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = sound_map.cc; sourceTree = "<group>"; };
+		A53D0E7B4C1F9A2D6B83E504 /* sound_map.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = sound_map.h; sourceTree = "<group>"; };
+		A53D0E7B4C1F9A2D6B83E513 /* sound_categories.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = sound_categories.cc; sourceTree = "<group>"; };
+		A53D0E7B4C1F9A2D6B83E514 /* sound_categories.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = sound_categories.h; sourceTree = "<group>"; };
 		E700DC2A1A6E2D6A006C8BE4 /* soundtest.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = soundtest.cc; sourceTree = "<group>"; };
 		E700DC2B1A6E2D6A006C8BE4 /* soundtest.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = soundtest.h; sourceTree = "<group>"; };
 		E700DC2E1A6E2DBC006C8BE4 /* common_types.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = common_types.h; sourceTree = "<group>"; };
@@ -1176,6 +1182,10 @@
 				E700DBAC1A6E2CE7006C8BE4 /* VocAudioSample.h */,
 				E700DBAD1A6E2CE7006C8BE4 /* WavAudioSample.cc */,
 				E700DBAE1A6E2CE7006C8BE4 /* WavAudioSample.h */,
+				A53D0E7B4C1F9A2D6B83E503 /* sound_map.cc */,
+				A53D0E7B4C1F9A2D6B83E504 /* sound_map.h */,
+				A53D0E7B4C1F9A2D6B83E513 /* sound_categories.cc */,
+				A53D0E7B4C1F9A2D6B83E514 /* sound_categories.h */,
 			);
 			name = audio;
 			path = ../audio;
@@ -2343,6 +2353,8 @@
 				E700DC981A6E30A7006C8BE4 /* effects.cc in Sources */,
 				E700DCA11A6E30A7006C8BE4 /* istring.cc in Sources */,
 				E700DC291A6E2CE7006C8BE4 /* WavAudioSample.cc in Sources */,
+				A53D0E7B4C1F9A2D6B83E501 /* sound_map.cc in Sources */,
+				A53D0E7B4C1F9A2D6B83E511 /* sound_categories.cc in Sources */,
 				E700DCA91A6E30A7006C8BE4 /* palette.cc in Sources */,
 				E700DCDB1A6E30D8006C8BE4 /* contain.cc in Sources */,
 				E700DE821A6E3497006C8BE4 /* Face_button.cc in Sources */,
