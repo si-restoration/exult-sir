@@ -36,6 +36,51 @@
 
 #include "common_types.h"
 
+#include <string>
+
+/*
+ *  Text input (the IME field editor on macOS, the on-screen keyboard on touch
+ *  screens) has one owner at a time, and SDL_StartTextInput is never called
+ *  twice without SDL_StopTextInput in between. Callers pass themselves as the
+ *  owner. A start by a second owner on the same SDL window hands input over
+ *  without SDL calls (a dialog opened over a window); the owner then changes.
+ *  stop() is a no-op (SKIP) unless the caller holds input. An owner must stop before
+ *  it is destroyed. EXULT_TEXTINPUT_TRACE=1 logs every start, stop and
+ *  handover and skipped stop to stderr, and every rule break (TAKEOVER,
+ *  STRAY, LOST, UNPUMPED).
+ */
+namespace TextInput {
+	struct Stats {
+		unsigned starts;       // SDL_StartTextInput calls made
+		unsigned stops;        // SDL_StopTextInput calls made
+		unsigned handovers;    // Input passed to another owner on the same window
+		unsigned takeovers;    // A start while another owner held input on another window (stopped first)
+		unsigned strays;       // A start while SDL had text input on that no owner held (stopped first)
+		unsigned lost;         // The owner's input was found switched off behind its back
+		unsigned ignored;      // stop() while another owner held input (a no-op)
+		unsigned unpumped;     // A stop with no event pump since the start (see pumped())
+	};
+
+	struct Area {
+		int gx1, gy1, gx2, gy2;    // Game coordinates
+	};
+
+	// Gives `owner` text input on `window`. A touch UI also gets the input area.
+	void start(const void* owner, const char* who, SDL_Window* window, const Area* area = nullptr);
+	// Stops text input if `owner` holds it.
+	void stop(const void* owner);
+	// A modal loop has pumped events (Mui_window::run() calls it; an SDL event watch counts too).
+	void pumped();
+	// Stops text input whoever holds it (the window on top wants none).
+	void        stop_all(const char* who);
+	const void* owner();
+	bool        held_by(const void* owner);
+	Stats       stats();
+	// True when SDL's text input state agrees with the owner record, every start has a stop
+	// and no rule was broken.
+	bool balanced(std::string* why = nullptr);
+}    // namespace TextInput
+
 class TouchUI {
 public:
 	static uint32 eventType;

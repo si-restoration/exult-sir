@@ -279,10 +279,7 @@ Notebook_gump* Notebook_gump::create() {
 		instance = new Notebook_gump;
 		if (touchui != nullptr) {
 			touchui->hideGameControls();
-			SDL_Window* window = gwin->get_win()->get_screen_window();
-			if (!SDL_TextInputActive(window)) {
-				TouchUI::startTextInput(window);
-			}
+			TextInput::start(instance, "Notebook_gump", gwin->get_win()->get_screen_window());
 		}
 	}
 	return instance;
@@ -312,11 +309,9 @@ Notebook_gump::~Notebook_gump() {
 		if (!gumpman->gump_mode()) {
 			touchui->showGameControls();
 		}
-		SDL_Window* window = gwin->get_win()->get_screen_window();
-		if (SDL_TextInputActive(window)) {
-			SDL_StopTextInput(window);
-		}
 	}
+	// A click in the text starts text input on any platform; it ends with the notebook.
+	TextInput::stop(this);
 }
 
 /*
@@ -443,9 +438,7 @@ Gump_button* Notebook_gump::on_button(
 		cursor.offset = offset + coff;
 		paint();
 		updnx = cursor.x - x - lpagex;
-		if (!SDL_TextInputActive(window)) {
-			TouchUI::startTextInput(window);
-		}
+		TextInput::start(this, "Notebook_gump", window);
 	} else {
 		offset += -coff;    // New offset.
 		if (offset >= static_cast<int>(note->text.length())) {
@@ -466,9 +459,7 @@ Gump_button* Notebook_gump::on_button(
 			cursor.offset = offset + coff;
 			paint();
 			updnx = cursor.x - x - rpagex;
-			if (!SDL_TextInputActive(window)) {
-				TouchUI::startTextInput(window);
-			}
+			TextInput::start(this, "Notebook_gump", window);
 		}
 	}
 	return nullptr;

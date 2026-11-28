@@ -218,8 +218,8 @@ void CheatScreen::begin_screen() {
 		// Set the text input area to be just to the right of the prompt, and 10 pixels high.
 		const int prompt_y = 81;
 		const int input_x  = 64 + 15;
-		TouchUI::setTextInputArea(window, input_x, prompt_y, maxx, prompt_y + 10);
-		TouchUI::startTextInput(window);
+		const TextInput::Area area{input_x, prompt_y, maxx, prompt_y + 10};
+		TextInput::start(this, "CheatScreen", window, &area);
 	}
 
 	// Pause the game
@@ -263,7 +263,6 @@ void CheatScreen::end_screen() {
 	}
 	session->scene_layers.reset();
 	Scene_layer& scene_obj = session->scene_obj;
-	SDL_Window*  window    = gwin->get_win()->get_screen_window();
 	// Make sure drawing is no longer redirected to the scene buffer (in case a
 	// render loop broke out before its end_frame), then hide the scene layer
 	// before the game view is repainted below; scene_obj's destructor removes it
@@ -289,10 +288,9 @@ void CheatScreen::end_screen() {
 		if (!gumpman->gump_mode()) {
 			touchui->showGameControls();
 		}
-		if (SDL_TextInputActive(window)) {
-			SDL_StopTextInput(window);
-		}
 	}
+	// Whatever the screen started (on a touch screen, or by a tap) ends with it.
+	TextInput::stop(this);
 	// Removes the scene layer.
 	session.reset();
 }
@@ -881,9 +879,7 @@ SDL_Keycode CheatScreen::GetKey(const std::vector<Hotspot*>& hotspots, SDL_Keyco
 					// Will allow single finger swipes
 					if (numFingers > 0) {
 						// Hide on screen keyboard if we are swiping
-						if (SDL_TextInputActive(window)) {
-							SDL_StopTextInput(window);
-						}
+						TextInput::stop(this);
 						// Accumulate the deltas onto
 						// the vector
 						swipe.dx += event.tfinger.dx;
@@ -936,10 +932,12 @@ SDL_Keycode CheatScreen::GetKey(const std::vector<Hotspot*>& hotspots, SDL_Keyco
 							// Touch on the cheat screen will bring up the
 							// keyboard but not if the tap was within a 20 pixel
 							// border on the edge of the cheat screen.
-							if (SDL_TextInputActive(window)) {
-								SDL_StopTextInput(window);
-							} else if (gx > 20 && gy > 20 && gx < (maxx - 20) && gy < (maxy - 20)) {
-								TouchUI::startTextInput(window);
+							if (touchui != nullptr) {
+								if (TextInput::held_by(this)) {
+									TextInput::stop(this);
+								} else if (gx > 20 && gy > 20 && gx < (maxx - 20) && gy < (maxy - 20)) {
+									TextInput::start(this, "CheatScreen", window);
+								}
 							}
 						}
 					}

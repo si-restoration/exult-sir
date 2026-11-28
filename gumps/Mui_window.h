@@ -258,7 +258,6 @@ private:
 	Mui_widget*          hover         = nullptr;
 	Mui_widget*          focus         = nullptr;
 	Mui_widget*          pressed       = nullptr;
-	bool                 text_input_on = false;
 	uint32               caret_ticks   = 0;
 
 	std::vector<std::function<void()>> pending;
@@ -281,6 +280,8 @@ private:
 	void                     move_focus(int dir);
 	void                     clear_pointers();
 	void                     update_text_input();
+	void                     sync_text_input();
+	bool                     wants_text_input() const;
 	std::string              focus_id_for_rebuild;
 	std::string              requested_focus;
 };

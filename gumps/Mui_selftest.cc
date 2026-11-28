@@ -42,6 +42,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "keyactions.h"
 #include "listfiles.h"
 #include "mouse.h"
+#include "touchui.h"
 #include "ucmachine.h"
 #include "vgafile.h"
 
@@ -571,6 +572,34 @@ namespace {
 		} else if (cmd == "expect-focus") {
 			Mui_widget* f = win ? win->get_focus() : nullptr;
 			expect(f && f->id == rest, "focus " + rest, f ? f->id : "<none>");
+		} else if (cmd == "focus") {
+			Mui_widget* w = win ? win->find(rest) : nullptr;
+			if (w) {
+				win->set_focus(w);
+			} else {
+				expect(false, "focus " + rest, "no such widget");
+			}
+		} else if (cmd == "expect-text-input") {
+			// on: the window on top holds text input and SDL has it on. off: nobody holds it and SDL has it off.
+			SDL_Window* sw  = gwin->get_win()->get_screen_window();
+			const bool  sdl = SDL_TextInputActive(sw);
+			const bool  own = TextInput::owner() != nullptr;
+			const bool  ok  = rest == "on" ? (sdl && own && (!win || TextInput::held_by(win))) : (!sdl && !own);
+			expect(ok, "text-input " + rest, std::string("sdl ") + (sdl ? "on" : "off") + ", owner " + (own ? "yes" : "none"));
+		} else if (cmd == "expect-text-input-balanced") {
+			// Every start has a stop, no takeover, no stray start, no lost input (EXULT_TEXTINPUT_TRACE logs each).
+			std::string why;
+			const auto  ts = TextInput::stats();
+			const bool  ok = TextInput::balanced(&why);
+			std::cout << "MUI-TEST info text-input starts " << ts.starts << " stops " << ts.stops << " takeovers " << ts.takeovers
+					  << " strays " << ts.strays << " lost " << ts.lost << " unpumped " << ts.unpumped << " ignored " << ts.ignored
+					  << std::endl;
+			expect(ok, "text-input balanced", why);
+		} else if (cmd == "expect-text-input-starts") {
+			unsigned at_least = 0;
+			args >> at_least;
+			expect(TextInput::stats().starts >= at_least, "text-input starts >= " + rest,
+				   std::to_string(TextInput::stats().starts));
 		} else if (cmd == "expect-open") {
 			expect(st.last_opened.find(rest) != std::string::npos, "opened " + rest, st.last_opened);
 		} else if (cmd == "expect-window") {

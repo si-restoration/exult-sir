@@ -20,9 +20,12 @@
 
 #include "touchui.h"
 
+#include "exult.h"
 #include "gamewin.h"
 
+#include <cstdlib>
 #include <cstring>
+#include <iostream>
 #include <limits>
 
 uint32 TouchUI::eventType = std::numeric_limits<uint32>::max();
@@ -65,3 +68,187 @@ void TouchUI::setTextInputArea(SDL_Window* window, int gx1, int gy1, int gx2, in
 TouchUI::TouchUI() {
 	TouchUI::eventType = SDL_RegisterEvents(1);
 }
+
+/*
+ *  One owner of text input at a time. See touchui.h.
+ */
+namespace TextInput {
+	namespace {
+		struct State {
+			const void* owner      = nullptr;
+			SDL_Window* window     = nullptr;
+			const char* who        = "";
+			Stats       stats      = {};
+			unsigned    pumps      = 0;    // Event pumps seen (roughly)
+			unsigned    start_pump = 0;    // pumps when the holder started
+			bool        watching   = false;
+		};
+
+		State st;
+
+		bool tracing() {
+			static const bool on = [] {
+				const char* e = std::getenv("EXULT_TEXTINPUT_TRACE");
+				return e != nullptr && *e != '\0' && *e != '0';
+			}();
+			return on;
+		}
+
+		void trace(const char* what, const char* who, const char* extra = nullptr) {
+			if (tracing()) {
+				std::cerr << "TEXTINPUT " << what << " " << who;
+				if (extra != nullptr) {
+					std::cerr << " " << extra;
+				}
+				std::cerr << " (" << st.stats.starts << " starts, " << st.stats.stops << " stops)" << std::endl;
+			}
+		}
+
+		void set_area(SDL_Window* window, const Area* area) {
+			if (touchui != nullptr && area != nullptr) {
+				TouchUI::setTextInputArea(window, area->gx1, area->gy1, area->gx2, area->gy2);
+			}
+		}
+
+		bool SDLCALL on_event(void*, SDL_Event*) {
+			++st.pumps;
+			return true;
+		}
+
+		// Stops SDL text input on the holder's window and forgets the holder.
+		void release() {
+			if (st.pumps == st.start_pump) {
+				// Started and stopped with no event pump between: on macOS SDL then
+				// releases a field editor AppKit has not yet taken in.
+				++st.stats.unpumped;
+				trace("UNPUMPED", st.who, "stopped before any event pump since its start");
+			}
+			if (st.window != nullptr && SDL_TextInputActive(st.window)) {
+				SDL_StopTextInput(st.window);
+				++st.stats.stops;
+			}
+			st.owner  = nullptr;
+			st.window = nullptr;
+			st.who    = "";
+		}
+	}    // namespace
+
+	void start(const void* owner, const char* who, SDL_Window* window, const Area* area) {
+		if (owner == nullptr || window == nullptr) {
+			return;
+		}
+		if (st.owner != nullptr && st.window == window) {
+			if (SDL_TextInputActive(window)) {
+				if (st.owner != owner) {
+					// A dialog over the holder: same SDL window, input stays on.
+					++st.stats.handovers;
+					trace("HANDOVER", who, st.who);
+					st.owner = owner;
+					st.who   = who;
+				}
+				set_area(window, area);
+				return;
+			}
+			++st.stats.lost;
+			trace("LOST", st.who, "text input was switched off without stop(); restarting");
+			st.owner  = nullptr;
+			st.window = nullptr;
+		}
+		if (st.owner != nullptr) {
+			++st.stats.takeovers;
+			trace("TAKEOVER", who, st.who);
+			release();
+		}
+		if (SDL_TextInputActive(window)) {
+			++st.stats.strays;
+			trace("STRAY", who, "text input was on with no owner; stopping it first");
+			SDL_StopTextInput(window);
+			++st.stats.stops;
+		}
+		if (!st.watching) {
+			st.watching = SDL_AddEventWatch(on_event, nullptr);
+		}
+		set_area(window, area);
+		if (touchui != nullptr) {
+			TouchUI::startTextInput(window);
+		} else {
+			SDL_StartTextInput(window);
+		}
+		++st.stats.starts;
+		st.start_pump = st.pumps;
+		st.owner      = owner;
+		st.window     = window;
+		st.who        = who;
+		trace("START", who);
+	}
+
+	void stop(const void* owner) {
+		if (owner == nullptr || st.owner == nullptr) {
+			return;    // Nothing held: a repeated stop is harmless.
+		}
+		if (st.owner != owner) {
+			// Must not switch off the input of whoever holds it now (a window
+			// under a dialog, for one). A no-op, not a fault.
+			++st.stats.ignored;
+			trace("SKIP", "stop by a caller that is not the holder", st.who);
+			return;
+		}
+		const char* who = st.who;
+		release();
+		trace("STOP", who);
+	}
+
+	void pumped() {
+		++st.pumps;
+	}
+
+	void stop_all(const char* who) {
+		if (st.owner == nullptr) {
+			return;
+		}
+		release();
+		trace("STOP", who);
+	}
+
+	const void* owner() {
+		return st.owner;
+	}
+
+	bool held_by(const void* owner) {
+		return owner != nullptr && st.owner == owner;
+	}
+
+	Stats stats() {
+		return st.stats;
+	}
+
+	bool balanced(std::string* why) {
+		auto fail = [why](const std::string& m) {
+			if (why != nullptr) {
+				*why = m;
+			}
+			return false;
+		};
+		const unsigned held = st.owner != nullptr ? 1U : 0U;
+		if (st.stats.starts != st.stats.stops + held) {
+			return fail(
+					std::to_string(st.stats.starts) + " starts, " + std::to_string(st.stats.stops) + " stops, held "
+					+ std::to_string(held));
+		}
+		if (st.window != nullptr && !SDL_TextInputActive(st.window)) {
+			return fail("holder recorded but SDL text input is off");
+		}
+		if (st.owner == nullptr) {
+			SDL_Window* w = SDL_GetKeyboardFocus();
+			if (w != nullptr && SDL_TextInputActive(w)) {
+				return fail("SDL text input is on and no owner holds it");
+			}
+		}
+		if (st.stats.takeovers != 0 || st.stats.strays != 0 || st.stats.lost != 0 || st.stats.unpumped != 0) {
+			return fail(
+					std::to_string(st.stats.takeovers) + " takeovers, " + std::to_string(st.stats.strays) + " strays, "
+					+ std::to_string(st.stats.lost) + " lost, " + std::to_string(st.stats.unpumped) + " unpumped");
+		}
+		return true;
+	}
+}    // namespace TextInput

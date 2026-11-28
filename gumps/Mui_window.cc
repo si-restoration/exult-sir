@@ -42,6 +42,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include <algorithm>
 #include <iostream>
+#include <typeinfo>
 
 namespace {
 	class Strings : public GumpStrings {
@@ -109,9 +110,7 @@ Mui_window::~Mui_window() {
 		Gump_manager::themed_number_hook = nullptr;
 	}
 	Mui_selftest::forget(this);
-	if (text_input_on) {
-		SDL_StopTextInput(iwin()->get_screen_window());
-	}
+	TextInput::stop(this);
 	destroy_layers();
 }
 
@@ -190,10 +189,7 @@ void Mui_window::hide_layers() {
 }
 
 void Mui_window::run_hidden(const std::function<void()>& fn) {
-	if (text_input_on) {
-		SDL_StopTextInput(iwin()->get_screen_window());
-		text_input_on = false;
-	}
+	TextInput::stop(this);
 	hide_layers();
 	gwin->paint();
 	fn();
@@ -637,6 +633,7 @@ void Mui_window::force_paint() {
 }
 
 bool Mui_window::run() {
+	TextInput::pumped();    // The modal loop polled events just before.
 	if (done) {
 		hide_layers();
 		return false;
@@ -679,6 +676,8 @@ bool Mui_window::run() {
 			dirty       = true;
 		}
 	}
+	// Last in the frame: the next thing the modal loop does is pump events.
+	sync_text_input();
 	return dirty;
 }
 
@@ -688,10 +687,7 @@ void Mui_window::close() {
 
 void Mui_window::finish() {
 	done = true;
-	if (text_input_on) {
-		SDL_StopTextInput(iwin()->get_screen_window());
-		text_input_on = false;
-	}
+	TextInput::stop(this);
 	hide_layers();
 }
 
@@ -837,6 +833,8 @@ void Mui_window::move_focus(int dir) {
 
 void Mui_window::set_focus(Mui_widget* w) {
 	if (w == focus) {
+		// Same widget, or none after clear_pointers(): text input must still follow it.
+		update_text_input();
 		return;
 	}
 	Mui_widget* old = focus;
@@ -857,31 +855,40 @@ void Mui_window::set_focus(Mui_widget* w) {
 	dirty = true;
 }
 
+bool Mui_window::wants_text_input() const {
+	return !done && focus && focus->wants_text();
+}
+
 void Mui_window::update_text_input() {
-	SDL_Window* sw   = iwin()->get_screen_window();
-	const bool  want = focus && focus->wants_text();
-	if (want && !text_input_on) {
-		if (touchui != nullptr) {
-			int gx1;
-			int gy1;
-			int gx2;
-			int gy2;
-			int sx;
-			int sy;
-			iwin()->layer_to_screen(layer, focus->rect.x, focus->rect.y, sx, sy);
-			iwin()->screen_to_game(sx, sy, gwin->get_fastmouse(), gx1, gy1);
-			iwin()->layer_to_screen(layer, focus->rect.x + focus->rect.w, focus->rect.y + focus->rect.h, sx, sy);
-			iwin()->screen_to_game(sx, sy, gwin->get_fastmouse(), gx2, gy2);
-			TouchUI::setTextInputArea(sw, gx1, gy1, gx2, gy2);
-			TouchUI::startTextInput(sw);
-		} else {
-			SDL_StartTextInput(sw);
-		}
-		text_input_on = true;
-	} else if (!want && text_input_on) {
-		SDL_StopTextInput(sw);
-		text_input_on = false;
+	// Off at once; on is left to sync_text_input() at the end of the frame, so a
+	// start is always followed by an event pump before the next stop. On macOS a
+	// stop releases SDL's field editor; releasing one AppKit has not yet seen as
+	// first responder crashed in -[NSApplication nextEventMatchingMask:...].
+	if (!wants_text_input()) {
+		TextInput::stop(this);
 	}
+}
+
+void Mui_window::sync_text_input() {
+	if (!wants_text_input()) {
+		// The window on top wants no text input, whoever started it.
+		TextInput::stop(this);
+		TextInput::stop_all(typeid(*this).name());
+		return;
+	}
+	SDL_Window*            sw = iwin()->get_screen_window();
+	TextInput::Area        area{};
+	const TextInput::Area* ap = nullptr;
+	if (touchui != nullptr && layer >= 0) {
+		int sx;
+		int sy;
+		iwin()->layer_to_screen(layer, focus->rect.x, focus->rect.y, sx, sy);
+		iwin()->screen_to_game(sx, sy, gwin->get_fastmouse(), area.gx1, area.gy1);
+		iwin()->layer_to_screen(layer, focus->rect.x + focus->rect.w, focus->rect.y + focus->rect.h, sx, sy);
+		iwin()->screen_to_game(sx, sy, gwin->get_fastmouse(), area.gx2, area.gy2);
+		ap = &area;
+	}
+	TextInput::start(this, typeid(*this).name(), sw, ap);
 }
 
 std::string Mui_window::current_help() const {
