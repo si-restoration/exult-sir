@@ -492,7 +492,7 @@ int Audio::map_sfx(const Sfx_ctx& ctx, int* volume) {
 	}
 	// Volume order: the engine's volume, the rule's volume=, the category percent, then sfx_volume (in play_sound_effect).
 	const int cat_percent = category_percent(static_cast<Sfx_category>(res.category));
-	const int volume_in = volume ? *volume : -2;
+	const int volume_in   = volume ? *volume : -2;
 	if (cat_percent <= 0) {
 		if (Sound_map::tracing_categories()) {
 			cerr << "SFX-VOL silenced by category " << category_name(static_cast<Sfx_category>(res.category)) << endl;
