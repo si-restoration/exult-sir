@@ -17,19 +17,21 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <memory>
 #include <string>
 #include <string_view>
+
 /*
  *  What a quest condition can ask of the game. Implemented by the engine
  *  (Quest_log) and by fakes in the unit test. All values are ints.
  */
 class Quest_world {
 public:
-	virtual ~Quest_world() = default;
-	virtual int flag(int n)                         = 0;    // Global flag n (0 or 1).
-	virtual int npcflag(int npc, int f)             = 0;    // Obj_flags f of NPC number npc.
+	virtual ~Quest_world()                           = default;
+	virtual int flag(int n)                          = 0;    // Global flag n (0 or 1).
+	virtual int npcflag(int npc, int f)              = 0;    // Obj_flags f of NPC number npc.
 	virtual int have(int shape, int frame, int qual) = 0;    // Count held by the party (-359 = any).
-	virtual int static_int(int n)                   = 0;    // Global usecode static slot n.
+	virtual int static_int(int n)                    = 0;    // Global usecode static slot n.
 };
 struct Quest_expr_node;
+
 /*
  *  A parsed condition. Grammar (lowest to highest precedence):
  *    or:      and { ("or" | "||") and }
@@ -47,10 +49,12 @@ public:
 	Quest_expr& operator=(const Quest_expr&) = delete;
 	// Returns null and sets 'error' (no position) on a malformed expression.
 	static std::shared_ptr<const Quest_expr> parse(std::string_view text, std::string& error);
-	int  eval(Quest_world& world) const;
+	int                                      eval(Quest_world& world) const;
+
 	bool truth(Quest_world& world) const {
 		return eval(world) != 0;
 	}
+
 private:
 	Quest_expr();
 	std::unique_ptr<Quest_expr_node> root;

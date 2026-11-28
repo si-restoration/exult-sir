@@ -13,10 +13,12 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 #include "quest_state.h"
+
 #include <algorithm>
 #include <istream>
 #include <ostream>
 #include <sstream>
+
 const Quest_entry* Quest_state::find(std::string_view id) const {
 	for (const Quest_entry& e : list) {
 		if (e.id == id) {
@@ -25,10 +27,12 @@ const Quest_entry* Quest_state::find(std::string_view id) const {
 	}
 	return nullptr;
 }
+
 Quest_status Quest_state::status(std::string_view id) const {
 	const Quest_entry* e = find(id);
 	return e ? e->state : Quest_status::unknown;
 }
+
 Quest_entry& Quest_state::entry_for(std::string_view id) {
 	for (Quest_entry& e : list) {
 		if (e.id == id) {
@@ -39,6 +43,7 @@ Quest_entry& Quest_state::entry_for(std::string_view id) {
 	list.back().id = std::string(id);
 	return list.back();
 }
+
 int Quest_state::evaluate(const Quest_defs& defs, Quest_world& world, int day) {
 	int changed = 0;
 	for (const Quest_def& q : defs.quests()) {
@@ -69,6 +74,7 @@ int Quest_state::evaluate(const Quest_defs& defs, Quest_world& world, int day) {
 	}
 	return changed;
 }
+
 void Quest_state::write(std::ostream& out) const {
 	for (const Quest_entry& e : list) {
 		if (e.state != Quest_status::unknown) {
@@ -76,11 +82,13 @@ void Quest_state::write(std::ostream& out) const {
 		}
 	}
 }
+
 std::string Quest_state::to_text() const {
 	std::ostringstream out;
 	write(out);
 	return out.str();
 }
+
 int Quest_state::read(std::istream& in, std::vector<std::string>* errors) {
 	clear();
 	std::string line;
@@ -132,6 +140,7 @@ int Quest_state::read(std::istream& in, std::vector<std::string>* errors) {
 	}
 	return static_cast<int>(list.size());
 }
+
 int Quest_state::read_text(std::string_view text, std::vector<std::string>* errors) {
 	std::istringstream in{std::string(text)};
 	return read(in, errors);

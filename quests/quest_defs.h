@@ -15,6 +15,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #ifndef QUEST_DEFS_H
 #define QUEST_DEFS_H
 #include "quest_expr.h"
+
 #include <iosfwd>
 #include <memory>
 #include <string>
@@ -24,17 +25,26 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  *  Quest states, in rising order. 'unknown' means the Avatar has not heard of
  *  the quest; completed and failed are terminal.
  */
-enum class Quest_status { unknown = 0, known = 1, started = 2, completed = 3, failed = 4 };
+enum class Quest_status {
+	unknown   = 0,
+	known     = 1,
+	started   = 2,
+	completed = 3,
+	failed    = 4
+};
 // Name used in the questlog.txt save file.
 const char* quest_status_name(Quest_status s);
 bool        quest_status_from_name(std::string_view name, Quest_status& out);
+
 inline bool quest_status_terminal(Quest_status s) {
 	return s == Quest_status::completed || s == Quest_status::failed;
 }
+
 struct Quest_step {
 	std::shared_ptr<const Quest_expr> when;
 	std::string                       text;
 };
+
 /*
  *  One quest from quests.txt. Conditions that are null were not given.
  */
@@ -61,6 +71,7 @@ struct Quest_def {
 	// Index of the current step (the last one whose expression is true), or -1.
 	int current_step(Quest_world& world) const;
 };
+
 /*
  *  All quests of a file, in file order. A block whose id was seen before
  *  replaces the earlier one in place.
@@ -70,15 +81,18 @@ public:
 	const std::vector<Quest_def>& quests() const {
 		return list;
 	}
+
 	const Quest_def* find(std::string_view id) const;
 	// Parse text. Each problem is appended to 'errors' as "name:line: message";
 	// a bad quest is skipped, the rest are kept. Returns the number of quests
 	// added or replaced.
 	int parse(std::istream& in, const std::string& name, std::vector<std::string>& errors);
 	int parse_text(std::string_view text, const std::string& name, std::vector<std::string>& errors);
+
 	void clear() {
 		list.clear();
 	}
+
 private:
 	std::vector<Quest_def> list;
 };

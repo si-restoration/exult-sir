@@ -15,6 +15,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #ifndef QUESTLOG_H
 #define QUESTLOG_H
 #include "quest_state.h"
+
 /*
  *  The Quest Journal's data. Reads <PATCH>/quests.txt, keeps the monotone
  *  state of each quest and saves it in <GAMEDAT>/questlog.txt. With no
@@ -23,10 +24,12 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 class Quest_log {
 public:
 	static Quest_log& get_instance();
+
 	// True only when <PATCH>/quests.txt was loaded with at least one quest.
 	bool available() const {
 		return loaded && !defs.quests().empty();
 	}
+
 	// Drop everything (new game, restore, world cleared).
 	void clear();
 	// Read quests.txt and questlog.txt, then evaluate once. Call when the
@@ -40,12 +43,15 @@ public:
 	void write();
 	// config/gameplay/quest_journal_show_all (missing = no).
 	static bool show_all();
+
 	const Quest_defs& get_defs() const {
 		return defs;
 	}
+
 	const Quest_state& get_state() const {
 		return state;
 	}
+
 	// The game as the conditions see it (for Quest_def::current_step).
 	Quest_world& world();
 

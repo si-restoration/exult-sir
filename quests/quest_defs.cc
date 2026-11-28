@@ -13,11 +13,13 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 #include "quest_defs.h"
+
 #include <algorithm>
 #include <cctype>
 #include <climits>
 #include <istream>
 #include <sstream>
+
 const char* quest_status_name(Quest_status s) {
 	switch (s) {
 	case Quest_status::known:
@@ -32,6 +34,7 @@ const char* quest_status_name(Quest_status s) {
 		return "unknown";
 	}
 }
+
 bool quest_status_from_name(std::string_view name, Quest_status& out) {
 	for (Quest_status s : {Quest_status::known, Quest_status::started, Quest_status::completed, Quest_status::failed}) {
 		if (name == quest_status_name(s)) {
@@ -41,6 +44,7 @@ bool quest_status_from_name(std::string_view name, Quest_status& out) {
 	}
 	return false;
 }
+
 const std::string& Quest_def::text_for(Quest_status s) const {
 	static const std::string none;
 	switch (s) {
@@ -56,6 +60,7 @@ const std::string& Quest_def::text_for(Quest_status s) const {
 		return none;
 	}
 }
+
 int Quest_def::current_step(Quest_world& world) const {
 	int cur = -1;
 	for (size_t i = 0; i < steps.size(); i++) {
@@ -65,6 +70,7 @@ int Quest_def::current_step(Quest_world& world) const {
 	}
 	return cur;
 }
+
 const Quest_def* Quest_defs::find(std::string_view id) const {
 	for (const Quest_def& q : list) {
 		if (q.id == id) {
@@ -73,6 +79,7 @@ const Quest_def* Quest_defs::find(std::string_view id) const {
 	}
 	return nullptr;
 }
+
 namespace {
 	std::string trim(std::string_view s) {
 		size_t a = 0;
@@ -85,6 +92,7 @@ namespace {
 		}
 		return std::string(s.substr(a, b - a));
 	}
+
 	// Remove a '#' comment. "\#" is a literal '#'.
 	std::string strip_comment(const std::string& line) {
 		std::string out;
@@ -100,9 +108,13 @@ namespace {
 		}
 		return out;
 	}
+
 	bool valid_id(const std::string& id) {
-		return !id.empty() && std::all_of(id.begin(), id.end(), [](char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_'; });
+		return !id.empty() && std::all_of(id.begin(), id.end(), [](char c) {
+			return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_';
+		});
 	}
+
 	bool parse_int(const std::string& s, int& out) {
 		if (s.empty()) {
 			return false;
@@ -121,11 +133,13 @@ namespace {
 			return false;
 		}
 	}
+
 	struct Field {
 		std::string key;
 		std::string value;
 		int         line = 0;
 	};
+
 	// Turn the fields of one block into a Quest_def. Returns false and sets
 	// 'msg'/'line' on the first problem.
 	bool build(const std::string& id, int qline, const std::vector<Field>& fields, Quest_def& q, std::string& msg, int& line) {
@@ -133,15 +147,15 @@ namespace {
 		q.id   = id;
 		q.line = qline;
 		std::vector<std::string> seen;
-		auto cond = [&](const Field& f, std::shared_ptr<const Quest_expr>& dst) {
-			std::string e;
-			dst = Quest_expr::parse(f.value, e);
-			if (!dst) {
-				msg  = f.key + ": " + e;
-				line = f.line;
-				return false;
-			}
-			return true;
+		auto                     cond = [&](const Field& f, std::shared_ptr<const Quest_expr>& dst) {
+            std::string e;
+            dst = Quest_expr::parse(f.value, e);
+            if (!dst) {
+                msg  = f.key + ": " + e;
+                line = f.line;
+                return false;
+            }
+            return true;
 		};
 		for (const Field& f : fields) {
 			if (f.key != "step") {
@@ -217,39 +231,45 @@ namespace {
 		return true;
 	}
 }    // namespace
+
 int Quest_defs::parse_text(std::string_view text, const std::string& name, std::vector<std::string>& errors) {
 	std::istringstream in{std::string(text)};
 	return parse(in, name, errors);
 }
+
 int Quest_defs::parse(std::istream& in, const std::string& name, std::vector<std::string>& errors) {
-	int  added = 0;
-	auto report = [&](int line, const std::string& m) { errors.push_back(name + ":" + std::to_string(line) + ": " + m); };
+	int  added  = 0;
+	auto report = [&](int line, const std::string& m) {
+		errors.push_back(name + ":" + std::to_string(line) + ": " + m);
+	};
 	// State of the block being read.
 	bool               in_block = false;    // A quest header was seen.
 	bool               bad      = false;    // This block has an error already; skip the rest of it.
 	std::string        id;
 	int                qline = 0;
 	std::vector<Field> fields;
-	auto finish = [&]() {
-		if (in_block && !bad) {
-			Quest_def   q;
-			std::string msg;
-			int         line = 0;
-			if (build(id, qline, fields, q, msg, line)) {
-				auto it = std::find_if(list.begin(), list.end(), [&](const Quest_def& o) { return o.id == id; });
-				if (it != list.end()) {
-					*it = std::move(q);
-				} else {
-					list.push_back(std::move(q));
-				}
-				added++;
-			} else {
-				report(line, msg);
-			}
-		}
-		in_block = false;
-		bad      = false;
-		fields.clear();
+	auto               finish = [&]() {
+        if (in_block && !bad) {
+            Quest_def   q;
+            std::string msg;
+            int         line = 0;
+            if (build(id, qline, fields, q, msg, line)) {
+                auto it = std::find_if(list.begin(), list.end(), [&](const Quest_def& o) {
+                    return o.id == id;
+                });
+                if (it != list.end()) {
+                    *it = std::move(q);
+                } else {
+                    list.push_back(std::move(q));
+                }
+                added++;
+            } else {
+                report(line, msg);
+            }
+        }
+        in_block = false;
+        bad      = false;
+        fields.clear();
 	};
 	std::string raw;
 	int         lineno = 0;

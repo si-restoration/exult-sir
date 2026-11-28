@@ -13,44 +13,86 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 #include "quest_expr.h"
+
 #include <cctype>
 #include <climits>
 #include <utility>
 #include <vector>
-enum class Qop { num, call, not_, and_, or_, eq, ne, lt, le, gt, ge };
-enum class Qfn { flag, npcflag, have, static_int };
+enum class Qop {
+	num,
+	call,
+	not_,
+	and_,
+	or_,
+	eq,
+	ne,
+	lt,
+	le,
+	gt,
+	ge
+};
+enum class Qfn {
+	flag,
+	npcflag,
+	have,
+	static_int
+};
+
 struct Quest_expr_node {
-	Qop                                          op   = Qop::num;
-	Qfn                                          fn   = Qfn::flag;
-	int                                          val  = 0;
+	Qop                                           op  = Qop::num;
+	Qfn                                           fn  = Qfn::flag;
+	int                                           val = 0;
 	std::vector<std::unique_ptr<Quest_expr_node>> kids;
 };
+
 namespace {
-	using Node_ptr = std::unique_ptr<Quest_expr_node>;
+	using Node_ptr          = std::unique_ptr<Quest_expr_node>;
 	constexpr int max_depth = 64;    // Nesting limit, so a hostile file cannot overflow the stack.
-	enum class Tok { end, num, ident, lparen, rparen, comma, op_not, op_and, op_or, op_eq, op_ne, op_lt, op_le, op_gt, op_ge, bad };
+	enum class Tok {
+		end,
+		num,
+		ident,
+		lparen,
+		rparen,
+		comma,
+		op_not,
+		op_and,
+		op_or,
+		op_eq,
+		op_ne,
+		op_lt,
+		op_le,
+		op_gt,
+		op_ge,
+		bad
+	};
+
 	struct Token {
 		Tok         kind = Tok::end;
 		int         num  = 0;
 		std::string text;
 	};
+
 	class Parser {
 		std::string_view src;
 		size_t           pos = 0;
 		Token            cur;
 		int              depth = 0;
 		std::string      err;
+
 		void fail(const std::string& m) {
 			if (err.empty()) {
 				err = m;
 			}
 		}
+
 		static std::string lower(std::string s) {
 			for (char& c : s) {
 				c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
 			}
 			return s;
 		}
+
 		void next() {
 			while (pos < src.size() && std::isspace(static_cast<unsigned char>(src[pos]))) {
 				pos++;
@@ -72,7 +114,8 @@ namespace {
 				long long    v     = 0;
 				while (end < src.size() && std::isxdigit(static_cast<unsigned char>(src[end]))) {
 					const char ch = src[end];
-					int        dv = std::isdigit(static_cast<unsigned char>(ch)) ? ch - '0' : std::tolower(static_cast<unsigned char>(ch)) - 'a' + 10;
+					int        dv = std::isdigit(static_cast<unsigned char>(ch)) ? ch - '0'
+																				 : std::tolower(static_cast<unsigned char>(ch)) - 'a' + 10;
 					if (static_cast<unsigned>(dv) >= base) {
 						break;
 					}
@@ -169,6 +212,7 @@ namespace {
 			fail(std::string("unexpected character '") + c + "'");
 			cur.kind = Tok::bad;
 		}
+
 		static Node_ptr make(Qop op, Node_ptr a = nullptr, Node_ptr b = nullptr) {
 			auto n = std::make_unique<Quest_expr_node>();
 			n->op  = op;
@@ -180,6 +224,7 @@ namespace {
 			}
 			return n;
 		}
+
 		Node_ptr parse_or() {
 			Node_ptr l = parse_and();
 			while (l && cur.kind == Tok::op_or) {
@@ -192,6 +237,7 @@ namespace {
 			}
 			return l;
 		}
+
 		Node_ptr parse_and() {
 			Node_ptr l = parse_not();
 			while (l && cur.kind == Tok::op_and) {
@@ -204,6 +250,7 @@ namespace {
 			}
 			return l;
 		}
+
 		Node_ptr parse_not() {
 			if (cur.kind == Tok::op_not) {
 				if (++depth > max_depth) {
@@ -217,6 +264,7 @@ namespace {
 			}
 			return parse_compare();
 		}
+
 		Node_ptr parse_compare() {
 			Node_ptr l = parse_primary();
 			while (l) {
@@ -252,6 +300,7 @@ namespace {
 			}
 			return l;
 		}
+
 		bool expect(Tok k, const char* what) {
 			if (cur.kind != k) {
 				fail(std::string("expected ") + what);
@@ -260,6 +309,7 @@ namespace {
 			next();
 			return true;
 		}
+
 		Node_ptr parse_primary() {
 			if (cur.kind == Tok::num) {
 				auto n = make(Qop::num);
@@ -301,6 +351,7 @@ namespace {
 			}
 			return nullptr;
 		}
+
 		Node_ptr parse_call() {
 			const std::string name = cur.text;
 			Qfn               fn;
@@ -354,8 +405,10 @@ namespace {
 			}
 			return call;
 		}
+
 	public:
 		explicit Parser(std::string_view s) : src(s) {}
+
 		Node_ptr run(std::string& error) {
 			next();
 			Node_ptr e;
@@ -374,6 +427,7 @@ namespace {
 			return e;
 		}
 	};
+
 	int eval_node(const Quest_expr_node& n, Quest_world& w) {
 		switch (n.op) {
 		case Qop::num:
@@ -424,8 +478,10 @@ namespace {
 		}
 	}
 }    // namespace
+
 Quest_expr::Quest_expr()  = default;
 Quest_expr::~Quest_expr() = default;
+
 std::shared_ptr<const Quest_expr> Quest_expr::parse(std::string_view text, std::string& error) {
 	Parser   p(text);
 	Node_ptr root = p.run(error);
@@ -436,6 +492,7 @@ std::shared_ptr<const Quest_expr> Quest_expr::parse(std::string_view text, std::
 	e->root = std::move(root);
 	return e;
 }
+
 int Quest_expr::eval(Quest_world& world) const {
 	return root ? eval_node(*root, world) : 0;
 }
