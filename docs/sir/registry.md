@@ -189,3 +189,15 @@ ui-consistency | feature/ui-consistency | 0x1040-0x107F | modern-ui
 sound-categories | feature/sound-categories | 0x10E0-0x10FF | sound-map
 runtime-ttf | feature/runtime-ttf | 0x10C0-0x10DF | modern-ui
 ```
+---
+## 10. tts block (29 Nov 2026, Text stream)
+Read-aloud, conversations first. Branch `feature/tts`, cut from `feature/modern-ui-sir`. The conversation half depends on `modern-ui` (it hooks `Mui_dialogue`); the book half follows `readable-books`.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x1000-0x103F | Reserved in section 1. |
+| Key actions | `TTS_STOP` 0x1000, `TTS_REPEAT` 0x1001 | Ids of their description strings, taken from the block above. |
+| Config prefix | `config/audio/tts/*` | Keys: `enabled`, `backend`, `command`, `voice`, `rate`, `volume`, `speak_choices`, `speaker_names`. Default `enabled` is `off`. Each key goes in `data/mui_config_keys.txt`. |
+| Usecode intrinsics | none | |
+| Save files | none | |
+| `flx.in` entries | none | |
+| Patch-folder data files | `tts_names.txt`, `tts_pronounce.txt` (both optional) | Missing file means default behaviour. |
