@@ -66,13 +66,13 @@ private:
 		state
 	};
 
-	std::vector<Row>   all;       // Every quest that may be shown, file order.
-	std::vector<Row*>  shown;     // After the filters, in order.
-	int                counts[5] = {0, 0, 0, 0, 0};    // All, Not started, Started, Completed, Failed.
-	std::vector<std::string> regions;                  // Region dropdown choices after "All regions".
-	std::string        search;
-	std::string        selected;    // Quest id.
-	Mui_scroll_view*   details_view = nullptr;
+	std::vector<Row>         all;                            // Every quest that may be shown, file order.
+	std::vector<Row*>        shown;                          // After the filters, in order.
+	int                      counts[5] = {0, 0, 0, 0, 0};    // All, Not started, Started, Completed, Failed.
+	std::vector<std::string> regions;                        // Region dropdown choices after "All regions".
+	std::string              search;
+	std::string              selected;    // Quest id.
+	Mui_scroll_view*         details_view = nullptr;
 
 	void load_rows();
 	void apply_filters();

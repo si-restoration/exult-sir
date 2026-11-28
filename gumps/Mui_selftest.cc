@@ -758,9 +758,8 @@ namespace {
 			int n = 0;
 			for (const auto& d : ql.get_defs().quests()) {
 				const auto* e = ql.get_state().find(d.id);
-				std::cout << "MUI-TEST info quest " << d.id << " "
-						  << quest_status_name(e ? e->state : Quest_status::unknown) << " day "
-						  << (e ? e->day : -1) << std::endl;
+				std::cout << "MUI-TEST info quest " << d.id << " " << quest_status_name(e ? e->state : Quest_status::unknown)
+						  << " day " << (e ? e->day : -1) << std::endl;
 				n++;
 			}
 			std::cout << "MUI-TEST info quests " << n << std::endl;
