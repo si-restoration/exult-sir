@@ -18,10 +18,10 @@ The ids below are "observed use": they were read from `sir-local-preview` and ar
 |---|---|---|
 | dynamic-list-widget | 0x5DC-0x5DE, 0x6D0-0x6DF | 0x5DC-0x5DE Containers option (Classic, Classic: Lists). 0x6D0-0x6D5 list gump text. 0x6D6-0x6DF free. |
 | quest-journal | 0x85A, 0xE27-0xE3F, 0xE4B-0xE4F, 0xE90-0xE9F, 0xEB0-0xEBF | 0x85A is the `QUEST_JOURNAL` key action text. 0xE27-0xE3F window, 0xE4B-0xE4F help, 0xE90-0xE9A window and messages (0xE97 is read by `ActionQuestJournal`). 0xE9B-0xE9F and 0xEB0-0xEBF free (main and side quests). |
-| shaded-light | 0x859, 0xD98-0xDBF, 0xDFF-0xE22 | 0x859 `SHADED_LIGHT_VIEW` key action text. 0xD98-0xDA6 brightness, shadows, night tint rows (moved here by `c766d3df9`). 0xDFF-0xE22 sun, roof cover, coloured light, weather light rows. 0xDA7-0xDBF free. |
+| shaded-light | 0x859, 0xD95-0xDBF, 0xDFF-0xE22 | 0x859 `SHADED_LIGHT_VIEW` key action text. 0xD95-0xDA6 brightness, shadows, night tint rows (moved here by `c766d3df9`; corrected from 0xD98 on the C6 rebuild: the rows start at 0xD95). 0xDFF-0xE22 sun, roof cover, coloured light, weather light rows. 0xDA7-0xDBF free. |
 | modern-ui | 0xC00-0xD3F, 0xDC0-0xDC5 | 0xC01-0xC0A themed menus and `MENU_STYLE`, 0xC10-0xC1F game menu, 0xC20-0xC3A Options window, 0xC40-0xCC5 Options help, 0xCC6-0xD3F themed cheat window and early rows. Block ends at 0xD3F. |
 | game-doctor | 0xD40-0xD93 | 0xD45 is the `GAME_DOCTOR` key action text. Free: none seen, 0xD93 is the last row. |
-| container-list-view | 0xD94-0xD97 | The themed Options row for the container view. |
+| container-list-view | 0xD94 | The themed Options row for the container view (one id; 0xD95-0xD97 belong to shaded-light). |
 | modern-dialogue | 0xDC6-0xDCF, 0xDF9-0xDFE | 0xDF9-0xDFE conversation size and text size rows. Free: 0xDC6-0xDCF. The conversation text 0xDC0-0xDC5 is part of modern-ui (PR #1082 carries the themed conversations). |
 | key-bindings | 0xDD0-0xDF8 | Key bindings editor. |
 | sound-map | 0xE23-0xE26 | "Sound effects: Original / Mod version" Options row. Wiring only: it is in `sir-local-preview` (`cb7e02cc5`) and not in `feature/sound-map`. |
@@ -38,10 +38,10 @@ Planned (free) blocks. All are above every observed id. Take the whole block whe
 | presets | 0xF80-0xFBF | Faithful, Enhanced, Modern. |
 | controller | 0xFC0-0xFFF | Gamepad, radial menu. |
 | tts | 0x1000-0x103F | Read-aloud. |
-| ui-consistency | 0x1040-0x107F | Tree widget and standard strings. |
+| ui-consistency | 0x1040-0x10BF | Tree widget and standard strings. 0x1040-0x107C used on the C6 rebuild; widened from 0x1040-0x107F to 128 ids. |
 | sound-categories | 0x10E0-0x10FF | 32 ids: five volume category names, five help lines, the "Volume by type" group label. |
 | runtime-ttf | 0x10C0-0x10DF | 32 ids: option label, help line, font choices. |
-| (unassigned) | 0x1080-0x10DF, 0x1100 and above | Next block goes here. |
+| (unassigned) | 0x1100 and above | Next block goes here. |
 
 Free blocks below 0xEB0 inside the used area (0xDA7-0xDBF, 0xE9B-0xE9F, 0xEA8-0xEAF) belong to the feature named in the tables above. 0xE98 and 0xE99 are read by `ActionQuestJournal`; they stay with quest-journal.
 
@@ -166,16 +166,16 @@ Machine-readable block (`tools/sir/check-feature.sh` reads it; one row per featu
 
 ```sir-registry
 # name | branches (comma separated) | exultmsg id ranges (comma separated) | depends on (feature names)
-dynamic-list-widget | pr/framework-list-widget,feature/dynamic-list-widget | 0x5DC-0x5DE,0x6D0-0x6DF |
-container-list-view | feature/container-list-view-v2 | 0xD94-0xD97 | dynamic-list-widget
-shop-kit | pr/shop-kit | | dynamic-list-widget
-themed-gumps | pr/modern-ui-themed-gumps | | dynamic-list-widget,modern-ui
-modern-ui | pr/modern-ui,feature/modern-ui,feature/themed-widgets | 0xC00-0xD3F,0xDC0-0xDC5 |
+dynamic-list-widget | pr/framework-list-widget,feature/dynamic-list-widget,feature/list-widget-sir | 0x5DC-0x5DE,0x6D0-0x6DF |
+container-list-view | feature/container-list-view-v2 | 0xD94 | dynamic-list-widget
+shop-kit | pr/shop-kit,feature/shop-kit-sir | | dynamic-list-widget
+themed-gumps | pr/modern-ui-themed-gumps,feature/themed-gumps-sir | | dynamic-list-widget,modern-ui
+modern-ui | pr/modern-ui,feature/modern-ui,feature/themed-widgets,feature/modern-ui-sir,fix/textinput-clean | 0xC00-0xD3F,0xDC0-0xDC5 |
 modern-dialogue | feature/modern-dialogue | 0xDC6-0xDCF,0xDF9-0xDFE | modern-ui
-key-bindings | pr/key-bindings | 0xDD0-0xDF8 | modern-ui
-game-doctor | pr/troubleshooting,feature/game-doctor | 0xD40-0xD93 | modern-ui
-shaded-light | feature/shaded-light,feature/shaded-light-grid,share/shaded-light | 0x859,0xD98-0xDBF,0xDFF-0xE22 |
-sound-map | feature/sound-map | 0xE23-0xE26 |
+key-bindings | pr/key-bindings,feature/key-bindings-sir | 0xDD0-0xDF8 | modern-ui
+game-doctor | pr/troubleshooting,feature/game-doctor,feature/game-doctor-sir | 0xD40-0xD93 | modern-ui
+shaded-light | feature/shaded-light,feature/shaded-light-grid,share/shaded-light,feature/shaded-light-clean,feature/wiring-shaded-light | 0x859,0xD95-0xDBF,0xDFF-0xE22 |
+sound-map | feature/sound-map,feature/wiring-sound-map | 0xE23-0xE26 |
 soundscape | sir-soundscape,feature/soundscape | 0xEA0-0xEAF | sound-map,modern-ui
 quest-journal | quest-journal,feature/quest-engine,feature/quest-journal-window | 0x85A,0xE27-0xE3F,0xE4B-0xE4F,0xE90-0xE9F,0xEB0-0xEBF | modern-ui
 party-inventory | sir-inventory-modern,feature/party-inventory | 0xE40-0xE4A,0xE50-0xE8F | modern-ui,dynamic-list-widget,container-list-view
@@ -185,7 +185,7 @@ readable-books | feature/readable-books | 0xF40-0xF7F | modern-ui
 presets | feature/presets | 0xF80-0xFBF | modern-ui
 controller | feature/controller | 0xFC0-0xFFF | modern-ui
 tts | feature/tts | 0x1000-0x103F | readable-books
-ui-consistency | feature/ui-consistency | 0x1040-0x107F | modern-ui
+ui-consistency | feature/ui-consistency | 0x1040-0x10BF | modern-ui
 sound-categories | feature/sound-categories | 0x10E0-0x10FF | sound-map
 runtime-ttf | feature/runtime-ttf | 0x10C0-0x10DF | modern-ui
 ```
