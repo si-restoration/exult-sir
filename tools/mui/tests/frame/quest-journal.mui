@@ -1,0 +1,42 @@
+# Frame timing: the Quest Journal (themed, modal) with every quest listed so the list scrolls.
+# Needs STYLE, W, H, UI_HOLD, UI_STEPS in the environment (see README.md) and the mod's quests.
+display ${W} ${H}
+wait 1500
+style ${STYLE}
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/quest_journal_show_all yes
+ui-label ${STYLE}/${W}x${H}/quest-journal
+ui-phase open
+open quests
+wait 500
+ui-phase hold
+ui-hold ${UI_HOLD}
+ui-phase act
+key down
+ui-hold ${UI_STEPS}
+key down
+ui-hold ${UI_STEPS}
+key down
+ui-hold ${UI_STEPS}
+key down
+ui-hold ${UI_STEPS}
+key down
+ui-hold ${UI_STEPS}
+key down
+ui-hold ${UI_STEPS}
+key down
+ui-hold ${UI_STEPS}
+key down
+ui-hold ${UI_STEPS}
+key up
+ui-hold ${UI_STEPS}
+key up
+ui-hold ${UI_STEPS}
+key up
+ui-hold ${UI_STEPS}
+ui-phase hold
+ui-hold ${UI_HOLD}
+ui-end
+close
+wait 300
+set-config config/gameplay/quest_journal_show_all none

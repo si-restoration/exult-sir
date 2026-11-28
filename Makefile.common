@@ -45,6 +45,7 @@ MAIN_OBJS:=actions.o \
 	touchui.o \
 	tqueue.o \
 	txtscroll.o \
+	ui_frame_timing.o \
 	verify.o \
 	version.o
 

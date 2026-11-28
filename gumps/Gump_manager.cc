@@ -71,6 +71,7 @@ static const SDL_MouseID EXSDL_TOUCH_MOUSEID = SDL_TOUCH_MOUSEID;
 #ifdef __GNUC__
 #	pragma GCC diagnostic pop
 #endif    // __GNUC__
+#include "ui_frame_timing.h"
 
 using std::cout;
 using std::endl;
@@ -1036,6 +1037,7 @@ void Gump_manager::paint(bool modal) {
 	if (!open_gumps && !(modal && background)) {
 		return;
 	}
+	const Ui_frame_timing::Scope ui_frame_paint(Ui_frame_timing::Part::ui);
 	render_gumps_to_layer(modal);
 }
 
@@ -1303,13 +1305,21 @@ bool Gump_manager::do_modal_gump(
 		paint = nullptr;
 	}
 	add_gump(gump);
+	// The first paint of the window counts as a pass of its own.
+	const uint32 open_blits = gwin->blits;
+	Ui_frame_timing::frame_begin();
 	gump->run();
 	gwin->paint();    // Show everything now.
 	if (paint) {
+		const Ui_frame_timing::Scope ui_frame_paint(Ui_frame_timing::Part::ui);
 		paint->paint();
 	}
 	Mouse::mouse()->show();
-	gwin->show();
+	{
+		const Ui_frame_timing::Scope ui_frame_show(Ui_frame_timing::Part::show);
+		gwin->show();
+	}
+	Ui_frame_timing::frame_end(true, gwin->blits != open_blits);
 	if (touchui != nullptr) {
 		touchui->hideGameControls();
 	}
@@ -1319,6 +1329,7 @@ bool Gump_manager::do_modal_gump(
 		Delay();                   // Wait a fraction of a second.
 		const auto bench_t0 = std::chrono::steady_clock::now();
 		const uint32 bench_b0 = gwin->blits;
+		Ui_frame_timing::frame_begin();
 		Mouse::mouse()->hide();    // Turn off mouse.
 		Mouse::mouse_update = false;
 		SDL_Event event;
@@ -1340,15 +1351,22 @@ bool Gump_manager::do_modal_gump(
 		if (ran || gwin->is_dirty() || got_event) {
 			gwin->paint();    // Paint each cycle.
 			if (paint) {
+				const Ui_frame_timing::Scope ui_frame_paint(Ui_frame_timing::Part::ui);
 				paint->paint();
 			}
 		}
 		gwin->rotatecolours();
-		Mouse::mouse()->show();       // Re-display mouse.
-		if (!gwin->show() &&          // Blit to screen if necessary.
+		Mouse::mouse()->show();    // Re-display mouse.
+		bool ui_frame_shown;
+		{
+			const Ui_frame_timing::Scope ui_frame_show(Ui_frame_timing::Part::show);
+			ui_frame_shown = gwin->show();    // Blit to screen if necessary.
+		}
+		if (!ui_frame_shown &&        // Blit to screen if necessary.
 			Mouse::mouse_update) {    // If not, did mouse change?
 			Mouse::mouse()->blit_dirty();
 		}
+		Ui_frame_timing::frame_end(true, gwin->blits != bench_b0);
 		if (getenv("EXULT_FRAME_TIMING")) {
 			const float us = std::chrono::duration<float, std::micro>(std::chrono::steady_clock::now() - bench_t0).count();
 			bench_modal_us.push_back(us);

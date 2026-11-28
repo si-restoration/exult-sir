@@ -296,6 +296,9 @@
     <ClCompile Include="..\..\touchui.cc">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\ui_frame_timing.cc">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\tqueue.cc">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -1040,6 +1043,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\touchui.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ui_frame_timing.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\tqueue.h">

@@ -1,0 +1,77 @@
+# Frame timing: a container in the list view (classic gump with the list skin, non-modal), scrolled with the mouse wheel.
+# Needs STYLE, W, H, UI_HOLD, UI_STEPS in the environment (see README.md).
+display ${W} ${H}
+wait 2500
+inv-gump free-avatar
+inv-party 1 2
+inv-gather 1 2
+inv-clear 0
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new bread0 377 0 1 bag:bag
+inv-new sword1 599 0 1 bag:bag
+inv-new bow2 597 0 1 bag:bag
+inv-new shield3 543 0 1 bag:bag
+inv-new dagger4 594 0 1 bag:bag
+inv-new gold5 644 0 20 bag:bag
+inv-new key6 641 0 1 bag:bag
+inv-new arrows7 722 0 20 bag:bag
+inv-new bread8 377 0 1 bag:bag
+inv-new sword9 599 0 1 bag:bag
+inv-new bow10 597 0 1 bag:bag
+inv-new shield11 543 0 1 bag:bag
+inv-new dagger12 594 0 1 bag:bag
+inv-new gold13 644 0 20 bag:bag
+inv-new key14 641 0 1 bag:bag
+inv-new arrows15 722 0 20 bag:bag
+inv-new bread16 377 0 1 bag:bag
+inv-new sword17 599 0 1 bag:bag
+inv-new bow18 597 0 1 bag:bag
+inv-new shield19 543 0 1 bag:bag
+inv-new dagger20 594 0 1 bag:bag
+inv-new gold21 644 0 20 bag:bag
+inv-new key22 641 0 1 bag:bag
+inv-new arrows23 722 0 20 bag:bag
+inv-new bread24 377 0 1 bag:bag
+inv-new sword25 599 0 1 bag:bag
+inv-new bow26 597 0 1 bag:bag
+inv-new shield27 543 0 1 bag:bag
+inv-new dagger28 594 0 1 bag:bag
+inv-new gold29 644 0 20 bag:bag
+style ${STYLE}
+set-config config/gameplay/menu_opacity none
+inv-gump container-view list
+ui-label ${STYLE}/${W}x${H}/container-list
+ui-phase open
+inv-gump open-classic bag:bag
+wait 500
+ui-phase hold
+ui-hold ${UI_HOLD}
+ui-phase act
+inv-gump wheel-classic bag:bag -3
+ui-hold ${UI_STEPS}
+inv-gump expect-pointer-over bag:bag
+inv-gump wheel-classic bag:bag -3
+ui-hold ${UI_STEPS}
+inv-gump wheel-classic bag:bag -3
+ui-hold ${UI_STEPS}
+inv-gump wheel-classic bag:bag -3
+ui-hold ${UI_STEPS}
+inv-gump wheel-classic bag:bag 3
+ui-hold ${UI_STEPS}
+inv-gump wheel-classic bag:bag 3
+ui-hold ${UI_STEPS}
+inv-gump wheel-classic bag:bag -3
+ui-hold ${UI_STEPS}
+inv-gump wheel-classic bag:bag -3
+ui-hold ${UI_STEPS}
+inv-gump wheel-classic bag:bag 3
+ui-hold ${UI_STEPS}
+inv-gump wheel-classic bag:bag 3
+ui-hold ${UI_STEPS}
+ui-phase hold
+ui-hold ${UI_HOLD}
+ui-end
+inv-gump close-classic bag:bag
+wait 300
+inv-gump container-view picture
