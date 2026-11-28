@@ -98,6 +98,7 @@ private:
 	int               speech_volume = 100;
 	int               sfx_volume    = 100;
 	bool              mod_sounds_   = true;
+	bool                                   mod_sounds_available_ = false;
 	std::unique_ptr<SFX_cache_manager>     sfxs;    // SFX and voice cache manager
 	bool                                   initialized = false;
 	std::unique_ptr<Pentagram::AudioMixer> mixer;
@@ -239,6 +240,12 @@ public:
 	}
 
 	void set_mod_sounds_enabled(bool ena);
+
+	// True if the game or mod ships a sound_map.txt with rules or loose
+	// sfx/*.wav files (whatever the setting above is).
+	bool has_mod_sounds() const {
+		return mod_sounds_available_;
+	}
 
 	bool is_audio_enabled() const {
 		return initialized && audio_enabled;

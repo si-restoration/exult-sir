@@ -32,6 +32,7 @@
 #include "game.h"
 #include "gamewin.h"
 #include "ignore_unused_variable_warning.h"
+#include "listfiles.h"
 #include "utils.h"
 
 #include <fcntl.h>
@@ -437,6 +438,9 @@ void Audio::Init_sfx() {
 void Audio::Load_sound_map() {
 	clear_patch_sfx_cache();
 	Sound_map::clear();
+	FileList loose;
+	U7ListFiles("<PATCH>/sfx/*.wav", loose, true);
+	mod_sounds_available_     = !loose.empty();
 	const char* const mapname = "<PATCH>/sound_map.txt";
 	if (!U7exists(mapname)) {
 		return;
@@ -462,6 +466,7 @@ void Audio::Load_sound_map() {
 	};
 	const int n = Sound_map::load_text(text, gname, valid);
 	cout << "Sound map: " << n << " rules loaded from sound_map.txt" << endl;
+	mod_sounds_available_ = mod_sounds_available_ || n > 0;
 }
 /*
  *	Asks the Sound_map what to play. Returns the number, or -1 for silence.
