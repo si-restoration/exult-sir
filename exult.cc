@@ -27,15 +27,13 @@
 #endif
 
 #include "exult.h"
+
 #include <algorithm>
 #include <array>
 #include <chrono>
 #ifndef _WIN32
 #	include <sys/resource.h>
 #endif
-#include <fstream>
-#include <vector>
-
 #include "Audio.h"
 #include "AudioMixer.h"
 #include "Configuration.h"
@@ -83,6 +81,9 @@
 #include "utils.h"
 #include "verify.h"
 #include "version.h"
+
+#include <fstream>
+#include <vector>
 #ifdef HAVE_ZIP_SUPPORT
 #	include "files/zip/unzip.h"
 #endif
@@ -1334,10 +1335,11 @@ static void Select_for_combo(
  *  Handle events until a flag is set.
  */
 
-static std::vector<float> bench_frame_us;    // HYGIENE BENCH ONLY: every loop iteration
-static std::vector<float> bench_shown_us;
+static std::vector<float>                bench_frame_us;    // HYGIENE BENCH ONLY: every loop iteration
+static std::vector<float>                bench_shown_us;
 static std::vector<std::array<float, 5>> bench_raw;    // t_ms since the first iteration, us, shown(0/1), us before show, us in show
 static std::chrono::steady_clock::time_point bench_first;    // HYGIENE BENCH ONLY: iterations that presented a frame
+
 static void Bench_print(const char* tag, std::vector<float> v) {
 	if (v.size() < 2) {
 		return;
@@ -1347,10 +1349,13 @@ static void Bench_print(const char* tag, std::vector<float> v) {
 	for (float f : v) {
 		sum += f;
 	}
-	auto q = [&](double p) { return v[static_cast<size_t>(p * (v.size() - 1))]; };
+	auto q = [&](double p) {
+		return v[static_cast<size_t>(p * (v.size() - 1))];
+	};
 	std::cout << tag << ": n=" << v.size() << " mean_us=" << sum / v.size() << " p50_us=" << q(0.5) << " p95_us=" << q(0.95)
 			  << " p99_us=" << q(0.99) << " max_us=" << v.back() << std::endl;
 }
+
 static void Bench_frame_report() {
 #ifndef _WIN32
 	if (getenv("EXULT_FRAME_TIMING")) {
@@ -1373,7 +1378,9 @@ static void Bench_frame_report() {
 	for (float f : v) {
 		sum += f;
 	}
-	auto q = [&](double p) { return v[static_cast<size_t>(p * (v.size() - 1))]; };
+	auto q = [&](double p) {
+		return v[static_cast<size_t>(p * (v.size() - 1))];
+	};
 	std::cout << "FRAME-TIMING: n=" << v.size() << " mean_us=" << sum / v.size() << " p50_us=" << q(0.5) << " p95_us=" << q(0.95)
 			  << " p99_us=" << q(0.99) << " max_us=" << v.back() << std::endl;
 	if (const char* path = getenv("EXULT_FRAME_TIMING_RAW")) {
@@ -1417,7 +1424,7 @@ static void Handle_events() {
 		// the cursor was blitted into the frame buffer and had to be lifted off
 		// before painting.
 		Mouse::mouse_update = false;
-		const auto bench_t0 = std::chrono::steady_clock::now();
+		const auto   bench_t0 = std::chrono::steady_clock::now();
 		const uint32 bench_b0 = gwin->blits;
 
 		// Get current time.
@@ -1589,8 +1596,7 @@ static void Handle_events() {
 			}
 			bench_raw.push_back(
 					{std::chrono::duration<float, std::milli>(bench_t0 - bench_first).count(), us,
-					 gwin->blits != bench_b0 ? 1.0f : 0.0f,
-					 std::chrono::duration<float, std::micro>(bench_t1 - bench_t0).count(),
+					 gwin->blits != bench_b0 ? 1.0f : 0.0f, std::chrono::duration<float, std::micro>(bench_t1 - bench_t0).count(),
 					 std::chrono::duration<float, std::micro>(std::chrono::steady_clock::now() - bench_t1).count()});
 			if (gwin->blits != bench_b0) {
 				bench_shown_us.push_back(us);    // an iteration that presented a frame

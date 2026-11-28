@@ -22,10 +22,6 @@
 #	include <config.h>
 #endif
 
-#include <algorithm>
-#include <chrono>
-#include <iostream>
-#include <vector>
 #include "Gump_manager.h"
 
 #include "Actor_gump.h"
@@ -57,7 +53,10 @@
 #include "touchui.h"
 #include "ucmachine.h"
 
+#include <algorithm>
+#include <chrono>
 #include <iostream>
+#include <vector>
 
 #ifdef __GNUC__
 #	pragma GCC diagnostic push
@@ -1095,7 +1094,7 @@ bool Gump_manager::do_modal_gump(
 	std::vector<float> bench_modal_shown_us;
 	do {
 		Delay();                   // Wait a fraction of a second.
-		const auto bench_t0 = std::chrono::steady_clock::now();
+		const auto   bench_t0 = std::chrono::steady_clock::now();
 		const uint32 bench_b0 = gwin->blits;
 		Mouse::mouse()->hide();    // Turn off mouse.
 		Mouse::mouse_update = false;
@@ -1138,8 +1137,9 @@ bool Gump_manager::do_modal_gump(
 		}
 		std::vector<float> w = *v;
 		std::sort(w.begin(), w.end());
-		std::cout << (v == &bench_modal_us ? "MODAL-ALL" : "MODAL-SHOWN") << ": n=" << w.size() << " p50_us=" << w[(w.size() - 1) / 2]
-				  << " p95_us=" << w[static_cast<size_t>(0.95 * (w.size() - 1))] << " max_us=" << w.back() << std::endl;
+		std::cout << (v == &bench_modal_us ? "MODAL-ALL" : "MODAL-SHOWN") << ": n=" << w.size()
+				  << " p50_us=" << w[(w.size() - 1) / 2] << " p95_us=" << w[static_cast<size_t>(0.95 * (w.size() - 1))]
+				  << " max_us=" << w.back() << std::endl;
 	}
 	Mouse::mouse()->hide();
 	remove_gump(gump);
