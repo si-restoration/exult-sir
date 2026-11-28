@@ -852,6 +852,8 @@ namespace {
 			// The cheat window's sections are tree nodes: open the group and select the section.
 			Mui_tree* t = find_tree(win, "cheats.tree");
 			if (t->has_node(rest)) {
+				// A click on a node focuses the tree first, which ends text input in a search box.
+				win->set_focus(t);
 				t->reveal(rest);
 				t->select(rest);
 			} else {
