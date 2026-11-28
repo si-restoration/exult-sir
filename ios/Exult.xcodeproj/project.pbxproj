@@ -288,6 +288,7 @@
 		D4A7227D962E3A1CEC0233BA /* quest_defs.cc in Sources */ = {isa = PBXBuildFile; fileRef = 5C41E3AAFF54612892CEAAAD /* quest_defs.cc */; };
 		A7667441EDDC3736A7E607D6 /* quest_expr.cc in Sources */ = {isa = PBXBuildFile; fileRef = 36A5653EFB3109D96E9CB90A /* quest_expr.cc */; };
 		0A03290E935C41CABE1298D2 /* quest_state.cc in Sources */ = {isa = PBXBuildFile; fileRef = 0ACD40DC8D4FC09E9DCE02C6 /* quest_state.cc */; };
+		F06C4496E2F351E3A996A6A8 /* questlog.cc in Sources */ = {isa = PBXBuildFile; fileRef = 63F63288F78440630B6C5998 /* questlog.cc */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -890,6 +891,8 @@
 		81E112C506A9396C077EFC3B /* quest_expr.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = quest_expr.h; path = ../quests/quest_expr.h; sourceTree = "<group>"; };
 		F536B515033CD6250EDC110A /* quest_state.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = quest_state.h; path = ../quests/quest_state.h; sourceTree = "<group>"; };
 		DA1AA888C3E19E068CEC1DA1 /* Makefile.am */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; name = Makefile.am; path = ../quests/Makefile.am; sourceTree = "<group>"; };
+		63F63288F78440630B6C5998 /* questlog.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = questlog.cc; path = ../questlog.cc; sourceTree = "<group>"; };
+		EE858CBCCF90583753F563F0 /* questlog.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = questlog.h; path = ../questlog.h; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1201,6 +1204,8 @@
 				E700DC771A6E30A7006C8BE4 /* paths.h */,
 				8A38EB752E2AA11300450868 /* playscene.h */,
 				8A38EB762E2AA11300450868 /* playscene.cc */,
+				63F63288F78440630B6C5998 /* questlog.cc */,
+				EE858CBCCF90583753F563F0 /* questlog.h */,
 				E700DC781A6E30A7006C8BE4 /* readnpcs.cc */,
 				E700DC791A6E30A7006C8BE4 /* rect.h */,
 				8AE3D1093001610500BCB1FF /* scene_layer.h */,
@@ -2170,6 +2175,7 @@
 				E700DD3B1A6E3121006C8BE4 /* items.cc in Sources */,
 				E700DF4F1A6E34C6006C8BE4 /* ucmachine.cc in Sources */,
 				8A38EB772E2AA11300450868 /* playscene.cc in Sources */,
+				F06C4496E2F351E3A996A6A8 /* questlog.cc in Sources */,
 				E700DBBA1A6E2CE7006C8BE4 /* Audio.cc in Sources */,
 				E700DC1F1A6E2CE7006C8BE4 /* XMidiFile.cpp in Sources */,
 				E700DC9F1A6E30A7006C8BE4 /* gamerend.cc in Sources */,

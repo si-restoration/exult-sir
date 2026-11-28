@@ -272,6 +272,9 @@
     <ClCompile Include="..\..\playscene.cc">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\questlog.cc">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\readnpcs.cc">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -1565,6 +1568,9 @@
       <Filter>gumps</Filter>
     </ClInclude>
     <ClInclude Include="..\..\playscene.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\questlog.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\cheat_screen_strings.h">

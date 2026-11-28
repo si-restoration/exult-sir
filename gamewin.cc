@@ -72,6 +72,7 @@
 #include "npcnear.h"
 #include "objiter.h"
 #include "party.h"
+#include "questlog.h"
 #include "paths.h"
 #include "scene_layer.h"
 #include "schedule.h"
@@ -966,6 +967,7 @@ void Game_window::clear_world(bool restoremapedit) {
 	}
 	Monster_actor::delete_all();    // To be safe, del. any still around.
 	Notebook_gump::clear();
+	Quest_log::get_instance().clear();
 	main_actor   = nullptr;
 	camera_actor = nullptr;
 	num_npcs1    = 0;
@@ -1440,6 +1442,7 @@ void Game_window::write(bool nopaint) {
 	write_npcs();              // Write out npc.dat.
 	usecode->write();          // Usecode.dat (party, global flags).
 	Notebook_gump::write();    // Write out journal.
+	Quest_log::get_instance().write();    // Quest journal state (if the game has quests).
 	write_gwin();              // Write our data.
 	write_saveinfo(!nopaint);
 }
@@ -2899,6 +2902,7 @@ void Game_window::setup_game(bool map_editing) {
 	}
 
 	usecode->read();    // Read the usecode flags
+	Quest_log::get_instance().load();    // Needs the flags and statics.
 	cycle_load_palette();
 
 	if (GAME_BG && !map_editing) {

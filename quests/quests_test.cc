@@ -600,6 +600,8 @@ static void test_state_file() {
 	CHECK(errors.size() == 7);
 	CHECK(rough.status("good") == Quest_status::started);
 	CHECK(rough.status("fine") == Quest_status::failed && rough.last_seq() == 7);
+	// Comment lines are ignored.
+	CHECK(rough.read_text("# quest journal log\nfine|known|1|1\n") == 1 && rough.status("fine") == Quest_status::known);
 	// Empty and missing file text.
 	CHECK(rough.read_text("") == 0 && rough.entries().empty() && rough.last_seq() == 0);
 	// clear().

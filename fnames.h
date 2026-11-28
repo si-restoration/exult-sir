@@ -151,6 +151,7 @@
 #define GNEWGAMEVER "<GAMEDAT>/newgame.ver"
 #define KEYRINGDAT  "<GAMEDAT>/keyring.dat"
 #define NOTEBOOKXML "<GAMEDAT>/notebook.xml"
+#define QUESTLOGTXT "<GAMEDAT>/questlog.txt"
 
 #define TEXTMSGS       "<STATIC>/textmsg.txt"
 #define PATCH_TEXTMSGS "<PATCH>/textmsg.txt"
@@ -186,6 +187,11 @@
 
 #define GLOBAL_FLAGS       "global_flags.txt"
 #define PATCH_GLOBAL_FLAGS "<PATCH>/global_flags.txt"
+#define PATCH_QUESTS       "<PATCH>/quests.txt"
+#define DOCTOR_RULES       "doctor_rules.txt"
+#define PATCH_DOCTOR_RULES "<PATCH>/doctor_rules.txt"
+#define ITEM_CATEGORIES       "item_categories.txt"
+#define PATCH_ITEM_CATEGORIES "<PATCH>/item_categories.txt"
 
 #define EXULT_SERVER "<GAMEDAT>/exultserver"
 

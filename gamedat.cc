@@ -228,6 +228,7 @@ void Game_window::restore_gamedat(const char* fname    // Name of savegame file.
 	U7remove(GEXULTVER);
 	U7remove(KEYRINGDAT);
 	U7remove(NOTEBOOKXML);
+	U7remove(QUESTLOGTXT);
 
 	cout.flush();
 
@@ -341,7 +342,7 @@ void Game_window::save_gamedat(
 	// First map outputs IREG's directly to
 	// gamedat flex, while all others have a flex
 	// of their own contained in gamedat flex.
-	size_t count = savefiles.size() + 12 * 12 + 2;
+	size_t count = savefiles.size() + 12 * 12 + 3;    // +1 for questlog.txt (see below)
 	for (auto* map : maps) {
 		if (map) {
 			count++;
@@ -365,6 +366,12 @@ void Game_window::save_gamedat(
 
 	for (const auto* savefile : savefiles) {
 		Savefile(flex, savefile);
+	}
+	// The quest journal log exists only when the game has a quests.txt.
+	if (U7exists(QUESTLOGTXT)) {
+		Savefile(flex, QUESTLOGTXT);
+	} else {
+		flex.empty_object();
 	}
 	// Now the Ireg's.
 	for (auto* map : maps) {
@@ -899,6 +906,7 @@ bool Game_window::restore_gamedat_zip(const char* fname    // Name of savegame f
 	U7remove(GEXULTVER);
 	U7remove(KEYRINGDAT);
 	U7remove(NOTEBOOKXML);
+	U7remove(QUESTLOGTXT);
 
 	cout.flush();
 
@@ -1144,6 +1152,9 @@ bool Game_window::save_gamedat_zip(
 		for (const auto* savefile : savefiles) {
 			Save_level1(zipfile, savefile);
 		}
+		if (U7exists(QUESTLOGTXT)) {
+			Save_level1(zipfile, QUESTLOGTXT);
+		}
 
 		// Now the Ireg's.
 		for (auto* map : maps) {
@@ -1167,6 +1178,9 @@ bool Game_window::save_gamedat_zip(
 
 		for (const char* savefilename : savefiles) {
 			Save_level2(zipfile, savefilename);
+		}
+		if (U7exists(QUESTLOGTXT)) {
+			Save_level2(zipfile, QUESTLOGTXT);
 		}
 
 		// Now the Ireg's.

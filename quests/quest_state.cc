@@ -90,8 +90,8 @@ int Quest_state::read(std::istream& in, std::vector<std::string>* errors) {
 		if (!line.empty() && line.back() == '\r') {
 			line.pop_back();
 		}
-		if (line.empty()) {
-			continue;
+		if (line.empty() || line[0] == '#') {
+			continue;    // Blank line or comment.
 		}
 		std::vector<std::string> part;
 		size_t                   start = 0;

@@ -55,7 +55,8 @@ public:
 	// in the current defs are kept and written back unchanged.
 	void        write(std::ostream& out) const;
 	std::string to_text() const;
-	// Replace the log with the file's content. Bad lines are skipped; each is
+	// Replace the log with the file's content. Blank lines and lines starting
+	// with '#' are ignored. Bad lines are skipped; each is
 	// reported in 'errors' if given. Returns the number of entries read.
 	int read(std::istream& in, std::vector<std::string>* errors = nullptr);
 	int read_text(std::string_view text, std::vector<std::string>* errors = nullptr);

@@ -33,6 +33,7 @@ MAIN_OBJS:=actions.o \
 	perf.o \
 	paths.o \
 	playscene.o \
+	questlog.o \
 	readnpcs.o \
 	schedule.o \
 	shapeid.o \
