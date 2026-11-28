@@ -57,7 +57,8 @@ namespace {
 		}
 
 		static auto Section(int i) {
-			return Msg(0xCC6 + unsigned(i));
+			// The game doctor sections' labels follow at 0xD40.
+			return i < 7 ? Msg(0xCC6 + unsigned(i)) : Msg(0xD40 + unsigned(i - 7));
 		}
 
 		static auto Warning() {
@@ -153,8 +154,10 @@ namespace {
 		grab
 	};
 
-	const char* const section_keys[] = {"player", "world", "npcs", "teleport", "flags", "usecode", "mapedit"};
-	constexpr int     num_sections   = int(std::size(section_keys));
+	const char* const section_keys[]
+			= {"player",  "world",        "npcs",        "teleport",     "flags",          "usecode",
+			   "mapedit", "doctor_flags", "doctor_npcs", "doctor_items", "doctor_checkup", "doctor_safety"};
+	constexpr int num_sections = int(std::size(section_keys));
 
 	// Remembered for the session.
 	int last_section = 0;
@@ -203,6 +206,17 @@ Mui_cheat_window::Mui_cheat_window() : Mui_window(Strings::Cheats()), cscreen(ch
 
 Mui_cheat_window::~Mui_cheat_window() {
 	last_section = tab_index;
+}
+
+void Mui_cheat_window::select_section(const std::string& key) {
+	for (int i = 0; i < num_sections; i++) {
+		if (key == section_keys[i]) {
+			tab_index = i;
+			message.clear();
+			rebuild();
+			return;
+		}
+	}
 }
 
 void Mui_cheat_window::adjust_theme(Mui_theme& t) const {
@@ -279,7 +293,7 @@ void Mui_cheat_window::build(Mui_box& body) {
 	flag_name    = nullptr;
 	flag_toggle  = nullptr;
 	flag_count   = nullptr;
-	building     = true;
+	clear_doctor_widgets();
 	body.gap     = 8;
 	build_warning(body);
 	switch (tab_index) {
@@ -300,6 +314,21 @@ void Mui_cheat_window::build(Mui_box& body) {
 		break;
 	case 6:
 		build_map_editor(body);
+		break;
+	case 7:
+		build_doctor_flags(body);
+		break;
+	case 8:
+		build_doctor_npcs(body);
+		break;
+	case 9:
+		build_doctor_items(body);
+		break;
+	case 10:
+		build_doctor_checkup(body);
+		break;
+	case 11:
+		build_doctor_safety(body);
 		break;
 	default:
 		build_player(body);
@@ -343,7 +372,6 @@ namespace {
 
 void Mui_cheat_window::build_player(Mui_box& body) {
 	body.add<Mui_section_header>(Strings::Msg(0xCE3));
-
 	struct Item {
 		Player_toggle which;
 		const char*   id;
@@ -928,7 +956,6 @@ void Mui_cheat_window::build_usecode(Mui_box& body) {
 
 void Mui_cheat_window::build_map_editor(Mui_box& body) {
 	body.add<Mui_section_header>(Strings::Section(6));
-
 	struct Item {
 		const char* id;
 		unsigned    label;
@@ -965,7 +992,6 @@ void Mui_cheat_window::build_map_editor(Mui_box& body) {
 		}
 	}
 	body.add<Mui_section_header>(Strings::Msg(0xD1F));
-
 	struct Tool {
 		const char* id;
 		unsigned    label;

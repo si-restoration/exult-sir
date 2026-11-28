@@ -137,6 +137,10 @@ class Usecode_internal : public Usecode_machine {
 	void          remove_npc_face(Usecode_value& arg1);
 	void          set_item_shape(Usecode_value& item_arg, Usecode_value& shape_arg);
 	void          set_item_frame(Game_object* item, int frame, int check_empty = 0, int set_rotated = 0);
+
+	// Function id and caller item of the running usecode (-1 / null if none).
+	int           get_running_function() const;
+	Game_object*  get_running_caller() const;
 	void          add_dirty(Game_object* obj);
 	void          remove_item(Game_object* obj);
 	Usecode_value get_party();
@@ -421,6 +425,13 @@ class Usecode_internal : public Usecode_machine {
 	USECODE_INTRINSIC_DECL(get_list_count, 2);
 	USECODE_INTRINSIC_DECL(get_list_object, 3);
 	USECODE_INTRINSIC_DECL(open_gump, 1);
+	USECODE_INTRINSIC_DECL(get_flag_number, 1);
+	USECODE_INTRINSIC_DECL(get_flag_by_name, 1);
+	USECODE_INTRINSIC_DECL(set_flag_by_name, 2);
+	USECODE_INTRINSIC_DECL(doctor_find_npcs, 1);
+	USECODE_INTRINSIC_DECL(doctor_find_items, 1);
+	USECODE_INTRINSIC_DECL(doctor_dump, 1);
+	USECODE_INTRINSIC_DECL(doctor_checkup, 0);
 
 	/*
 	 *  Other private methods:
@@ -507,6 +518,7 @@ public:
 	int         find_function(const char* nm, bool noerr = false) override;
 	const char* find_function_name(int funcid) override;
 	void        do_speech(int num) override;    // Start speech, or show text.
+	int         get_static_int(int slot) const override;
 
 	bool in_usecode() override {    // Currently in a usecode function?
 		return !call_stack.empty();

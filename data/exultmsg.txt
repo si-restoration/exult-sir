@@ -221,8 +221,8 @@
 0x5D9:Original
 0x5DA:Serif
 0x5DC:Containers:
-0x5DD:Picture
-0x5DE:List
+0x5DD:Classic
+0x5DE:Classic: Lists
 
 # Gamemenu_gump.cc
 0x5E0:Load/Save Game
@@ -716,6 +716,9 @@
 0x857:Toggle egg area display
 #CLEAR_SELECTED
 0x858: Clear selection
+#SHADED_LIGHT_VIEW
+0x859:Cycle shaded light debug view
+0x85A:Show quest journal
 
 
 #Shape Browser Help
@@ -1274,7 +1277,6 @@
 0xC7A:Fixed palette of the layers at night, or follow the game's lighting.
 0xC7B:Use one set of settings for every layer, or set each layer on its own.
 0xC7C:Size, scaling and palette of this layer only.
-0xD2C:Show what a container holds as a picture or as a list.
 0xC80:Filter by path or description
 0xC81:Other
 0xC82:Not set
@@ -1454,12 +1456,110 @@
 0xD29:Size of these menus; 100% is a comfortable part of the screen, whatever its width.
 0xD2A:Confirm
 0xD2B:How many?
-0xDF9:Conversation size
-0xDFA:Size of the conversation panel, portraits and text; 100% is the normal size. Applies from the next conversation.
-0xDFB:Conversation text
-0xDFC:Size of the text in conversations. Applies from the next conversation.
-0xDFD:Small
-0xDFE:Large
+0xD94:Open backpacks, bags and chests as the original picture, as a list, or in the Modern inventory screen.
+0xD95:Shaded light:
+0xD96:Light the night with height-aware light pools and shadows.
+0xD97:    Brightness:
+0xD98:How bright every light is.
+0xD99:    Light radius:
+0xD9A:How far every light reaches.
+0xD9B:    Ambient light:
+0xD9C:How bright the night is away from lights.
+0xD9D:    Light softness:
+0xD9E:Higher is softer: it takes more light to reach full brightness.
+0xD9F:    Shadows:
+0xDA0:Walls, people and furniture cast shadows from lights.
+0xDA1:    Shadow strength:
+0xDA2:How dark a full shadow is.
+0xDA3:    Shadow softness:
+0xDA4:How soft shadow edges are; 0% gives hard edges.
+0xDA5:    Night tint:
+0xDA6:Recolours the night away from lights. 0% is the game's own night colours, 50% neutral grey, 100% cool blue.
+# Game doctor (themed cheat window sections, GAME_DOCTOR key)
+0xD40:Named flags
+0xD41:NPC browser
+0xD42:Item finder
+0xD43:Check-up
+0xD44:Safety & report
+0xD45:Open Troubleshooting
+0xD46:Find flags by number, name or description
+0xD47:on
+0xD48:off
+0xD49:No named flags match the search.
+0xD4A:Sets or clears the selected flag. You are asked first, and the change can be undone.
+0xD4B:Set the flag %s?
+0xD4C:Clear the flag %s?
+0xD4D:No description.
+0xD4E:Flag names come from the game's flag table and the mod's global_flags.txt. Changing a plot flag can break the story, so Troubleshooting saves a backup before the first change.
+0xD4F:Find NPCs by number or name
+0xD50:alive
+0xD51:dead
+0xD52:No NPC selected.
+0xD53:Schedule
+0xD54:Alignment
+0xD55:Flags
+0xD56:Health
+0xD57:Location
+0xD58:not on the map
+0xD59:Body
+0xD5A:Inventory
+0xD5B:carries nothing
+0xD5C:Bring here
+0xD5D:Go to
+0xD5E:Revive
+0xD5F:Restore schedule
+0xD60:Heal
+0xD61:Bring %s beside the Avatar?
+0xD62:Teleport the party to %s?
+0xD63:Revive %s?
+0xD64:Put %s back on their usual schedule?
+0xD65:Heal %s fully and cure poison and paralysis?
+0xD66:Pick an NPC to see where they are and what they carry. Every change asks first and can be undone.
+0xD67:none
+0xD68:Shape
+0xD69:Frame
+0xD6A:Quality
+0xD6B:Name contains
+0xD6C:Search
+0xD6D:-1 means any. Searches every loaded map, inside containers and NPC inventories.
+0xD6E:items found
+0xD6F:No items found.
+0xD70:Go to item
+0xD71:Fetch
+0xD72:Teleport the party to the %s?
+0xD73:Put the %s in the Avatar's pack?
+0xD74:map
+0xD75:in
+0xD76:Run check-up
+0xD77:Checks the game against the rules of the game and the mod: quest items, NPCs the story needs, locked doors and chests without a key, and lost objects.
+0xD78:findings
+0xD79:No problems found
+0xD7A:Not run yet.
+0xD7B:Go to finding
+0xD7C:Teleport the party to where "%s" points?
+0xD7D:finding
+0xD7E:Backup
+0xD7F:No backup yet
+0xD80:Slot %s: %s
+0xD81:Undo history
+0xD82:Nothing to undo.
+0xD83:Undo last change
+0xD84:Undo "%s"?
+0xD85:Export bug report
+0xD86:Writes a zip with the current save, the Exult, game and mod versions, the recent log, the set flags, a state dump and the check-up.
+0xD87:Report written to %s
+0xD88:No report written yet.
+0xD89:Before the first Troubleshooting change the game is saved to a free slot, which shows in the Journey Log. The last 5 changes can be undone.
+0xD8A:The report could not be written: %s
+0xD8B:Go to %s
+0xD8C:q
+0xD8D:Give a shape, frame, quality or name to search for.
+0xD8E:Searches the world; this can take a moment.
+0xD8F:Bug report
+0xD90:Go to item teleports the party to the item; Fetch puts it in the Avatar's pack.
+0xD91:Teleports the party to where the selected finding points.
+0xD92:Takes back the last Troubleshooting change.
+0xD93:item found
 # Key bindings editor on the Input tab of the themed Options window
 0xDD0:Key bindings
 0xDD1:keys keyboard shortcut shortcuts binding bindings rebind controls hotkey
@@ -1502,3 +1602,139 @@
 0xDF6:Using the keys file %1.
 0xDF7:%1 no longer has a key.
 0xDF8:Reset %1 to Exult's own keys.
+0xDF9:Conversation size
+0xDFA:Size of the conversation panel, portraits and text; 100% is the normal size. Applies from the next conversation.
+0xDFB:Conversation text
+0xDFC:Size of the text in conversations. Applies from the next conversation.
+0xDFD:Small
+0xDFE:Large
+0xDFF:Sun:
+0xE00:Daylight from the sun: sunlit ground and rooms, shade, and light through doors and windows.
+0xE01:    Shade:
+0xE02:How much light a full shadow takes from the day's light. Higher is darker.
+0xE03:    Dark rooms:
+0xE04:How much light a room with no daylight loses.
+0xE05:    Walls away from sun:
+0xE06:How much of the shade a wall turned away from the sun takes.
+0xE07:    Sunbeams:
+0xE08:Strength of the sun's light through doors, windows and gaps.
+0xE09:    Sun shadow softness:
+0xE0A:How soft the edges of sun shadows are; 0% gives hard edges.
+0xE0B:    Daylight reach:
+0xE0C:How many tiles daylight spreads into a room.
+0xE0D:Roof cover:
+0xE0E:A light under a roof does not light the roof above it.
+0xE0F:    Extra shadow lights:
+0xE10:How many more lights per screen block get a cheap shadow check. 0 turns it off; more is slower.
+0xE11:Coloured light:
+0xE12:Draw lamp and fire light in colour over the scene. Off uses the game's own palette colours.
+0xE13:    Light warmth:
+0xE14:How amber lamp light is. 0% keeps the game's own palette colours.
+0xE15:Weather light:
+0xE16:Overcast sky, cloud shadows, fog, lightning, and lit rain and snow.
+0xE17:    Cloud shadows:
+0xE18:How much of the sky's light a full cloud takes.
+0xE19:    Overcast softening:
+0xE1A:How much an overcast sky weakens and softens shadows.
+0xE1B:    Fog density:
+0xE1C:How thick fog looks.
+0xE1D:    Fog glow:
+0xE1E:How much fog scatters light, so lamps glow in it.
+0xE1F:    Lightning shadows:
+0xE20:Lightning flashes cast shadows.
+0xE21:    Lit rain and snow:
+0xE22:Rain and snow are lit by lamps.
+0xE23:Sound effects:
+0xE24:Play the sound effects of the original game, or the ones that come with this mod.
+0xE25:Original
+0xE26:Mod version
+0xE40:Everything
+0xE41:Weapons
+0xE42:Armour
+0xE43:Ammo
+0xE44:Food
+0xE45:Reagents
+0xE46:Keys
+0xE47:Valuables
+0xE48:Books
+0xE49:Quest items
+0xE4A:Other
+# Party inventory screen (gumps/Inventory_gump.cc); 0xE50 is also the INVENTORY_SCREEN key action
+0xE50:Party inventory
+0xE51:Every item the party carries in one window.
+0xE52:Search
+0xE53:Item
+0xE54:Qty
+0xE55:Wt
+0xE56:Who
+0xE57:Where
+0xE58:Everyone
+0xE5A:Name
+0xE5B:Weight
+0xE5C:Member
+0xE5D:Quantity
+0xE5E:Ready on
+0xE5F:Give
+0xE60:Put in
+0xE61:Use
+0xE62:Drop
+0xE63:Show
+0xE64:readied
+0xE65:carried
+0xE66:Nothing here.
+0xE67:Dmg
+0xE68:Armour
+0xE70:Too heavy to carry.
+0xE71:No room there.
+0xE72:Out of reach.
+0xE73:It cannot be worn.
+0xE74:Its slot is taken.
+0xE75:Already readied.
+0xE76:It cannot go there.
+0xE77:You cannot act now.
+0xE78:Item not found.
+0xE79:No one to give it to.
+0xE7A:Nowhere to put it.
+0xE7B:Inventory
+0xE7C:Modern
+# Quest Journal (gumps/Mui_quest_journal.cc)
+0xE27:Quest Journal
+0xE28:Search quests
+0xE29:State
+0xE2A:All
+0xE2B:Not started
+0xE2C:Started
+0xE2D:Completed
+0xE2E:Failed
+0xE2F:Region
+0xE30:All regions
+0xE31:Sort
+0xE32:Recently changed
+0xE33:Title
+0xE34:NPC
+0xE35:Region
+0xE36:State
+0xE37:Reset filters
+0xE38:Close
+0xE39:Given by
+0xE3A:Changed
+0xE3B:The tale
+0xE3C:Current step
+0xE3D:Steps so far
+0xE3E:Nothing recorded yet.
+0xE3F:No quests match the filters.
+0xE90:Quests shown: %1 of %2
+0xE91:Elsewhere
+0xE92:Up/Down: choose quest   Tab: filters   /: search   J or Esc: close
+0xE93:Done:
+0xE94:Failed:
+0xE95:Search by quest, NPC, region or text. Press / to jump here.
+0xE96:Show the quests in one state. The numbers are how many quests each choice lists.
+0xE97:The Quest Journal needs the Classic: Enhanced or Modern menus.
+0xE99:Show all quests (spoilers)
+0xE9A:List every quest in the quest file, also those the Avatar has not heard of. They show as Not started.
+0xE4B:Show the quests of one region.
+0xE4C:Choose the order of the list.
+0xE4D:The quests. Up and Down choose one, Home and End jump to the first and last.
+0xE4E:Clear the search and the filters.
+0xE4F:Close the journal.
