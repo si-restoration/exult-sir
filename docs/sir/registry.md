@@ -40,6 +40,7 @@ Planned (free) blocks. All are above every observed id. Take the whole block whe
 | tts | 0x1000-0x103F | Read-aloud. |
 | ui-consistency | 0x1040-0x107F | Tree widget and standard strings. |
 | sound-categories | 0x10E0-0x10FF | 32 ids: five volume category names, five help lines, the "Volume by type" group label. |
+| runtime-ttf | 0x10C0-0x10DF | 32 ids: option label, help line, font choices. |
 | (unassigned) | 0x1080-0x10DF, 0x1100 and above | Next block goes here. |
 
 Free blocks below 0xEB0 inside the used area (0xDA7-0xDBF, 0xE9B-0xE9F, 0xEA8-0xEAF) belong to the feature named in the tables above. 0xE98 and 0xE99 are read by `ActionQuestJournal`; they stay with quest-journal.
@@ -87,6 +88,7 @@ Planned: no feature has claimed an intrinsic yet. When one does, take the first 
 | `config/video/shaded_light/*` (39 rows in `mui_config_keys.txt`, including `sun/*` and `weather/*`) | shaded-light | `enabled` per bundled table | Also `config/video/shaded_light_grid`. |
 | `config/audio/effects/mod_sounds` | sound-map | yes | Default yes is allowed because with no `sound_map.txt` nothing changes. |
 | `config/audio/categories/{combat,interface,ambience,world,magic}` | sound-categories | 100 | Percent 0-100. Default 100 leaves every sound unchanged. |
+| `config/video/ttf/{enabled,sans,serif}` | runtime-ttf | no, empty, empty | `enabled` yes or no. `sans` and `serif` are optional face path overrides. |
 | `config/audio/soundscape/{enabled,background,volume}` | soundscape | yes, soundscapes, 70 | Only in `sir-soundscape`. Defaults are not "off": see the card. |
 | `config/gameplay/quest_journal_show_all` | quest-journal | no | |
 | `config/gameplay/container_view` | dynamic-list-widget | classic | |
@@ -185,4 +187,5 @@ controller | feature/controller | 0xFC0-0xFFF | modern-ui
 tts | feature/tts | 0x1000-0x103F | readable-books
 ui-consistency | feature/ui-consistency | 0x1040-0x107F | modern-ui
 sound-categories | feature/sound-categories | 0x10E0-0x10FF | sound-map
+runtime-ttf | feature/runtime-ttf | 0x10C0-0x10DF | modern-ui
 ```
