@@ -148,6 +148,7 @@ config/gameplay/menu_scale|int|100|50..200|now|Size of the themed menus in perce
 config/gameplay/menu_journey_view|enum|grid|grid,list|now|How the themed Journey Log shows the saves: as cards with screenshots (grid) or as a list.
 config/gameplay/menu_journey_sort|enum|newest|newest,oldest,name,day|now|Order of the saves in the themed Journey Log: newest first, oldest first, by name, or furthest in-game day first.
 config/gameplay/dialogue_style|enum|follow|follow,classic,ultima,modern|now|Look of conversations: follow the menu style, the classic faces and text, or a themed screen. A mod theme name also works.
+config/gameplay/quest_journal_show_all|bool|no||now|List every quest in the Quest Journal, also those the Avatar has not heard of (spoilers). Needs a quests.txt in the mod or game data.
 config/gameplay/dialogue_text_size|enum|normal|small,normal,large|now|Text size on the themed conversation screen.
 config/gameplay/dialogue_auto_advance|enum|off|off,slow,normal,fast|now|Turn the pages of the themed conversation screen by themselves after a reading time; answers always wait for you.
 config/gameplay/cheat|bool|no||now|Allow cheats (cheat keys and the cheat screen).

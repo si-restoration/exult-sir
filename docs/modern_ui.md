@@ -88,6 +88,7 @@ Two new `Gump` virtuals, `wants_display_coords()` (false by default) and `displa
 | `menu_style()`, `themed()` | Everywhere below. |
 | `open_game_menu()` | `ActionMenuGump` (keyactions.cc). |
 | `open_journey_log(bool* restored)` | `ActionFileGump`, the themed game menu. |
+| `open_quest_journal()` | `ActionQuestJournal` (the key only; there is no Game menu entry). False in Classic or without a quest file. |
 | `open_options(tab)` | The themed game menu. |
 | `open_cheats()` | `Cheat::cheat_screen()` (cheat.cc), the themed game menu. |
 | `cycle_menu_style()` | `ActionMenuStyle`. |
@@ -170,6 +171,7 @@ Why not FreeType now: Exult itself links neither FreeType nor SDL_ttf (FreeType 
 | Options | `Mui_options_window` | Tabs Video, Audio, Engine, Display, Input, UI, Advanced. Cross-tab search in the title bar; help line; badges; Reset page, Cancel, Apply. |
 | Advanced | `Mui_config_editor` (inside Options) | exult.cfg tree with counts, filter, full paths, typed controls, Applies now / Needs restart, Changed from default, Reset to default, Not set rows, "Other" for unknown keys. |
 | Journey Log | `Mui_journey_window` | Cards or list, thumbnails, search, sort, details panel (saved at, in-game time, play time, party, game, mod, running build), New save, Save here, Load, Rename, Delete. |
+| Quest Journal | `Mui_quest_window` | Quests from `quests.txt` with state, region and sort filters, search, a list with state glyph and word, and a details pane (portrait, tale, current step, steps so far). Key action `quest_journal` only, see [Quest Journal](#quest-journal). |
 | Cheats | `Mui_cheat_window` | Red accent, standing warning, sidebar Player, World & time, NPCs, Teleport, Global flags, Usecode, Map editor; opens the text-mode menus for the deep tools and "Open classic cheat screen" for the whole RootMenu. |
 
 **Options models.** `Mui_options_model` builds each classic option gump (VideoOptions_gump … UIOptions_gump) without showing it (each header gains only `friend class Mui_options_model;`), reads its buttons (`Gump_ToggleTextButton::get_selections()`, `getselection()`), changes values with the gump's own `toggle_*` methods into a scratch render target, and applies with the gump's own `save_settings()`. Keys and side effects are therefore those of the classic gumps. No/Yes, Off/On and Disabled/Enabled become toggles, ordered numeric choices sliders, other two-choice sets segmented controls, the rest dropdowns.
@@ -254,6 +256,7 @@ The Input tab of the themed Options window (Classic: Enhanced and Modern styles)
 | `config/gameplay/menu_style` | `classic`, `ultima` (alias `classic_enhanced`), `modern`, or a theme name | `classic` |
 | `config/gameplay/menu_scale` | 50–200 (percent; the UI page offers 75, 90, 100, 110, 125, 150) | `100` |
 | `config/gameplay/conversation_scale` | 50–400 (percent; the UI page offers 75, 90, 100, 110, 125) | `100` |
+| `config/gameplay/quest_journal_show_all` | `yes`, `no` | `no` |
 | `config/gameplay/menu_journey_view` | `grid`, `list` | `grid` |
 | `config/gameplay/menu_journey_sort` | `newest`, `oldest`, `name`, `day` | `newest` |
 | `config/gameplay/dialogue_style` | `follow`, `classic`, `ultima` (alias `classic_enhanced`), `modern`, or a theme name | `follow` |
@@ -295,6 +298,20 @@ The editor keeps edits pending until Apply, validates them all, then calls `conf
 `Game_window::rename_savegame(num, name)` (gamedat.cc) rewrites the 80-byte save title (the Flex header title, or the title written before a zip archive) and, for zip saves, the archive's global comment at the end of the file. It writes `<file>.rename` and renames it over the original, so a failure leaves the save untouched.
 
 ---
+## Quest Journal
+The Quest Journal lists the quests of a game and how each one stands. It shows data only: the quests, their conditions and their text come from `<PATCH>/quests.txt`, and `Quest_log` (questlog.h) keeps the state. The data format, the state rules and the save file are in [quest_journal.md](quest_journal.md).
+
+**Opening it.** Key action `quest_journal` ("Show quest journal", no default key, so Serpent Isle's J stays Show Jawbone unless a mod binds it in `patchkeys.txt`), and nothing else: the Game menu has no entry for it. `Mui::open_quest_journal()` returns false in the Classic style or when `Quest_log::available()` is false. The key does nothing without a quest file, and in Classic with a quest file it shows one line: "The Quest Journal needs the Enhanced or Modern menus." The quests are evaluated as the window opens.
+
+**Window.** Title and search field (matches title, giver, region and the text the Avatar can read for the quest's state), state filter with counts (All, Not started, Started, Completed, Failed), region and sort (Recently changed, Title, NPC, Region, State) dropdowns, the list, and a details pane. Rows and details show a glyph, the state word and its colour together, so the state never depends on colour alone. The portrait is the giver's face shape, or a disc with an initial when there is none. Details show the text for the current state only, the current step (Started), the final line (Completed or Failed) and the steps before the current one. Footer: Reset filters and Close. J, Esc and the close button close it. Up, Down, Home, End, Page Up and Page Down choose a quest from any control that does not use them itself, `/` or Ctrl+F focuses the search, Tab moves between controls. State, region, sort and the selection are remembered until Exult closes; the search text is not.
+
+**Spoilers.** Only quests the Avatar has heard of are listed. `config/gameplay/quest_journal_show_all` (Options, UI page, "Show all quests (spoilers)") lists every quest in the file; the unheard ones show as Not started.
+
+**Shell features.** The window uses only `Mui_window` override points and the shared widgets, with no drag, close, opacity or scroll code of its own. The shell closes with its X button. Dragging and opacity are not in the shell yet and arrive with the ui-consistency work; the window gets them with the shell.
+
+**Test.** `quests/mui/run.sh` runs `quests/mui/quest_journal.mui` against a throwaway mod holding `quests/mui/quests.txt` and a `patchkeys.txt` that binds J. It walks the key, list, search, state changes by flag, the close routes, no Game menu entry, the Options toggle and Classic, and takes screenshots in both styles (`QJ_SHOT_DIR`).
+
+---
 ## Self-Test Driver
 `Mui_selftest` (gumps/Mui_selftest.h) is inert unless `EXULT_MUI_TEST=<script>` is set (`EXULT_MUI_TEST_TIMEOUT` = watchdog seconds). It is polled from `Handle_events` in exult.cc, from `Mui_window::run`, and for classic modal gumps through `Gump_manager::modal_frame_hook`. It prints `MUI-TEST PASS|FAIL|info ...` lines and `MUI-TEST DONE n pass m fail`. `${VAR}` in a script expands from the environment.
 
@@ -326,6 +343,8 @@ Run it headless only: `SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy EXULT_MUI_T
 | gumps/Mui_options_model.{h,cc}, gumps/Mui_options.{h,cc} | Options window. |
 | gumps/Mui_config_meta.{h,cc}, gumps/Mui_config_editor.{h,cc} | Advanced tab. |
 | gumps/Mui_journey_log.{h,cc} | Journey Log. |
+| gumps/Mui_quest_journal.{h,cc} | Quest Journal window. |
+| quests/mui/ | Self-test script, fixture and runner for the Quest Journal. |
 | gumps/Mui_cheats.{h,cc} | Cheat window. |
 | gumps/Mui_selftest.{h,cc} | Headless test driver. |
 | data/mui_fonts.vga, data/mui_ultima.thm, data/mui_modern.thm, data/mui_config_keys.txt, data/fonts/DejaVu-LICENSE.txt | Data. |

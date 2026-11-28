@@ -706,6 +706,7 @@
 0x857:Toggle egg area display
 #CLEAR_SELECTED
 0x858: Clear selection
+0x85A:Show quest journal
 
 
 #Shape Browser Help
@@ -1449,3 +1450,44 @@
 0xDFC:Size of the text in conversations. Applies from the next conversation.
 0xDFD:Small
 0xDFE:Large
+# Quest Journal (gumps/Mui_quest_journal.cc)
+0xE27:Quest Journal
+0xE28:Search quests
+0xE29:State
+0xE2A:All
+0xE2B:Not started
+0xE2C:Started
+0xE2D:Completed
+0xE2E:Failed
+0xE2F:Region
+0xE30:All regions
+0xE31:Sort
+0xE32:Recently changed
+0xE33:Title
+0xE34:NPC
+0xE35:Region
+0xE36:State
+0xE37:Reset filters
+0xE38:Close
+0xE39:Given by
+0xE3A:Changed
+0xE3B:The tale
+0xE3C:Current step
+0xE3D:Steps so far
+0xE3E:Nothing recorded yet.
+0xE3F:No quests match the filters.
+0xE90:Quests shown: %1 of %2
+0xE91:Elsewhere
+0xE92:Up/Down: choose quest   Tab: filters   /: search   J or Esc: close
+0xE93:Done:
+0xE94:Failed:
+0xE95:Search by quest, NPC, region or text. Press / to jump here.
+0xE96:Show the quests in one state. The numbers are how many quests each choice lists.
+0xE97:The Quest Journal needs the Classic: Enhanced or Modern menus.
+0xE99:Show all quests (spoilers)
+0xE9A:List every quest in the quest file, also those the Avatar has not heard of. They show as Not started.
+0xE4B:Show the quests of one region.
+0xE4C:Choose the order of the list.
+0xE4D:The quests. Up and Down choose one, Home and End jump to the first and last.
+0xE4E:Clear the search and the filters.
+0xE4F:Close the journal.

@@ -243,6 +243,12 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		for (size_t i = 8; i < rows.size(); i++) {
 			rows[i].indent = true;
 		}
+		// The Quest Journal's spoiler switch sits with the other menu settings.
+		R show_all          = row("quest_journal_show_all", -1, 0xE99, 0xE9A, "config/gameplay/quest_journal_show_all");
+		show_all.config_labels  = {GumpStrings::Disabled(), GumpStrings::Enabled()};
+		show_all.config_values  = {"no", "yes"};
+		show_all.config_default = "no";
+		rows.insert(rows.begin() + 4, std::move(show_all));
 		break;
 	}
 	default:
