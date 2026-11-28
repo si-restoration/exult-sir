@@ -1449,3 +1449,7 @@
 0xDFC:Size of the text in conversations. Applies from the next conversation.
 0xDFD:Small
 0xDFE:Large
+0xE23:Sound effects:
+0xE24:Play the sound effects of the original game, or the ones that come with this mod.
+0xE25:Original
+0xE26:Mod version

@@ -107,6 +107,7 @@ config/audio/effects/enabled|bool|yes||restart|Play sound effects. Anything othe
 config/audio/effects/sfx_volume|int|100|0..100|restart|Sound effects volume in per cent.
 config/audio/effects/midi|bool|no||now|Play sound effects as MIDI (from the midisfx file) instead of digital samples. Needs a build with MIDI sound effects.
 config/audio/effects/convert|enum|gs|gs,mt32,gs127,none|restart|How MIDI sound effects are converted for the device: gs, or mt32 (none and gs127 also play them unconverted).
+config/audio/effects/mod_sounds|bool|yes||now|Play the sound effects that come with a mod (loose files in its sfx folder and its sound_map.txt). no plays the original sound pack only.
 config/audio/speech/enabled|bool|yes||restart|Play spoken lines (Serpent Isle, and Black Gate with the speech pack). Anything other than no counts as on.
 config/audio/speech/with_subs|bool|no||restart|Show the text of spoken lines as subtitles.
 config/audio/speech/speech_volume|int|100|0..100|restart|Speech volume in per cent.

@@ -22,6 +22,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "Mui_options_model.h"
 
+#include "Audio.h"
 #include "AudioOptions_gump.h"
 #include "Configuration.h"
 #include "Enabled_button.h"
@@ -174,6 +175,15 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
         };
 		// The two action rows belong to the rows above them.
 		rows[8].indent = true;
+		// Original sounds or the mod's, only if a mod provides sound effects.
+		if (Audio::get_ptr() && Audio::get_ptr()->has_mod_sounds() && !Game_window::get_instance()->is_in_exult_menu()) {
+			R mod            = row("mod_sounds", -1, 0xE23, 0xE24, "config/audio/effects/mod_sounds");
+			mod.config_labels = {msg(0xE25), Sound_map::mod_name().empty() ? msg(0xE26) : Sound_map::mod_name()};
+			mod.config_values = {"no", "yes"};
+			mod.config_default = "yes";
+			const auto pack  = std::find_if(rows.begin(), rows.end(), [](const R& x) { return x.id == "sfx_pack"; });
+			rows.insert(pack + 1, std::move(mod));
+		}
 		break;
 	}
 	case Tab::engine: {
@@ -624,6 +634,9 @@ bool Mui_options_model::apply_config_rows() {
 			continue;
 		}
 		config->set(r.keys, r.config_values[size_t(it->second)], false);
+		if (r.keys == "config/audio/effects/mod_sounds" && Audio::get_ptr()) {
+			Audio::get_ptr()->set_mod_sounds_enabled(r.config_values[size_t(it->second)] != "no");
+		}
 		shaded |= r.keys.rfind("config/video/shaded_light/", 0) == 0;
 	}
 	config_pending.clear();
