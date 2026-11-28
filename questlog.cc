@@ -24,6 +24,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "gamewin.h"
 #include "ucmachine.h"
 #include "utils.h"
+#include <chrono>
+#include <cstdlib>
 #include <iostream>
 #include <string>
 namespace {
@@ -124,8 +126,19 @@ int Quest_log::evaluate() {
 	}
 	const int day = legacy_save ? -1 : Game_window::get_instance()->get_clock()->get_day();
 	last_poll     = clock_minutes();
-	const int n   = state.evaluate(defs, game_world, day);
+	// EXULT_QUEST_TRACE=1 reports what the polls cost (perf-check.sh reads it).
+	static const bool trace = std::getenv("EXULT_QUEST_TRACE") != nullptr;
+	const auto        t0    = trace ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point();
+	const int         n     = state.evaluate(defs, game_world, day);
 	legacy_save   = false;
+	if (trace) {
+		static long   count = 0;
+		static double total = 0;
+		const double  us    = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count();
+		count++;
+		total += us;
+		std::cerr << "QUEST-TIMING polls=" << count << " last_us=" << us << " avg_us=" << total / count << std::endl;
+	}
 	return n;
 }
 void Quest_log::tick() {
