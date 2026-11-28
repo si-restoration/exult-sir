@@ -110,6 +110,7 @@ static const SDL_TouchID EXSDL_MOUSE_TOUCHID = SDL_MOUSE_TOUCHID;
 #ifdef __GNUC__
 #	pragma GCC diagnostic pop
 #endif    // __GNUC__
+#include "ui_frame_timing.h"
 
 #ifdef USE_EXULTSTUDIO /* Only needed for communication with exult studio */
 #	if HAVE_SYS_TIME_H
@@ -1516,6 +1517,7 @@ static void Handle_events() {
 		Mouse::mouse_update = false;
 		const auto   bench_t0 = std::chrono::steady_clock::now();
 		const uint32 bench_b0 = gwin->blits;
+		Ui_frame_timing::frame_begin();
 
 		// Get current time.
 		const uint32 ticks = SDL_GetTicks();
@@ -1677,10 +1679,16 @@ static void Handle_events() {
 		gwin->rotatecolours();
 		const auto bench_t1 = std::chrono::steady_clock::now();
 
-		if (!gwin->show() &&          // Blit to screen if necessary.
+		bool ui_frame_shown;
+		{
+			const Ui_frame_timing::Scope ui_frame_show(Ui_frame_timing::Part::show);
+			ui_frame_shown = gwin->show();    // Blit to screen if necessary.
+		}
+		if (!ui_frame_shown &&        // Blit to screen if necessary.
 			Mouse::mouse_update) {    // If not, did mouse change?
 			Mouse::mouse()->blit_dirty();
 		}
+		Ui_frame_timing::frame_end(gwin->get_gump_man()->showing_gumps(), gwin->blits != bench_b0);
 		if (!quitting_time && getenv("EXULT_FRAME_TIMING")) {
 			const float us = std::chrono::duration<float, std::micro>(std::chrono::steady_clock::now() - bench_t0).count();
 			bench_frame_us.push_back(us);
@@ -1697,6 +1705,7 @@ static void Handle_events() {
 		}
 	}
 	Bench_frame_report();
+	Ui_frame_timing::report_all();
 }
 
 bool Translate_keyboard(const SDL_Event& event, SDL_Keycode& chr, SDL_Keycode& unicode, bool numpad) {

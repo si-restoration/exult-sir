@@ -1,0 +1,79 @@
+# Frame timing: the party Inventory (themed, non-modal screen) with 24 items in a pack and a bag.
+# Needs STYLE, W, H, UI_HOLD, UI_STEPS in the environment (see README.md).
+display ${W} ${H}
+wait 2500
+inv-gump free-avatar
+inv-party 1 2
+inv-gather 1 2
+inv-clear 0
+inv-clear 1
+inv-clear 2
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new breadp0 377 0 1 bag:pack
+inv-new swordp1 599 0 1 bag:pack
+inv-new bowp2 597 0 1 bag:pack
+inv-new shieldp3 543 0 1 bag:pack
+inv-new daggerp4 594 0 1 bag:pack
+inv-new goldp5 644 0 20 bag:pack
+inv-new keyp6 641 0 1 bag:pack
+inv-new arrowsp7 722 0 20 bag:pack
+inv-new breadp8 377 0 1 bag:pack
+inv-new swordp9 599 0 1 bag:pack
+inv-new bowp10 597 0 1 bag:pack
+inv-new shieldp11 543 0 1 bag:pack
+inv-new shieldb0 543 0 1 bag:bag
+inv-new daggerb1 594 0 1 bag:bag
+inv-new goldb2 644 0 20 bag:bag
+inv-new keyb3 641 0 1 bag:bag
+inv-new arrowsb4 722 0 20 bag:bag
+inv-new breadb5 377 0 1 bag:bag
+inv-new swordb6 599 0 1 bag:bag
+inv-new bowb7 597 0 1 bag:bag
+inv-new shieldb8 543 0 1 bag:bag
+inv-new daggerb9 594 0 1 bag:bag
+inv-new goldb10 644 0 20 bag:bag
+inv-new keyb11 641 0 1 bag:bag
+set-config config/gameplay/inventory_group_by none
+style ${STYLE}
+set-config config/gameplay/menu_opacity none
+ui-label ${STYLE}/${W}x${H}/inventory
+ui-phase open
+inv-gump open
+wait 500
+ui-phase hold
+ui-hold ${UI_HOLD}
+ui-phase act
+key down
+ui-hold ${UI_STEPS}
+key down
+ui-hold ${UI_STEPS}
+key down
+ui-hold ${UI_STEPS}
+key down
+ui-hold ${UI_STEPS}
+key down
+ui-hold ${UI_STEPS}
+key down
+ui-hold ${UI_STEPS}
+key tab
+ui-hold ${UI_STEPS}
+key down
+ui-hold ${UI_STEPS}
+key down
+ui-hold ${UI_STEPS}
+key down
+ui-hold ${UI_STEPS}
+key down
+ui-hold ${UI_STEPS}
+key up
+ui-hold ${UI_STEPS}
+key up
+ui-hold ${UI_STEPS}
+inv-gump tab all
+ui-hold ${UI_STEPS}
+ui-phase hold
+ui-hold ${UI_HOLD}
+ui-end
+inv-gump close
+wait 300

@@ -37,6 +37,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "mouse.h"
 #include "shapeid.h"
 #include "touchui.h"
+#include "ui_frame_timing.h"
 
 #include <SDL3/SDL.h>
 
@@ -690,6 +691,7 @@ void Mui_window::paint() {
 	if (!dirty) {
 		return;
 	}
+	Ui_frame_timing::note_ui_rebuild();
 	dirty     = false;
 	auto* buf = static_cast<Image_buffer8*>(w->get_layer_ibuf(layer));
 	buf->clear_clip();

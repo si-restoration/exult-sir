@@ -40,6 +40,7 @@
 #include "objiter.h"
 #include "perf.h"
 #include "shadedlight.h"
+#include "ui_frame_timing.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -335,6 +336,7 @@ void Game_window::paint(
 	if (!win->ready()) {
 		return;
 	}
+	const Ui_frame_timing::Scope ui_frame_paint(Ui_frame_timing::Part::paint);
 	if (main_actor && Shaded_light::get().prepare_paint()) {
 		// The lighting changed, so the whole game area is painted again.
 		const int x1 = std::max(x + w, get_width());

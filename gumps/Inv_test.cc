@@ -516,6 +516,24 @@ namespace {
 			}
 			return;
 		}
+		if (sub == "wheel-classic") {
+			// wheel-classic SPEC DY: a mouse wheel turn over the middle of the classic gump (DY < 0 scrolls down).
+			std::string spec;
+			int         dy = 0;
+			args >> spec >> dy;
+			Gump* cg = classic_gump(spec);
+			float wx;
+			float wy;
+			if (!cg) {
+				fail("no such gump");
+			} else if (!Mui_selftest::game_to_window(
+							   cg, cg->get_rect().x + cg->get_rect().w / 2, cg->get_rect().y + cg->get_rect().h / 2, wx, wy)) {
+				fail("unmappable");
+			} else {
+				Mui_selftest::wheel_window(wx, wy, dy);
+			}
+			return;
+		}
 		if (sub == "expect-classic") {
 			// expect-classic SPEC yes|no: is the classic gump of the member or bag open?
 			std::string spec;

@@ -37,6 +37,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "mouse.h"
 #include "shapeid.h"
 #include "tqueue.h"
+#include "ui_frame_timing.h"
 
 #include <SDL3/SDL.h>
 
@@ -1151,6 +1152,8 @@ int Mui_dialogue::wait_input(Wait mode) {
 	};
 	while (!done) {
 		Delay();
+		const uint32 bench_b0 = gwin->blits;
+		Ui_frame_timing::frame_begin();
 		const uint32 ticks = SDL_GetTicks();
 		Game::set_ticks(ticks);
 		Mui_selftest::on_dialogue_frame();
@@ -1392,12 +1395,19 @@ int Mui_dialogue::wait_input(Wait mode) {
 			}
 		}
 		if (dirty && !done) {
+			const Ui_frame_timing::Scope ui_frame_paint(Ui_frame_timing::Part::ui);
 			paint();
 		}
 		Mouse::mouse()->show();
-		if (!gwin->show() && Mouse::mouse_update) {
+		bool ui_frame_shown;
+		{
+			const Ui_frame_timing::Scope ui_frame_show(Ui_frame_timing::Part::show);
+			ui_frame_shown = gwin->show();
+		}
+		if (!ui_frame_shown && Mouse::mouse_update) {
 			Mouse::mouse()->blit_dirty();
 		}
+		Ui_frame_timing::frame_end(true, gwin->blits != bench_b0);
 	}
 	g_waiting_for_click = false;
 	gwin->get_tqueue()->resume(Game::get_ticks());

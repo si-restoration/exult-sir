@@ -1,0 +1,44 @@
+# Frame timing: the Options window (themed, modal). Hold, then move focus down the tree and across the rows.
+# Needs STYLE, W, H, UI_HOLD, UI_STEPS in the environment (see README.md).
+display ${W} ${H}
+wait 1500
+style ${STYLE}
+set-config config/gameplay/menu_opacity none
+ui-label ${STYLE}/${W}x${H}/options
+ui-phase open
+open options
+wait 500
+ui-phase hold
+ui-hold ${UI_HOLD}
+ui-phase act
+key down
+ui-hold ${UI_STEPS}
+key down
+ui-hold ${UI_STEPS}
+key down
+ui-hold ${UI_STEPS}
+key down
+ui-hold ${UI_STEPS}
+key down
+ui-hold ${UI_STEPS}
+key down
+ui-hold ${UI_STEPS}
+key tab
+ui-hold ${UI_STEPS}
+key down
+ui-hold ${UI_STEPS}
+key down
+ui-hold ${UI_STEPS}
+key down
+ui-hold ${UI_STEPS}
+key down
+ui-hold ${UI_STEPS}
+key up
+ui-hold ${UI_STEPS}
+key up
+ui-hold ${UI_STEPS}
+ui-phase hold
+ui-hold ${UI_HOLD}
+ui-end
+close
+wait 300

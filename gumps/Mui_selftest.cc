@@ -53,6 +53,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "questlog.h"
 #include "touchui.h"
 #include "ucmachine.h"
+#include "ui_frame_timing.h"
 #include "utils.h"
 #include "vgafile.h"
 
@@ -718,11 +719,16 @@ namespace {
 		std::getline(ss, rest);
 		const auto b = rest.find_first_not_of(' ');
 		rest         = b == std::string::npos ? std::string() : rest.substr(b);
+		if (cmd == "ui-hold" && Ui_frame_timing::hold(rest)) {
+			--st.pc;    // Run again next frame, silently: an echo would be timed as part of the frame.
+			return;
+		}
 		std::istringstream args(rest);
 		std::cout << "MUI-TEST info > " << line << std::endl;
 		Game_window* gwin = Game_window::get_instance();
 		if (Mui_dialogue_test::run(cmd, rest)) {
 		} else if (Inv_test::run(cmd, rest)) {
+		} else if (Ui_frame_timing::run_command(cmd, rest)) {
 		} else if (cmd == "wait") {
 			int ms = 0;
 			args >> ms;

@@ -1,0 +1,27 @@
+# Frame timing: a conversation (themed dialogue panel, own wait loop). Hold on the first page, then move the choice.
+# Needs STYLE, W, H, UI_HOLD, UI_STEPS in the environment (see README.md).
+display ${W} ${H}
+wait 2500
+inv-gump free-avatar
+style ${STYLE}
+set-config config/gameplay/menu_opacity none
+ui-label ${STYLE}/${W}x${H}/dialogue
+ui-phase open
+talk Stefano
+wait 600
+ui-phase hold
+ui-hold ${UI_HOLD}
+ui-phase act
+key space
+ui-hold ${UI_STEPS}
+key down
+ui-hold ${UI_STEPS}
+key down
+ui-hold ${UI_STEPS}
+key up
+ui-hold ${UI_STEPS}
+ui-phase hold
+ui-hold ${UI_HOLD}
+ui-end
+conv-choose-key bye
+wait 800
