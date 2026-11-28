@@ -143,7 +143,10 @@ public:
 	// Plays whatever the Sound_map gives for ctx; nothing if no rule matches
 	// and ctx.sfx is -1 (events stock plays no sound for).
 	int play_mapped_sfx(const Sfx_ctx& ctx, int volume = AUDIO_MAX_VOLUME);
-	int play_engine_sfx(int sfx, const Game_object* obj = nullptr, int volume = AUDIO_MAX_VOLUME, int repeat = 0);
+	// site (an Sfx_site, or -1) tells the Sound_map which engine call made the request.
+	int play_engine_sfx(int sfx, const Game_object* obj = nullptr, int volume = AUDIO_MAX_VOLUME, int repeat = 0, int site = -1);
+	// The same for a sound at a tile, with the shape of the thing that makes it (or -1).
+	int play_engine_sfx_at(int sfx, const Tile_coord& tile, int volume = AUDIO_MAX_VOLUME, int site = -1, int shape = -1);
 
 	void honest_sample_rates() {
 		truthful_ = true;

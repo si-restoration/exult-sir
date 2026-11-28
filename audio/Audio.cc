@@ -469,6 +469,7 @@ int Audio::map_sfx(const Sfx_ctx& ctx, int* volume) {
 	const Sfx_result res = Sound_map::resolve(ctx);
 	if (Sound_map::tracing()) {
 		cerr << "SFX-MAP event=" << Sound_map::event_name(ctx.event) << " sfx=" << ctx.sfx << " fn=" << ctx.fn << " shape=" << ctx.shape
+			 << " site=" << Sound_map::site_name(static_cast<Sfx_site>(ctx.site))
 			 << " -> " << (res.silent ? "none" : (res.sfx != ctx.sfx ? "new" : "same")) << " out=" << (res.silent ? -1 : res.sfx)
 			 << " vol=" << res.volume_percent << " rule=" << res.line << endl;
 	}
@@ -484,10 +485,11 @@ int Audio::play_mapped_sfx(const Sfx_ctx& ctx, int volume) {
 	const int mapped = map_sfx(ctx, &volume);
 	return mapped < 0 ? -1 : play_sound_effect(mapped, volume);
 }
-int Audio::play_engine_sfx(int sfx, const Game_object* obj, int volume, int repeat) {
+int Audio::play_engine_sfx(int sfx, const Game_object* obj, int volume, int repeat, int site) {
 	Sfx_ctx ctx;
 	ctx.event = Sfx_event::Engine;
 	ctx.sfx   = sfx;
+	ctx.site  = site;
 	if (obj) {
 		ctx.shape = obj->get_shapenum();
 		ctx.frame = obj->get_framenum();
@@ -497,6 +499,15 @@ int Audio::play_engine_sfx(int sfx, const Game_object* obj, int volume, int repe
 		return -1;
 	}
 	return obj ? play_sound_effect(mapped, obj, volume, repeat) : play_sound_effect(mapped, volume, 0, repeat);
+}
+int Audio::play_engine_sfx_at(int sfx, const Tile_coord& tile, int volume, int site, int shape) {
+	Sfx_ctx ctx;
+	ctx.event = Sfx_event::Engine;
+	ctx.sfx   = sfx;
+	ctx.site  = site;
+	ctx.shape = shape;
+	const int mapped = map_sfx(ctx, &volume);
+	return mapped < 0 ? -1 : play_sound_effect(mapped, tile, volume);
 }
 void Audio::Init_sfx_pack() {
 	sfx_file.reset();

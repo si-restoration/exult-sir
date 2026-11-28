@@ -63,6 +63,22 @@ enum class Sfx_gump {
 	Count_
 };
 
+// Where in the engine an Engine (or Deflect, Script) sound was asked for, when the sound number alone does not say.
+// Rules name it with site=<name>. See docs/sound_map.md.
+enum class Sfx_site {
+	None_ = -1,
+	Gump_button,        // a button of a window pushed
+	Pickup_refused,     // an object that cannot be picked up
+	Drop_refused,       // a drop that is refused
+	Drop_gump,          // an object set down in a window
+	Drop_map,           // an object set down on the ground
+	Ready_drop,         // a readied item dropped to the floor for lack of room
+	Schedule,           // a schedule (forge, loom, mine, work) at its task
+	Guard_hammer,       // the hammer of a guard on patrol
+	Deflect_actor,      // a blow that does no damage to a character
+	Deflect_object,     // a blow that does no damage to an object
+	Count_
+};
 // Everything a hook knows about the sound it is about to play. -1 = unknown.
 struct Sfx_ctx {
 	Sfx_event event         = Sfx_event::Any;
@@ -79,6 +95,7 @@ struct Sfx_ctx {
 	int       tx            = -1;
 	int       ty            = -1;
 	int       dir           = 0;     // page turn: 1 next, -1 previous
+	int       site          = -1;    // Sfx_site, or -1 when the hook does not say
 };
 
 struct Sfx_result {
@@ -114,6 +131,7 @@ public:
 	static int rule_count();
 	static bool tracing();    // EXULT_SFX_TRACE set
 	static const char* event_name(Sfx_event e);
+	static const char* site_name(Sfx_site s);
 };
 
 #endif

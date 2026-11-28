@@ -72,6 +72,22 @@ All keys are optional except `event`. A rule matches when every key it names equ
 | `gump` | `container`, `paperdoll`, `stats`, `combat_stats`, `spellbook`, `spellscroll`, `jawbone`, `book`, `scroll`, `sign`, `notebook`, or a gump shape number. |
 | `tx`, `ty` | Tile of a sound egg. Give both. |
 | `dir` | `next` or `prev`, for page turns. |
+| `site` | Which engine call asked for the sound, for sounds whose number is shared. One of the names in the table below. |
+### Sites
+`site` names the place in the engine that asked for a sound whose number is shared with other places. It is known for `engine`, `deflect` and `script` sounds.
+| `site=` | Where |
+|---|---|
+| `gump_button` | A button of a window is pushed. |
+| `pickup_refused` | An object that cannot be picked up (too heavy or fixed). |
+| `drop_refused` | A drop that is refused (too heavy, into itself, off screen, no room). |
+| `drop_gump` | An object set down in a window. |
+| `drop_map` | An object set down on the ground. |
+| `ready_drop` | A readied item dropped to the floor for lack of room. |
+| `schedule` | A character at a schedule task: the forge, the loom, mining, the trough, and setting things down at work. |
+| `guard_hammer` | The hammer swing of a guard on patrol (a `script` sound the engine starts itself). |
+| `deflect_actor` | A blow that does no damage to a character. |
+| `deflect_object` | A blow that does no damage to an object. |
+Explosions and homing missiles are `engine` events too, with the shape of the explosion or projectile in `shape`.
 ## Which rule wins
 The most specific matching rule wins. Each key has a weight, and one heavier key always beats any number of lighter ones:
 
@@ -80,7 +96,7 @@ The most specific matching rule wins. Each key has a weight, and one heavier key
 | 512 | `tx` with `ty` |
 | 256 | `fn` |
 | 128 | `ammo` |
-| 64 | `weapon`, `gump` |
+| 64 | `weapon`, `gump`, `site` |
 | 32 | `shape` |
 | 16 | `frame` |
 | 8 | `target`, `armour` as a shape, `dir` |

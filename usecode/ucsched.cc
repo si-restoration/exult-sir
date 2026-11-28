@@ -631,6 +631,7 @@ int Usecode_script::exec(
 			ctx.event = Sfx_event::Script;
 			ctx.sfx   = sfx_id;
 			ctx.fn    = creator_fn;
+			ctx.site  = sfx_site;
 			ctx.shape = optr->get_shapenum();
 			ctx.frame = optr->get_framenum();
 			int       volume = AUDIO_MAX_VOLUME;

@@ -208,6 +208,24 @@ static void test_original() {
 	CHECK(Sound_map::resolve(ctx(Sfx_event::Usecode, 55)).sfx == 143);
 }
 
+static void test_site() {
+	CHECK(load("rule event=engine sfx=43 site=drop_refused -> 20\n"
+			   "rule event=engine sfx=43 site=pickup_refused -> 21\n"
+			   "rule event=engine sfx=43 -> 22\n"
+			   "rule event=engine sfx=43 site=nowhere -> 23\n") == 3);
+	Sfx_ctx c = ctx(Sfx_event::Engine, 43);
+	CHECK(Sound_map::resolve(c).sfx == 22);    // no site given: the general rule
+	c.site = static_cast<int>(Sfx_site::Drop_refused);
+	CHECK(Sound_map::resolve(c).sfx == 20);
+	c.site = static_cast<int>(Sfx_site::Pickup_refused);
+	CHECK(Sound_map::resolve(c).sfx == 21);
+	c.site = static_cast<int>(Sfx_site::Schedule);    // a site no rule names: the general rule
+	CHECK(Sound_map::resolve(c).sfx == 22);
+	// A site rule never matches a hook that does not say where it is.
+	CHECK(load("rule event=engine sfx=43 site=schedule -> 20\n") == 1);
+	CHECK(Sound_map::resolve(ctx(Sfx_event::Engine, 43)).sfx == 43);
+	CHECK(std::string(Sound_map::site_name(Sfx_site::Guard_hammer)) == "guard_hammer");
+}
 int main() {
 	test_fallback();
 	test_parse();
@@ -215,6 +233,7 @@ int main() {
 	test_precedence();
 	test_classes();
 	test_original();
+	test_site();
 	std::cout << passed << " pass, " << failed << " fail" << std::endl;
 	return failed == 0 ? 0 : 1;
 }

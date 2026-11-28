@@ -505,7 +505,7 @@ void Explosion_effect::handle_event(
 	}
 	const int frnum = sprite.get_framenum();
 	if (!frnum) {    // Max. volume, with stereo position.
-		Audio::get_ptr()->play_sound_effect(exp_sfx, pos, AUDIO_MAX_VOLUME);
+		Audio::get_ptr()->play_engine_sfx_at(exp_sfx, pos, AUDIO_MAX_VOLUME, -1, projectile >= 0 ? projectile : weapon);
 	}
 	if (frnum == frames / 4) {
 		// this was in ~Explosion_effect before
@@ -887,7 +887,7 @@ Homing_projectile::Homing_projectile(    // A better name is welcome...
 	stop_time = Game::get_ticks() + 20 * 1000;
 	// Start immediately.
 	gwin->get_tqueue()->add(Game::get_ticks(), this);
-	channel = Audio::get_ptr()->play_sound_effect(sfx, pos, -1);
+	channel = Audio::get_ptr()->play_engine_sfx_at(sfx, pos, -1, -1, shnum);
 }
 
 /**

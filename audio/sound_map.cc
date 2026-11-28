@@ -52,6 +52,7 @@ namespace {
 		int       tx        = -1;
 		int       ty        = -1;
 		int       dir       = 0;
+		int       site      = -1;
 		const std::set<int>* wclass  = nullptr;
 		const std::set<int>* aclass  = nullptr;
 		const std::set<int>* surface = nullptr;
@@ -74,6 +75,8 @@ namespace {
 
 	const char* const event_names[] = {"any", "usecode", "usecode_item", "script", "egg", "shape_sfx", "swing", "hit",
 									   "hit_layer", "deflect", "gump_open", "gump_close", "page_turn", "engine"};
+	const char* const site_names[]  = {"gump_button", "pickup_refused", "drop_refused", "drop_gump", "drop_map", "ready_drop",
+									   "schedule", "guard_hammer", "deflect_actor", "deflect_object"};
 	const char* const gump_names[]  = {"container", "paperdoll", "stats", "combat_stats", "spellbook", "spellscroll",
 									   "jawbone", "book", "scroll", "sign", "notebook"};
 
@@ -125,7 +128,7 @@ namespace {
 		if (r.ammo >= 0) {
 			s += 1 << 7;
 		}
-		if (r.weapon >= 0 || r.gump_kind >= 0 || r.gump_shape >= 0) {
+		if (r.weapon >= 0 || r.gump_kind >= 0 || r.gump_shape >= 0 || r.site >= 0) {
 			s += 1 << 6;
 		}
 		if (r.shape >= 0) {
@@ -169,6 +172,7 @@ namespace {
 		NEED(gump_shape)
 		NEED(tx)
 		NEED(ty)
+		NEED(site)
 #undef NEED
 		if (r.dir != 0 && r.dir != c.dir) {
 			return false;
@@ -251,6 +255,17 @@ namespace {
 					if (!parse_int(v, r.gump_shape)) {
 						return "unknown gump '" + v + "'";
 					}
+				}
+			} else if (k == "site") {
+				bool found = false;
+				for (int g = 0; g < static_cast<int>(Sfx_site::Count_); g++) {
+					if (v == site_names[g]) {
+						r.site = g;
+						found  = true;
+					}
+				}
+				if (!found) {
+					return "unknown site '" + v + "'";
 				}
 			} else if (k == "dir") {
 				if (v == "next") {
@@ -465,4 +480,8 @@ bool Sound_map::tracing() {
 
 const char* Sound_map::event_name(Sfx_event e) {
 	return event_names[static_cast<int>(e)];
+}
+const char* Sound_map::site_name(Sfx_site s) {
+	const int i = static_cast<int>(s);
+	return i >= 0 && i < static_cast<int>(Sfx_site::Count_) ? site_names[i] : "none";
 }

@@ -1449,6 +1449,7 @@ int Game_object::apply_damage(
 		ctx.sfx    = Audio::game_sfx(5);
 		ctx.target = get_shapenum();
 		ctx.armour = get_worn_armour_shape();
+		ctx.site   = static_cast<int>(Sfx_site::Deflect_object);
 		Object_sfx::Play(this, ctx);
 		return 0;
 	}

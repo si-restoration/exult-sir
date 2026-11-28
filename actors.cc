@@ -681,7 +681,7 @@ bool Actor::ready_best_weapon() {
 			drop = pos;
 		}
 		obj->move(drop.tx, drop.ty, drop.tz, get_map_num());
-		Audio::get_ptr()->play_engine_sfx(Audio::game_sfx(74), this);
+		Audio::get_ptr()->play_engine_sfx(Audio::game_sfx(74), this, AUDIO_MAX_VOLUME, 0, static_cast<int>(Sfx_site::Ready_drop));
 	};
 
 	if (remove1 && is_unstorable_spellbook(remove1)) {
@@ -2812,6 +2812,7 @@ int Actor::apply_damage(
 				ctx.sfx    = Audio::game_sfx(5);
 				ctx.target = get_shapenum();
 				ctx.armour = obj->get_shapenum();
+				ctx.site   = static_cast<int>(Sfx_site::Deflect_actor);
 				Object_sfx::Play(this, ctx);
 				// Attack back anyway.
 				fight_back(attacker);
@@ -2848,6 +2849,7 @@ int Actor::apply_damage(
 		ctx.sfx    = Audio::game_sfx(5);
 		ctx.target = get_shapenum();
 		ctx.armour = get_worn_armour_shape();
+		ctx.site   = static_cast<int>(Sfx_site::Deflect_actor);
 		Object_sfx::Play(this, ctx);
 
 		// Flash red outline.

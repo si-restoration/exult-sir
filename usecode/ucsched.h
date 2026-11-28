@@ -49,6 +49,7 @@ class Usecode_script : public Time_sensitive {
 	int                    delay;           // Used for restoring.
 public:
 	int creator_fn = -1;    // Usecode function that created the script (for sound_map).
+	int sfx_site   = -1;    // Sfx_site of a script the engine itself starts (for sound_map).
 private:
 	// For restore:
 	Usecode_script(Game_object* item, Usecode_value* cd, int findex, int nhalt, int del);
