@@ -22,6 +22,10 @@
 #	include <config.h>
 #endif
 
+#include <algorithm>
+#include <chrono>
+#include <iostream>
+#include <vector>
 #include "Gump_manager.h"
 
 #include "Actor_gump.h"
@@ -1087,8 +1091,12 @@ bool Gump_manager::do_modal_gump(
 	if (touchui != nullptr) {
 		touchui->hideGameControls();
 	}
+	std::vector<float> bench_modal_us;    // HYGIENE BENCH ONLY
+	std::vector<float> bench_modal_shown_us;
 	do {
 		Delay();                   // Wait a fraction of a second.
+		const auto bench_t0 = std::chrono::steady_clock::now();
+		const uint32 bench_b0 = gwin->blits;
 		Mouse::mouse()->hide();    // Turn off mouse.
 		Mouse::mouse_update = false;
 		SDL_Event event;
@@ -1116,7 +1124,23 @@ bool Gump_manager::do_modal_gump(
 			Mouse::mouse_update) {    // If not, did mouse change?
 			Mouse::mouse()->blit_dirty();
 		}
+		if (getenv("EXULT_FRAME_TIMING")) {
+			const float us = std::chrono::duration<float, std::micro>(std::chrono::steady_clock::now() - bench_t0).count();
+			bench_modal_us.push_back(us);
+			if (gwin->blits != bench_b0) {
+				bench_modal_shown_us.push_back(us);
+			}
+		}
 	} while (!gump->is_done() && !escaped && quitting_time == QUIT_TIME_NO);
+	for (const auto* v : {&bench_modal_us, &bench_modal_shown_us}) {
+		if (v->size() < 2) {
+			continue;
+		}
+		std::vector<float> w = *v;
+		std::sort(w.begin(), w.end());
+		std::cout << (v == &bench_modal_us ? "MODAL-ALL" : "MODAL-SHOWN") << ": n=" << w.size() << " p50_us=" << w[(w.size() - 1) / 2]
+				  << " p95_us=" << w[static_cast<size_t>(0.95 * (w.size() - 1))] << " max_us=" << w.back() << std::endl;
+	}
 	Mouse::mouse()->hide();
 	remove_gump(gump);
 	Mouse::mouse()->set_shape(saveshape);

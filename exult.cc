@@ -27,6 +27,11 @@
 #endif
 
 #include "exult.h"
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <fstream>
+#include <vector>
 
 #include "Audio.h"
 #include "AudioMixer.h"
@@ -1326,6 +1331,44 @@ static void Select_for_combo(
  *  Handle events until a flag is set.
  */
 
+static std::vector<float> bench_frame_us;    // HYGIENE BENCH ONLY: every loop iteration
+static std::vector<float> bench_shown_us;
+static std::vector<std::array<float, 3>> bench_raw;    // t_ms since the first iteration, us, shown(0/1)
+static std::chrono::steady_clock::time_point bench_first;    // HYGIENE BENCH ONLY: iterations that presented a frame
+static void Bench_print(const char* tag, std::vector<float> v) {
+	if (v.size() < 2) {
+		return;
+	}
+	std::sort(v.begin(), v.end());
+	double sum = 0;
+	for (float f : v) {
+		sum += f;
+	}
+	auto q = [&](double p) { return v[static_cast<size_t>(p * (v.size() - 1))]; };
+	std::cout << tag << ": n=" << v.size() << " mean_us=" << sum / v.size() << " p50_us=" << q(0.5) << " p95_us=" << q(0.95)
+			  << " p99_us=" << q(0.99) << " max_us=" << v.back() << std::endl;
+}
+static void Bench_frame_report() {
+	Bench_print("SHOWN-TIMING", bench_shown_us);
+	if (bench_frame_us.size() < 2) {
+		return;
+	}
+	std::vector<float> v = bench_frame_us;
+	std::sort(v.begin(), v.end());
+	double sum = 0;
+	for (float f : v) {
+		sum += f;
+	}
+	auto q = [&](double p) { return v[static_cast<size_t>(p * (v.size() - 1))]; };
+	std::cout << "FRAME-TIMING: n=" << v.size() << " mean_us=" << sum / v.size() << " p50_us=" << q(0.5) << " p95_us=" << q(0.95)
+			  << " p99_us=" << q(0.99) << " max_us=" << v.back() << std::endl;
+	if (const char* path = getenv("EXULT_FRAME_TIMING_RAW")) {
+		std::ofstream out(path);
+		for (const auto& r : bench_raw) {
+			out << r[0] << ' ' << r[1] << ' ' << r[2] << "\n";
+		}
+	}
+}
 static void Handle_events() {
 	uint32 last_repaint = 0;    // For insuring animation repaints.
 	uint32 last_rest    = 0;
@@ -1360,6 +1403,8 @@ static void Handle_events() {
 		// the cursor was blitted into the frame buffer and had to be lifted off
 		// before painting.
 		Mouse::mouse_update = false;
+		const auto bench_t0 = std::chrono::steady_clock::now();
+		const uint32 bench_b0 = gwin->blits;
 
 		// Get current time.
 		const uint32 ticks = SDL_GetTicks();
@@ -1521,7 +1566,21 @@ static void Handle_events() {
 			Mouse::mouse_update) {    // If not, did mouse change?
 			Mouse::mouse()->blit_dirty();
 		}
+		if (!quitting_time && getenv("EXULT_FRAME_TIMING")) {
+			const float us = std::chrono::duration<float, std::micro>(std::chrono::steady_clock::now() - bench_t0).count();
+			bench_frame_us.push_back(us);
+			if (bench_raw.empty()) {
+				bench_first = bench_t0;
+			}
+			bench_raw.push_back(
+					{std::chrono::duration<float, std::milli>(bench_t0 - bench_first).count(), us,
+					 gwin->blits != bench_b0 ? 1.0f : 0.0f});
+			if (gwin->blits != bench_b0) {
+				bench_shown_us.push_back(us);    // an iteration that presented a frame
+			}
+		}
 	}
+	Bench_frame_report();
 }
 
 bool Translate_keyboard(const SDL_Event& event, SDL_Keycode& chr, SDL_Keycode& unicode, bool numpad) {
