@@ -244,11 +244,9 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 			rows[i].indent = true;
 		}
 		// The Quest Journal's spoiler switch sits with the other menu settings.
-		R show_all              = row("quest_journal_show_all", -1, 0xE99, 0xE9A, "config/gameplay/quest_journal_show_all");
-		show_all.config_labels  = {GumpStrings::Disabled(), GumpStrings::Enabled()};
-		show_all.config_values  = {"no", "yes"};
-		show_all.config_default = "no";
-		rows.insert(rows.begin() + 4, std::move(show_all));
+		R show_all          = row("quest_journal_show_all", -1, 0xE99, 0xE9A, "config/gameplay/quest_journal_show_all");
+		show_all.native_key = show_all.keys;
+		rows.insert(rows.begin() + 2, std::move(show_all));
 		break;
 	}
 	default:
@@ -318,6 +316,10 @@ void Mui_options_model::load_native() {
 					r.choices.push_back(t->label.empty() ? name : t->label);
 				}
 			}
+		} else if (r.id == "quest_journal_show_all") {
+			config->value(r.native_key, cur, "no");
+			r.native_values = {"no", "yes"};
+			r.choices       = {GumpStrings::Disabled(), GumpStrings::Enabled()};
 		} else if (r.id == "menu_scale") {
 			cur                   = std::to_string(Mui::menu_scale());
 			std::vector<int> pcts = {75, 90, 100, 110, 125, 150};

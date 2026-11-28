@@ -33,6 +33,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_window.h"
 #include "Newfile_gump.h"
 #include "Yesno_gump.h"
+#include "actors.h"
 #include "cheat.h"
 #include "conversation.h"
 #include "exult.h"
