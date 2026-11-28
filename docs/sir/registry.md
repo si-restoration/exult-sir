@@ -1,0 +1,185 @@
+# SIR number registry
+
+Every number space that the Exult SIR Edition and Serpent Isle Restored add to Exult is allocated here, one block per feature. A feature may use only its own block. To use a number outside it, add or extend the block in this file first (in the feature's own branch, in a commit before the code that uses it). `tools/sir/check-feature.sh` reads the machine-readable block at the end of this file.
+
+Verified on 28 Nov 2026 against upstream `origin/master` (`656700524`), `sir-local-preview` (`fc4b8d29b`), `sir-soundscape` (`bfe38130c`), and the feature and pr branches named in section 8. Upstream means `origin/master`.
+
+Contents: 1 exultmsg.txt ids, 2 key actions, 3 usecode intrinsics, 4 config keys, 5 flx.in entries, 6 data files, 7 save-file names, 8 branches checked, 9 how to add a block.
+
+---
+
+## 1. `data/exultmsg.txt` string ids
+
+Upstream uses 0x500 to 0xB1A. The highest upstream id is 0xB1A (`UIOptions_gump.cc`, 0xB00-0xB1A). Upstream's own gaps are left alone: the SIR blocks below sit in 0x5DC-0x5DE, 0x6D0-0x6DF, 0x859-0x85A and 0xC00 upward. Upstream has one duplicate id, 0xA3F; it is not ours.
+
+The ids below are "observed use": they were read from `sir-local-preview` and are kept as they are, so nothing already installed or already in an upstream PR moves. Ids of different features interleave inside 0xDC0-0xE4F (see the notes), so the blocks are listed by exact range, not by file section.
+
+| Feature | Ids | Observed use |
+|---|---|---|
+| dynamic-list-widget | 0x5DC-0x5DE, 0x6D0-0x6DF | 0x5DC-0x5DE Containers option (Classic, Classic: Lists). 0x6D0-0x6D5 list gump text. 0x6D6-0x6DF free. |
+| quest-journal | 0x85A, 0xE27-0xE3F, 0xE4B-0xE4F, 0xE90-0xE9F, 0xEB0-0xEBF | 0x85A is the `QUEST_JOURNAL` key action text. 0xE27-0xE3F window, 0xE4B-0xE4F help, 0xE90-0xE9A window and messages (0xE97 is read by `ActionQuestJournal`). 0xE9B-0xE9F and 0xEB0-0xEBF free (main and side quests). |
+| shaded-light | 0x859, 0xD98-0xDBF, 0xDFF-0xE22 | 0x859 `SHADED_LIGHT_VIEW` key action text. 0xD98-0xDA6 brightness, shadows, night tint rows (moved here by `c766d3df9`). 0xDFF-0xE22 sun, roof cover, coloured light, weather light rows. 0xDA7-0xDBF free. |
+| modern-ui | 0xC00-0xD3F, 0xDC0-0xDC5 | 0xC01-0xC0A themed menus and `MENU_STYLE`, 0xC10-0xC1F game menu, 0xC20-0xC3A Options window, 0xC40-0xCC5 Options help, 0xCC6-0xD3F themed cheat window and early rows. Block ends at 0xD3F. |
+| game-doctor | 0xD40-0xD93 | 0xD45 is the `GAME_DOCTOR` key action text. Free: none seen, 0xD93 is the last row. |
+| container-list-view | 0xD94-0xD97 | The themed Options row for the container view. |
+| modern-dialogue | 0xDC6-0xDCF, 0xDF9-0xDFE | 0xDF9-0xDFE conversation size and text size rows. Free: 0xDC6-0xDCF. The conversation text 0xDC0-0xDC5 is part of modern-ui (PR #1082 carries the themed conversations). |
+| key-bindings | 0xDD0-0xDF8 | Key bindings editor. |
+| sound-map | 0xE23-0xE26 | "Sound effects: Original / Mod version" Options row. Wiring only: it is in `sir-local-preview` (`cb7e02cc5`) and not in `feature/sound-map`. |
+| party-inventory | 0xE40-0xE4A, 0xE50-0xE8F | 0xE40-0xE4A item categories. 0xE50 is also the `INVENTORY_SCREEN` key action. 0xE50-0xE68 and 0xE70-0xE7C used. |
+| soundscape | 0xEA0-0xEAF | Only in `sir-soundscape`: 0xEA0-0xEA7 used (Ambience rows). |
+
+Planned (free) blocks. All are above every observed id. Take the whole block when the feature card is approved.
+
+| Feature | Ids | Notes |
+|---|---|---|
+| tools-bar | 0xEC0-0xEFF | 64 ids. |
+| paperdolls | 0xF00-0xF3F | Modern paperdoll and ring slots. |
+| readable-books | 0xF40-0xF7F | Books, scrolls and journal view. |
+| presets | 0xF80-0xFBF | Faithful, Enhanced, Modern. |
+| controller | 0xFC0-0xFFF | Gamepad, radial menu. |
+| tts | 0x1000-0x103F | Read-aloud. |
+| ui-consistency | 0x1040-0x107F | Tree widget and standard strings. |
+| (unassigned) | 0x1080 and above | Next block goes here. |
+
+Free blocks below 0xEB0 inside the used area (0xDA7-0xDBF, 0xE9B-0xE9F, 0xEA8-0xEAF) belong to the feature named in the tables above. 0xE98 and 0xE99 are read by `ActionQuestJournal`; they stay with quest-journal.
+
+Notes on interleaving in `sir-local-preview` (kept, not moved): the key bindings section in the file holds the conversation rows (0xDF9-0xDFE), the lighting rows (0xDFF-0xE22) and the sound row (0xE23-0xE26); the party inventory section holds the item categories (0xE40-0xE4A) before the quest rows 0xE4B-0xE4F. When the wiring commits of C9 are written, each feature's ids move to its own section header in the file; the numbers do not change.
+
+---
+
+## 2. Key actions
+
+A key action's number is the id of its description string in `exultmsg.txt` (fourth column of `ExultActions[]` in `keys.cc`), taken from the feature's own block in section 1. Upstream's mapedit and debug key actions occupy 0x850-0x858 (0x856 is used twice upstream, by `TOGGLE_BBOXES` and `PERF_METRICS`).
+
+| Key action | Id | Feature | Type |
+|---|---|---|---|
+| `SHADED_LIGHT_VIEW` | 0x859 | shaded-light | cheat |
+| `QUEST_JOURNAL` | 0x85A | quest-journal | normal |
+| `MENU_STYLE` | 0xC03 | modern-ui | normal |
+| `GAME_DOCTOR` | 0xD45 | game-doctor | cheat |
+| `INVENTORY_SCREEN` | 0xE50 | party-inventory | normal |
+
+Free in the upstream-adjacent range: 0x85B-0x85F (held for the next small cheat or debug key action; take one by adding it to the feature's block here). Larger features take their key actions from their own block (tools-bar 0xEC0 and up, and so on).
+
+---
+
+## 3. Usecode intrinsic numbers
+
+The intrinsic tables are separate per game, and the SIR rows are not at the same index in each. Upstream fills the BG and SI beta tables up to 0xE4 (`get_shape_flag`) and the SI table up to 0xE5 (`get_shape_flag`); the SIR rows start directly after.
+
+| Intrinsics | BG (`bgintrinsics.h`) and SI beta (`sibetaintrinsics.h`) | SI (`siintrinsics.h`) | Feature | Names |
+|---|---|---|---|---|
+| list widget | 0xE5-0xEB | 0xE6-0xEC | dynamic-list-widget | `set_list_rows`, `set_list_row`, `get_list_selection`, `set_list_selection`, `get_list_count`, `get_list_object`, `open_gump` |
+| game doctor | 0xEF-0xF5 | 0xF0-0xF6 | game-doctor | `get_flag_number`, `get_flag_by_name`, `set_flag_by_name`, `doctor_find_npcs`, `doctor_find_items`, `doctor_dump`, `doctor_checkup` |
+| free | 0xEC-0xEE, 0xF6-0xFF | 0xED-0xEF, 0xF7-0xFF | | |
+
+BG and SI numbers differ by one for the list widget; both tables are checked on each branch that adds an intrinsic (`pr/framework-list-widget`, `pr/troubleshooting`). Any new intrinsic must be added to all three tables and listed here with its number in each.
+
+Planned: no feature has claimed an intrinsic yet. When one does, take the first free number in each table, in feature order: tools-bar, readable-books, presets.
+
+---
+
+## 4. Config keys
+
+| Prefix or key | Feature | Default | Notes |
+|---|---|---|---|
+| `config/video/shaded_light/*` (39 rows in `mui_config_keys.txt`, including `sun/*` and `weather/*`) | shaded-light | `enabled` per bundled table | Also `config/video/shaded_light_grid`. |
+| `config/audio/effects/mod_sounds` | sound-map | yes | Default yes is allowed because with no `sound_map.txt` nothing changes. |
+| `config/audio/soundscape/{enabled,background,volume}` | soundscape | yes, soundscapes, 70 | Only in `sir-soundscape`. Defaults are not "off": see the card. |
+| `config/gameplay/quest_journal_show_all` | quest-journal | no | |
+| `config/gameplay/container_view` | dynamic-list-widget | classic | |
+| `config/gameplay/dialogue_style`, `dialogue_text_size`, `dialogue_auto_advance`, `conversation_scale` | modern-dialogue | | |
+| `config/gameplay/menu_style`, `menu_scale`, `menu_journey_sort`, `menu_journey_view` | modern-ui | classic | |
+| `config/video/ui/{conversations,gumps,hud_gumps,modal_gumps,mouse_pointer,text_effects,text_gumps}` | modern-ui | | 13 rows under `config/video/ui` in the key table, some upstream (`width`, `height`, `scale_method`, `universal`). |
+
+Rules: a new feature takes `config/<section>/<feature_name>/...` (a sub-prefix of its own) and adds the key to `data/mui_config_keys.txt` (checked by `tools/mui/scan_config_keys.py --check`). The two existing exceptions are single keys in `config/gameplay/` for historical reasons. Planned prefixes: `config/video/toolbar/*`, `config/gameplay/paperdoll/*`, `config/gameplay/books/*`, `config/gameplay/preset`, `config/input/controller/*`, `config/audio/tts/*`.
+
+---
+
+## 5. `flx.in` entries (bundled data)
+
+Entries are appended; the position in `flx.in` is the flx index, so merging order matters (append only, and run the data build after every merge).
+
+| File | Entries added | Feature |
+|---|---|---|
+| `data/flx.in` | `mui_fonts.vga`, `mui_ultima.thm`, `mui_modern.thm`, `mui_config_keys.txt` (in this order, after `./fonts/font_map.txt`) | modern-ui |
+| `data/bg/flx.in` and `data/si/flx.in` | after upstream's `global_flags.txt`: `shaded_light.txt` (shaded-light), `doctor_rules.txt` (game-doctor), `item_categories.txt` (party-inventory), in this order | |
+
+Sources and the data makefile: `data/Makefile.am` and `msvcstuff/vs2019/data/data.vcxproj` list the same files. `shaded_grid` tables are compiled in (`shadedgrid_data.h`) and read from `<STATIC>/shaded_grid.txt` or `<PATCH>/shaded_grid.txt` when present; they are not in `flx.in` yet (to do in the shaded-light card).
+
+Planned: `item_categories` for Black Gate is in the bg flx already. New data files from tools-bar, paperdolls and presets append after `item_categories.txt`.
+
+---
+
+## 6. Data files read from the patch folder (`<PATCH>`)
+
+| File | Feature | Missing means |
+|---|---|---|
+| `sound_map.txt`, `sfx/NNN.wav` | sound-map | stock sounds |
+| `soundscape.txt`, `soundscape/*.ogg` | soundscape | no ambience |
+| `quests.txt` | quest-journal | no quest log, nothing read or saved |
+| `item_categories.txt` | party-inventory | bundled table |
+| `doctor_rules.txt`, `global_flags.txt` | game-doctor | bundled table |
+| `shaded_light.txt`, `shaded_grid.txt` | shaded-light | bundled table |
+| `gump_info.txt` section `gump_theme` | themed-gumps | stock gump skin |
+
+---
+
+## 7. Save-file names
+
+| File | Written by | Rule |
+|---|---|---|
+| `<GAMEDAT>/questlog.txt` | quest-journal | Written only when the game has a `quests.txt`. |
+| `gamewin.dat` (weather block appended) | weather-in-saves | Written with the existing gamewin data; not written to `initgame.dat`. |
+| save header play time (`gamedat.cc`, `Newfile_gump.h`) | play-time-in-saves | Extends the existing header. |
+| `<SAVEGAME>/doctor/undo-N.sav`, `report-tmp.sav`, `bug-reports/exult-report-*` | game-doctor | Written only on user action. |
+
+New save data goes into its own file named `<feature>.dat` (or `.txt`) in `<GAMEDAT>`, not into a stock file. Planned: `toolbar.dat` (tools-bar), `paperdoll.dat` (paperdolls). Any file added to `<GAMEDAT>` must load in stock Exult: stock Exult ignores unknown files in `gamedat`.
+
+---
+
+## 8. Branches checked
+
+| Branch | Tip | State |
+|---|---|---|
+| `origin/master` | `656700524` | upstream, 24 Nov |
+| `sir-local-preview` | `fc4b8d29b` | integration (read only here) |
+| `sir-soundscape` | `bfe38130c` | preview plus 6 commits; kept for later |
+| `feature/sound-map` | see card | new, from `origin/master` |
+| `pr/*` (framework-list-widget, modern-ui, modern-ui-themed-gumps, shop-kit, key-bindings, troubleshooting, headless-autotest), `fix-*`, `sifixes-*`, `feature/shaded-light`, `feature/modern-dialogue`, `feature/container-list-view-v2`, `feature/game-doctor`, `sir-inventory-modern` | | ids confirmed per card |
+| ui-consistency | no engine branch | design files only under `.agents/tasks/ui-consistency`; its ids are reserved above |
+| `fix/magenta2`, `perf-fix`, `fix/perf-sfx-cache` | `6e0310933`, `fc4b8d29b`, `fc4b8d29b` | no commits of their own, no ids |
+
+---
+
+## 9. How to add a block
+
+1. Pick the next free range from the planned table in section 1 (or the first free number in section 3).
+2. Add the feature to the machine-readable block below and to the tables above, in a commit before any code uses the numbers.
+3. Run `tools/sir/check-feature.sh <branch>`; item 3 must pass.
+
+Machine-readable block (`tools/sir/check-feature.sh` reads it; one row per feature, `name | branches | exultmsg ranges | depends on`; a branch may use its own block and the blocks of the features it depends on):
+
+```sir-registry
+# name | branches (comma separated) | exultmsg id ranges (comma separated) | depends on (feature names)
+dynamic-list-widget | pr/framework-list-widget,feature/dynamic-list-widget | 0x5DC-0x5DE,0x6D0-0x6DF |
+container-list-view | feature/container-list-view-v2 | 0xD94-0xD97 | dynamic-list-widget
+shop-kit | pr/shop-kit | | dynamic-list-widget
+themed-gumps | pr/modern-ui-themed-gumps | | dynamic-list-widget,modern-ui
+modern-ui | pr/modern-ui,feature/modern-ui,feature/themed-widgets | 0xC00-0xD3F,0xDC0-0xDC5 |
+modern-dialogue | feature/modern-dialogue | 0xDC6-0xDCF,0xDF9-0xDFE | modern-ui
+key-bindings | pr/key-bindings | 0xDD0-0xDF8 | modern-ui
+game-doctor | pr/troubleshooting,feature/game-doctor | 0xD40-0xD93 | modern-ui
+shaded-light | feature/shaded-light,feature/shaded-light-grid,share/shaded-light | 0x859,0xD98-0xDBF,0xDFF-0xE22 |
+sound-map | feature/sound-map | 0xE23-0xE26 |
+soundscape | sir-soundscape,feature/soundscape | 0xEA0-0xEAF | sound-map,modern-ui
+quest-journal | quest-journal,feature/quest-engine,feature/quest-journal-window | 0x85A,0xE27-0xE3F,0xE4B-0xE4F,0xE90-0xE9F,0xEB0-0xEBF | modern-ui
+party-inventory | sir-inventory-modern,feature/party-inventory | 0xE40-0xE4A,0xE50-0xE8F | modern-ui,dynamic-list-widget,container-list-view
+tools-bar | feature/tools-bar | 0xEC0-0xEFF | modern-ui
+paperdolls | feature/paperdolls | 0xF00-0xF3F | modern-ui
+readable-books | feature/readable-books | 0xF40-0xF7F | modern-ui
+presets | feature/presets | 0xF80-0xFBF | modern-ui
+controller | feature/controller | 0xFC0-0xFFF | modern-ui
+tts | feature/tts | 0x1000-0x103F | readable-books
+ui-consistency | feature/ui-consistency | 0x1040-0x107F | modern-ui
+```
