@@ -500,6 +500,7 @@ public:
 	int         find_function(const char* nm, bool noerr = false) override;
 	const char* find_function_name(int funcid) override;
 	void        do_speech(int num) override;    // Start speech, or show text.
+	int         get_static_int(int slot) const override;
 
 	bool in_usecode() override {    // Currently in a usecode function?
 		return !call_stack.empty();

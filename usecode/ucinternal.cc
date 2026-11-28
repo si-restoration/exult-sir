@@ -3130,6 +3130,17 @@ const char* Usecode_internal::find_function_name(int funcid) {
 }
 
 /*
+ *  Read a global static as an integer (see Usecode_machine::get_static_int).
+ */
+int Usecode_internal::get_static_int(int slot) const {
+	if (slot < 0 || static_cast<size_t>(slot) >= statics.size()) {
+		return 0;
+	}
+	const Usecode_value& val = statics[slot];
+	return val.is_int() ? static_cast<int>(val.get_int_value()) : 0;
+}
+
+/*
  *  Start speech, or show text if speech isn't enabled.
  */
 
