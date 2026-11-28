@@ -1,9 +1,9 @@
 #	Item categories for the party inventory screen, Serpent Isle.
 #
-#	Tabs: weapons, armour, ammo, food, reagents, keys, valuables, books,
-#	      quest, other.
+#	Tabs: weapons, armour, ammo, food, reagents, keys, valuables, tools,
+#	      books, quest, other.
 #	Items that are not listed here are sorted by the engine's own data:
-#	ammo_info -> ammo, weapon_info -> weapons, armor_info or a worn slot ->
+#	ammo_info -> ammo, light sources -> tools, weapon_info -> weapons, armor_info or a worn slot ->
 #	armour, spellbooks -> books, everything else -> other.
 #	A row here wins over the engine's data, so quest items are listed even
 #	when they could be worn or wielded.
@@ -84,4 +84,30 @@
 :675/26/quest
 :675/27/quest
 :688/*/quest
+# Tools: lights (a torch is not a weapon)
+:595/*/tools
+:701/*/tools
+:336/*/tools
+:338/*/tools
+:997/*/tools
+# Tools: instruments
+:692/*/tools
+:745/*/tools
+:506/*/tools
+:286/*/tools
+:693/*/tools
+# Tools: digging, farm and smithing tools
+:624/*/tools
+:625/*/tools
+:626/*/tools
+:620/*/tools
+:618/*/tools
+:589/*/tools
+:994/*/tools
+:698/*/tools
+# Tools: fishing, lockpicks, navigation and timekeeping
+:662/*/tools
+:627/*/tools
+:650/*/tools
+:675/*/tools
 %%endsection
