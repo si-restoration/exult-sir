@@ -95,6 +95,7 @@ private:
 	void                       build_rows(Mui_box& body, const Mui_options_model::Group& g, bool header);
 	void                       build_row(Mui_box& body, int tab, const Row& r);
 	void                       build_results(Mui_box& body);
+	std::string                group_path(const std::string& group_id) const;
 	void                       build_advanced(Mui_box& body);
 	bool                       matches(const Model& m, const Row& r, const std::string& needle) const;
 	void                       change(int tab, const std::string& id, int index, bool defer_rebuild);

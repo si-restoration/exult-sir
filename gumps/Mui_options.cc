@@ -188,30 +188,6 @@ namespace {
 		}
 	};
 
-	// A wrapped help line with a left margin.
-	class Help_label : public Mui_label {
-	public:
-		Help_label(std::string text_, float margin_ref)
-				: Mui_label(std::move(text_), Mui_font_role::small, Mui_colour::text_dim, true), margin(margin_ref) {}
-
-		void measure(Mui_painter& p, int avail_w, int& w, int& h) override {
-			const int m = p.px(margin);
-			Mui_label::measure(p, std::max(1, avail_w - m), w, h);
-			w += m;
-		}
-
-		void paint(Mui_painter& p) override {
-			const TileRect saved = rect;
-			const int      m     = p.px(margin);
-			rect                 = TileRect(rect.x + m, rect.y, std::max(1, rect.w - m), rect.h);
-			Mui_label::paint(p);
-			rect = saved;
-		}
-
-	private:
-		float margin;
-	};
-
 	// Controls share a minimum width so the right column lines up.
 	constexpr float control_ref_w = 280;
 
@@ -750,94 +726,96 @@ bool Mui_options_window::matches(const Model& m, const Row& r, const std::string
 		   || lower(r.keys).find(needle) != std::string::npos;
 }
 
+// "Section > Group" of a tree group.
+std::string Mui_options_window::group_path(const std::string& group_id) const {
+	const auto* g = Model::find_group(group_id);
+	if (!g) {
+		return {};
+	}
+	const auto* parent = g->parent.empty() ? nullptr : Model::find_group(g->parent);
+	return parent ? Model::group_label(*parent) + " > " + Model::group_label(*g) : Model::group_label(*g);
+}
+
 void Mui_options_window::build_results(Mui_box& body) {
 	const std::string needle = lower(search);
-	int               count  = 0;
-	for (int t = 0; t < num_model_tabs; t++) {
-		for (const auto& r : models[size_t(t)]->rows()) {
-			count += matches(*models[size_t(t)], r, needle) ? 1 : 0;
+
+	// Results in tree order: groups whose name matches, then rows.
+	struct Result {
+		std::string           id;
+		std::string           label;
+		std::string           help;
+		std::function<void()> go;
+	};
+
+	std::vector<Result> results;
+	for (const auto& g : Model::tree()) {
+		if (lower(Model::group_label(g)).find(needle) != std::string::npos) {
+			const std::string gid = g.id;
+			results.push_back({"options.result.group." + g.id, group_path(g.id), {}, [this, gid] {
+								   search.clear();
+								   select_node(gid);
+								   rebuild("options.tree");
+							   }});
 		}
 	}
-	bool       key_section = false;
-	const auto key_rows    = keys->search(needle, key_section);
-	count += int(key_rows.size()) + (key_section ? 1 : 0);
-	const auto adv = editor->search(needle);
-	count += int(adv.size());
-	auto* found = body.add<Mui_label>(
-			count ? std::to_string(count) + " " + (count == 1 ? Strings::SettingFound() : Strings::SettingsFound())
-				  : std::string(Strings::NoMatches()),
+	for (const auto& g : Model::tree()) {
+		for (const auto& ref : g.rows) {
+			const auto [tab, rid] = split_ref(ref);
+			for (int t = 0; t < num_model_tabs; t++) {
+				if (tab != tab_key(t)) {
+					continue;
+				}
+				const Model& m = *models[size_t(t)];
+				const Row*   r = m.find(rid);
+				if (!r || !matches(m, *r, needle)) {
+					continue;
+				}
+				const std::string id = rid;
+				results.push_back(
+						{std::string("options.result.") + tab_key(t) + "." + rid, group_path(g.id) + " > " + m.label(*r),
+						 m.help(*r), [this, t, id] {
+							 jump_to(t, id);
+						 }});
+			}
+		}
+	}
+	// The key bindings: the group itself, or the matching actions.
+	bool              key_section = false;
+	const auto        key_rows    = keys->search(needle, key_section);
+	const std::string keys_path   = group_path("controls/keys");
+	if (key_section && lower(keys_path).find(needle) == std::string::npos) {
+		results.push_back({"options.result.keys", keys_path, {}, [this] {
+							   jump_to_key_section();
+						   }});
+	}
+	for (const auto& id : key_rows) {
+		const std::string rid = id;
+		results.push_back({"options.result.keys." + id, keys_path + " > " + keys->row_label(id), {}, [this, rid] {
+							   jump_to_key_row(rid);
+						   }});
+	}
+	// exult.cfg keys of Advanced.
+	const auto*       adv_group = Model::find_group("advanced");
+	const std::string adv_label = adv_group ? Model::group_label(*adv_group) : std::string();
+	for (const auto* e : editor->search(needle)) {
+		const std::string path = e->path;
+		results.push_back({"options.result.advanced." + path, adv_label + " > " + path, editor->description(*e), [this, path] {
+							   jump_to_key(path);
+						   }});
+	}
+	const int count = int(results.size());
+	auto*     found = body.add<Mui_label>(
+            count ? std::to_string(count) + " " + (count == 1 ? Strings::SettingFound() : Strings::SettingsFound())
+                  : std::string(Strings::NoMatches()),
 			Mui_font_role::body, Mui_colour::text_dim);
 	found->id = "options.search.count";
-	for (int t = 0; t < num_model_tabs; t++) {
-		const Model& m     = *models[size_t(t)];
-		bool         first = true;
-		auto         header = [&] {
-            if (first) {
-                body.add<Mui_section_header>(Strings::Tab(t));
-                first = false;
-            }
-		};
-		for (const auto& r : m.rows()) {
-			if (!matches(m, r, needle)) {
-				continue;
-			}
-			header();
-			const std::string id = r.id;
-			auto*             b  = body.add<Mui_button>(
-					std::string("options.result.") + tab_key(t) + "." + r.id, m.label(r), Mui_button::Style::secondary,
-					[this, t, id] {
-						post([this, t, id] {
-							jump_to(t, id);
-						});
-					});
-			b->fill_w = true;
-			b->help   = Strings::JumpHelp();
-			const std::string help = m.help(r);
-			if (!help.empty()) {
-				body.add<Help_label>(help, 8);
-			}
-		}
-		if (t == int(Model::Tab::input)) {
-			// The key bindings: the section itself, or the matching actions.
-			if (key_section) {
-				header();
-				auto* b = body.add<Mui_button>("options.result.keys", Mui_keys_model::text(0xDD0), Mui_button::Style::secondary, [this] {
-					post([this] {
-						jump_to_key_section();
-					});
-				});
-				b->fill_w = true;
-				b->help   = Strings::JumpHelp();
-			}
-			for (const auto& id : key_rows) {
-				header();
-				const std::string rid = id;
-				auto*             b   = body.add<Mui_button>(
-                        "options.result.keys." + id, Mui_keys_model::text(0xDD0) + ": " + keys->row_label(id), Mui_button::Style::secondary,
-                        [this, rid] {
-                            post([this, rid] {
-                                jump_to_key_row(rid);
-                            });
-                        });
-				b->fill_w = true;
-				b->help   = Strings::JumpHelp();
-			}
-		}
-	}
-	// exult.cfg keys of the Advanced tab.
-	if (!adv.empty()) {
-		body.add<Mui_section_header>(Strings::Tab(advanced_tab));
-	}
-	for (const auto* e : adv) {
-		const std::string path = e->path;
-		auto*             b    = body.add<Mui_button>("options.result.advanced." + path, path, Mui_button::Style::secondary, [this, path] {
-			post([this, path] {
-				jump_to_key(path);
-			});
-		});
+	for (auto& res : results) {
+		auto  go  = res.go;
+		auto* b   = body.add<Mui_button>(res.id, res.label, Mui_button::Style::secondary, [this, go] {
+            post(go);
+        });
 		b->fill_w = true;
-		b->help   = Strings::JumpHelp();
-		body.add<Help_label>(editor->description(*e), 8);
+		b->help   = res.help.empty() ? std::string(Strings::JumpHelp()) : res.help;
 	}
 }
 
