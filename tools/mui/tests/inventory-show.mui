@@ -1,0 +1,75 @@
+# Inventory "Show" (the hourglass crash, 29 Nov). Show opens the classic gump of the item's holder or
+# bag. With containers shown as Modern, a bag the party carries opens as the inventory filtered to it,
+# and a second open of that bag closes the screen: Show on an item of the bag already shown closed the
+# window from inside its own click and then used it (heap-use-after-free under ASan, a crash in
+# Inv_model::collect without it). The screen must close cleanly, and Show must keep working in the
+# other container views. Run with tools/mui/tests/run.sh; build with ASan to catch a regression.
+display 1280 800
+wait 2500
+inv-gump free-avatar
+inv-party 1 2
+inv-gather 1 2
+inv-clear 0
+inv-clear 1
+inv-clear 2
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new hourglass 806 0 1 bag:bag
+inv-new key 641 0 1 bag:pack
+inv-new dagger 594 0 1 npc:1
+set-config config/gameplay/inventory_group_by none
+style ultima
+# ===== Modern: Show filters the screen to the item's bag; Show again (by a real click) closes it
+inv-gump container-view modern
+inv-gump open
+wait 400
+inv-gump expect-open yes
+inv-gump select hourglass
+inv-gump click action show
+wait 400
+inv-gump expect-open yes
+inv-gump expect-rows 1
+inv-gump expect-selected hourglass
+inv-gump click action show
+wait 400
+inv-gump expect-open no
+# the same through the direct action; the screen reopens on the bag, so show everything first
+inv-gump open
+wait 400
+inv-gump tree-click all
+wait 300
+inv-gump select key
+inv-gump act show
+wait 300
+inv-gump expect-open yes
+inv-gump select key
+inv-gump act show
+wait 300
+inv-gump expect-open no
+inv-gump open
+wait 400
+inv-gump expect-open yes
+inv-gump close
+wait 200
+# ===== Picture: Show opens the bag's gump or the member's, and the screen stays
+inv-gump container-view picture
+inv-gump open
+wait 400
+inv-gump tree-click all
+wait 300
+inv-gump select hourglass
+inv-gump click action show
+wait 400
+inv-gump expect-classic bag:bag yes
+inv-gump expect-open yes
+inv-gump click action show
+wait 400
+inv-gump expect-classic bag:bag yes
+inv-gump expect-open yes
+inv-gump select dagger
+inv-gump click action show
+wait 400
+inv-gump expect-classic npc:1 yes
+inv-gump expect-open yes
+inv-gump close
+wait 200

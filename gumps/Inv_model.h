@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 #include "Inv_categories.h"
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -114,10 +115,23 @@ struct Inv_member {
 class Inv_model {
 	std::vector<Inv_row>    rows_;
 	std::vector<Inv_member> members_;
+	// Expires when the model is destroyed. Game code that an action runs
+	// (usecode, a gump the engine opens) may close the screen that owns it.
+	std::shared_ptr<char> life_ = std::make_shared<char>();
 
 	void collect_from(Actor* member, Container_game_object* cont, int depth);
 
 public:
+	Inv_model()                            = default;
+	Inv_model(const Inv_model&)            = delete;
+	Inv_model& operator=(const Inv_model&) = delete;
+
+	// Watch this to know whether the model (and the screen that owns it)
+	// still exists after running game code.
+	std::weak_ptr<char> life() const {
+		return life_;
+	}
+
 	// Rebuild the rows and the member list from the party now.
 	void collect();
 

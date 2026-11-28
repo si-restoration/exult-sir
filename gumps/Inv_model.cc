@@ -507,13 +507,17 @@ Inv_result Inv_model::ready(Game_object* obj, Actor* to) {
 	if (best < 0 || (best != pref && best != alt1 && best != alt2)) {
 		return fail(Inv_fail::slot_busy);
 	}
+	const std::weak_ptr<char> life = life_;
+	// Readied usecode run by the move may close the screen that owns this model.
 	const Inv_result res = move_stack(row, 0, target, false, [&](Game_object* to_drop) {
 		if (!target->add(to_drop, false, false)) {
 			return Inv_fail::slot_busy;
 		}
 		return Inv_fail::none;
 	});
-	collect();
+	if (!life.expired()) {
+		collect();
+	}
 	return res;
 }
 
@@ -532,10 +536,14 @@ Inv_result Inv_model::give(Game_object* obj, Actor* to, int quantity) {
 	if (!reachable(row.member) || !reachable(to)) {
 		return fail(Inv_fail::out_of_range);
 	}
+	const std::weak_ptr<char> life = life_;
+	// Readied usecode run by the move may close the screen that owns this model.
 	const Inv_result res = move_stack(row, quantity, to, true, [&](Game_object* to_drop) {
 		return to->add(to_drop, false, true) ? Inv_fail::none : Inv_fail::no_room;
 	});
-	collect();
+	if (!life.expired()) {
+		collect();
+	}
 	return res;
 }
 
@@ -559,10 +567,14 @@ Inv_result Inv_model::put_in(Game_object* obj, Container_game_object* bag, int q
 	if (!reachable(row.member) || !reachable(bag_row->member)) {
 		return fail(Inv_fail::out_of_range);
 	}
+	const std::weak_ptr<char> life = life_;
+	// Readied usecode run by the move may close the screen that owns this model.
 	const Inv_result res = move_stack(row, quantity, bag, true, [&](Game_object* to_drop) {
 		return bag->add(to_drop, false, true) ? Inv_fail::none : Inv_fail::no_room;
 	});
-	collect();
+	if (!life.expired()) {
+		collect();
+	}
 	return res;
 }
 
@@ -576,8 +588,11 @@ Inv_result Inv_model::use(Game_object* obj) {
 		return fail(Inv_fail::cannot_act, false);
 	}
 	gwin->get_usecode()->init_conversation();
+	const std::weak_ptr<char> life = life_;
 	obj->activate(1);
-	collect();
+	if (!life.expired()) {    // The usecode may have closed the screen.
+		collect();
+	}
 	return Inv_result{true, Inv_fail::none};
 }
 
@@ -595,10 +610,14 @@ Inv_result Inv_model::drop(Game_object* obj, int quantity) {
 	if (spot.tx == -1) {
 		return fail(Inv_fail::no_room);
 	}
+	const std::weak_ptr<char> life = life_;
+	// Readied usecode run by the move may close the screen that owns this model.
 	const Inv_result res = move_stack(row, quantity, nullptr, false, [&](Game_object* to_drop) {
 		to_drop->move(spot);
 		return Inv_fail::none;
 	});
-	collect();
+	if (!life.expired()) {
+		collect();
+	}
 	return res;
 }
