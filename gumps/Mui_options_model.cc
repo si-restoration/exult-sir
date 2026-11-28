@@ -196,8 +196,9 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 			static const char* const names[] = {"combat", "interface", "ambience", "world", "magic"};
 			std::vector<R>           vols;
 			for (unsigned i = 0; i < 5; i++) {
-				R v = row(("cat_" + std::string(names[i])).c_str(), -1, 0x10E1 + i, 0x10E6 + i,
-						("config/audio/categories/" + std::string(names[i])).c_str());
+				R v
+						= row(("cat_" + std::string(names[i])).c_str(), -1, 0x10E1 + i, 0x10E6 + i,
+							  ("config/audio/categories/" + std::string(names[i])).c_str());
 				for (int pc = 0; pc <= 100; pc += 5) {
 					v.config_labels.push_back(std::to_string(pc) + "%");
 					v.config_values.push_back(std::to_string(pc));
@@ -206,7 +207,9 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 				v.indent         = true;
 				vols.push_back(std::move(v));
 			}
-			const auto sfx = std::find_if(rows.begin(), rows.end(), [](const R& x) { return x.id == "sfx"; });
+			const auto sfx = std::find_if(rows.begin(), rows.end(), [](const R& x) {
+				return x.id == "sfx";
+			});
 			rows.insert(sfx + 1, vols.begin(), vols.end());
 		}
 		break;
