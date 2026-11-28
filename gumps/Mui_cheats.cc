@@ -65,6 +65,15 @@ namespace {
 			return Msg(0xCCD);
 		}
 
+		// Tree groups from 0x106B: Party & travel, World, Scripts & flags, Troubleshooting.
+		static auto Group(int i) {
+			return Msg(0x106B + unsigned(i));
+		}
+
+		static auto ClassicScreen() {
+			return Msg(0x106F);
+		}
+
 		// Player toggles: label, help pairs from 0xCCE.
 		static auto ToggleLabel(int i) {
 			return Msg(0xCCE + 2 * unsigned(i));
@@ -159,8 +168,36 @@ namespace {
 			   "doctor_flags", "doctor_npcs", "doctor_items", "doctor_checkup", "doctor_safety"};
 	constexpr int num_sections = int(std::size(section_keys));
 
-	// Remembered for the session.
-	int last_section = 0;
+	// The tree: groups by purpose, each holding sections (indexes into
+	// section_keys). Group ids differ from section keys.
+	struct Cheat_group {
+		const char* id;
+		int         first;    // Index into group_sections.
+		int         count;
+	};
+
+	// Sections by group: player, npcs, teleport | world, mapedit | flags, usecode | the five doctor sections.
+	constexpr int         group_sections[] = {0, 2, 3, 1, 6, 4, 5, 7, 8, 9, 10, 11};
+	constexpr Cheat_group groups[]         = {
+            {          "group_party", 0, 3},
+            {          "group_world", 3, 2},
+            {        "group_scripts", 5, 2},
+            {"group_troubleshooting", 7, 5}
+    };
+	constexpr int num_groups = int(std::size(groups));
+
+	int section_index(const std::string& key) {
+		for (int i = 0; i < num_sections; i++) {
+			if (key == section_keys[i]) {
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	// Remembered for the session: the section and the tree.
+	int         last_section = 0;
+	std::string session_tree;
 
 	std::string lower(std::string s) {
 		for (auto& c : s) {
@@ -201,17 +238,37 @@ namespace {
 
 Mui_cheat_window::Mui_cheat_window() : Mui_window(Strings::Cheats()), cscreen(cheat.get_cheat_screen()) {
 	tab_index = std::clamp(last_section, 0, num_sections - 1);
+	tree_state.parse(session_tree);
+	if (tree_state.get_selected().empty() || section_index(tree_state.get_selected()) < 0) {
+		tree_state.set_selected(section_keys[tab_index]);
+	}
+	reveal_section(tree_state.get_selected());
 	read_world();
 }
 
 Mui_cheat_window::~Mui_cheat_window() {
 	last_section = tab_index;
+	session_tree = tree_state.serialise();
+}
+
+// Open the group holding a section.
+void Mui_cheat_window::reveal_section(const std::string& key) {
+	const int index = section_index(key);
+	for (int g = 0; g < num_groups; g++) {
+		for (int k = 0; k < groups[g].count; k++) {
+			if (group_sections[groups[g].first + k] == index) {
+				tree_state.set_open(groups[g].id, true);
+			}
+		}
+	}
 }
 
 void Mui_cheat_window::select_section(const std::string& key) {
 	for (int i = 0; i < num_sections; i++) {
 		if (key == section_keys[i]) {
 			tab_index = i;
+			tree_state.set_selected(key);
+			reveal_section(key);
 			message.clear();
 			rebuild();
 			return;
@@ -219,33 +276,52 @@ void Mui_cheat_window::select_section(const std::string& key) {
 	}
 }
 
-void Mui_cheat_window::adjust_theme(Mui_theme& t) const {
-	// Sidebar sections and the red cheat accent in every theme.
-	t.tabs_left             = true;
-	const uint8 red         = t.colour(Mui_colour::cheat_accent);
-	const auto  light       = Mui_theme::nearest_index(0xffffff);
-	t.idx[int(Mui_colour::accent)]         = red;
-	t.idx[int(Mui_colour::accent_hover)]   = Mui_theme::blend_index(red, light, 1, 4);
-	t.idx[int(Mui_colour::text_on_accent)] = t.colour(Mui_colour::text_on_danger);
-	t.rgb[int(Mui_colour::accent)]         = t.rgb[int(Mui_colour::cheat_accent)];
-}
-
-std::vector<std::string> Mui_cheat_window::tab_labels() const {
-	std::vector<std::string> out;
-	for (int i = 0; i < num_sections; i++) {
-		out.emplace_back(Strings::Section(i));
+std::vector<Mui_tree_node> Mui_cheat_window::tree_nodes() const {
+	std::vector<Mui_tree_node> out;
+	for (int g = 0; g < num_groups; g++) {
+		Mui_tree_node n;
+		n.id    = groups[g].id;
+		n.label = Strings::Group(g);
+		n.count = groups[g].count;
+		for (int k = 0; k < groups[g].count; k++) {
+			const int     sec = group_sections[groups[g].first + k];
+			Mui_tree_node c;
+			c.id    = section_keys[sec];
+			c.label = Strings::Section(sec);
+			n.children.push_back(std::move(c));
+		}
+		out.push_back(std::move(n));
 	}
 	return out;
 }
 
-std::vector<std::string> Mui_cheat_window::tab_keys() const {
-	return std::vector<std::string>(std::begin(section_keys), std::end(section_keys));
-}
-
-void Mui_cheat_window::on_tab(int index) {
-	// Action results belong to the section they came from.
-	message.clear();
-	Mui_window::on_tab(index);
+std::unique_ptr<Mui_widget> Mui_cheat_window::build_sidebar() {
+	auto      tree  = std::make_unique<Mui_tree>("cheats.tree", tree_nodes());
+	Mui_tree* t     = tree.get();
+	tree->state     = tree_state;
+	tree->on_toggle = [this, t] {
+		tree_state = t->state;
+		relayout();
+	};
+	tree->on_select = [this, t](const std::string& node) {
+		tree_state = t->state;
+		int index  = section_index(node);
+		if (index < 0) {
+			// A group: show its first section.
+			for (int g = 0; g < num_groups; g++) {
+				if (node == groups[g].id) {
+					index = group_sections[groups[g].first];
+				}
+			}
+		}
+		if (index >= 0 && index != tab_index) {
+			tab_index = index;
+			// Action results belong to the section they came from.
+			message.clear();
+			rebuild();
+		}
+	};
+	return tree;
 }
 
 std::string Mui_cheat_window::default_help() const {
@@ -267,16 +343,13 @@ void Mui_cheat_window::read_world() {
 }
 
 void Mui_cheat_window::build_footer(Mui_box& footer) {
-	auto* classic = footer.add<Mui_button>("cheats.classic", Strings::Msg(0xD1A), Mui_button::Style::secondary, [this] {
+	// Link-style button at the left, then the standard Close.
+	auto* classic = new Mui_button("cheats.classic", Strings::ClassicScreen(), Mui_button::Style::flat, [this] {
 		run_classic(CheatScreen::Which::Root);
 	});
 	classic->help = Strings::Msg(0xD1B);
-	auto* close   = footer.add<Mui_button>("cheats.close", Strings::Close(), Mui_button::Style::primary, [this] {
-		post([this] {
-			finish();
-		});
-	});
-	close->help = Strings::Msg(0xC1C);
+	footer.insert_widget(0, std::unique_ptr<Mui_widget>(classic));
+	add_standard_buttons(footer, Footer_kind::action);
 }
 
 /*

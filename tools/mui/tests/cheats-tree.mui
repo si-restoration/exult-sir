@@ -1,0 +1,92 @@
+# Cheat window as a +/- tree grouped by purpose: every old section is still there exactly once,
+# its controls are found, groups expand and collapse, the cheat red is the banner only, the
+# footer is Classic screen then Close. Run with tools/mui/tests/run.sh.
+display 1280 800
+wait 1500
+style modern
+open cheats
+wait 400
+expect-open Mui_cheat_window
+expect-has cheats.tree
+expect-no-widget mui.tabs
+expect-has cheats.warning
+expect-standard
+# --- nothing lost: the 12 old sections (7 cheat, 5 game doctor), each once, no other leaf
+expect-tree-leaves cheats.tree player world npcs teleport flags usecode mapedit doctor_flags doctor_npcs doctor_items doctor_checkup doctor_safety
+# --- groups: the first section is open on first use
+expect-tree cheats.tree group_party open
+expect-tree cheats.tree player selected
+expect-has cheats.god
+tree-collapse cheats.tree group_party
+wait 100
+expect-tree cheats.tree group_party closed
+expect-tree cheats.tree player hidden
+tree-expand cheats.tree group_party
+wait 100
+expect-tree cheats.tree player visible
+# --- every old section reached through the tree finds its control
+tab npcs
+wait 300
+expect-tree cheats.tree npcs selected
+expect-has cheats.npc.search
+tab teleport
+wait 300
+expect-has cheats.tele.go
+tab world
+wait 300
+expect-tree cheats.tree group_world open
+expect-has cheats.settime
+tab mapedit
+wait 300
+expect-has cheats.mapeditor
+tab flags
+wait 300
+expect-tree cheats.tree group_scripts open
+expect-has cheats.flag.toggle
+tab usecode
+wait 300
+expect-has cheats.usecode.open
+tab doctor_flags
+wait 300
+expect-tree cheats.tree group_troubleshooting open
+expect-has doctor.flags.search
+tab doctor_npcs
+wait 300
+expect-has doctor.npcs.search
+tab doctor_items
+wait 300
+expect-has doctor.items.shape
+tab doctor_checkup
+wait 300
+expect-has doctor.checkup.run
+tab doctor_safety
+wait 300
+expect-has doctor.safety.export
+shot ${SHOTS}/cheats-tree-modern.png
+expect-standard
+# --- clicking a group name opens it and shows its first section
+tab npcs
+wait 300
+tree-collapse cheats.tree group_party
+wait 100
+click cheats.tree.group_party
+wait 300
+expect-tree cheats.tree group_party open
+expect-tree cheats.tree group_party selected
+expect-has cheats.god
+# --- the same in the other style
+style ultima
+wait 300
+expect-has cheats.tree
+expect-standard
+tab teleport
+wait 300
+expect-has cheats.tele.go
+# --- footer: Classic screen at the left, Close the only primary button
+expect-has cheats.classic
+expect-has mui.btn.close
+expect-no-widget cheats.close
+click mui.btn.close
+wait 300
+expect-window none
+quit

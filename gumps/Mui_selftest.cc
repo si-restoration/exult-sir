@@ -625,6 +625,19 @@ namespace {
 		return win ? dynamic_cast<Mui_tree*>(win->find(id)) : nullptr;
 	}
 
+	// How often a node id appears in a tree, and how many leaves it has.
+	int count_nodes(const std::vector<Mui_tree_node>& nodes, const std::string& id, int& leaves) {
+		int n = 0;
+		for (const auto& node : nodes) {
+			n += node.id == id ? 1 : 0;
+			if (node.children.empty()) {
+				leaves++;
+			}
+			n += count_nodes(node.children, id, leaves);
+		}
+		return n;
+	}
+
 	void open_target(const std::string& what, const std::string& arg) {
 		State& st   = state();
 		st.log_open = true;
@@ -809,6 +822,39 @@ namespace {
 			Mui_widget* w = win ? win->find(id) : nullptr;
 			if (!w || !w->select_index(idx)) {
 				expect(false, "select " + rest, "no such widget");
+			}
+		} else if (cmd == "expect-tree-leaves") {
+			// expect-tree-leaves TREE KEY...: each key is a node of the tree exactly once, and the
+			// tree has no other leaf (nothing lost, nothing twice).
+			std::string tid;
+			args >> tid;
+			Mui_tree*   t = find_tree(win, tid);
+			std::string key;
+			int         want = 0;
+			std::string bad;
+			while (t && args >> key) {
+				int leaves = 0;
+				want++;
+				if (count_nodes(t->get_nodes(), key, leaves) != 1) {
+					bad += " " + key;
+				}
+			}
+			int leaves = 0;
+			if (t) {
+				count_nodes(t->get_nodes(), std::string(), leaves);
+			}
+			if (t && leaves != want) {
+				bad += " (" + std::to_string(leaves) + " leaves for " + std::to_string(want) + " keys)";
+			}
+			expect(t && bad.empty(), "tree leaves " + rest, t ? "not exactly once:" + bad : "no such tree");
+		} else if (cmd == "tab" && win && !win->find("mui.tabs") && find_tree(win, "cheats.tree")) {
+			// The cheat window's sections are tree nodes: open the group and select the section.
+			Mui_tree* t = find_tree(win, "cheats.tree");
+			if (t->has_node(rest)) {
+				t->reveal(rest);
+				t->select(rest);
+			} else {
+				expect(false, "tab " + rest, "no such section");
 			}
 		} else if (cmd == "tab") {
 			TileRect r;

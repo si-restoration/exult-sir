@@ -31,8 +31,11 @@ class Actor;
 
 /*
  *  The themed cheat window, shown instead of the text-mode cheat screen
- *  when a themed menu style is selected. Sections in a sidebar: Player,
- *  World & time, NPCs, Teleport, Global flags, Usecode and Map editor. The
+ *  when a themed menu style is selected. A tree in a sidebar groups the
+ *  sections by purpose: Party & travel (Player, NPCs, Teleport), World
+ *  (World & time, Map editor), Scripts & flags (Global flags, Usecode) and
+ *  Troubleshooting (the game doctor sections). Only the warning banner is
+ *  in the cheat red. The
  *  controls call the same engine functions as the cheat screen. The deep
  *  text-mode tools (NPC tool, usecode menu, more teleport options, global
  *  flag editor and the whole cheat screen) open from here through
@@ -51,15 +54,16 @@ public:
 
 protected:
 	void                     build(Mui_box& body) override;
-	std::vector<std::string> tab_labels() const override;
-	std::vector<std::string> tab_keys() const override;
-	void                     on_tab(int index) override;
+	std::unique_ptr<Mui_widget> build_sidebar() override;
 	void                     build_footer(Mui_box& footer) override;
 	std::string              default_help() const override;
-	void                     adjust_theme(Mui_theme& t) const override;
 
 private:
 	CheatScreen* cscreen;
+	// Open groups and the selected section of the sidebar tree.
+	Mui_tree_state             tree_state;
+	std::vector<Mui_tree_node> tree_nodes() const;
+	void                       reveal_section(const std::string& key);
 
 	// World & time and Teleport fields (kept across rebuilds).
 	int day      = 0;
