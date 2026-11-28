@@ -20,6 +20,12 @@ Upstream-only jobs are gated with `github.repository_owner == 'exult'`, so they 
 
 `ci-msvc` was gated to upstream owners only; `si-restoration` is added to that list.
 
+## Enabled workflows in si-restoration/exult-sir
+
+The repository had every workflow except "SIR Edition release" disabled. On James's OK (29 Nov) these five were enabled with `gh workflow enable <name> -R si-restoration/exult-sir`: `ci-linux`, `ci-macos`, `ci-windows`, `ci-msvc`, `Format check`. The others stay disabled. To switch one off again: `gh workflow disable <name> -R si-restoration/exult-sir`.
+
+Pushes that only change docs or workflow files other than the CI file itself do not start `ci-linux`, `ci-macos` or `ci-windows` (path filters). Use `gh workflow run <name> -R si-restoration/exult-sir --ref <branch>` to start one by hand.
+
 ## Tests
 
 - `make check` runs on Linux and macOS. This base has no automake test programs yet, so it succeeds without running anything. A feature branch that adds tests under `TESTS` gets them run automatically.
