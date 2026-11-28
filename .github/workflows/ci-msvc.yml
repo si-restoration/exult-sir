@@ -94,11 +94,14 @@ env:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   ci-msvc:
 
     runs-on: windows-2022
-    if: ${{ github.repository_owner == 'exult' || github.repository_owner == 'wench' || github.repository_owner == 'dominusexult'}}
+    if: ${{ github.repository_owner == 'exult' || github.repository_owner == 'wench' || github.repository_owner == 'dominusexult' || github.repository_owner == 'si-restoration'}}
  
 
     steps:
@@ -177,7 +180,7 @@ jobs:
 
   ci-msvc-exult_studio:
     runs-on: windows-2022
-    if: ${{ github.repository_owner == 'exult' || github.repository_owner == 'wench' || github.repository_owner == 'dominusexult'}}
+    if: ${{ github.repository_owner == 'exult' || github.repository_owner == 'wench' || github.repository_owner == 'dominusexult' || github.repository_owner == 'si-restoration'}}
 
     steps:
     - uses: actions/checkout@v6

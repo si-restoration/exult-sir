@@ -58,6 +58,7 @@ on:
 jobs:
   ci-ios:
     runs-on: macos-latest
+    if: ${{ github.repository_owner == 'exult' }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
