@@ -609,7 +609,8 @@ namespace {
 				const auto* r = m.find(id);
 				if (!r || r->value != orig) {
 					problems.push_back(tab);
-					problems.back() += "/" + id + " restored to " + std::to_string(r ? r->value : -2) + " not " + std::to_string(orig);
+					problems.back()
+							+= "/" + id + " restored to " + std::to_string(r ? r->value : -2) + " not " + std::to_string(orig);
 				}
 				for (const auto& kv : before) {
 					const std::string now = config_text(kv.first);

@@ -32,22 +32,22 @@ namespace Mui {
 	std::string menu_style();
 	// config/gameplay/menu_scale: size of the themed menus in percent of
 	// their normal size (50-200, default 100).
-	int         menu_scale();
+	int menu_scale();
 	// config/gameplay/menu_opacity: background and frame of the themed
 	// windows in percent (60-100 in steps of 5; default_pct when unset).
-	int         menu_opacity(int default_pct = 100);
-	bool        themed();
-	bool        open_game_menu();
-	bool        open_options(const char* tab = nullptr);
+	int  menu_opacity(int default_pct = 100);
+	bool themed();
+	bool open_game_menu();
+	bool open_options(const char* tab = nullptr);
 	// restored (if given) is set when a game was loaded there.
-	bool        open_journey_log(bool* restored = nullptr);
+	bool open_journey_log(bool* restored = nullptr);
 	// The Quest Journal. False in the classic style or when no quest file
 	// is loaded (Quest_log::available()), so the caller can say why.
-	bool        open_quest_journal();
-	bool        open_cheats();
+	bool open_quest_journal();
+	bool open_cheats();
 	// The cheat window on a game doctor section (e.g. "doctor_checkup") in
 	// any menu style; classic uses the Modern theme. Needs cheats on.
-	bool        open_doctor(const char* section);
+	bool open_doctor(const char* section);
 	// Cycle classic -> ultima -> modern -> classic and save it.
 	std::string cycle_menu_style();
 }    // namespace Mui

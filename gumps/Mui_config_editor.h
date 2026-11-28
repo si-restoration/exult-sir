@@ -105,15 +105,15 @@ private:
 		int         keys         = 0;    // Keys listed directly under it.
 	};
 
-	Mui_window&                              win;
-	std::function<void(const std::string&)>  rebuild;
-	std::vector<Entry>                       entries;    // Sorted by path.
-	std::vector<Node>                        nodes;      // Whole tree, in order.
-	std::map<std::string, std::string>       pending;    // path -> new value.
-	std::map<std::string, std::string>       errors;     // path -> message.
-	std::string                              section;
-	std::string                              filter;
-	std::string                              highlight;
+	Mui_window&                             win;
+	std::function<void(const std::string&)> rebuild;
+	std::vector<Entry>                      entries;    // Sorted by path.
+	std::vector<Node>                       nodes;      // Whole tree, in order.
+	std::map<std::string, std::string>      pending;    // path -> new value.
+	std::map<std::string, std::string>      errors;     // path -> message.
+	std::string                             section;
+	std::string                             filter;
+	std::string                             highlight;
 
 	std::string              value_of(const Entry& e) const;
 	void                     set_pending(const Entry& e, const std::string& value, bool now);

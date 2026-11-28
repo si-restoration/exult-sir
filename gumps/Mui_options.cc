@@ -810,14 +810,14 @@ void Mui_options_window::build_results(Mui_box& body) {
 	const std::string adv_label = adv_group ? Model::group_label(*adv_group) : std::string();
 	for (const auto* e : editor->search(needle)) {
 		const std::string path = e->path;
-		std::string shown = adv_label;
+		std::string       shown = adv_label;
 		shown += " > ";
 		shown += path;
 		results.push_back({"options.result.advanced." + path, shown, editor->description(*e), [this, path] {
 							   jump_to_key(path);
 						   }});
 	}
-	const int count = int(results.size());
+	const int   count      = int(results.size());
 	std::string found_text = std::string(Strings::NoMatches());
 	if (count) {
 		found_text = std::to_string(count);
@@ -825,7 +825,7 @@ void Mui_options_window::build_results(Mui_box& body) {
 		found_text += count == 1 ? Strings::SettingFound() : Strings::SettingsFound();
 	}
 	auto* found = body.add<Mui_label>(found_text, Mui_font_role::body, Mui_colour::text_dim);
-	found->id = "options.search.count";
+	found->id   = "options.search.count";
 	for (auto& res : results) {
 		auto  go  = res.go;
 		auto* b   = body.add<Mui_button>(res.id, res.label, Mui_button::Style::secondary, [this, go] {

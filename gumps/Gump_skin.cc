@@ -211,7 +211,7 @@ void Gump_skin::compose(Image_buffer8* art) {
 	}
 	std::vector<char> used(static_cast<size_t>(ah), 0);
 	for (int y = 0; y < ah; y++) {
-		const unsigned char* row = src + y * apitch;
+		const unsigned char* row     = src + y * apitch;
 		used[static_cast<size_t>(y)] = std::any_of(row, row + aw, [](unsigned char pix) {
 			return pix != 255;
 		});
@@ -308,8 +308,8 @@ TileRect Gump_skin::tab_rect(const TileRect& check_rect, const TileRect& check_t
 		return TileRect(0, 0, 0, 0);
 	}
 	const TileRect tab(
-			check_rect.x + check_rect.w / 2 - default_tab_w / 2, check_rect.y + check_rect.h / 2 - default_tab_h / 2,
-			default_tab_w, default_tab_h);
+			check_rect.x + check_rect.w / 2 - default_tab_w / 2, check_rect.y + check_rect.h / 2 - default_tab_h / 2, default_tab_w,
+			default_tab_h);
 	return tab.intersect(bounds);
 }
 
@@ -363,8 +363,8 @@ void Gump_skin::panel(const TileRect& r, const TileRect& tab) {
 		return;
 	}
 	Mui_painter&   p     = bg_paint ? *bg_paint : *paint;
-	const auto&    th   = *theme_ptr;
-	const TileRect page = to_skin(r);
+	const auto&    th    = *theme_ptr;
+	const TileRect page  = to_skin(r);
 	TileRect       outer = page;
 	outer.enlarge(static_cast<int>(std::lround(frame_ring * std::min(sx, sy))));
 	const int bev = std::max(1, p.px(2));

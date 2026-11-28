@@ -629,9 +629,10 @@ void Mui_window::paint_title(Mui_painter& p) {
 	const auto& th       = *theme_ptr;
 	const auto& m        = th.metrics;
 	const uint8 title_bg = th.bevelled() ? th.colour(Mui_colour::frame) : th.colour(Mui_colour::window);
-	TileRect    tr(title_rect.x + p.px(m.gap * 2), title_rect.y,
-				   title_rect.w - p.px(m.gap * 4) - close_button->rect.w - (title_bar ? title_bar->rect.w + p.px(m.gap * 2) : 0),
-				   title_rect.h);
+	TileRect    tr(
+            title_rect.x + p.px(m.gap * 2), title_rect.y,
+            title_rect.w - p.px(m.gap * 4) - close_button->rect.w - (title_bar ? title_bar->rect.w + p.px(m.gap * 2) : 0),
+            title_rect.h);
 	p.text_in_idx(title, tr, title_font(), th.colour(Mui_colour::title_text), title_bg, Mui_align::left);
 }
 
@@ -704,7 +705,7 @@ void Mui_window::paint() {
 		bbuf->clear_clip();
 		w->layer_set_dirty(bg_layer);
 	} else {
-	paint_frame(p);
+		paint_frame(p);
 	}
 	paint_title(p);
 	if (tabs) {
@@ -1098,8 +1099,8 @@ void Mui_window::show_confirm(
 	row->add<Mui_button>(
 			"mui.dialog.cancel", cancel_label.empty() ? std::string(Strings::Cancel()) : cancel_label, Mui_button::Style::secondary,
 			[finish_with] {
-		finish_with(false);
-	});
+				finish_with(false);
+			});
 	auto* ok = row->add<Mui_button>(
 			"mui.dialog.ok", ok_label.empty() ? std::string(Strings::OK()) : ok_label,
 			destructive ? Mui_button::Style::destructive : Mui_button::Style::primary, [finish_with] {
@@ -1390,7 +1391,7 @@ void Mui_window::add_standard_buttons(Mui_box& footer, Footer_kind kind, bool de
 			post([this] {
 				on_apply();
 				if (!apply_failed()) {
-				finish();
+					finish();
 				}
 			});
 		});
@@ -1644,10 +1645,10 @@ void Mui_dialog_window::build_footer(Mui_box& footer) {
 		} else {
 			// Nothing to cancel: only OK.
 			footer.add<Mui_button>("mui.btn.ok", Strings::OK(), Mui_button::Style::primary, [this] {
-			post([this] {
-				answer_with(true);
+				post([this] {
+					answer_with(true);
+				});
 			});
-		});
 		}
 		return;
 	}
@@ -1656,7 +1657,7 @@ void Mui_dialog_window::build_footer(Mui_box& footer) {
 
 void Mui_dialog_window::on_apply() {
 	// The confirming button (Yes, OK).
-			answer_with(true);
+	answer_with(true);
 }
 
 void Mui_dialog_window::answer_with(bool yes) {
