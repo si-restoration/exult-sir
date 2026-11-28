@@ -506,9 +506,10 @@ void Shapes_vga_file::Read_Gumpinf_text_data_file(bool editing, Exult_Game game_
 		return;
 	}
 	Gump_info::clear();
-	std::array sections{"container_area"sv,   "checkmark_pos"sv,      "special"sv,         "snap_zones"sv,    "dynamic_buttons"sv,
-						"dynamic_texts"sv,    "dynamic_shapes"sv,     "dynamic_sliders"sv, "dynamic_lists"sv, "gump_name"sv,
-						"shortcutbar_icon"sv, "shortcutbar_action"sv, "list_layout"sv};
+	std::array sections{"container_area"sv,     "checkmark_pos"sv, "special"sv,          "snap_zones"sv,
+						"dynamic_buttons"sv,    "dynamic_texts"sv, "dynamic_shapes"sv,   "dynamic_sliders"sv,
+						"dynamic_lists"sv,      "gump_name"sv,     "shortcutbar_icon"sv, "shortcutbar_action"sv,
+						"list_layout"sv};
 
 	// Functor for reading container area
 	// Format: :shape/x/y/w/h[/debug_flags]
@@ -841,7 +842,8 @@ void Shapes_vga_file::Read_Gumpinf_text_data_file(bool editing, Exult_Game game_
 			std::make_unique<Dynamic_lists_reader>(Gump_info::gump_info_map),
 			std::make_unique<Gump_name_reader>(Gump_info::gump_info_map),
 			std::make_unique<Shortcutbar_icon_reader>(Gump_info::shortcutbar_icon_map),
-			std::make_unique<Shortcutbar_action_reader>(Gump_info::shortcutbar_action_map), std::make_unique<List_layout_reader>());
+			std::make_unique<Shortcutbar_action_reader>(Gump_info::shortcutbar_action_map),
+			std::make_unique<List_layout_reader>());
 	static_assert(sections.size() == readers.size());
 
 	const int flxres = game_type == BLACK_GATE ? EXULT_BG_FLX_GUMP_INFO_TXT : EXULT_SI_FLX_GUMP_INFO_TXT;

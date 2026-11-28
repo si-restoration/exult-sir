@@ -93,8 +93,8 @@ namespace {
 					table.colors[i] = static_cast<unsigned char>(i);
 					continue;
 				}
-				table.colors[i] = static_cast<unsigned char>(
-						pal->find_color(pal->get_red(i) * pct / 100, pal->get_green(i) * pct / 100, pal->get_blue(i) * pct / 100));
+				table.colors[i] = static_cast<unsigned char>(pal->find_color(
+						pal->get_red(i) * pct / 100, pal->get_green(i) * pct / 100, pal->get_blue(i) * pct / 100));
 			}
 		};
 		make(shade70, 70);

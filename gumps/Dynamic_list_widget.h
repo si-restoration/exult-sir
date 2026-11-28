@@ -49,12 +49,12 @@ public:
 	};
 
 	struct Row {
-		std::string text;          // Left column (source 0: the object's name)
-		std::string right;         // Right-aligned column (source 0: quantity)
-		int         shape = -1;    // shapes.vga icon (source 1; -1 = none)
-		int         frame = 0;     // Icon frame
-		int         flags = 0;     // Row_flags
-		int         font  = -1;    // fonts.vga font (-1 = the list's)
+		std::string text;            // Left column (source 0: the object's name)
+		std::string right;           // Right-aligned column (source 0: quantity)
+		int         shape = -1;      // shapes.vga icon (source 1; -1 = none)
+		int         frame = 0;       // Icon frame
+		int         flags = 0;       // Row_flags
+		int         font  = -1;      // fonts.vga font (-1 = the list's)
 	};
 
 	Dynamic_list_widget(Gump* par, const Dynamic_list_def& def);
