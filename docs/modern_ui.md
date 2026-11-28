@@ -152,7 +152,7 @@ Put `<name>.thm` into `mui_themes/` in the mod's patch folder (`<PATCH>/mui_them
 
 ---
 ## Fonts
-The themed menus use anti-aliased bitmap fonts rendered offline, not a runtime TrueType renderer.
+The themed menus use anti-aliased bitmap fonts rendered offline. With `config/video/ttf/enabled` on they use run-time TrueType faces at any pixel size instead (see [runtime_ttf.md](runtime_ttf.md)); the bitmap fonts stay as the fallback.
 
 - `tools/mui/gen_mui_fonts.py` (Python 3 with Pillow) renders DejaVu Sans, Sans Bold, Serif and Serif Bold at 13, 16, 20, 24, 30, 36 and 48 px into Exult font shapes; font index = face × 7 + size index. Each pixel holds a coverage level 1–4.
 - The 28 fonts are one Flex, `data/mui_fonts.vga`, committed with the generator and `data/fonts/DejaVu-LICENSE.txt` (Bitstream Vera licence), and embedded in exult.flx as `EXULT_FLX_MUI_FONTS_VGA`.

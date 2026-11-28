@@ -93,6 +93,8 @@ libgumps_la_SOURCES = \
 	Mui_selftest.h \
 	Mui_theme.cc \
 	Mui_theme.h \
+	Mui_ttf.cc \
+	Mui_ttf.h \
 	Mui_widgets.cc \
 	Mui_widgets.h \
 	Mui_window.cc \
@@ -140,6 +142,11 @@ libgumps_la_SOURCES = \
 	DropDown_widget.h \
 	Scrollable_widget.cc \
 	Scrollable_widget.h
+# Unit test of the run-time TrueType rasteriser (make check).
+check_PROGRAMS = mui_ttf_test
+TESTS = mui_ttf_test
+mui_ttf_test_SOURCES = Mui_ttf_test.cc Mui_ttf.cc Mui_ttf.h
+mui_ttf_test_CPPFLAGS = $(AM_CPPFLAGS) -DMUI_TTF_TEST_DIR=\"$(abs_top_srcdir)/data/fonts\"
 endif
 
 CLEANFILES = *~

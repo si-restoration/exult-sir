@@ -187,6 +187,8 @@ EXTRA_DIST = 	\
 	Makefile.mingw \
 	Info.plist.in \
 	stamp-h.in \
+	third_party/README.md \
+	third_party/stb_truetype.h \
 	win32/exult.ico \
 	win32/exultico.rc \
 	win32/exultstudio.ico \

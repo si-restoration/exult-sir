@@ -194,3 +194,6 @@ config/debug/trace/usecode|enum|no|no,yes,verbose|restart|Log the usecode functi
 config/debug/trace/combat|bool|no||restart|Log combat decisions (for debugging).
 config/debug/debugger/enable|bool|no||restart|Turn on the usecode debugger (only in builds with the debugger).
 config/debugging/windows/minidumptype|enum|normal|normal,full|restart|Windows: size of the crash dump written when Exult crashes. full includes all memory (large).
+config/video/ttf/enabled|bool|no||now|Draw the themed menus with run-time TrueType fonts instead of the bundled bitmap fonts. Classic style is not affected.
+config/video/ttf/sans|string|||restart|Path of a TrueType file to use for the regular sans face of the themed menus (empty: the bundled DejaVu Sans, or fonts/ui_sans.ttf in the mod).
+config/video/ttf/serif|string|||restart|Path of a TrueType file to use for the regular serif face of the themed menus (empty: the bundled DejaVu Serif, or fonts/ui_serif.ttf in the mod).

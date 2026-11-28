@@ -1449,3 +1449,8 @@
 0xDFC:Size of the text in conversations. Applies from the next conversation.
 0xDFD:Small
 0xDFE:Large
+
+0x10C0:Run-time fonts
+0x10C1:Draw the themed menus with TrueType fonts at the exact size, with every accented letter. Off uses the bundled bitmap fonts. Fonts in <PATCH>/fonts/ui_sans.ttf and ui_serif.ttf replace the bundled ones.
+0x10C2:Off
+0x10C3:On
