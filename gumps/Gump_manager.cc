@@ -22,6 +22,10 @@
 #	include <config.h>
 #endif
 
+#include <algorithm>
+#include <chrono>
+#include <iostream>
+#include <vector>
 #include "Gump_manager.h"
 
 #include "Actor_gump.h"
@@ -57,10 +61,7 @@
 #include "touchui.h"
 #include "ucmachine.h"
 
-#include <algorithm>
-#include <chrono>
 #include <iostream>
-#include <vector>
 
 #ifdef __GNUC__
 #	pragma GCC diagnostic push
@@ -89,11 +90,9 @@ Gump_manager::Gump_manager() {
 	container_view_mode = container_view_from_name(str);
 	config->set("config/gameplay/container_view", container_view_name(container_view_mode), true);
 }
-
 const char* Gump_manager::container_view_name(int mode) {
 	return mode == container_list ? "list" : mode == container_modern ? "modern" : "picture";
 }
-
 Gump_manager::Container_view Gump_manager::container_view_from_name(const std::string& name) {
 	return name == "list" ? container_list : name == "modern" ? container_modern : container_picture;
 }
@@ -323,7 +322,8 @@ void Gump_manager::render_gump_part_to_layer(Gump* g, int z, int part, bool is_h
 		if (!g->skin) {
 			g->skin = std::make_unique<Gump_skin>();
 		}
-		if (g->skin->begin(*theme, b, static_cast<int>(dx), static_cast<int>(dy), static_cast<int>(dw), static_cast<int>(dh), z)) {
+		if (g->skin->begin(
+					*theme, b, static_cast<int>(dx), static_cast<int>(dy), static_cast<int>(dw), static_cast<int>(dh), z)) {
 			g->paint_skin(*g->skin);
 			g->skin->compose(lbuf);
 			g->skin->end();
@@ -860,7 +860,12 @@ Inventory_gump* Gump_manager::open_inventory() {
 	if (touchui != nullptr && !gumps_dont_pause_game()) {
 		touchui->hideGameControls();
 	}
-	Audio::get_ptr()->play_sound_effect(Audio::game_sfx(14));
+	Sfx_ctx ctx;
+	ctx.event      = Sfx_event::Gump_open;
+	ctx.sfx        = Audio::game_sfx(14);
+	ctx.gump_kind  = get_gump_sfx_kind(inv);
+	ctx.gump_shape = -1;
+	Audio::get_ptr()->play_mapped_sfx(ctx);
 	gwin->paint();
 	return inv;
 }
@@ -1310,7 +1315,7 @@ bool Gump_manager::do_modal_gump(
 	std::vector<float> bench_modal_shown_us;
 	do {
 		Delay();                   // Wait a fraction of a second.
-		const auto   bench_t0 = std::chrono::steady_clock::now();
+		const auto bench_t0 = std::chrono::steady_clock::now();
 		const uint32 bench_b0 = gwin->blits;
 		Mouse::mouse()->hide();    // Turn off mouse.
 		Mouse::mouse_update = false;
@@ -1356,9 +1361,8 @@ bool Gump_manager::do_modal_gump(
 		}
 		std::vector<float> w = *v;
 		std::sort(w.begin(), w.end());
-		std::cout << (v == &bench_modal_us ? "MODAL-ALL" : "MODAL-SHOWN") << ": n=" << w.size()
-				  << " p50_us=" << w[(w.size() - 1) / 2] << " p95_us=" << w[static_cast<size_t>(0.95 * (w.size() - 1))]
-				  << " max_us=" << w.back() << std::endl;
+		std::cout << (v == &bench_modal_us ? "MODAL-ALL" : "MODAL-SHOWN") << ": n=" << w.size() << " p50_us=" << w[(w.size() - 1) / 2]
+				  << " p95_us=" << w[static_cast<size_t>(0.95 * (w.size() - 1))] << " max_us=" << w.back() << std::endl;
 	}
 	Mouse::mouse()->hide();
 	remove_gump(gump);

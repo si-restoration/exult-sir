@@ -49,13 +49,14 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 namespace {
 	// The conversation screen keeps its own size: display-height based (1 at
-	// 720 px), capped so a 1280x720 reference fits, clamped to 1-4. The menus'
-	// Mui_theme::ui_scale() and their Menu size setting do not apply here.
-	float conversation_scale(int display_w, int display_h) {
+	// 720 px), capped so a 1280x720 reference fits, clamped to 1-4, then
+	// times the player's Conversation size (config/gameplay/conversation_scale,
+	// percent), kept within 0.5-4. The menus' Mui_theme::ui_scale() and their
+	// Menu size setting do not apply here.
+	float conversation_scale(int display_w, int display_h, int percent) {
 		const float s = std::min(display_h / 720.f, display_w / 1280.f);
-		return std::clamp(s, 1.f, 4.f);
+		return std::clamp(std::clamp(s, 1.f, 4.f) * float(percent) / 100.f, 0.5f, 4.f);
 	}
-
 	class Strings : public GumpStrings {
 	public:
 		static auto Continue() {
@@ -80,7 +81,7 @@ namespace {
 	};
 
 	// The keys that choose answers 0, 1, 2 ... (as in the classic view).
-	constexpr const char option_keys[]   = "123456789abcdefghijklmnopqrstuvwxyz";
+	constexpr const char option_keys[] = "123456789abcdefghijklmnopqrstuvwxyz";
 	constexpr int        num_option_keys = int(sizeof(option_keys)) - 1;
 
 	// Reference sizes (pixels at a 720-px display height).
@@ -142,7 +143,6 @@ namespace {
 		}
 		return out;
 	}
-
 	std::string history_text(const std::string& text) {
 		std::string out;
 		for (size_t i = 0; i < text.size(); i++) {
@@ -191,8 +191,8 @@ bool Mui_dialogue::resolve_style(std::string& theme_out) {
 	if (style == "classic_enhanced") {
 		style = "ultima";
 	}
-	theme_out         = "classic";
-	Game_window* gwin = Game_window::get_instance();
+	theme_out          = "classic";
+	Game_window* gwin  = Game_window::get_instance();
 	if (style == "classic" || !gwin || gwin->is_in_exult_menu() || Mui_theme::load(style) == nullptr) {
 		return false;
 	}
@@ -204,12 +204,14 @@ bool Mui_dialogue::resolve_style(std::string& theme_out) {
  *  Created at the start of a session, so the accessibility settings are
  *  read once per conversation (without creating the keys):
  *  dialogue_text_size small/normal/large scales the body text,
+ *  conversation_scale (percent) scales the whole panel,
  *  dialogue_auto_advance off/slow/normal/fast turns text pages by itself.
  */
 Mui_dialogue::Mui_dialogue(std::shared_ptr<Mui_theme> theme_) : theme(std::move(theme_)) {
 	std::string size;
 	config->value("config/gameplay/dialogue_text_size", size, "normal");
 	text_size = size == "small" ? 0.85f : size == "large" ? 1.3f : 1.0f;
+	config->value("config/gameplay/conversation_scale", size_percent, 100);
 	std::string advance;
 	config->value("config/gameplay/dialogue_auto_advance", advance, "off");
 	advance_ms = advance == "slow" ? 60 : advance == "normal" ? 40 : advance == "fast" ? 25 : 0;
@@ -266,7 +268,7 @@ bool Mui_dialogue::ensure_layers() {
 		}
 		w->layer_set_index_argb(face_layer, boosted);
 	}
-	scale = conversation_scale(dw, dh);
+	scale = conversation_scale(dw, dh, size_percent);
 	shown = false;
 	dirty = true;
 	return true;
@@ -309,7 +311,8 @@ void Mui_dialogue::set_faces(const std::array<Face, 2>& list, int active_slot) {
 	faces  = list;
 	active = active_slot;
 	// The text goes with the face that said it.
-	if (text_slot >= 0 && (text_slot > 1 || !faces[size_t(text_slot)].used || faces[size_t(text_slot)].shape != text_shape)) {
+	if (text_slot >= 0
+		&& (text_slot > 1 || !faces[size_t(text_slot)].used || faces[size_t(text_slot)].shape != text_shape)) {
 		text_slot = -1;
 		page_lines.clear();
 		page_text.clear();
@@ -354,16 +357,16 @@ void Mui_dialogue::layout(Mui_painter& p) {
 	const bool           stone = theme->frame_stone;
 	const Mui_text_font* body  = body_font();
 	Layout               L;
-	L.line_h           = body ? std::max(1, body->height()) : p.px(20);
-	L.gap              = p.px(m.gap);
-	const int margin   = p.px(margin_ref);
-	const int fb       = stone ? p.px(m.unit * 1.5f) : std::max(1, p.px(m.border));
-	const int pad      = p.px(pad_ref);
-	const int card     = p.px(card_ref);
-	const int small_h  = p.line_height(Mui_font_role::small);
-	const int plate_h  = p.line_height(Mui_font_role::heading);
-	const int w        = std::max(card * 2, std::min(p.px(panel_ref_w), layer_w - 2 * margin));
-	bool      any_card = false;
+	L.line_h            = body ? std::max(1, body->height()) : p.px(20);
+	L.gap               = p.px(m.gap);
+	const int margin    = p.px(margin_ref);
+	const int fb        = stone ? p.px(m.unit * 1.5f) : std::max(1, p.px(m.border));
+	const int pad       = p.px(pad_ref);
+	const int card      = p.px(card_ref);
+	const int small_h   = p.line_height(Mui_font_role::small);
+	const int plate_h   = p.line_height(Mui_font_role::heading);
+	const int w         = std::max(card * 2, std::min(p.px(panel_ref_w), layer_w - 2 * margin));
+	bool      any_card  = false;
 	for (size_t i = 0; i < 2; i++) {
 		L.card_shown[i] = faces[i].used && faces[i].drawable && !faces[i].large;
 		any_card        = any_card || L.card_shown[i];
@@ -406,7 +409,9 @@ void Mui_dialogue::layout(Mui_painter& p) {
 	if (ans_h > 0) {
 		L.answers = TileRect(L.inner.x, L.inner.y + content + L.gap, L.inner.w, ans_h);
 	}
-	const int icon_w = small_h;
+	// The arrow is drawn footer_h * 4 / 5 wide. Above scale 1 that exceeds the
+	// small line height and cut "Continue" short; at 1 the layout is kept as it was.
+	const int icon_w = scale > 1.0f ? std::max(small_h, footer_h * 4 / 5) : small_h;
 	const int cue_w  = icon_w + L.gap / 2 + p.text_width(Strings::Continue(), Mui_font_role::small);
 	L.cue            = TileRect(L.footer.x + L.footer.w - cue_w, L.footer.y, cue_w, footer_h);
 	lay              = L;
@@ -441,8 +446,8 @@ std::vector<std::vector<std::string>> Mui_dialogue::paginate(const std::string& 
 	std::vector<std::vector<std::string>> pages;
 	const size_t                          per   = size_t(std::max(3, lay.lines));
 	const int                             max_w = std::max(1, lay.text.w);
-	auto                                  wrap  = [&](const std::string& s) {
-        return font ? font->wrap(s, max_w) : std::vector<std::string>{s};
+	auto wrap = [&](const std::string& s) {
+		return font ? font->wrap(s, max_w) : std::vector<std::string>{s};
 	};
 	// Move whole pages from the front of lines to pages.
 	auto take_full = [&](std::vector<std::string>& lines) {
@@ -486,9 +491,9 @@ void Mui_dialogue::show_page(const std::vector<std::string>& lines) {
 void Mui_dialogue::say(const std::string& raw, bool large) {
 	const std::string text = flatten_whitespace(raw);
 	text_large             = large;
-	text_slot              = active >= 0 && active <= 1 ? active : -1;
-	text_shape             = text_slot >= 0 ? faces[size_t(text_slot)].shape : -1;
-	std::string said       = history_text(text);
+	text_slot  = active >= 0 && active <= 1 ? active : -1;
+	text_shape = text_slot >= 0 ? faces[size_t(text_slot)].shape : -1;
+	std::string said = history_text(text);
 	if (!said.empty()) {
 		history.push_back(Entry{speaker(), std::move(said), false});
 	}
@@ -546,7 +551,8 @@ TileRect Mui_dialogue::answer_rect(int i) const {
 	const int row = i % lay.rows;
 	const int aw  = lay.answers.w - (lay.bar_w > 0 ? lay.bar_w + lay.gap : 0);
 	const int bw  = (aw - (lay.cols - 1) * lay.gap) / lay.cols;
-	return TileRect(lay.answers.x + col * (bw + lay.gap), lay.answers.y + row * (lay.btn_h + lay.gap) - scroll, bw, lay.btn_h);
+	return TileRect(
+			lay.answers.x + col * (bw + lay.gap), lay.answers.y + row * (lay.btn_h + lay.gap) - scroll, bw, lay.btn_h);
 }
 
 int Mui_dialogue::answer_at(int x, int y) const {
@@ -614,10 +620,10 @@ void Mui_dialogue::paint_card(Mui_painter& p, int slot) {
 }
 
 void Mui_dialogue::paint_answers(Mui_painter& p) {
-	const auto& th   = *theme;
-	const uint8 surf = th.colour(th.frame_stone ? Mui_colour::panel : Mui_colour::window);
-	const int   rad  = p.px(th.metrics.radius);
-	const int   bord = std::max(1, p.px(th.metrics.border));
+	const auto& th    = *theme;
+	const uint8 surf  = th.colour(th.frame_stone ? Mui_colour::panel : Mui_colour::window);
+	const int   rad   = p.px(th.metrics.radius);
+	const int   bord  = std::max(1, p.px(th.metrics.border));
 	// Room for the focus ring around the edge buttons.
 	TileRect clip = lay.answers;
 	clip.enlarge(std::max(2, p.px(2)) + 2);
@@ -738,7 +744,7 @@ void Mui_dialogue::paint_panel(Mui_painter& p) {
 	const char* hint = choosing ? Strings::ChooseHint() : Strings::ContinueHint();
 	TileRect    hr   = lay.footer;
 	if (cont) {
-		hr.w         = lay.cue.x - hr.x - lay.gap;
+		hr.w = lay.cue.x - hr.x - lay.gap;
 		const int is = lay.cue.h * 4 / 5;
 		p.icon(Mui_icon::arrow_down, TileRect(lay.cue.x, lay.cue.y + (lay.cue.h - is) / 2, is, is), th.colour(Mui_colour::accent));
 		TileRect ct(lay.cue.x + is + lay.gap / 2, lay.cue.y, lay.cue.w - is - lay.gap / 2, lay.cue.h);
@@ -753,18 +759,18 @@ void Mui_dialogue::paint_panel(Mui_painter& p) {
  *  same speaker; chosen answers start with "> ") and a scrollbar.
  */
 void Mui_dialogue::layout_history(Mui_painter& p) {
-	const auto&          m    = theme->metrics;
-	const Mui_text_font* body = body_font();
+	const auto&          m      = theme->metrics;
+	const Mui_text_font* body   = body_font();
 	Hist_layout          H;
-	H.line_h         = body ? std::max(1, body->height()) : p.px(20);
-	H.label_h        = p.line_height(Mui_font_role::heading);
-	const int margin = p.px(margin_ref);
-	const int fb     = theme->frame_stone ? p.px(m.unit * 1.5f) : std::max(1, p.px(m.border));
-	const int pad    = p.px(pad_ref);
-	const int gap    = p.px(m.gap);
-	const int w      = lay.panel.w;
-	const int h      = std::min(layer_h - margin, std::max(lay.panel.h, layer_h * 7 / 10));
-	H.panel          = TileRect((layer_w - w) / 2, std::max(0, layer_h - margin - h), w, h);
+	H.line_h                    = body ? std::max(1, body->height()) : p.px(20);
+	H.label_h                   = p.line_height(Mui_font_role::heading);
+	const int margin            = p.px(margin_ref);
+	const int fb                = theme->frame_stone ? p.px(m.unit * 1.5f) : std::max(1, p.px(m.border));
+	const int pad               = p.px(pad_ref);
+	const int gap               = p.px(m.gap);
+	const int w                 = lay.panel.w;
+	const int h                 = std::min(layer_h - margin, std::max(lay.panel.h, layer_h * 7 / 10));
+	H.panel                     = TileRect((layer_w - w) / 2, std::max(0, layer_h - margin - h), w, h);
 	const TileRect inner(H.panel.x + fb + pad, H.panel.y + fb + pad, w - 2 * (fb + pad), h - 2 * (fb + pad));
 	const int      head_h   = std::max(H.label_h, p.px(m.control_h));
 	const int      footer_h = std::max(p.line_height(Mui_font_role::small), p.px(20));
@@ -1072,8 +1078,8 @@ int Mui_dialogue::wait_input(Wait mode) {
 	Mouse::mouse()->show();
 	gwin->show(true);
 	gwin->get_tqueue()->pause(Game::get_ticks());
-	g_waiting_for_click       = true;
-	SDL_Renderer* renderer    = SDL_GetRenderer(w->get_screen_window());
+	g_waiting_for_click    = true;
+	SDL_Renderer* renderer = SDL_GetRenderer(w->get_screen_window());
 	uint32        last_rotate = 0;
 	float         last_mx     = -1;
 	float         last_my     = -1;
@@ -1084,18 +1090,18 @@ int Mui_dialogue::wait_input(Wait mode) {
 	const uint32 read_ms
 			= advance_ms > 0 && mode != Wait::choice ? std::max<uint32>(1500, uint32(page_text.size()) * uint32(advance_ms)) : 0;
 	uint32 deadline = SDL_GetTicks() + read_ms;
-	int    result   = -1;
-	bool   done     = false;
-	auto   hover_at = [&](int sx, int sy) {
-        int lx;
-        int ly;
-        if (mode == Wait::choice && !hist_open && to_layer(sx, sy, lx, ly)) {
-            const int h = answer_at(lx, ly);
-            if (h != hover) {
-                hover = h;
-                dirty = true;
-            }
-        }
+	int           result      = -1;
+	bool          done        = false;
+	auto          hover_at    = [&](int sx, int sy) {
+		int lx;
+		int ly;
+		if (mode == Wait::choice && !hist_open && to_layer(sx, sy, lx, ly)) {
+			const int h = answer_at(lx, ly);
+			if (h != hover) {
+				hover = h;
+				dirty = true;
+			}
+		}
 	};
 	while (!done) {
 		Delay();
@@ -1142,7 +1148,8 @@ int Mui_dialogue::wait_input(Wait mode) {
 				}
 				int lx;
 				int ly;
-				if (hist_open && event.button.button == 1 && to_layer(int(event.button.x), int(event.button.y), lx, ly)) {
+				if (hist_open && event.button.button == 1
+					&& to_layer(int(event.button.x), int(event.button.y), lx, ly)) {
 					bar_press = hl.track.has_point(lx, ly);
 					if (hl.thumb.has_point(lx, ly)) {
 						hist_drag = true;
@@ -1224,8 +1231,9 @@ int Mui_dialogue::wait_input(Wait mode) {
 				if (hist_open) {
 					const int lines = dy > 0 ? -3 : dy < 0 ? 3 : 0;
 					hist_scroll_to(hist_scroll + lines * hl.line_h);
-				} else if (mode == Wait::choice && lay.answers.has_point(lx, ly) && (lay.bar_w > 0 || dy < 0)) {    // Scrollable
-																													// answers.
+				} else if (
+						mode == Wait::choice && lay.answers.has_point(lx, ly)
+						&& (lay.bar_w > 0 || dy < 0)) {    // Scrollable answers.
 					scroll_by(-int(dy) * std::max(lay.btn_h, lay.answers.h / 4));
 				} else if (dy > 0 && lay.panel.has_point(lx, ly)) {
 					open_history();
@@ -1261,9 +1269,9 @@ int Mui_dialogue::wait_input(Wait mode) {
 				}
 				// History keys: PgUp, Home, H (unless it picks an answer)
 				// and Up while not choosing.
-				const bool h_answers
-						= mode == Wait::choice && int(std::strchr(option_keys, 'h') - option_keys) < int(answers.size());
-				if (c == SDLK_PAGEUP || c == SDLK_HOME || (c == SDLK_UP && mode != Wait::choice) || (c == SDLK_H && !h_answers)) {
+				const bool h_answers = mode == Wait::choice && int(std::strchr(option_keys, 'h') - option_keys) < int(answers.size());
+				if (c == SDLK_PAGEUP || c == SDLK_HOME || (c == SDLK_UP && mode != Wait::choice)
+					|| (c == SDLK_H && !h_answers)) {
 					open_history();
 					break;
 				}

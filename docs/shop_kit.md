@@ -65,6 +65,8 @@ Coordinates are relative to the book's top-left corner. SI uses gump 27 and the 
 
 Callback numbers are decimal: 3840 = list select, 3841 = list activate (buy), 3842 = quantity, 3843 = Yes. Font 2 is small black and font 4 is tiny.
 
+**Themed styles.** With `menu_style` Classic: Enhanced or Modern the book is replaced by a themed panel over the book's area (Classic: Enhanced: stone frame and parchment; Modern: a dark rounded window). Every entry above keeps its position, scaled to the display: the texts are drawn in the theme's fonts, the wares list with themed rows (the selected ware in the accent colour, sold-out wares dimmed), the quantity spinner as two arrow plates and the Yes button's art on a plate. The close checkmark becomes the theme's close control at the same place: in Classic: Enhanced a gold tick on a stone tab at the bottom-left, in Modern a round close button. The field ids, callbacks, keys and the kit's usecode are the same in every style.
+
 **Keys:** Up/Down move through the list; Left/Right change the quantity; Enter buys. The mouse wheel over the list scrolls it, and anywhere else on the gump it changes the quantity.
 
 ### Restyling
@@ -72,6 +74,8 @@ Callback numbers are decimal: 3840 = list select, 3841 = list activate (buy), 38
 A mod restyles the shop in its own patch `gump_info.txt`: an entry for gump 27 (or 32) in a section replaces that section's shipped entries for the gump. Move the texts, change fonts, or use other button art, but keep the field ids and callback numbers, which the kit relies on. The spinner (slider 8) must stay: the kit reads it to tell whether the shop is open.
 
 A mod can also put the whole layout on another gump shape and declare that shape as `SHOP_KIT_GUMP`.
+
+In the Ultima and Modern menu styles the shop is drawn with the menu theme (see [modern_ui.md](modern_ui.md#themed-dynamic-gumps)), so a restyled layout is themed too: texts in the theme's fonts at the entries' positions, the list and spinner as themed controls, the Yes button's art on a themed plate. To keep a restyled shop in its own art in every style, add a `gump_theme` entry with mode 0 for its gump shape ([dynamic_gumps.md](dynamic_gumps.md#gump_theme)). A layout with `snap_zones` on its gump stays classic unless it sets mode 1.
 
 ---
 

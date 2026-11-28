@@ -446,7 +446,13 @@ void Combat_schedule::find_opponents() {
 				continue;
 			}
 			Actor* oppr = gwin->get_npc(oppressor);
-			assert(oppr != nullptr);
+			// Serpent Isle Restored (defensive): get_npc() returns null
+			// only for an out-of-range oppressor number (bad save data).
+			// Skip it instead of aborting on the assert (asserts are
+			// compiled into this build).
+			if (oppr == nullptr) {
+				continue;
+			}
 			// Is actor being attacked by a party member?
 			if ((oppr->get_flag(Obj_flags::in_party) || oppr == avatar) && is_enemy(npc_align, oppr->get_effective_alignment())) {
 				opponents.push_back(actor->weak_from_this());
@@ -619,8 +625,11 @@ std::list<Game_object_weak>::iterator Combat_schedule::find_attacked_opponent() 
 			dist += 16;
 		} else {
 			const Actor* oppr = gwin->get_npc(oppressor);
-			assert(oppr != nullptr);
-			if (oppr->get_effective_alignment() == npc_align && oppr->get_target() != opp.get()) {
+			// Serpent Isle Restored (defensive): out-of-range oppressor
+			// number; see find_opponents().
+			if (oppr != nullptr
+				&& oppr->get_effective_alignment() == npc_align
+				&& oppr->get_target() != opp.get()) {
 				// Oppressor is not actually attacking NPC, so penalize it.
 				dist += 16;
 			}

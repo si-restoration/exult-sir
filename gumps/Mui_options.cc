@@ -22,6 +22,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "Mui_options.h"
 
+#include "Configuration.h"
+#include "Gump_manager.h"
 #include "Mui_router.h"
 #include "gamewin.h"
 #include "items.h"
@@ -259,12 +261,12 @@ namespace {
 
 Mui_options_window::Mui_options_window(const char* tab) : Mui_window(Strings::Options()) {
 	create_models();
-	editor    = std::make_unique<Mui_config_editor>(*this, [this](const std::string& focus_id) {
-        rebuild(focus_id);
-    });
-	keys      = std::make_unique<Mui_keys_editor>(*this, [this](const std::string& focus_id) {
-        rebuild(focus_id);
-    });
+	editor = std::make_unique<Mui_config_editor>(*this, [this](const std::string& focus_id) {
+		rebuild(focus_id);
+	});
+	keys = std::make_unique<Mui_keys_editor>(*this, [this](const std::string& focus_id) {
+		rebuild(focus_id);
+	});
 	tab_index = last_tab;
 	if (tab && *tab) {
 		for (int i = 0; i <= advanced_tab; i++) {
@@ -322,16 +324,16 @@ std::string Mui_options_window::default_help() const {
  */
 
 void Mui_options_window::build_title(Mui_box& bar) {
-	auto* field        = bar.add<Mui_text_field>("options.search", search, Strings::SearchPlaceholder());
+	auto* field = bar.add<Mui_text_field>("options.search", search, Strings::SearchPlaceholder());
 	field->search_icon = true;
 	field->stretch     = true;
 	field->help        = Strings::SearchHelp();
 	field->on_change   = [this](const std::string& s) {
-        post([this, s] {
-            search = s;
-            highlight.clear();
-            rebuild("options.search");
-        });
+		post([this, s] {
+			search = s;
+			highlight.clear();
+			rebuild("options.search");
+		});
 	};
 	field->on_submit = [this](const std::string&) {
 		post([this] {
@@ -362,12 +364,12 @@ void Mui_options_window::build_title(Mui_box& bar) {
 		});
 	};
 	if (!search.empty()) {
-		auto* clear     = bar.add<Mui_button>("options.search.clear", "", Mui_button::Style::flat, [this] {
-            post([this] {
-                search.clear();
-                rebuild("options.search");
-            });
-        });
+		auto* clear = bar.add<Mui_button>("options.search.clear", "", Mui_button::Style::flat, [this] {
+			post([this] {
+				search.clear();
+				rebuild("options.search");
+			});
+		});
 		clear->has_icon = true;
 		clear->icon     = Mui_icon::close;
 		clear->help     = Strings::ClearHelp();
@@ -379,28 +381,28 @@ void Mui_options_window::build_title(Mui_box& bar) {
  */
 
 void Mui_options_window::build_footer(Mui_box& footer) {
-	auto* reset    = footer.add<Mui_button>("options.reset", Strings::ResetPage(), Mui_button::Style::secondary, [this] {
-        post([this] {
-            reset_page();
-        });
-    });
+	auto* reset = footer.add<Mui_button>("options.reset", Strings::ResetPage(), Mui_button::Style::secondary, [this] {
+		post([this] {
+			reset_page();
+		});
+	});
 	reset->help    = Strings::ResetHelp();
 	reset->enabled = search.empty()
-					 && (tab_index < num_model_tabs
-								 ? models[size_t(tab_index)]->changed() || (tab_index == int(Model::Tab::input) && keys->changed())
-								 : editor->changed());
+					 && (tab_index < num_model_tabs ? models[size_t(tab_index)]->changed()
+														  || (tab_index == int(Model::Tab::input) && keys->changed())
+													: editor->changed());
 	auto* cancel   = footer.add<Mui_button>("options.cancel", Strings::Cancel(), Mui_button::Style::secondary, [this] {
-        post([this] {
-            on_cancel();
-        });
-    });
-	cancel->help   = Strings::CancelHelp();
-	auto* apply    = footer.add<Mui_button>("options.apply", Strings::Apply(), Mui_button::Style::primary, [this] {
-        post([this] {
-            apply_all();
-        });
-    });
-	apply->help    = Strings::ApplyHelp();
+		post([this] {
+			on_cancel();
+		});
+	});
+	cancel->help = Strings::CancelHelp();
+	auto* apply  = footer.add<Mui_button>("options.apply", Strings::Apply(), Mui_button::Style::primary, [this] {
+		post([this] {
+			apply_all();
+		});
+	});
+	apply->help = Strings::ApplyHelp();
 }
 
 void Mui_options_window::on_cancel() {
@@ -475,17 +477,17 @@ void Mui_options_window::build_row(Mui_box& body, int tab, const Row& r) {
 	if (r.kind == Model::Kind::action) {
 		const std::string id = r.id;
 		control              = line->add<Mui_button>(cid, Strings::Open(), Mui_button::Style::secondary, [this, tab, id] {
-            post([this, tab, id] {
-                models[size_t(tab)]->activate(id);
-                rebuild();
-            });
-        });
+			post([this, tab, id] {
+				models[size_t(tab)]->activate(id);
+				rebuild();
+			});
+		});
 	} else {
-		const std::string id        = r.id;
-		auto              on_change = [this, tab, id](int i) {
-            post([this, tab, id, i] {
-                change(tab, id, i, false);
-            });
+		const std::string id = r.id;
+		auto on_change = [this, tab, id](int i) {
+			post([this, tab, id, i] {
+				change(tab, id, i, false);
+			});
 		};
 		const auto& ch = r.choices;
 		if (r.id == "game_area") {
@@ -523,7 +525,7 @@ void Mui_options_window::build_row(Mui_box& body, int tab, const Row& r) {
 	label->help   = help;
 	if (!help.empty()) {
 		// Line up with the label: indent plus the theme gap of the row.
-		const float margin                     = r.indent ? 24 + theme().metrics.gap : 0;
+		const float margin = r.indent ? 24 + theme().metrics.gap : 0;
 		row->add<Help_label>(help, margin)->id = cid + ".help";
 	}
 }
@@ -581,14 +583,14 @@ void Mui_options_window::build_results(Mui_box& body) {
 			header();
 			const std::string id = r.id;
 			auto*             b  = body.add<Mui_button>(
-                    std::string("options.result.") + tab_key(t) + "." + r.id, m.label(r), Mui_button::Style::secondary,
-                    [this, t, id] {
-                        post([this, t, id] {
-                            jump_to(t, id);
-                        });
-                    });
-			b->fill_w              = true;
-			b->help                = Strings::JumpHelp();
+					std::string("options.result.") + tab_key(t) + "." + r.id, m.label(r), Mui_button::Style::secondary,
+					[this, t, id] {
+						post([this, t, id] {
+							jump_to(t, id);
+						});
+					});
+			b->fill_w = true;
+			b->help   = Strings::JumpHelp();
 			const std::string help = m.help(r);
 			if (!help.empty()) {
 				body.add<Help_label>(help, 8);
@@ -598,12 +600,11 @@ void Mui_options_window::build_results(Mui_box& body) {
 			// The key bindings: the section itself, or the matching actions.
 			if (key_section) {
 				header();
-				auto* b = body.add<Mui_button>(
-						"options.result.keys", Mui_keys_model::text(0xDD0), Mui_button::Style::secondary, [this] {
-							post([this] {
-								jump_to_key_section();
-							});
-						});
+				auto* b = body.add<Mui_button>("options.result.keys", Mui_keys_model::text(0xDD0), Mui_button::Style::secondary, [this] {
+					post([this] {
+						jump_to_key_section();
+					});
+				});
 				b->fill_w = true;
 				b->help   = Strings::JumpHelp();
 			}
@@ -611,8 +612,8 @@ void Mui_options_window::build_results(Mui_box& body) {
 				header();
 				const std::string rid = id;
 				auto*             b   = body.add<Mui_button>(
-                        "options.result.keys." + id, Mui_keys_model::text(0xDD0) + ": " + keys->row_label(id),
-                        Mui_button::Style::secondary, [this, rid] {
+                        "options.result.keys." + id, Mui_keys_model::text(0xDD0) + ": " + keys->row_label(id), Mui_button::Style::secondary,
+                        [this, rid] {
                             post([this, rid] {
                                 jump_to_key_row(rid);
                             });
@@ -628,11 +629,11 @@ void Mui_options_window::build_results(Mui_box& body) {
 	}
 	for (const auto* e : adv) {
 		const std::string path = e->path;
-		auto* b   = body.add<Mui_button>("options.result.advanced." + path, path, Mui_button::Style::secondary, [this, path] {
-            post([this, path] {
-                jump_to_key(path);
-            });
-        });
+		auto*             b    = body.add<Mui_button>("options.result.advanced." + path, path, Mui_button::Style::secondary, [this, path] {
+			post([this, path] {
+				jump_to_key(path);
+			});
+		});
 		b->fill_w = true;
 		b->help   = Strings::JumpHelp();
 		body.add<Help_label>(editor->description(*e), 8);
@@ -704,8 +705,11 @@ void Mui_options_window::apply_all() {
 	}
 	if (editor_wrote) {
 		// Settings with no classic screen to apply them: the shaded light
-		// sliders.
+		// sliders and the container view.
 		Shaded_light::get().reload_sliders();
+		std::string view;
+		config->value("config/gameplay/container_view", view, "picture");
+		gumpman->set_container_view(Gump_manager::container_view_from_name(view));
 	}
 	if (display_applied || editor_wrote) {
 		// The display page reloads the game text (language, fonts): every

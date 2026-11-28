@@ -1418,8 +1418,17 @@ static void Autotest_tick(uint32 ticks) {
 
 static std::vector<float>                bench_frame_us;    // HYGIENE BENCH ONLY: every loop iteration
 static std::vector<float>                bench_shown_us;
-static std::vector<std::array<float, 5>> bench_raw;    // t_ms since the first iteration, us, shown(0/1), us before show, us in show
+static std::vector<std::array<float, 6>> bench_raw;    // t_ms since the first iteration, us, shown(0/1), us before show, us in show, process CPU s
 static std::chrono::steady_clock::time_point bench_first;    // HYGIENE BENCH ONLY: iterations that presented a frame
+static float Bench_cpu_seconds() {    // Process CPU time (all threads), for idle CPU between two points.
+#ifndef _WIN32
+	struct rusage ru;
+	getrusage(RUSAGE_SELF, &ru);
+	return static_cast<float>(ru.ru_utime.tv_sec + ru.ru_stime.tv_sec) + static_cast<float>(ru.ru_utime.tv_usec + ru.ru_stime.tv_usec) / 1e6f;
+#else
+	return 0.0f;
+#endif
+}
 
 static void Bench_print(const char* tag, std::vector<float> v) {
 	if (v.size() < 2) {
@@ -1467,7 +1476,7 @@ static void Bench_frame_report() {
 	if (const char* path = getenv("EXULT_FRAME_TIMING_RAW")) {
 		std::ofstream out(path);
 		for (const auto& r : bench_raw) {
-			out << r[0] << ' ' << r[1] << ' ' << r[2] << ' ' << r[3] << ' ' << r[4] << "\n";
+			out << r[0] << ' ' << r[1] << ' ' << r[2] << ' ' << r[3] << ' ' << r[4] << ' ' << r[5] << "\n";
 		}
 	}
 }
@@ -1681,7 +1690,7 @@ static void Handle_events() {
 			bench_raw.push_back(
 					{std::chrono::duration<float, std::milli>(bench_t0 - bench_first).count(), us,
 					 gwin->blits != bench_b0 ? 1.0f : 0.0f, std::chrono::duration<float, std::micro>(bench_t1 - bench_t0).count(),
-					 std::chrono::duration<float, std::micro>(std::chrono::steady_clock::now() - bench_t1).count()});
+					 std::chrono::duration<float, std::micro>(std::chrono::steady_clock::now() - bench_t1).count(), Bench_cpu_seconds()});
 			if (gwin->blits != bench_b0) {
 				bench_shown_us.push_back(us);    // an iteration that presented a frame
 			}

@@ -191,7 +191,8 @@ void Gump::set_pos(int newx, int newy) {    // Set new spot on screen.
 
 /*
  *  Override a gump's container area and checkmark position with those
- *  from gump_info.txt, if it has them.
+ *  from gump_info.txt, if it has them.  If check_tab is given, it is set
+ *  from the checkmark's optional tab field.
  */
 
 void Gump::read_gump_info(int shnum, TileRect& area, int& checkx, int& checky, bool* check_tab) {
