@@ -1,0 +1,22 @@
+# The Classic style never uses the run-time fonts. Its game menu, file screen and cheat screen,
+# one screenshot each; the shots must be identical with the TrueType option on, off and on the
+# base build. Run with ttf-run.sh (STYLE=classic).
+display ${W} ${H}
+wait 1500
+style classic
+wait 300
+open classic-menu
+wait 500
+shot ${SHOTS}/${TAG}-menu.png
+close
+wait 300
+open classic-file
+wait 500
+shot ${SHOTS}/${TAG}-file.png
+close
+wait 300
+open classic-cheats
+wait 500
+shot ${SHOTS}/${TAG}-cheats.png
+wait 300
+quit

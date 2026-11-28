@@ -1,0 +1,38 @@
+# Themed windows with the run-time TrueType path on or off: game menu, three Options pages,
+# Journey Log and cheats, each with a screenshot. Run with ttf-run.sh, which sets STYLE
+# (ultima or modern), W, H, TAG, SHOTS and the config of the throwaway game (TTF yes or no).
+display ${W} ${H}
+wait 1500
+style ${STYLE}
+wait 300
+open menu
+wait 500
+shot ${SHOTS}/${TAG}-menu.png
+close
+wait 300
+open options ui
+wait 500
+shot ${SHOTS}/${TAG}-options-ui.png
+close
+wait 300
+open options display
+wait 500
+shot ${SHOTS}/${TAG}-options-display.png
+close
+wait 300
+open options video
+wait 500
+shot ${SHOTS}/${TAG}-options-video.png
+close
+wait 300
+open journey
+wait 500
+shot ${SHOTS}/${TAG}-journey.png
+close
+wait 300
+open cheats
+wait 500
+shot ${SHOTS}/${TAG}-cheats.png
+close
+wait 300
+quit

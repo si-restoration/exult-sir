@@ -168,6 +168,9 @@ EXTRA_DIST = \
 	format_usecode.py \
 	mui/gen_mui_fonts.py \
 	mui/scan_config_keys.py \
+	mui/tests/ttf.mui \
+	mui/tests/ttf-classic.mui \
+	mui/tests/ttf-run.sh \
 	mui/test_scan_config_keys.py \
 	doctor/uc_flags_to_table.py \
 	doctor/test_uc_flags_to_table.py \

@@ -36,3 +36,7 @@ shortcutbar.vga
 ./mui_ultima.thm
 ./mui_modern.thm
 ./mui_config_keys.txt
+./fonts/ui_sans.ttf
+./fonts/ui_sans_bold.ttf
+./fonts/ui_serif.ttf
+./fonts/ui_serif_bold.ttf

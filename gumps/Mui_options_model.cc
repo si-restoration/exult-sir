@@ -31,6 +31,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Gump_ToggleButton.h"
 #include "Gump_button.h"
 #include "InputOptions_gump.h"
+#include "Mui_font.h"
 #include "Mui_router.h"
 #include "Mui_theme.h"
 #include "UIOptions_gump.h"
@@ -364,6 +365,9 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		group_by.config_values  = {"companion", "item", "container"};
 		group_by.config_default = "companion";
 		rows.insert(rows.begin() + 6, std::move(group_by));
+		// Run-time TrueType fonts for the themed menus (feature/runtime-ttf).
+		rows.push_back(row("ttf", -1, 0x10C0, 0x10C1, "config/video/ttf/enabled"));
+		rows.back().native_key = rows.back().keys;
 		break;
 	}
 	default:
@@ -573,6 +577,10 @@ void Mui_options_model::load_native() {
 					r.choices.push_back(t->label.empty() ? name : t->label);
 				}
 			}
+		} else if (r.id == "ttf") {
+			cur             = Mui_fonts::get().ttf_enabled() ? "yes" : "no";
+			r.native_values = {"no", "yes"};
+			r.choices       = {msg(0x10C2), msg(0x10C3)};
 		} else if (r.id == "menu_scale") {
 			cur = std::to_string(Mui::menu_scale());
 			std::vector<int> pcts = {75, 90, 100, 110, 125, 150};
@@ -620,6 +628,9 @@ void Mui_options_model::save_native() {
 			continue;
 		}
 		config->set(r.native_key, r.native_values[size_t(r.value)], true);
+		if (r.id == "ttf") {
+			Mui_fonts::get().set_ttf_enabled(r.native_values[size_t(r.value)] == "yes");
+		}
 	}
 }
 

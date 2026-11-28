@@ -48,6 +48,7 @@
 		FA89D6BFC421B0161E648031 /* Mui_dialogue.cc in Sources */ = {isa = PBXBuildFile; fileRef = E122BDB776741039FA108729 /* Mui_dialogue.cc */; };
 		23E0095FE286B08E09225CB9 /* Mui_dialogue_test.cc in Sources */ = {isa = PBXBuildFile; fileRef = DD0453C33A2BB208ECF36C8C /* Mui_dialogue_test.cc */; };
 		5FD5D30D88C6600DFC1A53FD /* Mui_font.cc in Sources */ = {isa = PBXBuildFile; fileRef = 611E30B3B7684F69A7A42EB6 /* Mui_font.cc */; };
+		7A1C0DE0A1B2C3D4E5F60718 /* Mui_ttf.cc in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0DE0A1B2C3D4E5F60719 /* Mui_ttf.cc */; };
 		85BF55C2BB60BDDFA9C8D581 /* Mui_game_menu.cc in Sources */ = {isa = PBXBuildFile; fileRef = AF5DF8C5F2ABA80D03116866 /* Mui_game_menu.cc */; };
 		0F48ACC8A99804CB91D0CFBC /* Mui_journey_log.cc in Sources */ = {isa = PBXBuildFile; fileRef = 4723FFEBB5EB29FF620BEDA2 /* Mui_journey_log.cc */; };
 		7A807127AAAD042061EAFDEC /* Inv_categories.cc in Sources */ = {isa = PBXBuildFile; fileRef = 0A389038921ABB0F05CBC1E0 /* Inv_categories.cc */; };
@@ -440,6 +441,8 @@
 		57BA681CC70430F140E53827 /* Mui_dialogue_test.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Mui_dialogue_test.h; path = ../gumps/Mui_dialogue_test.h; sourceTree = "<group>"; };
 		611E30B3B7684F69A7A42EB6 /* Mui_font.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Mui_font.cc; path = ../gumps/Mui_font.cc; sourceTree = "<group>"; };
 		2CD74A480DCED32A7A999BFA /* Mui_font.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Mui_font.h; path = ../gumps/Mui_font.h; sourceTree = "<group>"; };
+		7A1C0DE0A1B2C3D4E5F60719 /* Mui_ttf.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Mui_ttf.cc; path = ../gumps/Mui_ttf.cc; sourceTree = "<group>"; };
+		7A1C0DE0A1B2C3D4E5F6071A /* Mui_ttf.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Mui_ttf.h; path = ../gumps/Mui_ttf.h; sourceTree = "<group>"; };
 		AF5DF8C5F2ABA80D03116866 /* Mui_game_menu.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Mui_game_menu.cc; path = ../gumps/Mui_game_menu.cc; sourceTree = "<group>"; };
 		87E70EF97B728C5C642BB002 /* Mui_game_menu.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Mui_game_menu.h; path = ../gumps/Mui_game_menu.h; sourceTree = "<group>"; };
 		4723FFEBB5EB29FF620BEDA2 /* Mui_journey_log.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Mui_journey_log.cc; path = ../gumps/Mui_journey_log.cc; sourceTree = "<group>"; };
@@ -1612,6 +1615,8 @@
 				57BA681CC70430F140E53827 /* Mui_dialogue_test.h */,
 				611E30B3B7684F69A7A42EB6 /* Mui_font.cc */,
 				2CD74A480DCED32A7A999BFA /* Mui_font.h */,
+				7A1C0DE0A1B2C3D4E5F60719 /* Mui_ttf.cc */,
+				7A1C0DE0A1B2C3D4E5F6071A /* Mui_ttf.h */,
 				AF5DF8C5F2ABA80D03116866 /* Mui_game_menu.cc */,
 				87E70EF97B728C5C642BB002 /* Mui_game_menu.h */,
 				4723FFEBB5EB29FF620BEDA2 /* Mui_journey_log.cc */,
@@ -2188,6 +2193,7 @@
 				FA89D6BFC421B0161E648031 /* Mui_dialogue.cc in Sources */,
 				23E0095FE286B08E09225CB9 /* Mui_dialogue_test.cc in Sources */,
 				5FD5D30D88C6600DFC1A53FD /* Mui_font.cc in Sources */,
+				7A1C0DE0A1B2C3D4E5F60718 /* Mui_ttf.cc in Sources */,
 				85BF55C2BB60BDDFA9C8D581 /* Mui_game_menu.cc in Sources */,
 				0F48ACC8A99804CB91D0CFBC /* Mui_journey_log.cc in Sources */,
 				7A807127AAAD042061EAFDEC /* Inv_categories.cc in Sources */,
