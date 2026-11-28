@@ -187,7 +187,7 @@
 
 #define GLOBAL_FLAGS       "global_flags.txt"
 #define PATCH_GLOBAL_FLAGS "<PATCH>/global_flags.txt"
-#define PATCH_QUESTS "<PATCH>/quests.txt"
+#define PATCH_QUESTS       "<PATCH>/quests.txt"
 
 #define EXULT_SERVER "<GAMEDAT>/exultserver"
 
