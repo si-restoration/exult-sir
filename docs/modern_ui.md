@@ -24,6 +24,7 @@ The themed conversation screen, which uses this toolkit, is described in [modern
    - Adding a Theme from a Mod
 5. [Fonts](#fonts)
 6. [Screens](#screens)
+   - [UI Standard](#ui-standard)
 7. [Themed Dynamic Gumps](#themed-dynamic-gumps)
    - What Is Themed
    - The Skin Layer
@@ -114,7 +115,7 @@ All in gumps/Mui_widgets.h. Widgets hold theme roles, never colours.
 
 | Widget | Notes |
 |---|---|
-| `Mui_box` | Vertical or horizontal container: gap, padding, optional panel, centring; `add<T>(...)`. |
+| `Mui_box` | Vertical or horizontal container: gap, padding, optional panel, centring; `add<T>(...)`, `insert_widget`. |
 | `Mui_label`, `Mui_section_header`, `Mui_help_line`, `Mui_spacer` | Text and spacing. |
 | `Mui_badge` | "Applies now", "Needs restart", "Changed from default". |
 | `Mui_button` | primary, secondary, destructive, flat; optional icon. |
@@ -128,19 +129,21 @@ All in gumps/Mui_widgets.h. Widgets hold theme roles, never colours.
 | `Mui_grid` | Card grid with a `paint_card` callback; parts `<id>.<n>`. |
 | `Mui_tabs` | Tab strip (top) or sidebar (left). |
 | `Mui_scroll_view` | Vertical scrolling with the wheel and keyboard. |
+| `Mui_tree` | A +/- tree: nodes with children expand and collapse; parts `<tree>.<node>` and `<tree>.<node>.box`; `Mui_tree_state` saves and restores the open nodes and the selection (`open ids > selected`). |
 
 `Mui_painter` (gumps/Mui_painter.h) draws for them: fills, frames, rounded rectangles, bevels, the parchment and stone textures, dividers, icons, focus rings, shapes (`blit_shape`), scaled pixels (thumbnails) and text.
 
 ### Keyboard Model
 - Tab / Shift+Tab move focus through the focusable widgets in reading order; arrow keys move within lists, grids, sliders, segmented controls and tabs, and between controls in a column.
-- Enter or Space activates the focused widget; Escape closes an open overlay, then the window (`on_cancel`).
+- Enter or Space activates the focused widget; Escape closes an open overlay, then the window (the same as the X, see [UI Standard](#ui-standard)).
+- In a tree, Right or `+` expands, Left or `-` collapses, `*` expands everything under the node, Up and Down move.
 - Typing goes to a focused text field; dropdowns jump by type-ahead.
 - Screens add their own keys (Journey Log: Delete, F2 rename, `/` search, Enter load).
 
 ### Text Input
 SDL text input (the IME field editor on macOS, the on-screen keyboard on touch screens) has one owner at a time, kept by `TextInput` in touchui.h. `TextInput::start(owner, ...)` never calls `SDL_StartTextInput` twice without a stop; a dialog on the same SDL window takes input over without SDL calls; `TextInput::stop(owner)` does nothing unless the caller holds input. A `Mui_window` stops input at once when focus leaves a text field, in `finish()`, `run_hidden()` and its destructor, and starts it only at the end of `run()`, so an event pump always comes between a start and the next stop (on macOS a stop releases SDL's field editor; releasing one AppKit had not yet taken in is the suspected cause of a crash in `-[NSApplication nextEventMatchingMask:...]`). The window on top switches input off when its focus is not a text field. The classic cheat screen, notebook, save/load gump and the new-game name entry use the same calls. `EXULT_TEXTINPUT_TRACE=1` logs `TEXTINPUT START|STOP|HANDOVER|SKIP` lines and the rule breaks `TAKEOVER`, `STRAY`, `LOST` and `UNPUMPED` to stderr; `tools/mui/tests/textinput-run.sh` runs `textinput*.mui` with it and fails on an unmatched start or a rule break.
 ### Window Services
-`rebuild([focus_id])`, `relayout()`, `post(fn)`, `finish()`, `switch_theme(name)`, `show_confirm(msg, destructive, cb)`, `show_prompt(msg, initial, cb)`, `open_popup()`/`close_overlay()`, `find(id)`, `widget_rect(id-or-part, rect)`, `set_focus()`/`get_focus()`, `force_paint()` and `run_hidden(fn)` (hides the layers while a screen with its own event loop runs, such as the shape browser). Chrome ids: `mui.close`, `mui.tabs` (parts `mui.tabs.<key>`), `mui.body`, `mui.footer`, `mui.help`, dialog ids `mui.dialog.ok`, `mui.dialog.cancel`, `mui.dialog.field`.
+`rebuild([focus_id])`, `relayout()`, `post(fn)`, `finish()`, `switch_theme(name)`, `show_confirm(msg, destructive, cb)`, `show_prompt(msg, initial, cb)`, `open_popup()`/`close_overlay()`, `find(id)`, `widget_rect(id-or-part, rect)`, `set_focus()`/`get_focus()`, `force_paint()` and `run_hidden(fn)` (hides the layers while a screen with its own event loop runs, such as the shape browser). Standard footer: `add_standard_buttons(footer, Footer_kind::settings|yes_no|ok_cancel|action, destructive)`. Override points: `build`, `build_footer`, `build_title`, `build_sidebar` (a tree in a scrolling `mui.sidebar` instead of tabs), `has_changes`, `on_reset_page`, `on_apply`, `on_cancel`, `apply_failed`, `title_font`, `screen_kind` (`standard`, `dialog`, `book`), `remember_position`, `request_cancel`, `check_standard`, `get_opacity`. Chrome ids: `mui.close`, `mui.tabs` (parts `mui.tabs.<key>`), `mui.sidebar`, `mui.body`, `mui.footer`, `mui.help`, footer buttons `mui.btn.reset|cancel|apply|ok|no|yes|close`, dialog field `mui.dialog.field`.
 
 ---
 ## Themes
@@ -153,7 +156,8 @@ A theme is XML in exult.cfg syntax, read with `Configuration::read_config_string
 | `meta/label` | Label text, or `0xNNN` for an exultmsg.txt string. |
 | `layout/tabs` | `top` or `left`. |
 | `layout/sidebar_width` | Sidebar width when tabs are on the left. |
-| `metrics/unit`, `gap`, `control_h`, `row_h`, `tab_h`, `radius`, `border`, `title_h`, `footer_h` | Sizes. |
+| `metrics/unit`, `gap`, `control_h`, `row_h`, `tab_h`, `radius`, `border`, `title_h`, `footer_h`, `indent` | Sizes. `indent` (24 in both built-in themes) is the tree indent. |
+| `layout/opacity` | Optional, 60-100 (default 100). The user's `menu_opacity` wins. |
 | `colours/<role>` | `#RRGGBB` for each role: `backdrop`, `window`, `panel`, `panel_alt`, `frame`, `frame_light`, `frame_dark`, `text`, `text_dim`, `text_on_accent`, `text_on_danger`, `title_text`, `accent`, `accent_hover`, `focus`, `danger`, `warning`, `success`, `badge_now`, `badge_restart`, `badge_changed`, `cheat_accent`. |
 | `colours/backdrop_alpha` | Scrim opacity, 0–255. |
 | `fonts/<role>/face`, `fonts/<role>/px` | Roles `title`, `heading`, `body`, `small`, `mono`; faces `sans`, `sans_bold`, `serif`, `serif_bold`; px 8–96 at the reference height. |
@@ -182,12 +186,56 @@ Why not FreeType now: Exult itself links neither FreeType nor SDL_ttf (FreeType 
 | Screen | Class | Notes |
 |---|---|---|
 | Game menu | `Mui_game_menu` | Return, Journey Log, Options, Cheats (when enabled), Quit (classic Yesno). |
-| Options | `Mui_options_window` | Tabs Video, Audio, Engine, Display, Input, UI, Advanced. Cross-tab search in the title bar; help line; badges; Reset page, Cancel, Apply. The Audio tab has a Sound effects row (Original or the mod's sounds, key `config/audio/effects/mod_sounds`) when a mod ships sound effects or a `sound_map.txt`. |
-| Key bindings | `Mui_keys_editor`, `Mui_keys_model` (end of the Input tab) | Every bindable action with its keys, grouped Game keys, Cheat keys, Map editor keys; rebind by pressing a key, conflict questions, From mod and Overridden by mod badges, Unbind, Reset, Reset all keys, filter. See Key Bindings below. |
+| Options | `Mui_options_window` | A +/- tree in a left sidebar: Picture & Window, Lighting & Shadows, Sound, Controls, Gameplay, Screen & Text, Startup, Menus & Conversations, Advanced (the exult.cfg editor, one child per section). Selecting a group shows its rows under headers; the open groups and the last group are kept in `options_tree`. Search results show the tree path (Section > Group > Row) and open the tree to the row. `open options <group>` also takes the old tab names (video audio engine display input ui advanced). Footer: Reset page, Cancel, Apply, OK. Help line; badges. The Audio tab has a Sound effects row (Original or the mod's sounds, key `config/audio/effects/mod_sounds`) when a mod ships sound effects or a `sound_map.txt`. |
+| Key bindings | `Mui_keys_editor`, `Mui_keys_model` (Options > Controls > Key bindings) | Every bindable action with its keys, grouped by purpose (Movement, Combat, Inventory, Menus, Cheats, Camera, Map editor, Other) as children of Key bindings in the tree; rebind by pressing a key, conflict questions, From mod and Overridden by mod badges, Unbind, Reset, Reset all keys, filter. See Key Bindings below. |
 | Advanced | `Mui_config_editor` (inside Options) | exult.cfg tree with counts, filter, full paths, typed controls, Applies now / Needs restart, Changed from default, Reset to default, Not set rows, "Other" for unknown keys. |
-| Journey Log | `Mui_journey_window` | Cards or list, thumbnails, search, sort, details panel (saved at, in-game time, play time, party, game, mod, running build), New save, Save here, Load, Rename, Delete. |
-| Quest Journal | `Mui_quest_window` | Quests from `quests.txt` with state, region and sort filters, search, a list with state glyph and word, and a details pane (portrait, tale, current step, steps so far). Key action `quest_journal` only, see [Quest Journal](#quest-journal). |
-| Cheats | `Mui_cheat_window` | Red accent, standing warning, sidebar Player, World & time, NPCs, Teleport, Global flags, Usecode, Map editor; opens the text-mode menus for the deep tools and "Open classic cheat screen" for the whole RootMenu. |
+| Journey Log | `Mui_journey_window` | Footer Delete, Rename, Save here, Close, Load; the search clear is a text button. Cards or list, thumbnails, search, sort, details panel (saved at, in-game time, play time, party, game, mod, running build), New save, Save here, Load, Rename, Delete. |
+| Quest Journal | `Mui_quest_window` | A +/- tree of Main quest and Side quests (quest key `kind: main`, default side) beside the list; quests from `quests.txt` with state, region and sort filters, search, a list with state glyph and word, and a details pane (portrait, tale, current step, steps so far). Key action `quest_journal` only, see [Quest Journal](#quest-journal). |
+| Cheats | `Mui_cheat_window` | Red accent on the banner only, standing warning, a +/- tree (`cheats.tree`) of Party (Player, NPCs, Teleport), World (World & time, Map editor), Scripts (Global flags, Usecode) and Troubleshooting (the game doctor sections); opens the text-mode menus for the deep tools. Footer: Classic cheat screen (left link, `cheats.classic`) and Close. |
+| Dialogs | `Mui_dialog_window` | Yes/No, number prompt, "Keep these settings?" countdown and Discard changes?, on the standard footer (`mui.btn.no/yes/cancel/ok`). |
+| Conversation panel, container list view, party inventory | `Mui_dialogue`, `Gump_skin`, `Inventory_gump` | Not `Mui_window`s; they take the theme, the opacity layer split and the X from the shared code. See [UI Standard](#ui-standard). |
+
+### UI Standard
+Every themed screen takes the shell, buttons, type, colour and controls below from the shared toolkit (`Mui_window`, `Mui_widgets`, `Mui_theme`) and states no pixel size, colour or font of its own. Classic is the stock Exult gumps and is not touched. Self-test: `expect-standard` checks the open window against this section (one X, footer order and ids, colour roles in the day palette, fonts that load).
+
+**Shell.** Title (heading font), an optional search field and the X at the top right; body; one help line above the footer; footer. Windows open centred, sized from `preferred_size` times Menu size, never larger than the display minus the margin.
+
+**Dragging.** Every `Mui_window` drags by its title bar, in game too. The position is clamped so the title stays on screen, remembered per window kind for the session, and reset when the style or Menu size changes. The conversation panel is docked and does not drag; dynamic gumps, the container list view and the party inventory drag as before.
+
+**Buttons.**
+- X and Esc close and never commit. In Options they equal Cancel; with unapplied changes they ask once "Discard changes?" (Discard / Keep editing).
+- Settings windows: `[Reset page] ... [Cancel] [Apply] [OK]`. OK applies and closes (if the apply fails the window stays open); Apply applies and stays; Cancel discards.
+- Choice windows: `[No] [Yes]` or `[Cancel] [OK]`: safe answer left, confirming answer right. Enter answers the primary button; Esc and X answer the safe one.
+- Action windows (Journey Log, Cheats): the actions, then Close; Delete is destructive and asks first. The game menu is a list of buttons with Return to Game first and Quit last.
+- Labels are one word from the shared strings (OK, Cancel, Apply, Close, Yes, No, Reset page).
+
+**Type and colour.** Four font roles (`title`, `heading`, `body`, `small`, plus `mono` for config keys), spacing only from the theme metrics, colours only as roles. `cheat_accent` is for the cheat banner only.
+
+**Controls.** Off/On pairs are `Mui_toggle`; two other choices `Mui_segmented`; three or four short choices segmented if they fit, else a dropdown; five or more, or long names, `Mui_dropdown`; a range `Mui_slider` (`Mui_number_field` for exact numbers); a verb or "Open" `Mui_button`. Rows with three to eighteen choices that read like toggles (Status bars, ShortcutBar, outline, Text background, Smooth scrolling) stay dropdowns or sliders because they are not Off/On.
+
+**Keyboard.** Tab and Shift+Tab move focus; arrows move inside lists, trees, grids, tabs, segments and sliders; Enter or Space activates; Esc closes an open dropdown, then the dialog, then the window; `/` or Ctrl+F focuses the search; Right/`+` and Left/`-` expand and collapse a tree node; PgUp, PgDn, Home and End scroll. Screens add keys only in their help line.
+
+**Scroll bars, help and tooltips.** One `Mui_scroll_view` look: a thin track on the right, wheel three rows a notch, PgUp/PgDn, thumb drag. The help line is the main help; controls with no row text (icon buttons, the X) show a tooltip after 600 ms of hover with the same text.
+
+**Window opacity.** `config/gameplay/menu_opacity` (Options > Menus & Conversations > Window opacity) is 60 to 100 in steps of 5; missing means 100. Frames and panel fills sit on a background layer drawn with that alpha; text, icons, controls, focus rings, badges and the art the screen shows stay on the opaque layer above. At 100 the layers merge, so the default draws as it always did. It applies to every `Mui_window`, the conversation panel (`mui dlg bg` layer; the panel stays docked), the skin of themed dynamic gumps, the container list view and the party inventory (`gump skin bg` layer). Self-test: `expect-opacity`, `expect-layer`, `expect-conv-opacity`, `expect-conv-layer`, `inv-gump expect-skin-layer`.
+
+**Book-like screens.** `Mui_window::screen_kind()` returns `standard`, `dialog` (`Mui_dialog_window`) or `book`. `book` is declared for a future book, scroll and journal view; no screen uses it yet.
+
+**Tree behaviour.** A node with children shows a box with `+` (closed) or `-` (open); clicking the box toggles it, clicking the name selects it and opens it. Selecting a group shows its rows. A tree keeps its open nodes and selection while the window is open and across rebuilds (search does not touch it). The Options tree is saved to `config/gameplay/options_tree` when the window closes. The cheat, Quest Journal and party inventory trees keep their state for the session only (the inventory per Group by).
+
+**Config keys added.**
+
+| Key | Values | Default |
+|---|---|---|
+| `config/gameplay/options_tree` | Open group ids separated by spaces, then `>` and the selected group | all closed, first group |
+| `config/gameplay/menu_opacity` | 60-100, step 5 | `100` |
+| `config/gameplay/inventory_group_by` | `companion`, `item`, `container` | `companion` |
+
+**New self-test commands.** Tree: `open tree-demo|shell-demo`, `tree-expand|tree-collapse|tree-select|tree-reveal|tree-expand-all TREE NODE`, `tree-state TREE STATE`, `expect-tree TREE NODE open|closed|selected|visible|hidden`, `expect-tree-visible TREE N`, `expect-tree-leaves TREE KEY...`. Shell: `expect-standard`, `drag-title DX DY`, `expect-frame-moved DX DY`, `expect-frame-on-screen`, `tip-hover ID`, `expect-tooltip TEXT|none`, `set-config KEY VALUE|none`. Options: `expect-options-coverage [ROWS]`, `expect-has ID`, `options-roundtrip`, `expect-keys-categories`. Opacity: `expect-opacity N`, `expect-layer fg|bg WIDGET|frame opaque|clear`, `expect-conv-opacity N`, `expect-conv-layer fg|bg opaque|clear`, `inv-gump container-view picture|list|modern`, `inv-gump expect-skin SPEC|inventory N`, `inv-gump expect-skin-layer SPEC|inventory fg|bg opaque|clear`. Party inventory tree: `inv-gump group-by companion|item|container`, `inv-gump expect-group`, `inv-gump tree-select|tree-click|tree-toggle SPEC`, `inv-gump expect-node SPEC|none`, `inv-gump expect-tree SPEC open|closed|shown|missing|count N`, `inv-gump expect-tree-top N`, `inv-gump expect-group-once`, `inv-gump expect-label-fits`, `inv-gump click group|group-entry N`. The test key `shift+8` sends `*`.
+
+**Test matrix.** `tools/mui/tests/run.sh` runs every script in `tools/mui/tests/` and then `matrix/matrix.mui` for ultima and modern at Menu size 100 and 150 (`--matrix` runs only that). Each screen (game menu, Options first and deep group, search, Journey Log, cheats, quest journal, Yes/No, keep-settings, number, container list, party inventory, conversation) is checked with `expect-standard` where it is a `Mui_window`, and shot to `$SHOTS/after/<style>-<size>-<screen>.png`. The "before" shots in `.agents/tasks/ui-consistency/shots` cover the game menu, Options pages, Journey Log, cheats, Yes/No and number in both styles; there is no before shot of the keep-settings countdown, the conversation panel, the container list view, the party inventory, the quest journal or a book view. The inventory scripts in `.agents/tasks/inventory/tests` run as `INV_STYLE=<style> tools/mui/tests/run.sh <files>`.
+
+**Options tree table.** `Mui_options_model` owns the tree (`Group{id,label,parent,rows}`, `tree()`, `group_of(tab, id)`, `rows_under()`, `check_tree()`): every row sits in exactly one group, and `expect-options-coverage` fails when a row has none. Duplicated labels are renamed so no two rows read alike. Menu opacity and Group by are rows of Menus & Conversations. The Options window has one X (a clear-search text button replaces the second one).
 
 **Options models.** `Mui_options_model` builds each classic option gump (VideoOptions_gump … UIOptions_gump) without showing it (each header gains only `friend class Mui_options_model;`), reads its buttons (`Gump_ToggleTextButton::get_selections()`, `getselection()`), changes values with the gump's own `toggle_*` methods into a scratch render target, and applies with the gump's own `save_settings()`. Keys and side effects are therefore those of the classic gumps. No/Yes, Off/On and Disabled/Enabled become toggles, ordered numeric choices sliders, other two-choice sets segmented controls, the rest dropdowns. Game Area is always a dropdown and offers every size the classic gump knows on any platform (Auto, 320×200, 400×250, 480×300 and a custom size from exult.cfg), ordered by size. The UI page also has two rows with no classic button (`Row::native_key`): Menu style and Menu size, written to exult.cfg on Apply.
 
@@ -277,6 +325,9 @@ The Input tab of the themed Options window (Classic: Enhanced and Modern styles)
 | `config/gameplay/dialogue_style` | `follow`, `classic`, `ultima` (alias `classic_enhanced`), `modern`, or a theme name | `follow` |
 | `config/gameplay/dialogue_text_size` | `small`, `normal`, `large` | `normal` |
 | `config/gameplay/dialogue_auto_advance` | `off`, `slow`, `normal`, `fast` | `off` |
+| `config/gameplay/options_tree` | Open group ids, `>`, selected group | closed |
+| `config/gameplay/menu_opacity` | 60–100, step 5 | `100` |
+| `config/gameplay/inventory_group_by` | `companion`, `item`, `container` | `companion` |
 
 ---
 ## Config Metadata Table
@@ -316,13 +367,13 @@ The editor keeps edits pending until Apply, validates them all, then calls `conf
 ## Quest Journal
 The Quest Journal lists the quests of a game and how each one stands. It shows data only: the quests, their conditions and their text come from `<PATCH>/quests.txt`, and `Quest_log` (questlog.h) keeps the state. The data format, the state rules and the save file are in [quest_journal.md](quest_journal.md).
 
-**Opening it.** Key action `quest_journal` ("Show quest journal", no default key, so Serpent Isle's J stays Show Jawbone unless a mod binds it in `patchkeys.txt`), and nothing else: the Game menu has no entry for it. `Mui::open_quest_journal()` returns false in the Classic style or when `Quest_log::available()` is false. The key does nothing without a quest file, and in Classic with a quest file it shows one line: "The Quest Journal needs the Enhanced or Modern menus." The quests are evaluated as the window opens.
+**Opening it.** Key action `quest_journal` ("Show quest journal", no default key, so Serpent Isle's J stays Show Jawbone unless a mod binds it in `patchkeys.txt`; the mod binds J), and nothing else: the Game menu has no entry for it, and its settings are in Options (Gameplay and Menus). `Mui::open_quest_journal()` returns false in the Classic style or when `Quest_log::available()` is false. The key does nothing without a quest file, and in Classic with a quest file it shows one line: "The Quest Journal needs the Enhanced or Modern menus." The quests are evaluated as the window opens.
 
-**Window.** Title and search field (matches title, giver, region and the text the Avatar can read for the quest's state), state filter with counts (All, Not started, Started, Completed, Failed), region and sort (Recently changed, Title, NPC, Region, State) dropdowns, the list, and a details pane. Rows and details show a glyph, the state word and its colour together, so the state never depends on colour alone. The portrait is the giver's face shape, or a disc with an initial when there is none. Details show the text for the current state only, the current step (Started), the final line (Completed or Failed) and the steps before the current one. Footer: Reset filters and Close. J, Esc and the close button close it. Up, Down, Home, End, Page Up and Page Down choose a quest from any control that does not use them itself, `/` or Ctrl+F focuses the search, Tab moves between controls. State, region, sort and the selection are remembered until Exult closes; the search text is not.
+**Window.** A tree on the left with Main quest and Side quests (a quest is main when its block in `quests.txt` has `kind: main`, see [quest_journal.md](quest_journal.md); otherwise it is a side quest). Title and search field (matches title, giver, region and the text the Avatar can read for the quest's state), state filter with counts (All, Not started, Started, Completed, Failed), region and sort (Recently changed, Title, NPC, Region, State) dropdowns, the list, and a details pane. Rows and details show a glyph, the state word and its colour together, so the state never depends on colour alone. The portrait is the giver's face shape, or a disc with an initial when there is none. Details show the text for the current state only, the current step (Started), the final line (Completed or Failed) and the steps before the current one. Footer: Reset filters and Close. J, Esc and the close button close it. Up, Down, Home, End, Page Up and Page Down choose a quest from any control that does not use them itself, `/` or Ctrl+F focuses the search, Tab moves between controls. State, region, sort and the selection are remembered until Exult closes; the search text is not.
 
 **Spoilers.** Only quests the Avatar has heard of are listed. `config/gameplay/quest_journal_show_all` (Options, UI page, "Show all quests (spoilers)") lists every quest in the file; the unheard ones show as Not started.
 
-**Shell features.** The window uses only `Mui_window` override points and the shared widgets, with no drag, close, opacity or scroll code of its own. The shell closes with its X button. Dragging and opacity are not in the shell yet and arrive with the ui-consistency work; the window gets them with the shell.
+**Shell features.** The window uses only `Mui_window` override points and the shared widgets, with no drag, close, opacity or scroll code of its own, so it drags, fades and closes with the X like every window ([UI Standard](#ui-standard)). Footer: Reset filters link and `mui.btn.close`.
 
 **Test.** `quests/mui/run.sh` runs `quests/mui/quest_journal.mui` against a throwaway mod holding `quests/mui/quests.txt` and a `patchkeys.txt` that binds J. It walks the key, list, search, state changes by flag, the close routes, no Game menu entry, the Options toggle and Classic, and takes screenshots in both styles (`QJ_SHOT_DIR`).
 
@@ -367,12 +418,12 @@ Run it headless only: `SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy EXULT_MUI_T
 
 ---
 ## Container View
-`config/gameplay/container_view` is `picture` (Classic, the default and the value for anything unknown), `list` (Classic: Lists) or `modern`. With `modern`, opening a plain bag, backpack or chest that a party member carries opens the party inventory screen filtered to that bag and its nested bags (tab All); opening the same bag again closes the screen. Actor gumps, spellbooks, locked or usecode-driven containers and containers off the party stay the Classic picture. Options (themed and classic) show the three choices.
+`config/gameplay/container_view` is `picture` (Classic, the default and the value for anything unknown), `list` (Classic: Lists) or `modern`. With `modern`, opening a plain bag, backpack or chest that a party member carries opens the party inventory screen filtered to that bag and its nested bags (tab All); opening the same bag again closes the screen. Actor gumps, spellbooks, locked or usecode-driven containers and containers off the party stay the Classic picture. Options (themed and classic) show the three choices; in the themed Options it is in Menus & Conversations. The themed list view has an X at the top right of its panel.
 ---
 ## Party Inventory
 The party inventory screen (`Inventory_gump`, gumps/Inventory_gump.{h,cc}) lists every item that every party member carries, bags included, in one window. It is an ordinary non-modal gump, not a Mui window: the game keeps running (unless `gumps_dont_pause_game` says otherwise), the title bar drags it, a click raises it, and its rows are the real objects, so dragging a row drops it onto a portrait, a paperdoll, an open container gump or the world with the usual checks and sounds. It is drawn with the current theme (Classic: Enhanced or Modern); with the Classic style it uses the Modern theme. It scales with Menu size.
-**Opening.** Shift-I (action `inventory_screen`, rebindable in the key editor; plain `I` stays the classic inventory) or "Party inventory" on the Game menu. Pressing Shift-I again, or Esc, closes it. With `container_view` set to `modern` (see [Container View](#container-view)) opening a party member's bag opens the screen filtered to that bag.
-**Layout.** A title row with search, member filter and sort; one tab per category with its count (All, Weapons, Armour, Ammo, Food, Reagents, Keys, Valuables, Books, Quest items, Other); 24-pixel rows; an action strip under the selected row only (Ready, Give, Put in, Use, Drop, Show); and a party strip with portraits and a weight bar per member (green under 70% of the limit, amber under 90%, red above). Arrows, PgUp/PgDn, Enter and Esc work, and typing searches.
+**Opening.** Shift-I (action `inventory_screen`, rebindable in the key editor; plain `I` stays the classic inventory) and, with `container_view` set to Modern, by opening a bag. The Game menu has no entry for it. Pressing Shift-I again, Esc or the X closes it. With `container_view` set to `modern` (see [Container View](#container-view)) opening a party member's bag opens the screen filtered to that bag.
+**Layout.** A title row with search, Group by and sort, and a +/- tree on the left (the sidebar grows with the longest label). Group by is Companion (Everything, then a node per party member with their bags nested), Item (one node per category with its count: Weapons, Armour, Ammo, Food, Reagents, Keys, Valuables, Books, Quest items, Other) or Container (Carried and each bag). Each item appears once. Group by starts from `inventory_group_by` on every open; a change in the window is not written (Options > Menus & Conversations sets it). Up/Down move in the list, Left/Right the previous/next tree row; 24-pixel rows; an action strip under the selected row only (Ready, Give, Put in, Use, Drop, Show); and a party strip with portraits and a weight bar per member (green under 70% of the limit, amber under 90%, red above). Arrows, PgUp/PgDn, Enter and Esc work, and typing searches.
 **Actions** go through the engine's own paths, so a heavy item, a second two-handed item or a bag that is too full is refused as in the classic gumps. Stacks ask for a number first. Bags are never re-sorted.
 **Quest items.** The Quest items tab is filled from `item_categories.txt` (next section). The SIR mod ships its own table in its patch folder (`data/item_categories.txt` in the mod) for its own quest items; other mods can do the same, and a game without such a file uses the shipped table only.
 **Self-test.** `inv-gump ...` and `inv-expect-category`, listed in the table under [Self-Test Driver](#self-test-driver). `inv-gump free-avatar` must come first in any input test.
@@ -399,6 +450,7 @@ The party inventory screen (`Inventory_gump`, gumps/Inventory_gump.{h,cc}) lists
 | gumps/Mui_cheats.{h,cc} | Cheat window. |
 | gumps/Mui_cheats_doctor.cc | Game doctor sections of the cheat window. |
 | gumps/Mui_selftest.{h,cc} | Headless test driver. |
+| tools/mui/tests/ | `run.sh`, the per-feature `.mui` scripts and `matrix/matrix.mui`. |
 | gumps/Inv_categories.{h,cc}, gumps/Inv_model.{h,cc}, gumps/Inv_test.{h,cc} | Party inventory: item tabs, the model and its actions, test commands. |
 | gumps/Gump_skin.{h,cc} | Themed dynamic gumps: `Gump_theme::current()`/`wants()`, the skin layer and its drawing helpers. |
 | data/mui_fonts.vga, data/mui_ultima.thm, data/mui_modern.thm, data/mui_config_keys.txt, data/fonts/DejaVu-LICENSE.txt | Data. |
@@ -415,6 +467,10 @@ User-visible strings are in data/exultmsg.txt, block 0xC00–0xDFF.
 - Saves do not record the Exult build that wrote them; the details panel shows the running build, labelled as such.
 - Comments in exult.cfg follow `Configuration::write_back` behaviour.
 - The Exult launcher menu stays classic.
+- Window opacity below about 70% can hurt contrast over a busy scene: text colours are chosen against the panel, not the game behind it, so the lowest setting is 60.
+- Paperdolls and the item art in the party inventory stay opaque and are not themed further yet.
+- The destructive (danger colour) confirming button is not drawn for classic questions such as Quit, because the classic Yes/No call carries no destructive flag.
+- `Mui_window::Screen_kind::book` has no screen yet.
 - Themed dynamic gumps draw their art (objects, shapes, icons, button art) in the day palette, without colour cycling or night tint.
 - Themed dynamic buttons show their art on a plate; there is no label text for buttons.
 - A themed gump's skin is repainted with the gump each time it is drawn; only its frame, panel, tab and well are cached.
