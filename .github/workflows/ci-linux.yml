@@ -55,6 +55,9 @@ on:
       - ".github/workflows/ci-linux.yml"
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   ci-linux:
     runs-on: ubuntu-latest
@@ -128,6 +131,8 @@ jobs:
             CXX=${OVERRIDE_CXX} CC=${OVERRIDE_CC}
       - name: Build
         run: make -j 2
+      - name: Check
+        run: make -j 2 check
   notify:
     if: ${{ always() }}
     needs:

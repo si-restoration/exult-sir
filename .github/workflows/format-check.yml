@@ -2,10 +2,15 @@ name: Format check
 
 on:
   pull_request:
+  push:
+    branches:
+      - "feature/**"
+      - "fix/**"
+  workflow_dispatch:
 
 jobs:
   clang-format-check:
-    name: Clang-Format Check (informational)
+    name: Clang-Format Check
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -14,4 +19,3 @@ jobs:
         uses: jidicula/clang-format-action@v4.18.0
         with:
           clang-format-version: 19
-        continue-on-error: true

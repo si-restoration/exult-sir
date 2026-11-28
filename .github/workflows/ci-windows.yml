@@ -53,6 +53,9 @@ on:
       - ".github/workflows/ci-windows.yml"
   workflow_dispatch:
     
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   ci-windows:
     runs-on: ${{ matrix.runner }}
@@ -86,6 +89,9 @@ jobs:
             ${{ matrix.env }}-gimp ${{ matrix.env }}-icu
       - name: Checkout code
         uses: actions/checkout@v6
+      - name: Generate flex headers
+        # gumps/misc_buttons.o includes exult_flx.h without a make dependency on it, so a parallel build can compile it first
+        run: make -j 5 -f Makefile.mingw DEBUG=1 USECODE_DEBUGGER=1 data/exult_flx.h data/exult_bg_flx.h data/exult_si_flx.h
       - name: Build
         run: |
           make -j 5 -f Makefile.mingw DEBUG=1 USECODE_DEBUGGER=1 DISTPATH=dist Exult.exe mods exult_studio.exe tools u7shp.exe exult_shp.exe exconfig.exe dist studiodist toolsdist plugindist aseprite-plugindist
