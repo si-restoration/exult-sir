@@ -198,7 +198,13 @@ inline float Shaded_cloud_cover(const Shaded_weather_set& set, const Shaded_poin
 	constexpr auto world = static_cast<float>(shaded_world_pixels);
 	// Shortest way round the wrapped world, in pixels.
 	auto wrap = [](float d) {
-		d = std::fmod(d, world);
+		// Subtraction rather than fmod: the compiler may call fmod even when d is inside one world (no errno on macOS).
+		while (d >= world) {
+			d -= world;
+		}
+		while (d <= -world) {
+			d += world;
+		}
 		if (d > world * 0.5f) {
 			d -= world;
 		} else if (d < -world * 0.5f) {
@@ -209,11 +215,15 @@ inline float Shaded_cloud_cover(const Shaded_weather_set& set, const Shaded_poin
 	float cover = 0.0f;
 	for (const Shaded_cloud& c : set.clouds) {
 		const Shaded_cloud_mask& m  = set.masks[static_cast<size_t>(c.mask)];
-		const float              u  = wrap(p.x * static_cast<float>(c_tilesize) - c.wx);
-		const float              v  = wrap(p.y * static_cast<float>(c_tilesize) - c.wy);
-		const int                mx = static_cast<int>(std::floor(u)) - m.x0;
-		const int                my = static_cast<int>(std::floor(v)) - m.y0;
-		if (mx < 0 || my < 0 || mx >= m.w || my >= m.h) {
+		// Most pixels are outside most clouds: test x before working out y.
+		const float u  = wrap(p.x * static_cast<float>(c_tilesize) - c.wx);
+		const int   mx = static_cast<int>(std::floor(u)) - m.x0;
+		if (mx < 0 || mx >= m.w) {
+			continue;
+		}
+		const float v  = wrap(p.y * static_cast<float>(c_tilesize) - c.wy);
+		const int   my = static_cast<int>(std::floor(v)) - m.y0;
+		if (my < 0 || my >= m.h) {
 			continue;
 		}
 		cover += static_cast<float>(set.mask_data[m.offset + static_cast<size_t>(my) * static_cast<size_t>(m.w) + static_cast<size_t>(mx)])
@@ -300,7 +310,12 @@ inline float Shaded_fog_factor(const Shaded_light_params& params, const Shaded_p
 	constexpr auto tiles = static_cast<float>(c_num_tiles);
 	// Shortest way round the wrapped world, in tiles.
 	auto wrap = [](float d) {
-		d = std::fmod(d, tiles);
+		while (d >= tiles) {
+			d -= tiles;
+		}
+		while (d <= -tiles) {
+			d += tiles;
+		}
 		if (d > tiles * 0.5f) {
 			d -= tiles;
 		} else if (d < -tiles * 0.5f) {
