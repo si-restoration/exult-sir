@@ -168,6 +168,7 @@ Why not FreeType now: Exult itself links neither FreeType nor SDL_ttf (FreeType 
 |---|---|---|
 | Game menu | `Mui_game_menu` | Return, Journey Log, Options, Cheats (when enabled), Quit (classic Yesno). |
 | Options | `Mui_options_window` | Tabs Video, Audio, Engine, Display, Input, UI, Advanced. Cross-tab search in the title bar; help line; badges; Reset page, Cancel, Apply. |
+| Key bindings | `Mui_keys_editor`, `Mui_keys_model` (end of the Input tab) | Every bindable action with its keys, grouped Game keys, Cheat keys, Map editor keys; rebind by pressing a key, conflict questions, From mod and Overridden by mod badges, Unbind, Reset, Reset all keys, filter. See Key Bindings below. |
 | Advanced | `Mui_config_editor` (inside Options) | exult.cfg tree with counts, filter, full paths, typed controls, Applies now / Needs restart, Changed from default, Reset to default, Not set rows, "Other" for unknown keys. |
 | Journey Log | `Mui_journey_window` | Cards or list, thumbnails, search, sort, details panel (saved at, in-game time, play time, party, game, mod, running build), New save, Save here, Load, Rename, Delete. |
 | Cheats | `Mui_cheat_window` | Red accent, standing warning, sidebar Player, World & time, NPCs, Teleport, Global flags, Usecode, Map editor; opens the text-mode menus for the deep tools and "Open classic cheat screen" for the whole RootMenu. |
@@ -325,6 +326,7 @@ Run it headless only: `SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy EXULT_MUI_T
 | gumps/Mui_game_menu.{h,cc} | Game menu. |
 | gumps/Mui_options_model.{h,cc}, gumps/Mui_options.{h,cc} | Options window. |
 | gumps/Mui_config_meta.{h,cc}, gumps/Mui_config_editor.{h,cc} | Advanced tab. |
+| gumps/Mui_keys_model.{h,cc}, gumps/Mui_keys_editor.{h,cc} | Key bindings on the Input tab (model and widgets). |
 | gumps/Mui_journey_log.{h,cc} | Journey Log. |
 | gumps/Mui_cheats.{h,cc} | Cheat window. |
 | gumps/Mui_selftest.{h,cc} | Headless test driver. |
@@ -341,3 +343,4 @@ User-visible strings are in data/exultmsg.txt, block 0xC00–0xDFF.
 - Saves do not record the Exult build that wrote them; the details panel shows the running build, labelled as such.
 - Comments in exult.cfg follow `Configuration::write_back` behaviour.
 - The Exult launcher menu stays classic.
+- The key editor cannot bind Escape, Alt-X or Ctrl-Alt-S, does not edit a mod's patchkeys.txt, and does not add new rows for actions that need numbers (they can only be rekeyed where a keys file binds them).
