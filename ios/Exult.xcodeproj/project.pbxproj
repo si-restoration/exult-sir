@@ -299,6 +299,20 @@
 			remoteGlobalIDString = 8A7F1F711DE5B72A0066F6FC;
 			remoteInfo = expack;
 		};
+		69B22272C470E0D88DC05244 /* quests */ = {
+			isa = PBXGroup;
+			children = (
+				5C41E3AAFF54612892CEAAAD /* quest_defs.cc */,
+				36A5653EFB3109D96E9CB90A /* quest_expr.cc */,
+				0ACD40DC8D4FC09E9DCE02C6 /* quest_state.cc */,
+				2C00F06465287194ABE06BC5 /* quest_defs.h */,
+				81E112C506A9396C077EFC3B /* quest_expr.h */,
+				F536B515033CD6250EDC110A /* quest_state.h */,
+				DA1AA888C3E19E068CEC1DA1 /* Makefile.am */,
+			);
+			name = quests;
+			sourceTree = "<group>";
+		};
 		8A599C20246058A9006E3252 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 8A599C1C246058A9006E3252 /* libmt32emu.xcodeproj */;
@@ -1441,20 +1455,6 @@
 			name = imagewin;
 			sourceTree = "<group>";
 		};
-		69B22272C470E0D88DC05244 /* quests */ = {
-			isa = PBXGroup;
-			children = (
-				5C41E3AAFF54612892CEAAAD /* quest_defs.cc */,
-				36A5653EFB3109D96E9CB90A /* quest_expr.cc */,
-				0ACD40DC8D4FC09E9DCE02C6 /* quest_state.cc */,
-				2C00F06465287194ABE06BC5 /* quest_defs.h */,
-				81E112C506A9396C077EFC3B /* quest_expr.h */,
-				F536B515033CD6250EDC110A /* quest_state.h */,
-				DA1AA888C3E19E068CEC1DA1 /* Makefile.am */,
-			);
-			name = quests;
-			sourceTree = "<group>";
-		};
 		E700DE351A6E3478006C8BE4 /* gumps */ = {
 			isa = PBXGroup;
 			children = (
@@ -2014,32 +2014,6 @@
 				E700DD5E1A6E3121006C8BE4 /* sfxinf.cc in Sources */,
 				E700DCAE1A6E30A7006C8BE4 /* shapeid.cc in Sources */,
 				8A33B5EF2C2051B800075AF4 /* AdvancedOptions_gump.cc in Sources */,
-				53752C3E4B2573A7976788FF /* Mui_cheats.cc in Sources */,
-				D0C70A3E5B1E4C2F9A6B0001 /* Mui_cheats_doctor.cc in Sources */,
-				EBA86E0A69734CB47CC4FB84 /* Mui_config_editor.cc in Sources */,
-				EF42F9A24833BD791AD80390 /* Mui_config_meta.cc in Sources */,
-				FA89D6BFC421B0161E648031 /* Mui_dialogue.cc in Sources */,
-				23E0095FE286B08E09225CB9 /* Mui_dialogue_test.cc in Sources */,
-				5FD5D30D88C6600DFC1A53FD /* Mui_font.cc in Sources */,
-				85BF55C2BB60BDDFA9C8D581 /* Mui_game_menu.cc in Sources */,
-				0F48ACC8A99804CB91D0CFBC /* Mui_journey_log.cc in Sources */,
-				7A807127AAAD042061EAFDEC /* Inv_categories.cc in Sources */,
-				A6E0D804994BA68981E5C2D0 /* Inv_model.cc in Sources */,
-				CFB5291DD1D3EDCAF42AA65C /* Inv_test.cc in Sources */,
-				3D7A19C25E0B4F6A8B1C2D01 /* Inventory_gump.cc in Sources */,
-				D4A7227D962E3A1CEC0233BA /* quest_defs.cc in Sources */,
-				A7667441EDDC3736A7E607D6 /* quest_expr.cc in Sources */,
-				0A03290E935C41CABE1298D2 /* quest_state.cc in Sources */,
-				41C67A0A622336E69E123571 /* Mui_keys_editor.cc in Sources */,
-				5A586572CD137C766CC2AB69 /* Mui_keys_model.cc in Sources */,
-				398FDC355B8932A69CD2DDBC /* Mui_options.cc in Sources */,
-				12900DF5323DB5B1B26D6CE2 /* Mui_options_model.cc in Sources */,
-				B1CC8AF349F3F7D4F3B1FF2C /* Mui_painter.cc in Sources */,
-				367E5709A2C669FF3012D52A /* Mui_router.cc in Sources */,
-				FB26D4E6E07E540C2A17B6CB /* Mui_selftest.cc in Sources */,
-				472F707B99B445BF25E0ED59 /* Mui_theme.cc in Sources */,
-				38341016B3F05D5BAB82A874 /* Mui_widgets.cc in Sources */,
-				1A1D761FA58E83402E0AB85E /* Mui_window.cc in Sources */,
 				8A33B5EC2C2051B800075AF4 /* ConfigSetting_widget.cc in Sources */,
 				8A33B5E92C2051B800075AF4 /* DropDown_widget.cc in Sources */,
 				8A33B5E62C2051B800075AF4 /* Scrollable_widget.cc in Sources */,
@@ -2176,6 +2150,9 @@
 				E700DF4F1A6E34C6006C8BE4 /* ucmachine.cc in Sources */,
 				8A38EB772E2AA11300450868 /* playscene.cc in Sources */,
 				F06C4496E2F351E3A996A6A8 /* questlog.cc in Sources */,
+				D4A7227D962E3A1CEC0233BA /* quest_defs.cc in Sources */,
+				A7667441EDDC3736A7E607D6 /* quest_expr.cc in Sources */,
+				0A03290E935C41CABE1298D2 /* quest_state.cc in Sources */,
 				E700DBBA1A6E2CE7006C8BE4 /* Audio.cc in Sources */,
 				E700DC1F1A6E2CE7006C8BE4 /* XMidiFile.cpp in Sources */,
 				E700DC9F1A6E30A7006C8BE4 /* gamerend.cc in Sources */,

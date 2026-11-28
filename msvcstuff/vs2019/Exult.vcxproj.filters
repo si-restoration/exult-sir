@@ -5,6 +5,9 @@
       <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
       <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
     </Filter>
+    <Filter Include="quests">
+      <UniqueIdentifier>{5c0e9d1a-2b7f-4e63-9a41-7d3f6b8e2c15}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Header Files">
       <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
       <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
@@ -15,9 +18,6 @@
     </Filter>
     <Filter Include="audio">
       <UniqueIdentifier>{93823729-846b-4fc5-8384-ef7b60390558}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="quests">
-      <UniqueIdentifier>{5c0e9d1a-2b7f-4e63-9a41-7d3f6b8e2c15}</UniqueIdentifier>
     </Filter>
     <Filter Include="audio\midi_drivers">
       <UniqueIdentifier>{3a14c202-8e85-45cb-ac4b-7ae6f3c5599b}</UniqueIdentifier>
@@ -70,14 +70,14 @@
     <None Include="..\..\audio\Makefile.am">
       <Filter>audio</Filter>
     </None>
-    <None Include="..\..\audio\module.mk">
-      <Filter>audio</Filter>
-    </None>
     <None Include="..\..\quests\Makefile.am">
       <Filter>quests</Filter>
     </None>
     <None Include="..\..\quests\module.mk">
       <Filter>quests</Filter>
+    </None>
+    <None Include="..\..\audio\module.mk">
+      <Filter>audio</Filter>
     </None>
     <None Include="..\..\audio\mtest">
       <Filter>audio</Filter>
@@ -130,6 +130,18 @@
   <ItemGroup>
     <ClCompile Include="..\..\files\crc.cc">
       <Filter>files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\questlog.cc">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\quests\quest_defs.cc">
+      <Filter>quests</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\quests\quest_expr.cc">
+      <Filter>quests</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\quests\quest_state.cc">
+      <Filter>quests</Filter>
     </ClCompile>
     <ClCompile Include="..\..\files\Flat.cc">
       <Filter>files</Filter>
@@ -272,9 +284,6 @@
     <ClCompile Include="..\..\playscene.cc">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\questlog.cc">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\readnpcs.cc">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -349,15 +358,6 @@
     </ClCompile>
     <ClCompile Include="..\..\audio\VocAudioSample.cc">
       <Filter>audio</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\quests\quest_defs.cc">
-      <Filter>quests</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\quests\quest_expr.cc">
-      <Filter>quests</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\quests\quest_state.cc">
-      <Filter>quests</Filter>
     </ClCompile>
     <ClCompile Include="..\..\audio\WavAudioSample.cc">
       <Filter>audio</Filter>
@@ -805,6 +805,18 @@
     <ClInclude Include="..\..\actions.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\questlog.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\quests\quest_defs.h">
+      <Filter>quests</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\quests\quest_expr.h">
+      <Filter>quests</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\quests\quest_state.h">
+      <Filter>quests</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\actors.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -996,15 +1008,6 @@
     </ClInclude>
     <ClInclude Include="..\..\audio\VocAudioSample.h">
       <Filter>audio</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\quests\quest_defs.h">
-      <Filter>quests</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\quests\quest_expr.h">
-      <Filter>quests</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\quests\quest_state.h">
-      <Filter>quests</Filter>
     </ClInclude>
     <ClInclude Include="..\..\audio\WavAudioSample.h">
       <Filter>audio</Filter>
@@ -1568,9 +1571,6 @@
       <Filter>gumps</Filter>
     </ClInclude>
     <ClInclude Include="..\..\playscene.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\questlog.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\cheat_screen_strings.h">
