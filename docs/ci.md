@@ -10,7 +10,7 @@ Every push to `feature/*` and `fix/*` in `si-restoration/exult-sir` runs the wor
 | `ci-macos` | macos-latest | autoreconf, configure, `make`, then `make check` |
 | `ci-windows` | windows-2022 and windows-11-arm | MSYS2 MinGW builds (UCRT64, clang64, clangarm64) via `Makefile.mingw`, plus the installers |
 | `ci-msvc` | windows-2022 | Visual Studio build of Exult and Exult Studio |
-| `format-check` | ubuntu-latest | clang-format 19 against the upstream `.clang-format` (132 columns, tabs). Blocking on `feature/*`, `fix/*` pushes and on pull requests |
+| `format-check` | ubuntu-latest | clang-format 19 against the upstream `.clang-format` (132 columns, tabs). Blocking on `feature/*`, `fix/*` pushes and on pull requests, but only for lines changed against upstream `master` (the base tree has existing violations in about 20 files, which upstream treats as informational) |
 
 Superseded runs on the same branch are cancelled (`concurrency`), to save minutes.
 
@@ -28,7 +28,7 @@ Upstream-only jobs are gated with `github.repository_owner == 'exult'`, so they 
 
 ## Windows failure on `sir-v0.9.0-beta.1`
 
-The run on 17 Nov 2026 failed on all three MSYS2 jobs for two reasons:
+The run on 17 Nov 2026 (observed on that tag's sources; this base's `misc_buttons.cc` does not include `exult_flx.h`, but the step is harmless and correct) failed on all three MSYS2 jobs for two reasons:
 
 1. `pkg-config: command not found`. The workflow did not install `pkgconf`, so the SDL3 flags were empty. Upstream added `pkgconf` (and `make`) to the package list afterwards; this base already has it.
 2. `gumps/misc_buttons.cc: fatal error: 'exult_flx.h' file not found`. `gumps/misc_buttons.o` includes the generated `data/exult_flx.h` but has no make dependency on it in `Makefile.common`, so with `make -j 5` the object can be compiled before expack has generated the header. The workflow now has a "Generate flex headers" step that builds `data/exult_flx.h`, `data/exult_bg_flx.h` and `data/exult_si_flx.h` first.

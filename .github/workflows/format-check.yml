@@ -1,5 +1,4 @@
 name: Format check
-
 on:
   pull_request:
   push:
@@ -7,7 +6,6 @@ on:
       - "feature/**"
       - "fix/**"
   workflow_dispatch:
-
 jobs:
   clang-format-check:
     name: Clang-Format Check
@@ -15,7 +13,37 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
-      - name: Clang-Format
-        uses: jidicula/clang-format-action@v4.18.0
         with:
-          clang-format-version: 19
+          fetch-depth: 0
+      - name: Install clang-format 19
+        run: pip install clang-format==19.1.7
+      - name: Check lines changed against the merge base
+        # The base tree is not clang-format clean, so only lines changed
+        # relative to upstream master are checked. Fails on any difference.
+        run: |
+          set -eu
+          git remote add upstream-exult https://github.com/exult/exult.git 2>/dev/null || true
+          git fetch --no-tags -q upstream-exult master
+          base=$(git merge-base HEAD upstream-exult/master)
+          echo "Merge base: $base"
+          status=0
+          for f in $(git diff --name-only --diff-filter=AM "$base" HEAD -- '*.cc' '*.h' '*.cpp' '*.hpp' '*.c'); do
+            args=$(git diff -U0 "$base" HEAD -- "$f" | python3 -c '
+          import re, sys
+          for line in sys.stdin:
+              m = re.match(r"@@ -\S+ \+(\d+)(?:,(\d+))? @@", line)
+              if m:
+                  start, n = int(m.group(1)), int(m.group(2) or 1)
+                  if n:
+                      print(f"--lines={start}:{start + n - 1}")
+          ')
+            [ -n "$args" ] || continue
+            # shellcheck disable=SC2086
+            out=$(clang-format --style=file $args "$f" | diff -u "$f" - || true)
+            if [ -n "$out" ]; then
+              echo "::error file=$f::clang-format differences in changed lines"
+              echo "$out"
+              status=1
+            fi
+          done
+          exit $status
