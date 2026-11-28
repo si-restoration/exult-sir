@@ -2282,7 +2282,12 @@ void Shaded_cpu::warm_stop(const uint8_t* stop768, const uint8_t* day768, float 
 		return;
 	}
 	constexpr float gain[3] = {1.0f, 0.80f, 0.55f};    // Amber lamplight.
-	for (int i = 1; i <= shaded_last_lit_index; i++) {
+	// Every colour the light changes, the water too (the colour overlay
+	// lights it; unwarmed, CANDLE turned lit water lilac).
+	for (int i = 1; i < 256; i++) {
+		if (!Shaded_relit_index(i)) {
+			continue;
+		}
 		const float y = 0.299f * stop768[3 * i] + 0.587f * stop768[3 * i + 1] + 0.114f * stop768[3 * i + 2];
 		float       w[3];
 		for (int k = 0; k < 3; k++) {
