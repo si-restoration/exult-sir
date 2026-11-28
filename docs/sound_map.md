@@ -13,10 +13,11 @@ With no `sound_map.txt` nothing changes. Every sound plays the number the engine
 3. [Keys](#keys)
 4. [Which rule wins](#which-rule-wins)
 5. [Examples](#examples)
-6. [Choosing original or mod sounds](#choosing-original-or-mod-sounds)
-7. [Loading and error handling](#loading-and-error-handling)
-8. [Debugging](#debugging)
-9. [Compatibility notes](#compatibility-notes)
+6. [Black Gate and Serpent Isle](#black-gate-and-serpent-isle)
+7. [Choosing original or mod sounds](#choosing-original-or-mod-sounds)
+8. [Loading and error handling](#loading-and-error-handling)
+9. [Debugging](#debugging)
+10. [Compatibility notes](#compatibility-notes)
 ---
 ## File format
 One statement per line. A `#` starts a comment, either on its own line or after whitespace at the end of a line. Blank lines are ignored. Keywords and keys are lower case. Numbers are decimal or `0x` hex.
@@ -123,6 +124,9 @@ rule event=gump_open gump=spellbook -> 1010
 rule event=page_turn gump=spellbook dir=next -> 1012
 rule event=page_turn gump=spellbook dir=prev -> 1013
 ```
+## Black Gate and Serpent Isle
+The file is looked up as `<PATCH>/sound_map.txt` in whichever game is running, so a Black Gate mod and a Serpent Isle mod each ship their own. The two games number their sounds differently, so write numbers for the game the file belongs to and add `game bg` or `game si` when the same patch folder could be used by both. Function numbers (`fn`), shapes and gump shapes are also per game. The event kinds and keys are the same in both. A rule that names a gump, shape or function the running game does not have simply never matches.
+
 ## Choosing original or mod sounds
 The setting `config/audio/effects/mod_sounds` in `exult.cfg` selects:
 * `yes` (the default, also used when the key is missing): the mod's loose files and `sound_map.txt` are used.
