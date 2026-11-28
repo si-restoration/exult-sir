@@ -1,0 +1,123 @@
+# Screen matrix (FEAT-005): every themed screen in one style at one Menu size, each with
+# expect-standard where it is a Mui_window, and a shot in ${SHOTS}/after/<style>-<size>-<screen>.png.
+# STYLE (ultima or modern) and SIZE (100 or 150) come from the environment; run with
+# tools/mui/tests/run.sh --matrix (it loops the four combinations on a mod with a quest file).
+# The screens that are not Mui_window (conversation panel, container list view, party inventory)
+# are checked with their own commands instead of expect-standard.
+display 1280 800
+wait 1500
+inv-gump free-avatar
+inv-party 1 2
+inv-gather 1 2
+inv-clear 0
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new sword 599 0 1 bag:bag
+style ${STYLE}
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/inventory_group_by none
+inv-gump container-view list
+set-config config/gameplay/menu_scale ${SIZE}
+wait 300
+# --- game menu
+open menu
+wait 400
+expect-scale ${SIZE}
+expect-standard
+expect-frame
+shot ${SHOTS}/after/${STYLE}-${SIZE}-game-menu.png
+close
+wait 300
+# --- Options: the first group, a deep group, then the search results
+open options
+wait 500
+expect-standard
+shot ${SHOTS}/after/${STYLE}-${SIZE}-options-first.png
+close
+wait 300
+open options gameplay/combat
+wait 500
+expect-standard
+shot ${SHOTS}/after/${STYLE}-${SIZE}-options-deep.png
+click options.search
+type sound
+wait 400
+expect-standard
+shot ${SHOTS}/after/${STYLE}-${SIZE}-options-search.png
+close
+wait 300
+# --- Journey Log
+open journey
+wait 500
+expect-standard
+shot ${SHOTS}/after/${STYLE}-${SIZE}-journey-log.png
+close
+wait 300
+# --- cheats
+open cheats
+wait 500
+expect-standard
+shot ${SHOTS}/after/${STYLE}-${SIZE}-cheats.png
+close
+wait 300
+# --- quest journal
+open quests
+wait 500
+expect-standard
+shot ${SHOTS}/after/${STYLE}-${SIZE}-quest-journal.png
+close
+wait 300
+# --- choice dialogs: Yes/No, the "Keep these settings?" question (it needs a display change to
+# open for real, so it is asked with its own text), and a number prompt
+open shell-demo
+wait 300
+ask Really do it?
+wait 400
+expect-standard
+shot ${SHOTS}/after/${STYLE}-${SIZE}-yes-no.png
+key n
+wait 300
+ask Keep these settings?
+wait 400
+expect-standard
+shot ${SHOTS}/after/${STYLE}-${SIZE}-keep-settings.png
+key n
+wait 300
+prompt-number 1 10 1 5
+wait 400
+expect-standard
+shot ${SHOTS}/after/${STYLE}-${SIZE}-number.png
+key return
+wait 300
+close
+wait 300
+# --- container list view (skin, not a Mui_window)
+inv-gump open-classic bag:bag
+wait 400
+inv-gump expect-skin bag:bag 100
+shot ${SHOTS}/after/${STYLE}-${SIZE}-container-list.png
+inv-gump close-classic bag:bag
+wait 200
+# --- party inventory
+inv-gump open
+wait 400
+inv-gump expect-skin inventory 100
+inv-gump expect-label-fits
+shot ${SHOTS}/after/${STYLE}-${SIZE}-party-inventory.png
+inv-gump close
+wait 200
+# --- conversation panel
+talk Stefano
+wait 500
+expect-conv-opacity 100
+shot ${SHOTS}/after/${STYLE}-${SIZE}-conversation.png
+key space
+wait 300
+conv-choose-key bye
+wait 800
+expect-conv-chosen bye
+# --- put the test settings back
+set-config config/gameplay/inventory_group_by none
+set-config config/gameplay/menu_scale none
+inv-gump container-view picture
+quit

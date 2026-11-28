@@ -2,7 +2,11 @@
 # Run headless Mui_selftest scripts against a throwaway mod, foreground, one
 # process per script. Needs Serpent Isle; its path is read from the user's
 # exult.cfg (read only). Never installs and never writes to the user's saves.
-#   tools/mui/tests/run.sh [script.mui ...]     (default: every *.mui here)
+#   tools/mui/tests/run.sh [script.mui ...]     (default: every *.mui here, then the screen matrix)
+#   tools/mui/tests/run.sh --matrix             (only the screen matrix)
+# The matrix (matrix/matrix.mui) runs once for each style (ultima, modern) and each Menu size
+# (100, 150) on a second throwaway mod that also carries quests/mui/quests.txt, so the Quest
+# Journal opens. Every screen gets expect-standard and a shot in $SHOTS/after/<style>-<size>-<screen>.png.
 # Environment:
 #   RUN    scratch folder (default $TMPDIR/ui-consistency-run)
 #   SHOTS  folder for screenshots (default $RUN/shots), exported to scripts
@@ -17,8 +21,10 @@ RUN=${RUN:-${TMPDIR:-/tmp}/ui-consistency-run}
 SHOTS=${SHOTS:-$RUN/shots}
 CFG=${EXULT_USER_CFG:-$HOME/Library/Preferences/exult.cfg}
 GAMEPATH=$(sed -n '/<silverseed>/,/<\/silverseed>/s:.*<path>\(.*\)</path>.*:\1:p' "$CFG" | head -1)
-mkdir -p "$RUN/mods/uic/data" "$RUN/gamedat" "$RUN/saves" "$SHOTS"
-cat > "$RUN/mods/uic.cfg" <<MOD
+mkdir -p "$RUN/mods/uic/data" "$RUN/mods/uicq/data" "$RUN/gamedat" "$RUN/saves" "$SHOTS/after"
+cp "$ENGINE/quests/mui/quests.txt" "$RUN/mods/uicq/data/"
+for MODNAME in uic uicq; do
+cat > "$RUN/mods/$MODNAME.cfg" <<MOD
 <mod_info>
  <display_string>
 UI CONSISTENCY TEST
@@ -37,6 +43,7 @@ UI CONSISTENCY TEST
  </savegame_path>
 </mod_info>
 MOD
+done
 cat > "$RUN/exult.cfg" <<CONF
 <config>
   <disk>
@@ -57,15 +64,33 @@ cat > "$RUN/exult.cfg" <<CONF
   </audio>
 </config>
 CONF
-[ $# -gt 0 ] || set -- "$HERE"/*.mui
+MATRIX=0
+if [ "$1" = "--matrix" ]; then
+	MATRIX=1
+	set --
+elif [ $# -eq 0 ]; then
+	MATRIX=2
+	set -- "$HERE"/*.mui
+fi
 FAILED=0
-for script in "$@"; do
+run_one() {	# script mod
 	cp "$RUN/exult.cfg" "$RUN/exult.run.cfg"
-	echo "== $script"
+	echo "== $1 ${STYLE:+($STYLE $SIZE)}"
 	SHOTS=$SHOTS SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy \
-		EXULT_MUI_TEST="$script" EXULT_MUI_TEST_TIMEOUT=${EXULT_MUI_TEST_TIMEOUT:-120} \
-		"$BIN" -c "$RUN/exult.run.cfg" --game silverseed --mod uic --nomenu > "$RUN/log.txt" 2>&1 || true
+		EXULT_MUI_TEST="$1" EXULT_MUI_TEST_TIMEOUT=${EXULT_MUI_TEST_TIMEOUT:-120} \
+		"$BIN" -c "$RUN/exult.run.cfg" --game silverseed --mod "$2" --nomenu > "$RUN/log.txt" 2>&1 || true
 	grep -E "MUI-TEST (PASS|FAIL|DONE)" "$RUN/log.txt" | tee "$RUN/last.txt" | grep -E "FAIL|DONE" || true
 	grep -q "DONE [0-9]* pass 0 fail" "$RUN/last.txt" || FAILED=1
+}
+for script in "$@"; do
+	run_one "$script" uic
 done
+if [ $MATRIX -gt 0 ]; then
+	for STYLE in ultima modern; do
+		for SIZE in 100 150; do
+			export STYLE SIZE
+			run_one "$HERE/matrix/matrix.mui" uicq
+		done
+	done
+fi
 exit $FAILED
