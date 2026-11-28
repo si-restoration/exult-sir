@@ -1,0 +1,69 @@
+# Ticks (R10, R12): a classic gump that has a checkmark in stock Exult keeps a tick. In Classic
+# every picture, list view and paperdoll has its checkmark; in Enhanced and Modern a themed
+# classic gump (gump_info.txt dynamic elements, here Serpent Isle's gump 27) draws its close
+# control as a tick, not an X; only the windows of the UI Standard (the list view, the paperdoll's
+# title bar) have the X. Run with run.sh.
+display 1280 800
+wait 1500
+inv-gump free-avatar
+inv-party 1 2
+inv-gather 1 2
+inv-clear 0
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new sword 599 0 1 bag:bag
+# --- Classic: the checkmark everywhere
+style none
+inv-gump container-view picture
+wait 300
+inv-gump open-classic bag:bag
+wait 300
+inv-gump expect-tick bag:bag yes
+inv-gump close-classic bag:bag
+inv-gump open-classic npc:0
+wait 300
+inv-gump expect-tick npc:0 yes
+inv-gump close-classic npc:0
+inv-gump container-view list
+inv-gump open-classic bag:bag
+wait 300
+inv-gump expect-tick bag:bag yes
+inv-gump close-classic bag:bag
+inv-gump container-view picture
+inv-gump open-shape bag:bag 27
+wait 300
+inv-gump expect-tick bag:bag yes
+inv-gump close-classic bag:bag
+# --- Enhanced and Modern: pictures keep the tick, the themed gump 27 draws a tick
+style ultima
+wait 300
+inv-gump open-classic bag:bag
+wait 300
+inv-gump expect-tick bag:bag yes
+inv-gump close-classic bag:bag
+inv-gump open-shape bag:bag 27
+wait 300
+inv-gump expect-tick bag:bag yes
+inv-gump close-classic bag:bag
+inv-gump open-classic npc:0
+wait 300
+inv-gump expect-tick npc:0 no
+inv-gump close-classic npc:0
+style modern
+wait 300
+inv-gump open-classic bag:bag
+wait 300
+inv-gump expect-tick bag:bag yes
+inv-gump close-classic bag:bag
+inv-gump open-shape bag:bag 27
+wait 300
+inv-gump expect-tick bag:bag yes
+shot ${SHOTS}/after/r2-modern-gump27.png
+inv-gump close-classic bag:bag
+inv-gump container-view list
+inv-gump open-classic bag:bag
+wait 300
+inv-gump expect-tick bag:bag no
+inv-gump close-classic bag:bag
+inv-gump container-view picture
+quit

@@ -20,6 +20,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define CONTAINER_LIST_GUMP_H
 
 #include "Gump.h"
+#include "Mui_theme.h"
 #include "gumpinf.h"
 
 #include <memory>
@@ -27,6 +28,14 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <vector>
 
 class Dynamic_list_widget;
+
+// Gump_skin::Art_band without the header: top, bottom, keep_l, keep_r.
+struct Gump_skin_band {
+	int top    = -1;
+	int bottom = -1;
+	int keep_l = 0;
+	int keep_r = 0;
+};
 
 /*
  *  The list view of a container: a background (by default the scroll
@@ -85,6 +94,14 @@ public:
 		return close_rect;
 	}
 
+	// The standard frame of the themed view as last painted.
+	bool frame_metrics(Mui_frame_rects& out) const override;
+	// The title bar's text: the container's name, after its owner's when a
+	// party member carries it ("Iolo: Backpack").
+	std::string title_text() const;
+	// Themed: the picture's centre and the list window's, display pixels (for the tests).
+	bool picture_centres(int& picture_cx, int& window_cx) const;
+
 	bool mousewheel_up(int mx, int my) override;
 	bool mousewheel_down(int mx, int my) override;
 
@@ -110,6 +127,11 @@ private:
 	int               pic_y = 0;
 	Checkmark_button* check = nullptr;    // On the picture.
 	TileRect          close_rect{0, 0, 0, 0};    // The themed X (screen), empty when not themed.
+	bool              themed      = false;        // Laid out for the skin (picture centred, title bar).
+	int               check_dx    = 0;            // The checkmark's place on the picture, from its hotspot.
+	int               check_dy    = 0;
+	int               title_extra = 0;            // Game pixels the title bar adds above the panel.
+	std::unique_ptr<Mui_frame_rects> last_frame;   // The frame last painted (themed).
 	// Object last found in the picture by find_object(), or null.
 	Game_object* picture_hit = nullptr;
 	// The container the gump was opened for; the arrows step through the
@@ -121,6 +143,8 @@ private:
 	void        step(int delta);
 	void        show_container(Container_game_object* cont);
 	void        set_picture();
+	// The strip the picture's checkmark sits on (Gump_skin::find_band).
+	Gump_skin_band picture_band() const;
 	bool        on_picture(int sx, int sy) const;
 	void        paint_background();
 	void        paint_title();

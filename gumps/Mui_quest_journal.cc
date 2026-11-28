@@ -585,8 +585,9 @@ int Mui_quest_window::group_count(bool main) const {
 }
 
 void Mui_quest_window::preferred_size(float& w, float& h) const {
-	w = 900;
-	h = 660;
+	// The reference size of the UI Standard.
+	w = main_w_ref;
+	h = main_h_ref;
 }
 
 std::string Mui_quest_window::default_help() const {

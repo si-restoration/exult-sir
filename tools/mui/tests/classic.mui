@@ -1,0 +1,77 @@
+# Classic stays as it was (R12): the stock gumps in the Classic style, each dumped to
+# ${SHOTS}/classic/<name>.png (the screen) and <name>.pgm (the gump's own layer, without the
+# world behind it) for a pixel comparison with the dumps of the base build
+# (tools/mui/tests/classic-compare.py compares the .pgm files). Pictures and the paperdolls keep their checkmark.
+display 1280 800
+wait 1500
+inv-gump free-avatar
+inv-party 1 2
+inv-gather 1 2
+inv-clear 0
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new sword 599 0 1 bag:bag
+inv-new chest 800 0 1 npc:1
+inv-new drawers 416 0 1 npc:1
+inv-new barrel 819 0 1 npc:1
+style none
+set-config config/gameplay/menu_opacity none
+inv-gump container-view picture
+wait 300
+inv-gump open-classic bag:bag
+inv-gump move-classic bag:bag 120 80
+wait 400
+shot ${SHOTS}/classic/bag.png
+dump-gump ${SHOTS}/classic/bag.pgm bag:bag
+inv-gump close-classic bag:bag
+inv-gump open-classic bag:pack
+inv-gump move-classic bag:pack 120 80
+wait 400
+shot ${SHOTS}/classic/backpack.png
+dump-gump ${SHOTS}/classic/backpack.pgm bag:pack
+inv-gump close-classic bag:pack
+inv-gump open-classic bag:chest
+inv-gump move-classic bag:chest 120 80
+wait 400
+shot ${SHOTS}/classic/chest.png
+dump-gump ${SHOTS}/classic/chest.pgm bag:chest
+inv-gump close-classic bag:chest
+inv-gump open-classic bag:drawers
+inv-gump move-classic bag:drawers 120 80
+wait 400
+shot ${SHOTS}/classic/drawers.png
+dump-gump ${SHOTS}/classic/drawers.pgm bag:drawers
+inv-gump close-classic bag:drawers
+inv-gump open-classic bag:barrel
+inv-gump move-classic bag:barrel 120 80
+wait 400
+shot ${SHOTS}/classic/barrel.png
+dump-gump ${SHOTS}/classic/barrel.pgm bag:barrel
+inv-gump close-classic bag:barrel
+inv-gump open-classic npc:0
+inv-gump move-classic npc:0 120 80
+wait 400
+shot ${SHOTS}/classic/paperdoll-avatar.png
+dump-gump ${SHOTS}/classic/paperdoll-avatar.pgm npc:0
+inv-gump close-classic npc:0
+inv-gump open-classic npc:1
+inv-gump move-classic npc:1 120 80
+wait 400
+shot ${SHOTS}/classic/paperdoll-companion.png
+dump-gump ${SHOTS}/classic/paperdoll-companion.pgm npc:1
+inv-gump close-classic npc:1
+inv-gump container-view list
+inv-gump open-classic bag:bag
+inv-gump move-classic bag:bag 60 40
+wait 400
+shot ${SHOTS}/classic/list-bag.png
+dump-gump ${SHOTS}/classic/list-bag.pgm bag:bag
+inv-gump close-classic bag:bag
+inv-gump container-view picture
+open classic-menu
+wait 400
+shot ${SHOTS}/classic/game-menu.png
+dump-gump ${SHOTS}/classic/game-menu.pgm
+close
+wait 300
+quit

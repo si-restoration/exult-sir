@@ -28,6 +28,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "Mui_font.h"
 #include "Mui_router.h"
 #include "Mui_widgets.h"
+#include "Mui_window.h"
 #include "actors.h"
 #include "cheat.h"
 #include "contain.h"
@@ -60,33 +61,17 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
+#include <functional>
+#include <iterator>
 
 namespace {
-	// The grid of the list part, in reference pixels (the sidebar is left of it).
-	constexpr float ref_w = 560;
-	constexpr float ref_h = 420;
-	constexpr float side_min = 190;
+	// The sidebar tree's width, reference pixels (it grows to its longest label).
+	constexpr float side_min = 220;
 	constexpr float side_max = 360;
-	constexpr float side_top = 44;
-
-	constexpr float row_h       = 24;
-	constexpr float strip_h     = 28;
-	constexpr float rows_x      = 8;
-	constexpr float rows_y      = 84;
-	constexpr float rows_w      = 544;
-	constexpr float rows_bottom = 356;
-	constexpr float popup_w     = 196;
-	constexpr float popup_entry = 20;
-	constexpr int   popup_max   = 7;
-	constexpr float party_y     = 366;
-	constexpr int   page_rows   = 8;
-
-	// The columns of a row, from the left edge of the panel.
-	constexpr float col_item  = 34;
-	constexpr float col_qty   = 300;
-	constexpr float col_wt    = 336;
-	constexpr float col_who   = 372;
-	constexpr float col_where = 440;
+	// An action's list of targets.
+	constexpr float popup_w   = 220;
+	constexpr int   popup_max = 9;
 
 	std::string msg(unsigned id, const char* fallback);
 
@@ -102,10 +87,6 @@ namespace {
 		default:
 			return msg(0x1068, "Companion");
 		}
-	}
-
-	std::string group_button_text(Inv_group g) {
-		return msg(0x1078, "Group by:") + " " + group_label(g) + " v";
 	}
 
 	Mui_tree_node to_tree_node(const Inv_node& n) {
@@ -133,8 +114,9 @@ namespace {
 	int  g_pos_y         = 0;
 
 	std::string msg(unsigned id, const char* fallback) {
+		// Ids past the end of the message file read "Missing String": use the English.
 		const char* text = get_text_msg(id - msg_file_start);
-		return text && *text ? text : fallback;
+		return text && *text && std::strcmp(text, "Missing String") != 0 ? text : fallback;
 	}
 
 	std::string weight_text(int tenths) {
@@ -299,9 +281,13 @@ void Inventory_gump::remember_position() const {
 }
 
 /*
- *  Geometry. The panel is 560 x 420 reference pixels; a reference pixel is
- *  `ui_scale` display pixels, which is that many over the gump layer's
- *  display pixels per game pixel.
+ *  Geometry. The window has the standard frame of every themed window
+ *  (Mui_window::frame_layout): the title bar with the search box and the X,
+ *  then the filter row (Group by, Sort) below it on the left, the tree on the
+ *  left and the list on the right, and the party strip at the bottom. It is
+ *  laid out in skin pixels, which are display pixels, so its title bar is
+ *  the same to the pixel as the Quest Journal's; the game coordinates of the
+ *  engine (drags, drops, clicks) are mapped through the skin.
  */
 
 float Inventory_gump::game_scale() const {
@@ -311,28 +297,21 @@ float Inventory_gump::game_scale() const {
 	return std::max(0.2f, f > 0.0f ? s / f : s);
 }
 
-float Inventory_gump::total_w() const {
-	return side_w_ + ref_w;
+void Inventory_gump::display_size(int& w, int& h) const {
+	Image_window* iwin = gwin->get_win();
+	const float   s    = Mui_theme::ui_scale(iwin->get_display_width(), iwin->get_display_height(), Mui::menu_scale());
+	Mui_window::main_size(iwin->get_display_width(), iwin->get_display_height(), s, w, h);
 }
 
 TileRect Inventory_gump::get_rect() const {
-	const float k = game_scale();
-	return TileRect(x, y, std::max(1, int(std::lround(total_w() * k))), std::max(1, int(std::lround(ref_h * k))));
-}
-
-TileRect Inventory_gump::rect_of(const Ref& r) const {
-	return window_rect_of({r.x + side_w_, r.y, r.w, r.h});
-}
-
-TileRect Inventory_gump::window_rect_of(const Ref& r) const {
-	const TileRect p  = get_rect();
-	const float    kx = float(p.w) / total_w();
-	const float    ky = float(p.h) / ref_h;
-	const int      x0 = p.x + int(std::lround(r.x * kx));
-	const int      y0 = p.y + int(std::lround(r.y * ky));
-	const int      x1 = p.x + int(std::lround((r.x + r.w) * kx));
-	const int      y1 = p.y + int(std::lround((r.y + r.h) * ky));
-	return TileRect(x0, y0, x1 - x0, y1 - y0);
+	Image_window* iwin = gwin->get_win();
+	const float   f    = iwin->get_ui_scale_factor(Image_window::UiLayerGumps);
+	int           dw;
+	int           dh;
+	display_size(dw, dh);
+	// Rounded up, so the gump's layer holds the whole window (laid out at its exact size).
+	const float k = f > 0.0f ? f : 1.0f;
+	return TileRect(x, y, std::max(1, int(std::ceil(float(dw) / k))), std::max(1, int(std::ceil(float(dh) / k))));
 }
 
 TileRect Inventory_gump::get_dirty() {
@@ -343,34 +322,153 @@ bool Inventory_gump::has_point(int sx, int sy) const {
 	return get_rect().has_point(sx, sy);
 }
 
+bool Inventory_gump::to_skin_pt(int mx, int my, int& sx, int& sy) const {
+	if (!skin || last_ks_ <= 0) {
+		return false;
+	}
+	const TileRect r = skin->to_skin(TileRect(mx, my, 1, 1));
+	sx               = r.x;
+	sy               = r.y;
+	return true;
+}
+
+TileRect Inventory_gump::to_game(const TileRect& r) const {
+	if (!skin || last_ks_ <= 0 || r.w <= 0 || r.h <= 0) {
+		return TileRect(0, 0, 0, 0);
+	}
+	return skin->to_game(r);
+}
+
+bool Inventory_gump::lay(Lay& out) const {
+	if (!skin || last_ks_ <= 0) {
+		return false;
+	}
+	const Mui_theme& th = skin->theme();
+	const auto&      m  = th.metrics;
+	const float      s  = last_ks_;
+	auto             px = [s](float ref) {
+        return ref <= 0 ? 0 : std::max(1, int(std::lround(ref * s)));
+	};
+	auto line = [&](Mui_font_role role) {
+		const Mui_text_font* f = Mui_fonts::get().pick(th.font(role).face, int(std::lround(float(th.font(role).px) * s)));
+		return f ? f->height() : px(16);
+	};
+	Lay& L   = out;
+	L.s      = s;
+	// The window at the main window size, exactly (the game rectangle is rounded up to game pixels).
+	int            dw;
+	int            dh;
+	display_size(dw, dh);
+	const TileRect at = skin->to_skin(get_rect());
+	L.fr              = Mui_window::frame_layout(th, s, TileRect(at.x, at.y, std::min(dw, at.w), std::min(dh, at.h)), Mui_window::search_w_ref);
+	L.gap    = px(m.gap);
+	L.ch     = px(m.control_h);
+	L.lab_h  = line(Mui_font_role::small);
+	L.row_h  = px(m.control_h);
+	L.strip_h = L.ch + 2 * L.gap;
+	const Mui_frame_rects& fr  = L.fr;
+	const int              pad = fr.pad;
+	// The body below the title bar, inset as a Mui_window's body (its box pads by 4).
+	const int top = fr.title.y + fr.title.h;
+	L.page        = TileRect(fr.inner.x + pad, top + pad, fr.inner.w - 2 * pad, fr.inner.y + fr.inner.h - top - 2 * pad);
+	const TileRect body(L.page.x + px(4), L.page.y + px(4), L.page.w - 2 * px(4), L.page.h - 2 * px(4));
+	// The filter row: a small label over each dropdown, as the Journal's Region and Sort.
+	L.group_label = TileRect(body.x, body.y, px(220), L.lab_h);
+	L.group       = TileRect(body.x, body.y + L.lab_h + px(2), px(220), L.ch);
+	L.sort_label  = TileRect(L.group.x + L.group.w + px(12), body.y, px(180), L.lab_h);
+	L.sort        = TileRect(L.sort_label.x, L.group.y, px(180), L.ch);
+	L.fr.filters  = TileRect(body.x, body.y, L.sort.x + L.sort.w - body.x, L.group.y + L.group.h - body.y);
+	const int content = L.group.y + L.group.h + px(10);
+	// The party strip at the bottom.
+	const int party_h = px(56);
+	L.party           = TileRect(body.x, body.y + body.h - party_h, body.w, party_h);
+	const int bottom  = L.party.y - px(8);
+	// The tree at the left, as wide as its longest label.
+	const int side_w = std::min(px(side_w_), body.w / 2);
+	L.side           = TileRect(body.x, content, side_w, std::max(0, bottom - content));
+	const int lx     = body.x + side_w + pad;
+	L.list           = TileRect(lx, content, body.x + body.w - lx, std::max(0, bottom - content));
+	L.heading        = TileRect(L.list.x + px(4), L.list.y, L.list.w - px(8), line(Mui_font_role::heading));
+	L.cols           = TileRect(L.list.x, L.heading.y + L.heading.h + px(6), L.list.w, L.lab_h);
+	L.rows           = TileRect(L.list.x, L.cols.y + L.cols.h + px(4), L.list.w - px(10), 0);
+	L.rows.h         = std::max(0, L.list.y + L.list.h - L.rows.y);
+	// The columns, from the right: where, who, weight, quantity; the name takes the rest.
+	L.w_where   = px(140);
+	L.w_who     = px(110);
+	L.w_wt      = px(56);
+	L.w_qty     = px(48);
+	L.col_where = L.rows.x + L.rows.w - L.w_where;
+	L.col_who   = L.col_where - L.w_who;
+	L.col_wt    = L.col_who - L.w_wt;
+	L.col_qty   = L.col_wt - L.w_qty;
+	L.col_icon  = L.rows.x + px(4);
+	L.col_item  = L.rows.x + px(36);
+	return true;
+}
+
+bool Inventory_gump::frame_metrics(Mui_frame_rects& out) const {
+	Lay L;
+	if (!lay(L)) {
+		return false;
+	}
+	out = L.fr;
+	return true;
+}
+
 TileRect Inventory_gump::close_rect() const {
-	return rect_of({530, 10, 22, 22});
+	Lay L;
+	return lay(L) ? L.fr.close : TileRect(0, 0, 0, 0);
 }
 
 TileRect Inventory_gump::search_rect() const {
-	return rect_of({8, 10, 236, 24});
+	Lay L;
+	return lay(L) ? L.fr.search : TileRect(0, 0, 0, 0);
 }
 
-// Group by, at the top right before Sort.
 TileRect Inventory_gump::group_rect() const {
-	return rect_of({250, 10, 202, 24});
+	Lay L;
+	return lay(L) ? L.group : TileRect(0, 0, 0, 0);
 }
 
+// The entries of the Group by and Sort lists, under their dropdowns.
 TileRect Inventory_gump::group_entry_rect(int index) const {
-	return rect_of({250, 36 + 22.0f * float(index), 202, 22});
+	Lay L;
+	if (!lay(L)) {
+		return TileRect(0, 0, 0, 0);
+	}
+	return TileRect(L.group.x, L.group.y + L.group.h + 2 + index * L.ch, L.group.w, L.ch);
 }
 
-// The tree's part of the sidebar, below the title.
+TileRect Inventory_gump::sort_entry_rect(int index) const {
+	Lay L;
+	if (!lay(L)) {
+		return TileRect(0, 0, 0, 0);
+	}
+	return TileRect(L.sort.x, L.sort.y + L.sort.h + 2 + index * L.ch, L.sort.w, L.ch);
+}
+
+// The tree's part of the sidebar.
 TileRect Inventory_gump::side_rect() const {
-	return window_rect_of({8, side_top, side_w_ - 14, ref_h - side_top - 8});
+	Lay L;
+	return lay(L) ? L.side : TileRect(0, 0, 0, 0);
 }
 
 TileRect Inventory_gump::sort_rect() const {
-	return rect_of({458, 10, 66, 24});
+	Lay L;
+	return lay(L) ? L.sort : TileRect(0, 0, 0, 0);
 }
 
 TileRect Inventory_gump::rows_rect() const {
-	return rect_of({rows_x, rows_y, rows_w, rows_bottom - rows_y});
+	Lay L;
+	return lay(L) ? L.rows : TileRect(0, 0, 0, 0);
+}
+
+int Inventory_gump::rows_fit() const {
+	Lay L;
+	if (!lay(L) || L.row_h <= 0) {
+		return 8;
+	}
+	return std::max(1, (L.rows.h - L.strip_h) / L.row_h);
 }
 
 int Inventory_gump::tab_count(Inv_tab tab) const {
@@ -384,23 +482,28 @@ int Inventory_gump::tab_count(Inv_tab tab) const {
 
 std::vector<Inventory_gump::Vis_row> Inventory_gump::visible_rows() const {
 	std::vector<Vis_row> out;
-	const int            sel = selected_index();
-	float                cy  = rows_y;
+	Lay                  L;
+	if (!lay(L)) {
+		return out;
+	}
+	const int sel    = selected_index();
+	int       cy     = L.rows.y;
+	const int bottom = L.rows.y + L.rows.h;
 	for (int i = top_; i < int(view_.size()); i++) {
-		if (cy + row_h > rows_bottom) {
+		if (cy + L.row_h > bottom) {
 			break;
 		}
 		Vis_row vr;
 		vr.row   = view_[size_t(i)];
 		vr.index = i;
-		vr.rect  = rect_of({rows_x, cy, rows_w, row_h});
+		vr.rect  = TileRect(L.rows.x, cy, L.rows.w, L.row_h);
 		vr.strip = TileRect(0, 0, 0, 0);
-		cy += row_h;
+		cy += L.row_h;
 		if (i == sel) {
-			if (cy + strip_h <= rows_bottom + 0.5f) {
-				vr.strip = rect_of({rows_x, cy, rows_w, strip_h});
+			if (cy + L.strip_h <= bottom) {
+				vr.strip = TileRect(L.rows.x, cy, L.rows.w, L.strip_h);
 			}
-			cy += strip_h;
+			cy += L.strip_h;
 		}
 		out.push_back(vr);
 	}
@@ -408,8 +511,13 @@ std::vector<Inventory_gump::Vis_row> Inventory_gump::visible_rows() const {
 }
 
 const Inv_row* Inventory_gump::row_at(int mx, int my, int* index) const {
+	int sx;
+	int sy;
+	if (!to_skin_pt(mx, my, sx, sy)) {
+		return nullptr;
+	}
 	for (const Vis_row& vr : visible_rows()) {
-		if (vr.rect.has_point(mx, my)) {
+		if (vr.rect.has_point(sx, sy)) {
 			if (index) {
 				*index = vr.index;
 			}
@@ -420,50 +528,49 @@ const Inv_row* Inventory_gump::row_at(int mx, int my, int* index) const {
 }
 
 TileRect Inventory_gump::action_rect(Action action, const TileRect& strip) const {
-	constexpr static float widths[] = {78, 64, 68, 40, 44, 56};
-	const int              n        = static_cast<int>(action);
-	float                  cx       = col_item;
-	for (int i = 0; i < n; i++) {
-		cx += widths[i] + 4;
+	Lay L;
+	if (!lay(L)) {
+		return TileRect(0, 0, 0, 0);
 	}
-	// Reference coordinates of the strip's top-left from its game rectangle.
-	const TileRect p  = get_rect();
-	const float    ky = float(p.h) / ref_h;
-	const float    sy = float(strip.y - p.y) / ky;
-	return rect_of({cx, sy + 4, widths[n], 20});
+	static constexpr float widths[] = {100, 76, 84, 56, 60, 68};
+	const int              n        = static_cast<int>(action);
+	int                    cx       = L.col_item;
+	for (int i = 0; i < n; i++) {
+		cx += int(std::lround(widths[i] * L.s)) + L.gap;
+	}
+	return TileRect(cx, strip.y + (strip.h - L.ch) / 2, int(std::lround(widths[n] * L.s)), L.ch);
 }
 
 std::vector<TileRect> Inventory_gump::portrait_rects() const {
 	std::vector<TileRect> out;
+	Lay                   L;
 	const int             n = int(model_.members().size());
-	if (n <= 0) {
+	if (n <= 0 || !lay(L)) {
 		return out;
 	}
-	if (n <= 4) {
-		for (int i = 0; i < n; i++) {
-			out.push_back(rect_of({8.0f + 136.0f * float(i) + 4, party_y + 2, 40, 40}));
-		}
-	} else {
-		const float slot = rows_w / float(n);
-		for (int i = 0; i < n; i++) {
-			out.push_back(rect_of({8.0f + slot * float(i) + (slot - 36) / 2, party_y, 36, 36}));
-		}
+	const int face = L.party.h - 2 * L.gap;
+	const int slot = n <= 4 ? L.party.w / 4 : L.party.w / n;
+	for (int i = 0; i < n; i++) {
+		const int sx = L.party.x + slot * i;
+		const int fx = n <= 4 ? sx + L.gap / 2 : sx + (slot - std::min(face, slot - 4)) / 2;
+		const int fw = n <= 4 ? face : std::min(face, slot - 4);
+		out.emplace_back(fx, L.party.y + L.gap, fw, fw);
 	}
 	return out;
 }
 
 int Inventory_gump::member_at(int mx, int my) const {
-	const auto rects = portrait_rects();
-	const int  n     = int(model_.members().size());
-	for (int i = 0; i < int(rects.size()); i++) {
-		// The whole slot takes a drop, not just the face.
-		TileRect slot = rects[size_t(i)];
-		if (n <= 4) {
-			slot = rect_of({8.0f + 136.0f * float(i), party_y, 136, 52});
-		} else {
-			slot = rect_of({8.0f + rows_w / float(n) * float(i), party_y, rows_w / float(n), 52});
-		}
-		if (slot.has_point(mx, my)) {
+	int sx;
+	int sy;
+	Lay L;
+	const int n = int(model_.members().size());
+	if (n <= 0 || !to_skin_pt(mx, my, sx, sy) || !lay(L)) {
+		return -1;
+	}
+	// The whole slot takes a drop, not just the face.
+	const int slot = n <= 4 ? L.party.w / 4 : L.party.w / n;
+	for (int i = 0; i < n; i++) {
+		if (TileRect(L.party.x + slot * i, L.party.y, slot, L.party.h).has_point(sx, sy)) {
 			return i;
 		}
 	}
@@ -471,90 +578,119 @@ int Inventory_gump::member_at(int mx, int my) const {
 }
 
 int Inventory_gump::popup_visible() const {
-	return std::min(popup_max, int(popup_entries_.size()));
+	Lay L;
+	if (!lay(L) || L.ch <= 0) {
+		return std::min(popup_max, int(popup_entries_.size()));
+	}
+	// As many as fit in the window between the title bar and the frame.
+	const int room = std::max(1, (L.fr.inner.h - L.fr.title.h) / L.ch - 2);
+	return std::min({popup_max, room, int(popup_entries_.size())});
 }
 
 TileRect Inventory_gump::popup_rect() const {
-	const float h  = float(popup_visible()) * popup_entry + 8;
-	float       px = col_item;
-	float       py = 120;
+	Lay L;
+	if (!lay(L)) {
+		return TileRect(0, 0, 0, 0);
+	}
+	const int h  = popup_visible() * L.ch + 2 * L.gap / 2;
+	const int w  = int(std::lround(popup_w * L.s));
+	int       px = L.col_item;
+	int       py = L.rows.y;
 	for (const Vis_row& vr : visible_rows()) {
 		if (vr.strip.w > 0 && vr.row->obj == selected()) {
-			const TileRect p   = get_rect();
 			const TileRect btn = action_rect(popup_, vr.strip);
-			const float    kx  = float(p.w) / total_w();
-			const float    ky  = float(p.h) / ref_h;
-			px                 = float(btn.x - p.x) / kx - side_w_;
-			py                 = float(btn.y + btn.h - p.y) / ky + 2;
-			if (py + h > ref_h - 4) {
-				py = float(btn.y - p.y) / ky - h - 2;
+			px                 = btn.x;
+			py                 = btn.y + btn.h + 2;
+			if (py + h > L.fr.inner.y + L.fr.inner.h) {
+				py = btn.y - h - 2;
 			}
 			break;
 		}
 	}
-	px = std::min(px, ref_w - popup_w - 4);
-	return rect_of({px, std::max(8.0f, py), popup_w, h});
+	px = std::min(px, L.fr.inner.x + L.fr.inner.w - w - L.gap);
+	py = std::max(L.fr.title.y + L.fr.title.h, py);
+	return TileRect(px, py, w, h);
 }
 
 TileRect Inventory_gump::popup_entry_rect(int index) const {
+	Lay L;
+	if (!lay(L)) {
+		return TileRect(0, 0, 0, 0);
+	}
 	const TileRect pr = popup_rect();
-	const TileRect p  = get_rect();
-	const float    kx = float(p.w) / total_w();
-	const float    ky = float(p.h) / ref_h;
-	const float    px = float(pr.x - p.x) / kx - side_w_;
-	const float    py = float(pr.y - p.y) / ky;
-	return rect_of({px + 4, py + 4 + float(index - popup_top_) * popup_entry, popup_w - 8, popup_entry});
+	return TileRect(pr.x + L.gap / 2, pr.y + L.gap / 2 + (index - popup_top_) * L.ch, pr.w - L.gap, L.ch);
 }
 
 /*
- *  What is under a point.
+ *  What is under a point. An open list (Group by, Sort or an action's
+ *  targets) takes every press while it is open: inside it picks an entry,
+ *  anywhere else it only closes the list, so nothing under it is reached.
  */
 
 Inventory_gump::Hit Inventory_gump::hit_at(int mx, int my) const {
-	if (popup_open()) {
-		const int shown = popup_visible();
-		for (int i = popup_top_; i < popup_top_ + shown && i < int(popup_entries_.size()); i++) {
-			if (popup_entry_rect(i).has_point(mx, my)) {
-				return {Kind::popup, i};
-			}
-		}
-		if (popup_rect().has_point(mx, my)) {
-			return {Kind::popup, -1};    // Inside, between entries: stay open.
-		}
+	int sx;
+	int sy;
+	if (!to_skin_pt(mx, my, sx, sy)) {
+		return {};
 	}
 	if (group_open_) {
 		for (int i = 0; i < 3; i++) {
-			if (group_entry_rect(i).has_point(mx, my)) {
+			if (group_entry_rect(i).has_point(sx, sy)) {
 				return {Kind::group_entry, i};
 			}
 		}
+		return {Kind::group, -1};    // Anywhere else closes the list.
 	}
-	if (close_rect().has_point(mx, my)) {
+	if (sort_open_) {
+		for (int i = 0; i < 4; i++) {
+			if (sort_entry_rect(i).has_point(sx, sy)) {
+				return {Kind::sort_entry, i};
+			}
+		}
+		return {Kind::sort, -1};
+	}
+	if (popup_open()) {
+		const int shown = popup_visible();
+		for (int i = popup_top_; i < popup_top_ + shown && i < int(popup_entries_.size()); i++) {
+			if (popup_entry_rect(i).has_point(sx, sy)) {
+				return {Kind::popup, i};
+			}
+		}
+		// Inside, between entries, stays open; outside closes it, except on
+		// the button that opened it (which closes it itself).
+		if (!popup_rect().has_point(sx, sy)) {
+			const Inv_row* sel = row_of_selection();
+			for (const Vis_row& vr : visible_rows()) {
+				if (sel && vr.strip.w > 0 && vr.row == sel && action_rect(popup_, vr.strip).has_point(sx, sy)) {
+					return {Kind::action, static_cast<int>(popup_)};
+				}
+			}
+			return {Kind::popup, -2};
+		}
+		return {Kind::popup, -1};
+	}
+	if (close_rect().has_point(sx, sy)) {
 		return {Kind::close, 0};
 	}
-	if (search_rect().has_point(mx, my)) {
+	if (search_rect().has_point(sx, sy)) {
 		return {Kind::search, 0};
 	}
-	if (group_rect().has_point(mx, my)) {
+	if (group_rect().has_point(sx, sy)) {
 		return {Kind::group, 0};
 	}
-	if (sort_rect().has_point(mx, my)) {
+	if (sort_rect().has_point(sx, sy)) {
 		return {Kind::sort, 0};
 	}
 	// A row of the tree (the empty part of the sidebar drags the window).
-	if (side_rect().has_point(mx, my)) {
-		int tx;
-		int ty;
-		if (to_tree(mx, my, tx, ty) && tree_->rect.has_point(tx, ty)) {
-			return {Kind::tree, 0};
-		}
+	if (side_rect().has_point(sx, sy) && tree_ && tree_->rect.has_point(sx, sy)) {
+		return {Kind::tree, 0};
 	}
 	const Inv_row* sel = row_of_selection();
 	if (sel) {
 		for (const Vis_row& vr : visible_rows()) {
 			if (vr.strip.w > 0 && vr.row == sel) {
 				for (int a = 0; a < static_cast<int>(Action::count_); a++) {
-					if (action_rect(Action(a), vr.strip).has_point(mx, my) && action_enabled(Action(a), *sel)) {
+					if (action_rect(Action(a), vr.strip).has_point(sx, sy) && action_enabled(Action(a), *sel)) {
 						return {Kind::action, a};
 					}
 				}
@@ -588,6 +724,11 @@ bool Inventory_gump::hit_centre(Hit hit, int& gx, int& gy) const {
 	case Kind::sort:
 		r = sort_rect();
 		break;
+	case Kind::sort_entry:
+		if (sort_open_ && hit.arg >= 0 && hit.arg < 4) {
+			r = sort_entry_rect(hit.arg);
+		}
+		break;
 	case Kind::tab:
 		// A tab is the category's node of the tree (Group by Item).
 		return hit.arg == 0 ? tree_centre("all", false, gx, gy)
@@ -617,17 +758,20 @@ bool Inventory_gump::hit_centre(Hit hit, int& gx, int& gy) const {
 	if (r.w <= 0 || r.h <= 0) {
 		return false;
 	}
-	gx = r.x + r.w / 2;
-	gy = r.y + r.h / 2;
-	return true;
+	// The centre in skin pixels, then the game point that maps into it.
+	const TileRect g = to_game(TileRect(r.x + r.w / 2, r.y + r.h / 2, 1, 1));
+	gx               = g.x;
+	gy               = g.y;
+	return g.w > 0;
 }
 
 bool Inventory_gump::row_centre(const Game_object* obj, int& gx, int& gy) const {
 	for (const Vis_row& vr : visible_rows()) {
 		if (vr.row->obj == obj) {
-			gx = vr.rect.x + vr.rect.w / 3;
-			gy = vr.rect.y + vr.rect.h / 2;
-			return true;
+			const TileRect g = to_game(TileRect(vr.rect.x + vr.rect.w / 3, vr.rect.y + vr.rect.h / 2, 1, 1));
+			gx               = g.x;
+			gy               = g.y;
+			return g.w > 0;
 		}
 	}
 	return false;
@@ -847,7 +991,7 @@ bool Inventory_gump::tree_centre(const std::string& id, bool box, int& gx, int& 
 	if (!const_cast<Mui_tree*>(tree_.get())->find_part(tree_->id + "." + id + (box ? ".box" : ""), r)) {
 		return false;
 	}
-	const TileRect area = skin->to_skin(side_rect());
+	const TileRect area = side_rect();
 	if (r.y < area.y || r.y + r.h > area.y + area.h) {
 		return false;    // Scrolled out of the sidebar.
 	}
@@ -901,14 +1045,18 @@ bool Inventory_gump::labels_fit(std::string& why) const {
 	if (!ok) {
 		return false;
 	}
-	// The Group by button: body text at 12 reference pixels inside its plate.
-	const Mui_text_font* f12 = Mui_fonts::get().pick(theme->font(Mui_font_role::body).face, std::max(1, int(std::lround(12 * ks))));
-	for (int g = 0; g < 3 && f12; g++) {
-		const int need  = f12->width(group_button_text(Inv_group(g)));
-		const int avail = int(std::lround(202 * ks)) - 2 * px(4);
+	// The Group by dropdown: its value in the body face, as Mui_dropdown lays it out.
+	Lay L;
+	if (!lay(L)) {
+		why = "not painted yet";
+		return false;
+	}
+	const int dpad = px(m.unit * 1.5f);
+	for (int g = 0; g < 3 && body; g++) {
+		const int need  = body->width(group_label(Inv_group(g)));
+		const int avail = L.group.w - 2 * dpad - L.group.h / 2;
 		if (need > avail) {
-			why = "Group by label \"" + group_button_text(Inv_group(g)) + "\" needs " + std::to_string(need) + " of "
-				  + std::to_string(avail);
+			why = "Group by value \"" + group_label(Inv_group(g)) + "\" needs " + std::to_string(need) + " of " + std::to_string(avail);
 			return false;
 		}
 	}
@@ -956,7 +1104,7 @@ void Inventory_gump::ensure_visible() {
 	if (sel < 0) {
 		return;
 	}
-	const int fit = int((rows_bottom - rows_y - strip_h) / row_h);
+	const int fit = rows_fit();
 	if (sel < top_) {
 		top_ = sel;
 	} else if (sel >= top_ + fit) {
@@ -1052,7 +1200,11 @@ void Inventory_gump::set_status(const std::string& text) {
 bool Inventory_gump::action_enabled(Action action, const Inv_row& row) const {
 	switch (action) {
 	case Action::ready:
-		return !row.is_bag && row.slot < 0 && is_equipment(row.tab);
+		// Tools held in the hand (a torch, a fishing rod) are readied as weapons are.
+		return !row.is_bag && row.slot < 0
+			   && (is_equipment(row.tab)
+				   || (row.tab == Inv_tab::tools
+					   && (row.obj->get_info().has_weapon_info() || row.obj->get_info().has_light_info())));
 	case Action::give:
 		return model_.members().size() > 1;
 	case Action::put_in:
@@ -1134,6 +1286,7 @@ void Inventory_gump::open_popup(Action action) {
 	}
 	popup_     = action;
 	popup_top_ = 0;
+	popup_sel_ = 0;
 	gwin->set_all_dirty();
 }
 
@@ -1235,6 +1388,7 @@ void Inventory_gump::apply(Hit hit) {
 		break;
 	case Kind::search:
 		search_focus_ = !search_focus_;
+		focus_        = Focus::search;
 		close_popup();
 		break;
 	case Kind::member: {
@@ -1254,34 +1408,31 @@ void Inventory_gump::apply(Hit hit) {
 		set_member(next);
 		break;
 	}
-	case Kind::sort: {
-		// Cycle the key; the same key twice reverses it.
-		constexpr static Inv_sort order[] = {Inv_sort::name, Inv_sort::weight, Inv_sort::who, Inv_sort::quantity};
-		size_t                    at      = 0;
-		for (size_t i = 0; i < 4; i++) {
-			if (order[i] == sort_) {
-				at = i;
-			}
-		}
-		if (!descending_ && sort_ != Inv_sort::name) {
-			set_sort(order[at], true);
-		} else if (descending_) {
-			set_sort(order[(at + 1) % 4], false);
-		} else {
-			set_sort(order[(at + 1) % 4], false);
-		}
+	case Kind::sort:
+		sort_open_  = hit.arg >= 0 && !sort_open_;
+		group_open_ = false;
+		close_popup();
 		break;
-	}
 	case Kind::tab:
 		set_tab(Inv_tab(hit.arg));
 		break;
 	case Kind::group:
-		group_open_ = !group_open_;
+		// The button opens or closes the list; a press outside the open list (-1) closes it.
+		group_open_ = hit.arg >= 0 && !group_open_;
+		sort_open_  = false;
 		close_popup();
 		break;
 	case Kind::group_entry:
 		set_group(Inv_group(std::clamp(hit.arg, 0, 2)));
 		break;
+	case Kind::sort_entry: {
+		// The same key again reverses it.
+		static constexpr Inv_sort keys[] = {Inv_sort::name, Inv_sort::weight, Inv_sort::who, Inv_sort::quantity};
+		const Inv_sort            key    = keys[std::clamp(hit.arg, 0, 3)];
+		sort_open_                       = false;
+		set_sort(key, key == sort_ ? !descending_ : false);
+		break;
+	}
 	case Kind::action: {
 		const Action action = Action(hit.arg);
 		if (popup_ == action) {
@@ -1298,6 +1449,8 @@ void Inventory_gump::apply(Hit hit) {
 		if (hit.arg >= 0 && popup_open()) {
 			const Action action = popup_;
 			perform(action, hit.arg);
+		} else if (hit.arg == -2) {
+			close_popup();    // A press outside the list.
 		}
 		break;
 	case Kind::portrait:
@@ -1394,6 +1547,7 @@ void Inventory_gump::update_gump() {
 			int ty;
 			if (tree_ && to_tree(mx, my, tx, ty)) {
 				group_open_ = false;
+				sort_open_  = false;
 				tree_->on_mouse_down(tx, ty, 1);
 				tree_->on_mouse_up(tx, ty, 1, true);
 				g_tree_state[static_cast<int>(group_)] = tree_->state;
@@ -1418,7 +1572,8 @@ void Inventory_gump::update_gump() {
 
 Game_object* Inventory_gump::find_object(int mx, int my) {
 	refresh();
-	if (popup_open() && popup_rect().has_point(mx, my)) {
+	// An open list takes every press (hit_at): nothing under it is picked up.
+	if (popup_open() || group_list_open()) {
 		return nullptr;
 	}
 	const Inv_row* row = row_at(mx, my);
@@ -1460,10 +1615,12 @@ Container_game_object* Inventory_gump::find_actor(int mx, int my) {
 void Inventory_gump::get_shape_location(const Game_object* obj, int& ox, int& oy) const {
 	for (const Vis_row& vr : visible_rows()) {
 		if (vr.row->obj == obj) {
-			const TileRect cell = rect_of({12, 0, 18, 18});
-			ox                  = cell.x + cell.w / 2;
-			oy                  = vr.rect.y + vr.rect.h / 2;
-			return;
+			const TileRect cell = to_game(TileRect(vr.rect.x, vr.rect.y, vr.rect.h, vr.rect.h));
+			if (cell.w > 0) {
+				ox = cell.x + cell.w / 2;
+				oy = cell.y + cell.h / 2;
+				return;
+			}
 		}
 	}
 	const TileRect p = get_rect();
@@ -1557,10 +1714,15 @@ Gump_widget* Inventory_gump::forward_mouse_down(int mx, int my, MouseButton butt
 }
 
 bool Inventory_gump::mousewheel_up(int mx, int my) {
-	if (side_rect().has_point(mx, my)) {
-		tree_scroll_ = std::max(0, tree_scroll_ - std::max(8, int(24 * last_ks_)));
-	} else if (popup_open() && popup_rect().has_point(mx, my)) {
+	int sx = -1;
+	int sy = -1;
+	to_skin_pt(mx, my, sx, sy);
+	if (group_list_open()) {
+		// The lists show all their entries: the wheel does nothing under them.
+	} else if (popup_open()) {
 		popup_top_ = std::max(0, popup_top_ - 1);
+	} else if (side_rect().has_point(sx, sy)) {
+		tree_scroll_ = std::max(0, tree_scroll_ - std::max(8, int(24 * last_ks_)));
 	} else {
 		top_ = std::max(0, top_ - 1);
 	}
@@ -1569,10 +1731,14 @@ bool Inventory_gump::mousewheel_up(int mx, int my) {
 }
 
 bool Inventory_gump::mousewheel_down(int mx, int my) {
-	if (side_rect().has_point(mx, my)) {
-		tree_scroll_ += std::max(8, int(24 * last_ks_));    // Clamped when painted.
-	} else if (popup_open() && popup_rect().has_point(mx, my)) {
+	int sx = -1;
+	int sy = -1;
+	to_skin_pt(mx, my, sx, sy);
+	if (group_list_open()) {
+	} else if (popup_open()) {
 		popup_top_ = std::min(std::max(0, int(popup_entries_.size()) - popup_visible()), popup_top_ + 1);
+	} else if (side_rect().has_point(sx, sy)) {
+		tree_scroll_ += std::max(8, int(24 * last_ks_));    // Clamped when painted.
 	} else {
 		top_ = std::min(std::max(0, int(view_.size()) - 1), top_ + 1);
 	}
@@ -1580,15 +1746,116 @@ bool Inventory_gump::mousewheel_down(int mx, int my) {
 	return true;
 }
 
+const char* Inventory_gump::focus_name(Focus f) {
+	switch (f) {
+	case Focus::search:
+		return "search";
+	case Focus::group:
+		return "group";
+	case Focus::sort:
+		return "sort";
+	case Focus::tree:
+		return "tree";
+	case Focus::close:
+		return "close";
+	default:
+		return "list";
+	}
+}
+
+std::vector<std::pair<std::string, TileRect>> Inventory_gump::focus_rects() const {
+	std::vector<std::pair<std::string, TileRect>> out;
+	Lay                                           L;
+	if (!lay(L)) {
+		return out;
+	}
+	out.emplace_back("inv.search", L.fr.search);
+	out.emplace_back("inv.group", L.group);
+	out.emplace_back("inv.sort", L.sort);
+	out.emplace_back("mui.close", L.fr.close);
+	for (const Vis_row& vr : visible_rows()) {
+		out.emplace_back("inv.row", vr.rect);
+		if (vr.strip.w > 0) {
+			for (int a = 0; a < static_cast<int>(Action::count_); a++) {
+				out.emplace_back("inv.action", action_rect(Action(a), vr.strip));
+			}
+		}
+	}
+	for (const TileRect& r : portrait_rects()) {
+		out.emplace_back("inv.portrait", r);
+	}
+	return out;
+}
+
+// Tab order: the search box, Group by, Sort, the tree, the list, the X (as a Mui_window's title bar then body).
+void Inventory_gump::move_focus(int dir) {
+	static constexpr Focus order[] = {Focus::search, Focus::group, Focus::sort, Focus::tree, Focus::list, Focus::close};
+	constexpr int          n       = int(std::size(order));
+	int                    at      = 0;
+	for (int i = 0; i < n; i++) {
+		if (order[i] == focus_) {
+			at = i;
+		}
+	}
+	focus_        = order[(at + dir + n) % n];
+	search_focus_ = false;
+	group_open_   = false;
+	sort_open_    = false;
+	close_popup();
+	gwin->set_all_dirty();
+}
+
+// Enter (a controller's confirm) on the focused control.
+void Inventory_gump::activate_focus() {
+	switch (focus_) {
+	case Focus::search:
+		search_focus_ = true;
+		break;
+	case Focus::group:
+		group_open_ = true;
+		list_sel_   = static_cast<int>(group_);
+		break;
+	case Focus::sort: {
+		sort_open_ = true;
+		list_sel_  = sort_ == Inv_sort::name ? 0 : sort_ == Inv_sort::weight ? 1 : sort_ == Inv_sort::who ? 2 : 3;
+		break;
+	}
+	case Focus::close:
+		want_close_ = true;
+		break;
+	case Focus::tree:
+		if (tree_ && !tree_->state.get_selected().empty()) {
+			tree_->on_key(SDLK_RIGHT, 0);    // Open the node.
+			g_tree_state[static_cast<int>(group_)] = tree_->state;
+		}
+		break;
+	default: {
+		const Inv_row* row = row_of_selection();
+		Action         which;
+		if (row && main_action(*row, which)) {
+			perform(which);
+		}
+		break;
+	}
+	}
+	gwin->set_all_dirty();
+}
+
 bool Inventory_gump::key_down_event(SDL_Keycode chr, SDL_Keycode unicode) {
 	const SDL_Keymod mods = SDL_GetModState();
 	if ((mods & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI)) != 0) {
 		if (chr == SDLK_F && (mods & SDL_KMOD_CTRL)) {
+			focus_        = Focus::search;
 			search_focus_ = true;
 			gwin->set_all_dirty();
 			return true;
 		}
 		return false;
+	}
+	// Tab and Shift+Tab move between the controls, whatever is open.
+	if (chr == SDLK_TAB) {
+		move_focus((mods & SDL_KMOD_SHIFT) ? -1 : 1);
+		return true;
 	}
 	if (search_focus_) {
 		if (chr == SDLK_ESCAPE || chr == SDLK_RETURN || chr == SDLK_KP_ENTER) {
@@ -1612,32 +1879,95 @@ bool Inventory_gump::key_down_event(SDL_Keycode chr, SDL_Keycode unicode) {
 			return true;
 		}
 	}
+	// An open list: Up and Down choose, Enter picks, Esc closes it.
+	if (group_open_ || sort_open_ || popup_open()) {
+		const int n = group_open_ ? 3 : sort_open_ ? 4 : int(popup_entries_.size());
+		int&      at = popup_open() && !group_open_ && !sort_open_ ? popup_sel_ : list_sel_;
+		switch (chr) {
+		case SDLK_UP:
+		case SDLK_DOWN:
+			at = std::clamp(at + (chr == SDLK_UP ? -1 : 1), 0, std::max(0, n - 1));
+			if (&at == &popup_sel_) {
+				// Keep the chosen entry in the list's window.
+				const int shown = popup_visible();
+				popup_top_      = std::clamp(popup_top_, std::max(0, at - shown + 1), at);
+			}
+			gwin->set_all_dirty();
+			return true;
+		case SDLK_RETURN:
+		case SDLK_KP_ENTER:
+		case SDLK_SPACE:
+			if (group_open_) {
+				apply({Kind::group_entry, at});
+			} else if (sort_open_) {
+				apply({Kind::sort_entry, at});
+			} else {
+				apply({Kind::popup, at});
+			}
+			return true;
+		case SDLK_ESCAPE:
+			group_open_ = false;
+			sort_open_  = false;
+			close_popup();
+			gwin->set_all_dirty();
+			return true;
+		default:
+			return true;    // The list keeps the keys while it is open.
+		}
+	}
 	// Shift is for walking: leave those keys to the game.
 	if (mods & SDL_KMOD_SHIFT) {
 		return false;
 	}
-	switch (chr) {
-	case SDLK_ESCAPE:
-		if (group_open_) {
-			group_open_ = false;
-			gwin->set_all_dirty();
-		} else if (popup_open()) {
-			close_popup();
-		} else {
-			want_close_ = true;
-		}
+	if (chr == SDLK_ESCAPE) {
+		want_close_ = true;
 		return true;
+	}
+	if (chr == SDLK_RETURN || chr == SDLK_KP_ENTER || (chr == SDLK_SPACE && focus_ != Focus::list)) {
+		activate_focus();
+		return true;
+	}
+	if (focus_ == Focus::tree && tree_) {
+		if (chr == SDLK_UP || chr == SDLK_DOWN || chr == SDLK_LEFT || chr == SDLK_RIGHT || chr == SDLK_HOME || chr == SDLK_END) {
+			if (tree_->state.get_selected().empty()) {
+				tree_->state.set_selected("all");
+			}
+			tree_->on_key(chr, 0);
+			g_tree_state[static_cast<int>(group_)] = tree_->state;
+			if (!pending_node_.empty()) {
+				const std::string id = std::move(pending_node_);
+				pending_node_.clear();
+				apply_node(id);
+			}
+			gwin->set_all_dirty();
+			return true;
+		}
+		return false;
+	}
+	if (focus_ == Focus::group || focus_ == Focus::sort) {
+		if (chr == SDLK_DOWN) {
+			activate_focus();
+			return true;
+		}
+		if (chr == SDLK_LEFT || chr == SDLK_RIGHT) {
+			move_focus(chr == SDLK_LEFT ? -1 : 1);
+			return true;
+		}
+	}
+	switch (chr) {
 	case SDLK_UP:
+		focus_ = Focus::list;
 		move_selection(-1);
 		return true;
 	case SDLK_DOWN:
+		focus_ = Focus::list;
 		move_selection(1);
 		return true;
 	case SDLK_PAGEUP:
-		move_selection(-page_rows);
+		move_selection(-rows_fit());
 		return true;
 	case SDLK_PAGEDOWN:
-		move_selection(page_rows);
+		move_selection(rows_fit());
 		return true;
 	case SDLK_HOME:
 		if (!view_.empty()) {
@@ -1664,15 +1994,6 @@ bool Inventory_gump::key_down_event(SDL_Keycode chr, SDL_Keycode unicode) {
 			}
 		}
 		return true;
-	case SDLK_RETURN:
-	case SDLK_KP_ENTER: {
-		const Inv_row* row = row_of_selection();
-		Action         which;
-		if (row && main_action(*row, which)) {
-			perform(which);
-		}
-		return true;
-	}
 	default:
 		break;
 	}
@@ -1709,19 +2030,25 @@ void Inventory_gump::paint() {
 	ib->fill8(0x10, r.w, r.h, r.x, r.y);
 }
 
-void Inventory_gump::paint_skin(Gump_skin& skin) {
+void Inventory_gump::paint_skin(Gump_skin& skin_ref) {
 	refresh();
-	const Mui_theme& th    = skin.theme();
-	Mui_painter&     p     = skin.painter();
-	Image_buffer8*   buf   = p.get_buf();
-	const TileRect   panel = get_rect();
-	const TileRect   none(0, 0, 0, 0);
-	if (!skin.base_valid(panel, none, none)) {
-		skin.panel(panel, none);
-		skin.store_base();
+	const Mui_theme& th   = skin_ref.theme();
+	Image_window*    iwin = gwin->get_win();
+	last_ks_ = Mui_theme::ui_scale(iwin->get_display_width(), iwin->get_display_height(), Mui::menu_scale());
+	Lay L;
+	if (!lay(L)) {
+		return;
 	}
-	const float ks = float(skin.to_skin(panel).w) / total_w();    // Skin pixels per reference pixel.
-
+	Image_buffer8* buf = skin_ref.painter().get_buf();
+	Mui_painter    p(buf, th, L.s);
+	// The frame, title bar and page of a Mui_window, cached with the skin.
+	const TileRect none(0, 0, 0, 0);
+	if (!skin_ref.base_valid(get_rect(), none, none)) {
+		Mui_painter bp(skin_ref.base_buffer(), th, L.s);
+		Mui_window::paint_chrome(bp, L.fr, L.page);
+		skin_ref.store_base();
+	}
+	const bool  bevel    = th.bevelled();
 	const uint8 c_text   = th.colour(Mui_colour::text);
 	const uint8 c_dim    = th.colour(Mui_colour::text_dim);
 	const uint8 c_panel  = th.colour(Mui_colour::panel);
@@ -1730,189 +2057,170 @@ void Inventory_gump::paint_skin(Gump_skin& skin) {
 	const uint8 c_on_acc = th.colour(Mui_colour::text_on_accent);
 	const uint8 c_frame  = th.colour(Mui_colour::frame);
 	const uint8 c_line   = th.colour(Mui_colour::frame_dark);
-	const uint8 c_focus  = th.colour(Mui_colour::focus);
-	const int   radius   = std::max(2, int(std::lround(4 * ks)));
-
-	enum class Al {
-		left,
-		centre,
-		right
+	const uint8 chrome   = bevel ? c_frame : th.colour(Mui_colour::window);
+	const int   radius   = bevel ? 0 : p.px(th.metrics.radius);
+	auto        text     = [&](const TileRect& r, const std::string& s, Mui_font_role role, uint8 fg, uint8 bg, Mui_align al) {
+        if (!s.empty() && r.w > 0) {
+            p.text_in_idx(s, r, role, fg, bg, al);
+        }
 	};
-	auto font_at = [&](Mui_font_role role, float size) {
-		return Mui_fonts::get().pick(th.font(role).face, std::max(1, int(std::lround(size * ks))));
-	};
-	// Text in a skin rectangle, vertically centred and elided to fit.
-	auto text = [&](const TileRect& r, const std::string& s, Mui_font_role role, float size, uint8 fg, uint8 bg, Al al) {
-		const Mui_text_font* f = font_at(role, size);
-		if (!f || s.empty() || r.w <= 0) {
-			return 0;
+	auto ring = [&](const TileRect& r, Focus f) {
+		if (focus_ == f) {
+			p.focus_ring(r, radius);
 		}
-		const std::string t  = f->width(s) <= r.w ? s : f->elide(s, r.w);
-		const int         w  = f->width(t);
-		const int         tx = al == Al::left ? r.x : al == Al::centre ? r.x + (r.w - w) / 2 : r.x + r.w - w;
-		f->draw(buf, t, tx, r.y + (r.h - f->height()) / 2, fg, bg);
-		return w;
 	};
-	auto sk = [&](const TileRect& game) {
-		return skin.to_skin(game);
-	};
-	auto ref_sk = [&](const Ref& r) {
-		return skin.to_skin(rect_of(r));
-	};
-
-	auto win_sk = [&](const Ref& r) {
-		return skin.to_skin(window_rect_of(r));
-	};
-	// Title, over the sidebar.
-	text(win_sk({14, 8, side_w_ - 20, 28}), msg(0xE7B, "Inventory"), Mui_font_role::heading, 15, th.colour(Mui_colour::title_text),
-		 c_panel, Al::left);
-	// Search box.
+	// The title bar: the title, the search box and the one X.
+	Mui_window::paint_title_text(p, L.fr, msg(0xE7B, "Inventory"), Mui_font_role::title);
 	{
-		const TileRect r = sk(search_rect());
-		p.rounded_fill(r, radius, c_alt);
-		p.rounded_frame(r, radius, std::max(1, int(std::lround(ks))), search_focus_ ? c_focus : c_frame);
-		TileRect inner = r;
-		inner.x += int(std::lround(10 * ks));
-		inner.w -= int(std::lround(14 * ks));
-		if (search_.empty() && !search_focus_) {
-			text(inner, msg(0xE52, "Search"), Mui_font_role::body, 12, c_dim, c_alt, Al::left);
+		Mui_text_field field("inv.search", search_, msg(0xE52, "Search"));
+		field.search_icon      = true;
+		field.surface_override = chrome;
+		field.rect             = L.fr.search;
+		field.paint(p);
+		if (search_focus_) {
+			// The caret after the text.
+			const Mui_text_font* f   = p.font(Mui_font_role::body);
+			const int            pad = p.px(th.metrics.unit * 1.5f);
+			const int            is  = L.fr.search.h / 2;
+			const int            x0  = L.fr.search.x + pad + is + pad / 2;
+			const int            cx  = std::min(x0 + (f ? f->width(search_) : 0), L.fr.search.x + L.fr.search.w - pad);
+			const int            fh  = f ? f->height() : L.fr.search.h / 2;
+			p.fill_rect(TileRect(cx, L.fr.search.y + (L.fr.search.h - fh) / 2, std::max(1, p.px(2)), fh), c_text);
+			p.focus_ring(L.fr.search, radius);
 		} else {
-			const int w = text(inner, search_, Mui_font_role::body, 12, c_text, c_alt, Al::left);
-			if (search_focus_) {
-				const Mui_text_font* f = font_at(Mui_font_role::body, 12);
-				const int            h = f ? f->height() : inner.h;
-				p.fill_rect(
-						TileRect(std::min(inner.x + w + 1, inner.x + inner.w - 1), r.y + (r.h - h) / 2, std::max(1, int(ks)), h),
-						c_text);
+			ring(L.fr.search, Focus::search);
+		}
+		Mui_button close_x("mui.close", "", Mui_button::Style::flat);
+		close_x.has_icon         = true;
+		close_x.icon             = Mui_icon::close;
+		close_x.surface_override = chrome;
+		close_x.flat_ink         = bevel ? Mui_colour::title_text : Mui_colour::text;
+		close_x.rect             = L.fr.close;
+		close_x.paint(p);
+		ring(L.fr.close, Focus::close);
+	}
+	// The filter row: Group by and Sort, labelled as the Journal's Region and Sort.
+	std::vector<std::string> sort_names{msg(0xE5A, "Name"), msg(0xE5B, "Weight"), msg(0xE5C, "Member"), msg(0xE5D, "Quantity")};
+	const int sort_index = sort_ == Inv_sort::name ? 0 : sort_ == Inv_sort::weight ? 1 : sort_ == Inv_sort::who ? 2 : 3;
+	{
+		text(L.group_label, msg(0x10C1, "Group by"), Mui_font_role::small, c_dim, c_panel, Mui_align::left);
+		text(L.sort_label, msg(0x10C2, "Sort"), Mui_font_role::small, c_dim, c_panel, Mui_align::left);
+		Mui_dropdown group_dd("inv.group", {group_label(Inv_group::companion), group_label(Inv_group::item), group_label(Inv_group::container)},
+							  std::clamp(static_cast<int>(group_), 0, 2));
+		group_dd.surface_override = c_panel;
+		group_dd.rect             = L.group;
+		group_dd.paint(p);
+		ring(L.group, Focus::group);
+		std::vector<std::string> shown = sort_names;
+		if (descending_) {
+			shown[size_t(sort_index)] = msg(0x10C3, "%s, reversed");
+			const auto at             = shown[size_t(sort_index)].find("%s");
+			if (at != std::string::npos) {
+				shown[size_t(sort_index)].replace(at, 2, sort_names[size_t(sort_index)]);
 			}
 		}
+		Mui_dropdown sort_dd("inv.sort", shown, sort_index);
+		sort_dd.surface_override = c_panel;
+		sort_dd.rect             = L.sort;
+		sort_dd.paint(p);
+		ring(L.sort, Focus::sort);
 	}
-	// Group by and sort buttons.
+	// The tree at the left, then a rule between it and the list.
 	{
-		const TileRect gr = group_rect();
-		skin.plate(gr, group_open_);
-		text(sk(gr), group_button_text(group_), Mui_font_role::body, 12, c_text, c_alt, Al::centre);
-		const char*    key = sort_ == Inv_sort::name     ? "Name"
-							 : sort_ == Inv_sort::weight ? "Weight"
-							 : sort_ == Inv_sort::who    ? "Member"
-														 : "Quantity";
-		const unsigned id  = sort_ == Inv_sort::name     ? 0xE5A
-							 : sort_ == Inv_sort::weight ? 0xE5B
-							 : sort_ == Inv_sort::who    ? 0xE5C
-														 : 0xE5D;
-		const TileRect sr  = sort_rect();
-		skin.plate(sr, false);
-		text(sk(sr), msg(id, key) + (descending_ ? " ^" : " v"), Mui_font_role::body, 12, c_text, c_alt, Al::centre);
-		skin.close_control(close_rect(), false, true);
-	}
-	// The sidebar: the tree, then a rule between it and the list.
-	{
-		const TileRect area = sk(side_rect());
-		Mui_painter    tp(buf, th, ks);    // Reference pixels of the grid, so the tree sizes with the window.
-		last_ks_ = ks;
+		const TileRect area = L.side;
 		if (tree_) {
 			int tw  = 0;
 			int tht = 0;
-			tree_->measure(tp, area.w, tw, tht);
+			tree_->measure(p, area.w, tw, tht);
 			tree_scroll_ = std::clamp(tree_scroll_, 0, std::max(0, tht - area.h));
 			tree_->rect  = TileRect(area.x, area.y - tree_scroll_, area.w, tht);
+			tree_->surface_override = c_panel;
 			last_tree_w_ = area.w;
-			tp.push_clip(area);
-			tree_->paint(tp);
-			tp.pop_clip();
+			p.push_clip(area);
+			tree_->paint(p);
+			p.pop_clip();
 		}
-		const TileRect rule = win_sk({side_w_ - 3, side_top, 1, ref_h - side_top - 8});
-		p.fill_rect(TileRect(rule.x, rule.y, std::max(1, int(ks)), rule.h), c_line);
+		ring(area, Focus::tree);
+		p.vline(L.list.x - L.fr.pad / 2, area.y, area.h, c_line);
 	}
-	// Heading and columns.
+	// The heading (where in the tree) and the columns.
 	{
-		text(ref_sk({12, 44, 536, 18}), node_label(), Mui_font_role::body, 11, c_dim, c_panel, Al::left);
+		text(L.heading, node_label(), Mui_font_role::heading, c_text, c_panel, Mui_align::left);
 		struct Col {
-			float       x, w;
+			int         x, w;
 			unsigned    id;
 			const char* en;
 		};
-
-		constexpr static Col cols[] = {
-				{ col_item, 200, 0xE53,  "ITEM"},
-				{  col_qty,  34, 0xE54,   "QTY"},
-				{   col_wt,  34, 0xE55,    "WT"},
-				{  col_who,  64, 0xE56,   "WHO"},
-				{col_where, 104, 0xE57, "WHERE"}
-        };
+		const Col cols[] = {
+				{L.col_item, L.col_qty - L.col_item, 0xE53, "ITEM"},
+				{L.col_qty, L.w_qty, 0xE54, "QTY"},
+				{L.col_wt, L.w_wt, 0xE55, "WT"},
+				{L.col_who, L.w_who, 0xE56, "WHO"},
+				{L.col_where, L.w_where, 0xE57, "WHERE"}};
 		for (const Col& c : cols) {
 			std::string label = msg(c.id, c.en);
 			std::transform(label.begin(), label.end(), label.begin(), [](unsigned char ch) {
 				return char(std::toupper(ch));
 			});
-			text(ref_sk({c.x, 66, c.w, 14}), label, Mui_font_role::small, 10, c_dim, c_panel, Al::left);
+			text(TileRect(c.x, L.cols.y, c.w, L.cols.h), label, Mui_font_role::small, c_dim, c_panel, Mui_align::left);
 		}
 	}
 	// Rows.
 	const auto     vis     = visible_rows();
 	const Inv_row* sel_row = row_of_selection();
 	if (view_.empty()) {
-		text(ref_sk({rows_x, rows_y + 16, rows_w, 24}), msg(0xE66, "Nothing here."), Mui_font_role::body, 12, c_dim, c_panel,
-			 Al::centre);
+		text(TileRect(L.rows.x, L.rows.y + L.row_h / 2, L.rows.w, L.row_h), msg(0xE66, "Nothing here."), Mui_font_role::body, c_dim,
+			 c_panel, Mui_align::centre);
 	}
+	const int cell_pad = p.px(6);
 	for (const Vis_row& vr : vis) {
 		const Inv_row& row = *vr.row;
-		const TileRect r   = sk(vr.rect);
+		const TileRect r   = vr.rect;
 		const bool     on  = &row == sel_row;
 		if (on) {
 			p.rounded_fill(r, radius, c_alt);
-			p.rounded_frame(r, radius, std::max(1, int(std::lround(ks))), c_accent);
+			p.rounded_frame(r, radius, std::max(1, p.px(1)), c_accent);
+			if (focus_ == Focus::list) {
+				p.focus_ring(r, radius);
+			}
 		} else {
 			p.hline(r.x + 2, r.y + r.h - 1, r.w - 4, c_line);
 		}
-		auto col = [&](float cx, float cw) {
-			TileRect       c = r;
-			const TileRect g = rect_of({cx, 0, cw, 1});
-			c.x              = sk(g).x;
-			c.w              = sk(g).w;
-			return c;
-		};
 		const uint8 bg = on ? c_alt : c_panel;
+		auto        col = [&](int cx, int cw) {
+            return TileRect(cx, r.y, std::max(0, cw - cell_pad), r.h);
+		};
 		// The icon.
-		TileRect icon = col(12, 20);
-		icon.y += int(std::lround(2 * ks));
-		icon.h -= int(std::lround(4 * ks));
+		const int icon_s = r.h - p.px(6);
 		if (Shape_frame* frame = row.obj->get_shape()) {
-			p.blit_shape(frame, icon, true);
+			p.blit_shape(frame, TileRect(L.col_icon, r.y + (r.h - icon_s) / 2, icon_s, icon_s), true);
 		}
-		const int indent = row.depth > 0 ? int(std::lround(8 * ks)) : 0;
-		TileRect  name   = col(col_item, col_qty - col_item - 6);
-		name.x += indent;
-		name.w -= indent;
-		text(name, row.name, Mui_font_role::body, 12, c_text, bg, Al::left);
-		text(col(col_qty, 34), std::to_string(row.quantity), Mui_font_role::body, 12, c_text, bg, Al::left);
-		text(col(col_wt, 34), weight_text(row.weight), Mui_font_role::body, 12, c_text, bg, Al::left);
-		text(col(col_who, 64), member_name(row.member), Mui_font_role::body, 12, c_text, bg, Al::left);
-		text(col(col_where, 104), where_text(row), Mui_font_role::body, 12, row.slot >= 0 ? c_accent : c_dim, bg, Al::left);
-		// The action strip of the selected row.
+		const int indent = row.depth > 0 ? p.px(12) : 0;
+		TileRect  name   = col(L.col_item + indent, L.col_qty - L.col_item - indent);
+		text(name, row.name, Mui_font_role::body, c_text, bg, Mui_align::left);
+		text(col(L.col_qty, L.w_qty), std::to_string(row.quantity), Mui_font_role::body, c_text, bg, Mui_align::left);
+		text(col(L.col_wt, L.w_wt), weight_text(row.weight), Mui_font_role::body, c_text, bg, Mui_align::left);
+		text(col(L.col_who, L.w_who), member_name(row.member), Mui_font_role::body, c_text, bg, Mui_align::left);
+		text(col(L.col_where, L.w_where), where_text(row), Mui_font_role::body, row.slot >= 0 ? c_accent : c_dim, bg,
+			 Mui_align::left);
+		// The action strip of the selected row: standard buttons.
 		if (on && vr.strip.w > 0) {
+			int right = vr.strip.x;
 			for (int a = 0; a < static_cast<int>(Action::count_); a++) {
-				const Action   action = Action(a);
-				const bool     usable = action_enabled(action, row);
-				const TileRect br     = action_rect(action, vr.strip);
-				const TileRect bs     = sk(br);
-				const bool     open   = popup_ == action;
-				const bool     main   = action == Action::ready && usable;
-				if (main || open) {
-					p.rounded_fill(bs, radius, c_accent);
-				} else {
-					skin.plate(br, false);
-				}
-				std::string label;
+				const Action action = Action(a);
+				const bool   usable = action_enabled(action, row);
+				const bool   open   = popup_ == action;
+				const bool   main   = action == Action::ready && usable;
+				std::string  label;
 				switch (action) {
 				case Action::ready:
-					label = msg(0xE5E, "Ready on") + " v";
+					label = msg(0xE5E, "Ready on");
 					break;
 				case Action::give:
-					label = msg(0xE5F, "Give") + " v";
+					label = msg(0xE5F, "Give");
 					break;
 				case Action::put_in:
-					label = msg(0xE60, "Put in") + " v";
+					label = msg(0xE60, "Put in");
 					break;
 				case Action::use:
 					label = msg(0xE61, "Use");
@@ -1924,16 +2232,17 @@ void Inventory_gump::paint_skin(Gump_skin& skin) {
 					label = msg(0xE63, "Show");
 					break;
 				}
-				const uint8 fg  = (main || open) ? c_on_acc : (usable ? c_text : c_dim);
-				const uint8 bgc = (main || open) ? c_accent : c_alt;
-				text(bs, label, Mui_font_role::body, 11, fg, bgc, Al::centre);
+				Mui_button b("inv.action", label, (main || open) ? Mui_button::Style::primary : Mui_button::Style::secondary);
+				b.enabled          = usable;
+				b.surface_override = c_panel;
+				b.rect             = action_rect(action, vr.strip);
+				b.paint(p);
+				right = b.rect.x + b.rect.w;
 			}
-			// Stats, or the last refusal.
-			TileRect stats = sk(rect_of({412, 0, 136, 1}));
-			stats.y        = sk(vr.strip).y;
-			stats.h        = sk(vr.strip).h;
+			// Stats, or the last refusal, right of the buttons.
+			const TileRect stats(right + L.gap, vr.strip.y, vr.strip.x + vr.strip.w - right - L.gap, vr.strip.h);
 			if (!status_.empty()) {
-				text(sk(vr.strip), status_, Mui_font_role::body, 11, th.colour(Mui_colour::warning), c_panel, Al::right);
+				text(stats, status_, Mui_font_role::small, th.colour(Mui_colour::warning), c_panel, Mui_align::right);
 			} else {
 				const Shape_info& inf = row.obj->get_info();
 				std::string       line;
@@ -1942,30 +2251,30 @@ void Inventory_gump::paint_skin(Gump_skin& skin) {
 				} else if (inf.get_armor() > 0) {
 					line = msg(0xE68, "Armour") + " " + std::to_string(inf.get_armor());
 				}
-				text(stats, line, Mui_font_role::body, 11, c_dim, c_panel, Al::left);
+				text(stats, line, Mui_font_role::small, c_dim, c_panel, Mui_align::right);
 			}
 		}
 	}
 	// A bar at the right edge when the list is longer than the window.
 	if (int(view_.size()) > int(vis.size()) && !view_.empty()) {
-		const TileRect track = ref_sk({548, rows_y, 4, rows_bottom - rows_y});
+		const TileRect track(L.rows.x + L.rows.w + p.px(4), L.rows.y, p.px(4), L.rows.h);
 		p.rounded_fill(track, 1, c_alt);
 		const float frac_top = float(top_) / float(view_.size());
 		const float frac_len = std::min(1.0f, float(vis.size()) / float(view_.size()));
 		TileRect    thumb    = track;
 		thumb.y += int(float(track.h) * frac_top);
-		thumb.h = std::max(int(4 * ks), int(float(track.h) * frac_len));
+		thumb.h = std::max(p.px(8), int(float(track.h) * frac_len));
 		p.rounded_fill(thumb, 1, c_accent);
 	}
 	// Party strip.
 	{
-		const TileRect line = ref_sk({8, 360, 544, 1});
-		p.fill_rect(TileRect(line.x, line.y, line.w, std::max(1, int(ks))), c_line);
+		p.hline(L.party.x, L.party.y - p.px(4), L.party.w, c_line);
 		const auto rects = portrait_rects();
 		const int  n     = int(model_.members().size());
+		const int  slot  = n <= 4 ? L.party.w / 4 : (n > 0 ? L.party.w / n : 0);
 		for (int i = 0; i < n && i < int(rects.size()); i++) {
 			const Inv_member& m  = model_.members()[size_t(i)];
-			const TileRect    pr = sk(rects[size_t(i)]);
+			const TileRect    pr = rects[size_t(i)];
 			const bool        on = m.npc == member_npc_;
 			p.rounded_fill(pr, radius, c_alt);
 			ShapeID face = portrait_of(m.actor);
@@ -1975,58 +2284,69 @@ void Inventory_gump::paint_skin(Gump_skin& skin) {
 				}
 			}
 			if (on) {
-				p.rounded_frame(pr, radius, std::max(1, int(std::lround(2 * ks))), c_accent);
+				p.rounded_frame(pr, radius, std::max(1, p.px(2)), c_accent);
 			}
-			const float       full  = float(std::max(1, m.max_weight * 10));
-			const float       frac  = std::clamp(float(m.weight) / full, 0.0f, 1.0f);
-			const uint8       bar   = frac < 0.7f   ? th.colour(Mui_colour::success)
-									  : frac < 0.9f ? th.colour(Mui_colour::warning)
-													: th.colour(Mui_colour::danger);
+			const float full = float(std::max(1, m.max_weight * 10));
+			const float frac = std::clamp(float(m.weight) / full, 0.0f, 1.0f);
+			const uint8 bar  = frac < 0.7f   ? th.colour(Mui_colour::success)
+							   : frac < 0.9f ? th.colour(Mui_colour::warning)
+											 : th.colour(Mui_colour::danger);
 			const std::string wtext = std::to_string(m.weight / 10) + "/" + std::to_string(m.max_weight);
 			if (n <= 4) {
-				const float cx = 8.0f + 136.0f * float(i) + 50;
-				text(ref_sk({cx, party_y, 80, 16}), member_name(m.actor), Mui_font_role::body, 11, c_text, c_panel, Al::left);
-				const TileRect tr = ref_sk({cx, party_y + 24, 70, 6});
+				const int      cx = pr.x + pr.w + L.gap;
+				const int      cw = L.party.x + slot * (i + 1) - cx - L.gap;
+				const int      bh = p.line_height(Mui_font_role::body);
+				const int      sh = p.line_height(Mui_font_role::small);
+				text(TileRect(cx, pr.y, cw, bh), member_name(m.actor), Mui_font_role::body, c_text, c_panel, Mui_align::left);
+				const TileRect tr(cx, pr.y + bh + p.px(3), std::max(4, cw * 3 / 4), p.px(6));
 				p.rounded_fill(tr, tr.h / 2, c_alt);
 				p.rounded_fill(TileRect(tr.x, tr.y, std::max(tr.h, int(float(tr.w) * frac)), tr.h), tr.h / 2, bar);
-				text(ref_sk({cx, party_y + 32, 80, 14}), wtext, Mui_font_role::small, 10, c_dim, c_panel, Al::left);
+				text(TileRect(cx, tr.y + tr.h + p.px(2), cw, sh), wtext, Mui_font_role::small, c_dim, c_panel, Mui_align::left);
 			} else {
-				const float    slot = rows_w / float(n);
-				const float    cx   = 8.0f + slot * float(i) + 4;
-				const TileRect tr   = ref_sk({cx, party_y + 40, slot - 8, 5});
+				const TileRect tr(L.party.x + slot * i + p.px(4), pr.y + pr.h + p.px(2), slot - p.px(8), p.px(5));
 				p.rounded_fill(tr, tr.h / 2, c_alt);
 				p.rounded_fill(TileRect(tr.x, tr.y, std::max(tr.h, int(float(tr.w) * frac)), tr.h), tr.h / 2, bar);
 			}
 		}
 	}
-	// The Group by list.
-	if (group_open_) {
-		TileRect lr = sk(group_entry_rect(0));
-		lr.h        = sk(group_entry_rect(2)).y + sk(group_entry_rect(2)).h - lr.y;
-		lr.enlarge(int(std::lround(2 * ks)));
-		p.rounded_fill(lr, radius, c_alt);
-		p.rounded_frame(lr, radius, std::max(1, int(std::lround(ks))), c_accent);
-		for (int i = 0; i < 3; i++) {
-			TileRect   er = sk(group_entry_rect(i));
-			const bool on = Inv_group(i) == group_;
+	// An open list over everything: Group by, Sort, or an action's targets.
+	auto list_box = [&](const TileRect& first, int n, const std::function<std::string(int)>& label, int current, int keyed) {
+		TileRect lr(first.x, first.y, first.w, first.h * n);
+		lr.enlarge(p.px(2));
+		if (bevel) {
+			p.fill_rect(lr, c_alt);
+			p.bevel(lr, std::max(1, p.px(2)), th.colour(Mui_colour::frame_light), c_line);
+		} else {
+			p.rounded_fill(lr, radius, c_alt);
+			p.rounded_frame(lr, radius, std::max(1, p.px(1)), th.colour(Mui_colour::frame_light));
+		}
+		for (int i = 0; i < n; i++) {
+			TileRect   er(first.x, first.y + i * first.h, first.w, first.h);
+			const bool on = i == current;
 			if (on) {
 				p.rounded_fill(er, radius, c_accent);
 			}
-			er.x += int(std::lround(8 * ks));
-			er.w -= int(std::lround(12 * ks));
-			text(er, group_label(Inv_group(i)), Mui_font_role::body, 12, on ? c_on_acc : c_text, on ? c_accent : c_alt, Al::left);
+			if (i == keyed) {
+				p.focus_ring(er, radius);
+			}
+			TileRect tr = er;
+			tr.x += p.px(th.metrics.unit * 1.5f);
+			tr.w -= p.px(th.metrics.unit * 3);
+			text(tr, label(i), Mui_font_role::body, on ? c_on_acc : c_text, on ? c_accent : c_alt, Mui_align::left);
 		}
+	};
+	if (group_open_) {
+		list_box(group_entry_rect(0), 3, [](int i) { return group_label(Inv_group(i)); }, static_cast<int>(group_),
+				 focus_ == Focus::group ? list_sel_ : -1);
 	}
-	// The popup list over the rows.
+	if (sort_open_) {
+		list_box(sort_entry_rect(0), 4, [&](int i) { return sort_names[size_t(i)]; }, sort_index,
+				 focus_ == Focus::sort ? list_sel_ : -1);
+	}
 	if (popup_open()) {
-		const TileRect pr = sk(popup_rect());
-		p.rounded_fill(pr, radius, c_alt);
-		p.rounded_frame(pr, radius, std::max(1, int(std::lround(ks))), c_accent);
-		for (int i = popup_top_; i < popup_top_ + popup_visible() && i < int(popup_entries_.size()); i++) {
-			TileRect er = sk(popup_entry_rect(i));
-			er.x += int(std::lround(4 * ks));
-			er.w -= int(std::lround(8 * ks));
-			text(er, popup_entries_[size_t(i)].label, Mui_font_role::body, 12, c_text, c_alt, Al::left);
-		}
+		const int first = popup_top_;
+		const int shown = std::min(popup_visible(), int(popup_entries_.size()) - first);
+		list_box(popup_entry_rect(first), shown, [&](int i) { return popup_entries_[size_t(first + i)].label; }, -1,
+				 popup_sel_ - first);
 	}
 }

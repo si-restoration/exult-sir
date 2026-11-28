@@ -1,0 +1,67 @@
+# The list view and the paperdoll in Enhanced (ultima) and Modern (R10, R13): the standard title
+# bar with the container's name ("Newbie: Backpack" when a party member carries it, "Chest" on the
+# ground) or the character's name, the standard X and no tick; the strip the picture's checkmark
+# sat on is gone and the picture is centred under the list window. Run with run.sh.
+display 1280 800
+wait 1500
+inv-gump free-avatar
+inv-party 1 2
+inv-gather 1 2
+inv-clear 0
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new sword 599 0 1 bag:bag
+inv-new chest 800 0 1 world
+inv-new drawers 416 0 1 world
+inv-new barrel 819 0 1 world
+inv-gump container-view list
+style modern
+wait 300
+inv-gump open-classic bag:pack
+wait 500
+expect-frame-metrics bag:pack nosearch
+inv-gump expect-picture-centred bag:pack
+inv-gump expect-list-title bag:pack Newbie: Backpack
+inv-gump expect-tick bag:pack no
+shot ${SHOTS}/after/r2-m-pack.png
+inv-gump close-classic bag:pack
+inv-gump open-classic bag:chest
+wait 500
+expect-frame-metrics bag:chest nosearch
+inv-gump expect-picture-centred bag:chest
+shot ${SHOTS}/after/r2-m-chest.png
+inv-gump close-classic bag:chest
+inv-gump open-classic bag:drawers
+wait 500
+expect-frame-metrics bag:drawers nosearch
+inv-gump expect-picture-centred bag:drawers
+shot ${SHOTS}/after/r2-m-drawers.png
+inv-gump close-classic bag:drawers
+inv-gump open-classic bag:barrel
+wait 500
+inv-gump expect-picture-centred bag:barrel
+shot ${SHOTS}/after/r2-m-barrel.png
+inv-gump close-classic bag:barrel
+inv-gump open-classic npc:0
+wait 500
+expect-frame-metrics npc:0 nosearch
+inv-gump expect-tick npc:0 no
+shot ${SHOTS}/after/r2-m-doll.png
+inv-gump close-classic npc:0
+style ultima
+wait 300
+inv-gump open-classic bag:bag
+wait 500
+expect-frame-metrics bag:bag nosearch
+inv-gump expect-picture-centred bag:bag
+shot ${SHOTS}/after/r2-u-bag.png
+inv-gump close-classic bag:bag
+inv-gump open-classic npc:1
+wait 500
+expect-frame-metrics npc:1 nosearch
+shot ${SHOTS}/after/r2-u-doll.png
+wait 300
+inv-gump close-classic npc:1
+inv-gump container-view picture
+style modern
+quit

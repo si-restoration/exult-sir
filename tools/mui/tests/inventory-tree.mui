@@ -71,9 +71,10 @@ inv-gump click group-entry 1
 wait 300
 inv-gump expect-group item
 inv-gump expect-node all
-inv-gump expect-tree-top 11
+inv-gump expect-tree-top 12
 inv-gump expect-tree item:weapons count 3
 inv-gump expect-tree item:food count 2
+inv-gump expect-tree item:tools count 0
 inv-gump expect-group-once
 inv-gump tree-click item:food
 wait 300
@@ -166,9 +167,10 @@ inv-gump click group-entry 1
 wait 300
 inv-gump expect-group item
 inv-gump expect-node item:food
-inv-gump expect-tree-top 11
+inv-gump expect-tree-top 12
 inv-gump expect-tree item:weapons count 3
 inv-gump expect-tree item:food count 2
+inv-gump expect-tree item:tools count 0
 inv-gump expect-group-once
 inv-gump tree-click item:food
 wait 300

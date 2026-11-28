@@ -103,6 +103,11 @@ public:
 		return *paint;
 	}
 
+	// Where the panel goes: the panel layer below the opacity, else the main one.
+	Image_buffer8* base_buffer() const {
+		return bg_buf ? bg_buf : buf;
+	}
+
 	const Mui_theme& theme() const {
 		return *theme_ptr;
 	}
@@ -155,9 +160,39 @@ public:
 	// as_x draws an X in both styles (the Ultima look has the checkmark).
 	void close_control(const TileRect& check_rect, bool pushed, bool as_x = false);
 
+	// Did the last close_control() draw a tick (true) or an X (for the tests)?
+	bool drew_tick() const {
+		return last_close_tick;
+	}
+
 	// Opaque bounding box of a shape's frame, relative to its origin
 	// (hotspot). Cached per shape file, shape and frame.
 	static TileRect art_bounds(const ShapeID& sid);
+
+	/*
+	 *  The strip a classic gump picture has for its checkmark (the textured
+	 *  banner the tick sits on, behind the picture and reaching out past
+	 *  it), for the checkmark's centre at (cx, cy): its pixels, its rows top
+	 *  to bottom - 1, and the columns keep_l to keep_r - 1 of the picture
+	 *  without it. Frame coordinates (0, 0 = the frame's top-left). top < 0:
+	 *  no strip. Cached like art_bounds().
+	 */
+	struct Art_band {
+		int top    = -1;
+		int bottom = -1;
+		int keep_l = 0;
+		int keep_r = 0;
+		int w      = 0;    // Frame width (the mask's row length).
+		// The strip's pixels (1), frame-sized, rows top to bottom - 1 used.
+		std::shared_ptr<const std::vector<unsigned char>> mask;
+	};
+
+	static Art_band find_band(const ShapeID& sid, int cx, int cy);
+	// The centre of a checkmark whose hotspot is at (x, y), as an offset from it.
+	static void tick_centre(int& dx, int& dy);
+	// Clear that strip, outside the picture's columns, from a buffer the
+	// picture was painted into with its hotspot at (hx, hy).
+	static void erase_band(Image_buffer8* ib, const ShapeID& sid, int hx, int hy, int cx, int cy);
 
 private:
 	struct Base_key {
@@ -194,6 +229,7 @@ private:
 	Base_key                     base_key;
 	Base_key                     pending_key;
 	bool                         has_base = false;
+	bool                         last_close_tick = false;
 
 	int                  gx(int x) const;    // Game to skin, one axis
 	int                  gy(int y) const;

@@ -20,6 +20,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define PAPERDOLL_GUMP_H
 
 #include "Gump.h"
+#include "Mui_theme.h"
+
+#include <memory>
 
 class Heart_button;
 class Disk_button;
@@ -44,6 +47,11 @@ protected:
 
 	// Non Statics
 
+	bool                             themed  = false;    // Painted with the skin last.
+	int                              title_h = 0;        // Game pixels of the title bar above the art.
+	TileRect                         close_game{0, 0, 0, 0};
+	std::unique_ptr<Mui_frame_rects> last_frame;
+	Checkmark_button*                checkmark() const;
 	// Find index of closest spot to the mouse pointer
 	int find_closest(int mx, int my, int only_empty = 0);
 
@@ -67,6 +75,17 @@ public:
 
 	// Paint it and its contents.
 	void paint() override;
+
+	// Classic: Enhanced and Modern: the standard title bar (the character's
+	// name and the X) above the doll, in place of the checkmark and its strip.
+	bool themable() const override {
+		return true;
+	}
+
+	void     paint_skin(Gump_skin& skin) override;
+	TileRect get_rect() const override;
+	bool     has_point(int sx, int sy) const override;
+	bool     frame_metrics(Mui_frame_rects& out) const override;
 
 	//
 	// Painting Helpers

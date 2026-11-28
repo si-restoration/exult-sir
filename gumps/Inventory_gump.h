@@ -23,6 +23,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "Gump_widget.h"
 #include "Inv_categories.h"
 #include "Inv_model.h"
+#include "Mui_theme.h"
 #include "objs.h"
 
 #include <array>
@@ -88,7 +89,8 @@ public:
 		portrait,      // arg: index in the party strip
 		tree,          // A row of the sidebar tree (the point is queued with it).
 		group,         // The Group by button.
-		group_entry    // arg: Inv_group
+		group_entry,   // arg: Inv_group
+		sort_entry     // arg: index in the Sort list
 	};
 
 	enum class Action : int {
@@ -152,6 +154,10 @@ public:
 		return sort_;
 	}
 
+	bool is_descending() const {
+		return descending_;
+	}
+
 	const std::string& get_search() const {
 		return search_;
 	}
@@ -208,8 +214,34 @@ public:
 	// Is the whole window on the display?
 	bool on_display() const;
 
-	// Game coordinates per reference pixel of the 560 x 420 grid.
+	// Game coordinates per reference pixel (the theme's ui scale over the gump layer's).
 	float game_scale() const;
+	// The standard frame as last painted (title bar, X, search box, the Group by filter).
+	bool frame_metrics(Mui_frame_rects& out) const override;
+
+	// Is the Group by or Sort list open?
+	bool group_list_open() const {
+		return group_open_ || sort_open_;
+	}
+
+	// The keyboard focus: which control Tab has reached (for the tests).
+	enum class Focus : int {
+		list = 0,
+		search,
+		group,
+		sort,
+		tree,
+		close,
+		count_
+	};
+
+	Focus get_focus() const {
+		return focus_;
+	}
+
+	static const char* focus_name(Focus f);
+	// Every focusable control's rectangle in display pixels (for the hit-size tests).
+	std::vector<std::pair<std::string, TileRect>> focus_rects() const;
 
 	// Gump overrides.
 	TileRect               get_rect() const override;
@@ -246,16 +278,43 @@ public:
 	static bool remembered_position(int& x, int& y);
 
 private:
-	// A rectangle in the 560 x 420 reference grid.
-	struct Ref {
-		float x, y, w, h;
+	// The layout, in skin (display) pixels, from the standard frame.
+	struct Lay {
+		Mui_frame_rects fr;
+		float           s     = 1;    // Display pixels per reference pixel.
+		int             gap   = 0;
+		int             ch    = 0;    // Control height.
+		int             lab_h = 0;    // A small label line.
+		TileRect        group_label{0, 0, 0, 0};
+		TileRect        group{0, 0, 0, 0};
+		TileRect        sort_label{0, 0, 0, 0};
+		TileRect        sort{0, 0, 0, 0};
+		TileRect        side{0, 0, 0, 0};    // The tree.
+		TileRect        list{0, 0, 0, 0};    // Heading, columns and rows.
+		TileRect        heading{0, 0, 0, 0};
+		TileRect        cols{0, 0, 0, 0};
+		TileRect        rows{0, 0, 0, 0};
+		TileRect        party{0, 0, 0, 0};
+		TileRect        page{0, 0, 0, 0};    // The body page.
+		int             row_h    = 0;
+		int             strip_h  = 0;
+		int             col_icon = 0;
+		int             col_item = 0;
+		int             col_qty  = 0;
+		int             col_wt   = 0;
+		int             col_who  = 0;
+		int             col_where = 0;
+		int             w_qty    = 0;
+		int             w_wt     = 0;
+		int             w_who    = 0;
+		int             w_where  = 0;
 	};
 
 	struct Vis_row {
 		const Inv_row* row;
-		TileRect       rect;     // The row, game coordinates.
-		TileRect       strip;    // The action strip under it (w == 0: none).
-		int            index;    // In view_.
+		TileRect       rect;      // The row, skin pixels.
+		TileRect       strip;     // The action strip under it (w == 0: none).
+		int            index;     // In view_.
 	};
 
 	Inv_model                                  model_;
@@ -272,6 +331,10 @@ private:
 	float                                      side_w_      = 190;    // Sidebar width, reference pixels.
 	int                                        tree_scroll_ = 0;      // Skin pixels.
 	bool                                       group_open_  = false;
+	bool                                       sort_open_   = false;
+	Focus                                      focus_       = Focus::list;
+	int                                        list_sel_    = 0;    // Keyboard choice in the Group by or Sort list.
+	int                                        popup_sel_   = 0;    // Keyboard choice in an action's list.
 	float                                      last_ks_     = 0;    // Skin pixels per reference pixel at the last paint.
 	int                                        last_tree_w_ = 0;
 	int                                        member_npc_ = -1;
@@ -296,16 +359,24 @@ private:
 	Game_object_weak origin_parent_;
 	int              origin_slot_ = -1;
 
-	void     refresh();
-	void     keep_on_screen();
-	bool     display_offset(int& dx, int& dy) const;
-	// A rectangle of the list part (x from its left edge), and of the whole window.
-	TileRect rect_of(const Ref& r) const;
-	TileRect    window_rect_of(const Ref& r) const;
-	float       total_w() const;
+	void  refresh();
+	void  keep_on_screen();
+	bool  display_offset(int& dx, int& dy) const;
+	// The layout now; false before the first paint (no skin yet). All
+	// rectangles of the layout are skin (display) pixels.
+	bool     lay(Lay& out) const;
+	// A game point in skin pixels, and a skin rectangle in game coordinates.
+	bool     to_skin_pt(int mx, int my, int& sx, int& sy) const;
+	TileRect to_game(const TileRect& r) const;
+	// The window's size in display pixels (the main window size of the UI Standard).
+	void        display_size(int& w, int& h) const;
 	TileRect    side_rect() const;
 	TileRect    group_rect() const;
 	TileRect    group_entry_rect(int index) const;
+	TileRect    sort_entry_rect(int index) const;
+	int         rows_fit() const;
+	void        move_focus(int dir);
+	void        activate_focus();
 	bool        to_tree(int mx, int my, int& tx, int& ty) const;
 	void        rebuild_tree();
 	void        apply_node(const std::string& id);

@@ -48,6 +48,7 @@ class Game_window;
 class Gump_button;
 class Gump_manager;
 class Gump_skin;
+struct Mui_frame_rects;
 class Gump_widget;
 
 // Base Class shared by Gumps and Widgetss
@@ -331,6 +332,13 @@ public:
 	// Paint the themed panel, texts and controls (game coordinates).
 	virtual void paint_skin(Gump_skin& sk) {
 		ignore_unused_variable_warning(sk);
+	}
+
+	// The standard frame of a themed window as last painted (title bar, X,
+	// search box; display pixels), for the tests. False: none.
+	virtual bool frame_metrics(Mui_frame_rects& out) const {
+		ignore_unused_variable_warning(out);
+		return false;
 	}
 
 	// Optional SECOND overlay layer + bounds, for HUD gumps that render as two

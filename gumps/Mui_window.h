@@ -186,6 +186,38 @@ public:
 
 	Standard_report check_standard();
 
+	/*
+	 *  The one window frame of the UI Standard (docs/modern_ui.md): the
+	 *  title bar, the X and the search box of every themed window, a
+	 *  Mui_window or a skinned gump (Inventory, list view, paperdoll), in
+	 *  layer (display) pixels. Sizes are the Quest Journal's.
+	 */
+	static constexpr float main_w_ref   = 900;    // Main windows (the Quest Journal).
+	static constexpr float main_h_ref   = 660;
+	static constexpr float dialog_w_ref = 560;    // Dialogs and the game menu.
+	static constexpr float search_w_ref = 320;    // The search box in the title bar.
+	static constexpr float min_hit_ref  = 32;     // Smallest hit target.
+	static constexpr float margin_ref   = 16;     // Kept free at the display edges.
+
+	using Frame_rects = Mui_frame_rects;
+
+	// The title bar of a window whose frame is `frame`; search_ref > 0 puts
+	// a search box of that width (reference pixels) left of the X.
+	static Frame_rects frame_layout(const Mui_theme& th, float scale, const TileRect& frame, float search_ref);
+	// The size of a main window on a layer of lw x lh.
+	static void main_size(int lw, int lh, float scale, int& w, int& h);
+	// The frame border width.
+	static int frame_border(const Mui_theme& th, float scale);
+	// Frame, title bar and the page round `page` as a Mui_window paints
+	// them (for the skinned gumps; page is the body area, layer pixels).
+	// with_page false: only the frame and the title bar (a bar over art, e.g. the paperdoll).
+	static void paint_chrome(Mui_painter& p, const Frame_rects& fr, const TileRect& page, bool with_page = true);
+	// The title text in the title bar.
+	static void paint_title_text(Mui_painter& p, const Frame_rects& fr, const std::string& text, Mui_font_role role);
+
+	// What a test measures of a window's frame (layer pixels).
+	bool frame_metrics(Frame_rects& out) const override;
+
 	// Test driver: pretend the pointer rests on a widget (for tooltips) and
 	// the text of the tooltip showing, if any. A layer pixel (palette index)
 	// of the foreground (fg) or background (bg) layer, -1 if none.
@@ -281,9 +313,10 @@ protected:
 	};
 	void add_standard_buttons(Mui_box& footer, Footer_kind kind, bool destructive = false);
 	// Preferred window size in reference pixels; height 0 = fit content.
+	// Main windows: the Quest Journal's size (UI Standard).
 	virtual void preferred_size(float& w, float& h) const {
-		w = 1120;
-		h = 660;
+		w = main_w_ref;
+		h = main_h_ref;
 	}
 	// Hint shown in the help line when nothing is hovered or focused.
 	virtual std::string default_help() const;
@@ -345,6 +378,7 @@ private:
 	Mui_widget*                      tip_owner      = nullptr;
 	bool                             pos_loaded     = false;
 	TileRect                   frame_rect{0, 0, 0, 0};    // Whole window.
+	Frame_rects                frame_rects;               // Its title bar, X and search box.
 	TileRect                   title_rect{0, 0, 0, 0};
 	TileRect                   tabs_rect{0, 0, 0, 0};
 	TileRect                   body_rect{0, 0, 0, 0};
@@ -390,6 +424,7 @@ private:
 	std::string         tooltip_for(const Mui_widget* w) const;
 	void                reset_position();
 	void paint_gump_box(Mui_painter& p, const TileRect& r);
+	static void paint_gump_box_on(Mui_painter& p, const Mui_theme& th, const TileRect& r);
 	void paint_tick_tab(Mui_painter& p);
 	static Shape_frame* tick_tab_shape();
 	void paint_overlay(Mui_painter& p, Overlay& o);
@@ -447,7 +482,7 @@ protected:
 	}
 
 	void preferred_size(float& w, float& h) const override {
-		w = 560;
+		w = dialog_w_ref;
 		h = 0;
 	}
 

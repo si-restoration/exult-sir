@@ -732,8 +732,9 @@ Mui_journey_window::~Mui_journey_window() {
 }
 
 void Mui_journey_window::preferred_size(float& w, float& h) const {
-	w = 1180;
-	h = 700;
+	// The main window size of the UI Standard.
+	w = main_w_ref;
+	h = main_h_ref;
 }
 
 std::string Mui_journey_window::default_help() const {

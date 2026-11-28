@@ -1,0 +1,24 @@
+# Item categories of the party inventory (round 2, D3): things you use rather than fight with
+# are Tools, real weapons stay Weapons, and every weapon, armour and ammo shape is in a tab
+# its data allows. Serpent Isle shapes, from inv-list over the game's data. Run with run.sh.
+wait 1500
+inv-expect-category 595 0 tools
+inv-expect-category 701 0 tools
+inv-expect-category 336 2 tools
+inv-expect-category 336 8 tools
+inv-expect-category 338 2 tools
+inv-expect-category 662 0 tools
+inv-expect-category 692 0 tools
+inv-expect-category 745 0 tools
+inv-expect-category 627 0 tools
+inv-expect-category 625 0 tools
+inv-expect-category 624 0 tools
+inv-expect-category 650 0 tools
+inv-expect-category 675 21 tools
+inv-expect-category 599 0 weapons
+inv-expect-category 597 0 weapons
+inv-expect-category 594 0 weapons
+inv-expect-category 602 0 weapons
+inv-expect-category 722 0 ammo
+inv-check-all-classes
+quit
