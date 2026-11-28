@@ -555,12 +555,15 @@
 #
 :825/-1/7
 
-#	Firedoom staff.
+#		(926 is the Serpent Sceptre in SI, BG's Firedoom staff: not a light
+#		source here.)
 #
-:926/-1/5
+#		Burning urn. Every frame is a flame (the art cycles orange and blue
+#		flames), so one row covers them all; as bright as a lamp.
+#
+:992/-1/7
 
-#		(998 is "statue" in SI; the SI burning urn is 992, lit by its own
-#		light flag at the default strength: not an SI light source here.)
+#		(998 is "statue" in SI, not a light source here; the SI burning urn is 992, above.)
 #
 
 #		Helm of light, when not being worn.

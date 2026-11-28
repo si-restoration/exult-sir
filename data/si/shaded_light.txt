@@ -83,8 +83,6 @@
 :796/-1
 #	Campfire.
 :825/-1
-#	Firedoom staff.
-:926/-1
 #	Helm of light, when not being worn.
 :1013/-1//140/217/235/255
 #	Not original light sources:
