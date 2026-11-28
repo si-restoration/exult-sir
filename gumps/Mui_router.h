@@ -38,6 +38,9 @@ namespace Mui {
 	bool open_options(const char* tab = nullptr);
 	// restored (if given) is set when a game was loaded there.
 	bool open_journey_log(bool* restored = nullptr);
+	// The Quest Journal. False in the classic style or when no quest file
+	// is loaded (Quest_log::available()), so the caller can say why.
+	bool open_quest_journal();
 	bool open_cheats();
 	// The cheat window on a game doctor section (e.g. "doctor_checkup") in
 	// any menu style; classic uses the Modern theme. Needs cheats on.

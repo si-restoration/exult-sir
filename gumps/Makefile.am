@@ -2,7 +2,7 @@ AM_CPPFLAGS = -I$(top_srcdir)/headers -I$(top_srcdir) -I$(top_srcdir)/files \
 		-I$(top_srcdir)/imagewin -I$(top_srcdir)/shapes -I$(top_srcdir)/objs \
 		-I$(top_srcdir)/audio -I$(top_srcdir)/audio/midi_drivers \
 		-I$(top_srcdir)/conf -I$(top_srcdir)/usecode -I$(top_srcdir)/data \
-		-I$(top_srcdir)/shapes/shapeinf \
+		-I$(top_srcdir)/shapes/shapeinf -I$(top_srcdir)/quests \
 		$(SDL_CFLAGS) $(OGG_CFLAGS) $(INCDIRS) \
 		$(WINDOWING_SYSTEM) $(DEBUG_LEVEL) $(OPT_LEVEL) $(WARNINGS) $(CPPFLAGS)
 
@@ -92,6 +92,8 @@ libgumps_la_SOURCES = \
 	Mui_options_model.h \
 	Mui_painter.cc \
 	Mui_painter.h \
+	Mui_quest_journal.cc \
+	Mui_quest_journal.h \
 	Mui_router.cc \
 	Mui_router.h \
 	Mui_selftest.cc \

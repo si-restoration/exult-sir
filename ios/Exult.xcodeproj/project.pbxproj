@@ -50,6 +50,11 @@
 		5FD5D30D88C6600DFC1A53FD /* Mui_font.cc in Sources */ = {isa = PBXBuildFile; fileRef = 611E30B3B7684F69A7A42EB6 /* Mui_font.cc */; };
 		85BF55C2BB60BDDFA9C8D581 /* Mui_game_menu.cc in Sources */ = {isa = PBXBuildFile; fileRef = AF5DF8C5F2ABA80D03116866 /* Mui_game_menu.cc */; };
 		0F48ACC8A99804CB91D0CFBC /* Mui_journey_log.cc in Sources */ = {isa = PBXBuildFile; fileRef = 4723FFEBB5EB29FF620BEDA2 /* Mui_journey_log.cc */; };
+		7A807127AAAD042061EAFDEC /* Inv_categories.cc in Sources */ = {isa = PBXBuildFile; fileRef = 0A389038921ABB0F05CBC1E0 /* Inv_categories.cc */; };
+		A6E0D804994BA68981E5C2D0 /* Inv_model.cc in Sources */ = {isa = PBXBuildFile; fileRef = 8B0F3974BB94773B96D755C7 /* Inv_model.cc */; };
+		CFB5291DD1D3EDCAF42AA65C /* Inv_test.cc in Sources */ = {isa = PBXBuildFile; fileRef = F05172B2854B0E6B90788145 /* Inv_test.cc */; };
+		3D7A19C25E0B4F6A8B1C2D01 /* Inventory_gump.cc in Sources */ = {isa = PBXBuildFile; fileRef = 3D7A19C25E0B4F6A8B1C2D02 /* Inventory_gump.cc */; };
+		A5C2E7B94D1F08362E7A9C14 /* Mui_quest_journal.cc in Sources */ = {isa = PBXBuildFile; fileRef = 7D1E4A52C6B8F03A91E5D2B7 /* Mui_quest_journal.cc */; };
 		41C67A0A622336E69E123571 /* Mui_keys_editor.cc in Sources */ = {isa = PBXBuildFile; fileRef = 1C2E8229017399D5AE982A9C /* Mui_keys_editor.cc */; };
 		5A586572CD137C766CC2AB69 /* Mui_keys_model.cc in Sources */ = {isa = PBXBuildFile; fileRef = 9BE07FB210DB9F5B25044498 /* Mui_keys_model.cc */; };
 		398FDC355B8932A69CD2DDBC /* Mui_options.cc in Sources */ = {isa = PBXBuildFile; fileRef = AE7ED961820FD2C8113BE86B /* Mui_options.cc */; };
@@ -95,6 +100,9 @@
 		8AE8B9BE2E400B740094DF3C /* SDL3.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8AE8B9BC2E400B4F0094DF3C /* SDL3.framework */; };
 		8AE8B9BF2E400B740094DF3C /* SDL3.framework in Embedd SDL3 Framework */ = {isa = PBXBuildFile; fileRef = 8AE8B9BC2E400B4F0094DF3C /* SDL3.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		8AEBA98E1475A21C0172E554 /* perf.cc in Sources */ = {isa = PBXBuildFile; fileRef = 8ADFFDFA25DE791000FC4D3A /* perf.cc */; };
+		5ADE1A0130F0C0DE00A1B003 /* shadedlight.cc in Sources */ = {isa = PBXBuildFile; fileRef = 5ADE1A0130F0C0DE00A1B002 /* shadedlight.cc */; };
+		5ADE1A0130F0C0DE00A1C003 /* shadedgrid.cc in Sources */ = {isa = PBXBuildFile; fileRef = 5ADE1A0130F0C0DE00A1C002 /* shadedgrid.cc */; };
+		5ADE1A0130F0C0DE00A1D003 /* shadedweather.cc in Sources */ = {isa = PBXBuildFile; fileRef = 5ADE1A0130F0C0DE00A1D002 /* shadedweather.cc */; };
 		8AF2AFDF2016708100696E08 /* joypad-glass-southwest.png in Resources */ = {isa = PBXBuildFile; fileRef = 8AF2AFD62016707F00696E08 /* joypad-glass-southwest.png */; };
 		8AF2AFE02016708100696E08 /* joypad-glass-north.png in Resources */ = {isa = PBXBuildFile; fileRef = 8AF2AFD72016708000696E08 /* joypad-glass-north.png */; };
 		8AF2AFE12016708100696E08 /* joypad-glass.png in Resources */ = {isa = PBXBuildFile; fileRef = 8AF2AFD82016708000696E08 /* joypad-glass.png */; };
@@ -123,7 +131,6 @@
 		E700DC241A6E2CE7006C8BE4 /* RawAudioSample.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DBA51A6E2CE7006C8BE4 /* RawAudioSample.cc */; };
 		E700DC281A6E2CE7006C8BE4 /* VocAudioSample.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DBAB1A6E2CE7006C8BE4 /* VocAudioSample.cc */; };
 		E700DC291A6E2CE7006C8BE4 /* WavAudioSample.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DBAD1A6E2CE7006C8BE4 /* WavAudioSample.cc */; };
-		A53D0E7B4C1F9A2D6B83E501 /* sound_map.cc in Sources */ = {isa = PBXBuildFile; fileRef = A53D0E7B4C1F9A2D6B83E503 /* sound_map.cc */; };
 		E700DC2C1A6E2D6A006C8BE4 /* soundtest.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC2A1A6E2D6A006C8BE4 /* soundtest.cc */; };
 		E700DC8D1A6E30A7006C8BE4 /* actions.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC341A6E30A7006C8BE4 /* actions.cc */; };
 		E700DC8E1A6E30A7006C8BE4 /* actorio.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC361A6E30A7006C8BE4 /* actorio.cc */; };
@@ -324,20 +331,6 @@
 			remoteGlobalIDString = 8A7F1F711DE5B72A0066F6FC;
 			remoteInfo = expack;
 		};
-		69B22272C470E0D88DC05244 /* quests */ = {
-			isa = PBXGroup;
-			children = (
-				5C41E3AAFF54612892CEAAAD /* quest_defs.cc */,
-				36A5653EFB3109D96E9CB90A /* quest_expr.cc */,
-				0ACD40DC8D4FC09E9DCE02C6 /* quest_state.cc */,
-				2C00F06465287194ABE06BC5 /* quest_defs.h */,
-				81E112C506A9396C077EFC3B /* quest_expr.h */,
-				F536B515033CD6250EDC110A /* quest_state.h */,
-				DA1AA888C3E19E068CEC1DA1 /* Makefile.am */,
-			);
-			name = quests;
-			sourceTree = "<group>";
-		};
 		8A599C20246058A9006E3252 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 8A599C1C246058A9006E3252 /* libmt32emu.xcodeproj */;
@@ -450,7 +443,17 @@
 		AF5DF8C5F2ABA80D03116866 /* Mui_game_menu.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Mui_game_menu.cc; path = ../gumps/Mui_game_menu.cc; sourceTree = "<group>"; };
 		87E70EF97B728C5C642BB002 /* Mui_game_menu.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Mui_game_menu.h; path = ../gumps/Mui_game_menu.h; sourceTree = "<group>"; };
 		4723FFEBB5EB29FF620BEDA2 /* Mui_journey_log.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Mui_journey_log.cc; path = ../gumps/Mui_journey_log.cc; sourceTree = "<group>"; };
+		7D1E4A52C6B8F03A91E5D2B7 /* Mui_quest_journal.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Mui_quest_journal.cc; path = ../gumps/Mui_quest_journal.cc; sourceTree = "<group>"; };
 		4990824A7AD7E6A67A635FB5 /* Mui_journey_log.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Mui_journey_log.h; path = ../gumps/Mui_journey_log.h; sourceTree = "<group>"; };
+		0A389038921ABB0F05CBC1E0 /* Inv_categories.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Inv_categories.cc; path = ../gumps/Inv_categories.cc; sourceTree = "<group>"; };
+		8BE0A8CBE139CDFD24651945 /* Inv_categories.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Inv_categories.h; path = ../gumps/Inv_categories.h; sourceTree = "<group>"; };
+		8B0F3974BB94773B96D755C7 /* Inv_model.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Inv_model.cc; path = ../gumps/Inv_model.cc; sourceTree = "<group>"; };
+		F7EB4BA70655B0BCF5BC421F /* Inv_model.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Inv_model.h; path = ../gumps/Inv_model.h; sourceTree = "<group>"; };
+		F05172B2854B0E6B90788145 /* Inv_test.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Inv_test.cc; path = ../gumps/Inv_test.cc; sourceTree = "<group>"; };
+		17503ED782204EB4C1464732 /* Inv_test.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Inv_test.h; path = ../gumps/Inv_test.h; sourceTree = "<group>"; };
+		3D7A19C25E0B4F6A8B1C2D02 /* Inventory_gump.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Inventory_gump.cc; path = ../gumps/Inventory_gump.cc; sourceTree = "<group>"; };
+		3D7A19C25E0B4F6A8B1C2D03 /* Inventory_gump.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Inventory_gump.h; path = ../gumps/Inventory_gump.h; sourceTree = "<group>"; };
+		3B9A6F18E4D27C50A8B1F6E3 /* Mui_quest_journal.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Mui_quest_journal.h; path = ../gumps/Mui_quest_journal.h; sourceTree = "<group>"; };
 		1C2E8229017399D5AE982A9C /* Mui_keys_editor.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Mui_keys_editor.cc; path = ../gumps/Mui_keys_editor.cc; sourceTree = "<group>"; };
 		649AF1CAA1BDCF2044F70001 /* Mui_keys_editor.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Mui_keys_editor.h; path = ../gumps/Mui_keys_editor.h; sourceTree = "<group>"; };
 		9BE07FB210DB9F5B25044498 /* Mui_keys_model.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Mui_keys_model.cc; path = ../gumps/Mui_keys_model.cc; sourceTree = "<group>"; };
@@ -524,6 +527,13 @@
 		9900F296C32D2202367C693E /* gamedoctor_checkup.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = gamedoctor_checkup.cc; path = ../gamedoctor_checkup.cc; sourceTree = "<group>"; };
 		8ADFFDF925DE791000FC4D3A /* perf.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = perf.h; path = ../perf.h; sourceTree = "<group>"; };
 		8ADFFDFA25DE791000FC4D3A /* perf.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = perf.cc; path = ../perf.cc; sourceTree = "<group>"; };
+		5ADE1A0130F0C0DE00A1B001 /* shadedlight.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = shadedlight.h; path = ../shadedlight.h; sourceTree = "<group>"; };
+		5ADE1A0130F0C0DE00A1B002 /* shadedlight.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = shadedlight.cc; path = ../shadedlight.cc; sourceTree = "<group>"; };
+		5ADE1A0130F0C0DE00A1C001 /* shadedgrid.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = shadedgrid.h; path = ../shadedgrid.h; sourceTree = "<group>"; };
+		5ADE1A0130F0C0DE00A1C002 /* shadedgrid.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = shadedgrid.cc; path = ../shadedgrid.cc; sourceTree = "<group>"; };
+		5ADE1A0130F0C0DE00A1C004 /* shadedgrid_data.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = shadedgrid_data.h; path = ../shadedgrid_data.h; sourceTree = "<group>"; };
+		5ADE1A0130F0C0DE00A1D001 /* shadedweather.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = shadedweather.h; path = ../shadedweather.h; sourceTree = "<group>"; };
+		5ADE1A0130F0C0DE00A1D002 /* shadedweather.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = shadedweather.cc; path = ../shadedweather.cc; sourceTree = "<group>"; };
 		8AE3D1093001610500BCB1FF /* scene_layer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = scene_layer.h; path = ../scene_layer.h; sourceTree = SOURCE_ROOT; };
 		8AE8B9BC2E400B4F0094DF3C /* SDL3.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = SDL3.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		8AF2AFD62016707F00696E08 /* joypad-glass-southwest.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "joypad-glass-southwest.png"; sourceTree = "<group>"; };
@@ -579,8 +589,6 @@
 		E700DBAC1A6E2CE7006C8BE4 /* VocAudioSample.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = VocAudioSample.h; sourceTree = "<group>"; };
 		E700DBAD1A6E2CE7006C8BE4 /* WavAudioSample.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = WavAudioSample.cc; sourceTree = "<group>"; };
 		E700DBAE1A6E2CE7006C8BE4 /* WavAudioSample.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = WavAudioSample.h; sourceTree = "<group>"; };
-		A53D0E7B4C1F9A2D6B83E503 /* sound_map.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = sound_map.cc; sourceTree = "<group>"; };
-		A53D0E7B4C1F9A2D6B83E504 /* sound_map.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = sound_map.h; sourceTree = "<group>"; };
 		E700DC2A1A6E2D6A006C8BE4 /* soundtest.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = soundtest.cc; sourceTree = "<group>"; };
 		E700DC2B1A6E2D6A006C8BE4 /* soundtest.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = soundtest.h; sourceTree = "<group>"; };
 		E700DC2E1A6E2DBC006C8BE4 /* common_types.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = common_types.h; sourceTree = "<group>"; };
@@ -1165,8 +1173,6 @@
 				E700DBAC1A6E2CE7006C8BE4 /* VocAudioSample.h */,
 				E700DBAD1A6E2CE7006C8BE4 /* WavAudioSample.cc */,
 				E700DBAE1A6E2CE7006C8BE4 /* WavAudioSample.h */,
-				A53D0E7B4C1F9A2D6B83E503 /* sound_map.cc */,
-				A53D0E7B4C1F9A2D6B83E504 /* sound_map.h */,
 			);
 			name = audio;
 			path = ../audio;
@@ -1232,6 +1238,13 @@
 				9900F296C32D2202367C693E /* gamedoctor_checkup.cc */,
 				8ADFFDF925DE791000FC4D3A /* perf.h */,
 				8ADFFDFA25DE791000FC4D3A /* perf.cc */,
+				5ADE1A0130F0C0DE00A1B001 /* shadedlight.h */,
+				5ADE1A0130F0C0DE00A1B002 /* shadedlight.cc */,
+				5ADE1A0130F0C0DE00A1C001 /* shadedgrid.h */,
+				5ADE1A0130F0C0DE00A1C002 /* shadedgrid.cc */,
+				5ADE1A0130F0C0DE00A1C004 /* shadedgrid_data.h */,
+				5ADE1A0130F0C0DE00A1D001 /* shadedweather.h */,
+				5ADE1A0130F0C0DE00A1D002 /* shadedweather.cc */,
 				E700DC341A6E30A7006C8BE4 /* actions.cc */,
 				E700DC351A6E30A7006C8BE4 /* actions.h */,
 				E700DC361A6E30A7006C8BE4 /* actorio.cc */,
@@ -1535,6 +1548,20 @@
 			name = imagewin;
 			sourceTree = "<group>";
 		};
+		69B22272C470E0D88DC05244 /* quests */ = {
+			isa = PBXGroup;
+			children = (
+				5C41E3AAFF54612892CEAAAD /* quest_defs.cc */,
+				36A5653EFB3109D96E9CB90A /* quest_expr.cc */,
+				0ACD40DC8D4FC09E9DCE02C6 /* quest_state.cc */,
+				2C00F06465287194ABE06BC5 /* quest_defs.h */,
+				81E112C506A9396C077EFC3B /* quest_expr.h */,
+				F536B515033CD6250EDC110A /* quest_state.h */,
+				DA1AA888C3E19E068CEC1DA1 /* Makefile.am */,
+			);
+			name = quests;
+			sourceTree = "<group>";
+		};
 		E700DE351A6E3478006C8BE4 /* gumps */ = {
 			isa = PBXGroup;
 			children = (
@@ -1589,6 +1616,16 @@
 				87E70EF97B728C5C642BB002 /* Mui_game_menu.h */,
 				4723FFEBB5EB29FF620BEDA2 /* Mui_journey_log.cc */,
 				4990824A7AD7E6A67A635FB5 /* Mui_journey_log.h */,
+				0A389038921ABB0F05CBC1E0 /* Inv_categories.cc */,
+				8BE0A8CBE139CDFD24651945 /* Inv_categories.h */,
+				8B0F3974BB94773B96D755C7 /* Inv_model.cc */,
+				F7EB4BA70655B0BCF5BC421F /* Inv_model.h */,
+				F05172B2854B0E6B90788145 /* Inv_test.cc */,
+				17503ED782204EB4C1464732 /* Inv_test.h */,
+				3D7A19C25E0B4F6A8B1C2D02 /* Inventory_gump.cc */,
+				3D7A19C25E0B4F6A8B1C2D03 /* Inventory_gump.h */,
+				7D1E4A52C6B8F03A91E5D2B7 /* Mui_quest_journal.cc */,
+				3B9A6F18E4D27C50A8B1F6E3 /* Mui_quest_journal.h */,
 				1C2E8229017399D5AE982A9C /* Mui_keys_editor.cc */,
 				649AF1CAA1BDCF2044F70001 /* Mui_keys_editor.h */,
 				9BE07FB210DB9F5B25044498 /* Mui_keys_model.cc */,
@@ -2131,6 +2168,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				8AEBA98E1475A21C0172E554 /* perf.cc in Sources */,
+				5ADE1A0130F0C0DE00A1B003 /* shadedlight.cc in Sources */,
+				5ADE1A0130F0C0DE00A1C003 /* shadedgrid.cc in Sources */,
+				5ADE1A0130F0C0DE00A1D003 /* shadedweather.cc in Sources */,
 				8AE5D3C21D2A0D9601379947 /* cheat_screen_actors.cc in Sources */,
 				AE063A4BE6FB17C98799B158 /* gamedoctor.cc in Sources */,
 				8986FC71BC6C61B631F8CDDF /* gamedoctor_checkup.cc in Sources */,
@@ -2150,6 +2190,14 @@
 				5FD5D30D88C6600DFC1A53FD /* Mui_font.cc in Sources */,
 				85BF55C2BB60BDDFA9C8D581 /* Mui_game_menu.cc in Sources */,
 				0F48ACC8A99804CB91D0CFBC /* Mui_journey_log.cc in Sources */,
+				7A807127AAAD042061EAFDEC /* Inv_categories.cc in Sources */,
+				A6E0D804994BA68981E5C2D0 /* Inv_model.cc in Sources */,
+				CFB5291DD1D3EDCAF42AA65C /* Inv_test.cc in Sources */,
+				3D7A19C25E0B4F6A8B1C2D01 /* Inventory_gump.cc in Sources */,
+				A5C2E7B94D1F08362E7A9C14 /* Mui_quest_journal.cc in Sources */,
+				D4A7227D962E3A1CEC0233BA /* quest_defs.cc in Sources */,
+				A7667441EDDC3736A7E607D6 /* quest_expr.cc in Sources */,
+				0A03290E935C41CABE1298D2 /* quest_state.cc in Sources */,
 				41C67A0A622336E69E123571 /* Mui_keys_editor.cc in Sources */,
 				5A586572CD137C766CC2AB69 /* Mui_keys_model.cc in Sources */,
 				398FDC355B8932A69CD2DDBC /* Mui_options.cc in Sources */,
@@ -2289,7 +2337,6 @@
 				E700DC981A6E30A7006C8BE4 /* effects.cc in Sources */,
 				E700DCA11A6E30A7006C8BE4 /* istring.cc in Sources */,
 				E700DC291A6E2CE7006C8BE4 /* WavAudioSample.cc in Sources */,
-				A53D0E7B4C1F9A2D6B83E501 /* sound_map.cc in Sources */,
 				E700DCA91A6E30A7006C8BE4 /* palette.cc in Sources */,
 				E700DCDB1A6E30D8006C8BE4 /* contain.cc in Sources */,
 				E700DE821A6E3497006C8BE4 /* Face_button.cc in Sources */,
@@ -2300,9 +2347,6 @@
 				E700DF4F1A6E34C6006C8BE4 /* ucmachine.cc in Sources */,
 				8A38EB772E2AA11300450868 /* playscene.cc in Sources */,
 				F06C4496E2F351E3A996A6A8 /* questlog.cc in Sources */,
-				D4A7227D962E3A1CEC0233BA /* quest_defs.cc in Sources */,
-				A7667441EDDC3736A7E607D6 /* quest_expr.cc in Sources */,
-				0A03290E935C41CABE1298D2 /* quest_state.cc in Sources */,
 				E700DBBA1A6E2CE7006C8BE4 /* Audio.cc in Sources */,
 				E700DC1F1A6E2CE7006C8BE4 /* XMidiFile.cpp in Sources */,
 				E700DC9F1A6E30A7006C8BE4 /* gamerend.cc in Sources */,

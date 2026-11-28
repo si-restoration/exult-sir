@@ -1,0 +1,85 @@
+/*
+Copyright (C) 2026 The Exult Team
+
+This program is free software; you can redistribute it and/or
+modify it under the terms of the GNU General Public License
+as published by the Free Software Foundation; either version 2
+of the License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program; if not, write to the Free Software
+Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
+*/
+
+#ifndef MUI_QUEST_JOURNAL_H
+#define MUI_QUEST_JOURNAL_H
+
+#include "Mui_window.h"
+
+#include <string>
+#include <vector>
+
+/*
+ *  The themed Quest Journal. A list of the quests the Avatar knows (or all
+ *  of them when config/gameplay/quest_journal_show_all is on) with a state
+ *  filter, a region filter, a sort order and a search field, and a details
+ *  pane for the selected quest. The data comes from Quest_log (questlog.h);
+ *  the window only shows it. Filters and the selection are remembered until
+ *  the game is closed.
+ */
+class Mui_quest_window : public Mui_window {
+public:
+	struct Row;    // One quest as shown.
+
+	Mui_quest_window();
+	~Mui_quest_window() override;
+
+	bool key_down(SDL_Keycode chr, SDL_Keycode unicode) override;
+
+	// Used by the details painter.
+	const Row* selected_row() const;
+
+	// Test driver access.
+	int         shown_count() const;    // Quests listed (after the filters).
+	std::string shown_id(int index) const;
+	std::string selected_id() const;
+	bool        select_by_title(const std::string& title);
+
+protected:
+	void        build(Mui_box& body) override;
+	void        build_title(Mui_box& bar) override;
+	void        build_footer(Mui_box& footer) override;
+	std::string default_help() const override;
+	void        preferred_size(float& w, float& h) const override;
+
+private:
+	enum class Sort {
+		recent,
+		title,
+		npc,
+		region,
+		state
+	};
+
+	std::vector<Row>         all;                            // Every quest that may be shown, file order.
+	std::vector<Row*>        shown;                          // After the filters, in order.
+	int                      counts[5] = {0, 0, 0, 0, 0};    // All, Not started, Started, Completed, Failed.
+	std::vector<std::string> regions;                        // Region dropdown choices after "All regions".
+	std::string              search;
+	std::string              selected;    // Quest id.
+	Mui_scroll_view*         details_view = nullptr;
+
+	void load_rows();
+	void apply_filters();
+	void choose(const std::string& id);
+	void reset_filters();
+	void select_default();
+	int  shown_index(const std::string& id) const;
+};
+
+#endif

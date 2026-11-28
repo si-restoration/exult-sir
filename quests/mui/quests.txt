@@ -1,0 +1,46 @@
+# Test fixture for quest_journal.mui: flags 1989-1999 stand in for story flags.
+quest tale
+  title:     Hawk's Tales
+  giver:     40
+  region:    Moonshade
+  heard:     flag(1990)
+  started:   flag(1991)
+  completed: flag(1992)
+  failed:    flag(1993)
+  text.known:     Hawk hints at an old tale and wants a listener.
+  text.started:   Hawk has begun his tale. Hear it to the end, and mind the details.
+  text.completed: The tale was told to the end, and Hawk is content.
+  text.failed:    Hawk grew tired of waiting and left without finishing.
+  step: flag(1991) => Hear the first tale
+  step: flag(1994) => Hear the second tale
+  step: flag(1995) => Hear the third tale
+  final.completed: Heard all three tales
+  final.failed:    The tale is lost
+quest ledger
+  title:     The Erstam Ledger
+  giver:     35
+  region:    Mad Mage Isle
+  started:   flag(1996)
+  completed: flag(1997)
+  text.known:     Erstam mentioned a ledger he cannot find.
+  text.started:   The ledger may be in the storeroom. Erstam's key is needed.
+  text.completed: The ledger is back on Erstam's desk.
+quest oar
+  title:     The Broken Oar
+  giver:     52
+  region:    Fawn
+  heard:     flag(1998)
+  started:   flag(1999)
+  text.known: Jendon lost an oar in the shallows.
+quest spare
+  title:     Spare or Strike
+  giver:     3
+  region:    Monitor
+  started:   flag(1996)
+  failed:    flag(1997)
+  text.known:   Iolo is troubled by a decision.
+  text.failed:  The choice was made, and cannot be undone.
+quest hidden
+  title:     A Matter Nobody Mentioned
+  heard:     flag(1989)
+  text.known: A quest with no giver and no region.

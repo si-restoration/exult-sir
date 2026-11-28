@@ -53,6 +53,7 @@
 #include "palette.h"
 #include "party.h"
 #include "perf.h"
+#include "questlog.h"
 #include "ucmachine.h"
 #include "version.h"
 
@@ -229,6 +230,17 @@ void ActionMenuStyle(const int* params) {
 	Game_window::get_instance()->get_effects()->center_text(msg.c_str());
 }
 
+//  { ActionQuestJournal, 0, "Show quest journal", normal_keys, NONE },
+void ActionQuestJournal(const int* params) {
+	ignore_unused_variable_warning(params);
+	if (Mui::open_quest_journal()) {
+		return;
+	}
+	// Nothing happens without a quest file. With one, Classic gets a hint.
+	if (Quest_log::get_instance().available()) {
+		Game_window::get_instance()->get_effects()->center_text(get_text_msg(0xE97 - msg_file_start));
+	}
+}
 //  { ActionScreenshot, 0, "Take screenshot", normal_keys, NONE },
 void ActionScreenshot(const int* params) {
 	ignore_unused_variable_warning(params);

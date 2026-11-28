@@ -23,12 +23,15 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_selftest.h"
 
 #include "Configuration.h"
+#include "GameDisplayOptions_gump.h"
 #include "Gamemenu_gump.h"
 #include "Gump_button.h"
 #include "Gump_manager.h"
+#include "Inv_test.h"
 #include "Mui_dialogue_test.h"
 #include "Mui_journey_log.h"
 #include "Mui_keys_model.h"
+#include "Mui_quest_journal.h"
 #include "Mui_router.h"
 #include "Mui_window.h"
 #include "Newfile_gump.h"
@@ -46,6 +49,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "keys.h"
 #include "listfiles.h"
 #include "mouse.h"
+#include "questlog.h"
+#include "touchui.h"
 #include "ucmachine.h"
 #include "utils.h"
 #include "vgafile.h"
@@ -82,12 +87,12 @@ namespace {
 		int                      fail      = 0;
 		bool                     log_open  = false;    // Log the next gump seen.
 		std::string              last_opened;
-		Mui_window*              window         = nullptr;
-		bool                     mod_set        = false;
-		bool                     restored       = false;    // Last Journey Log loaded a game.
+		Mui_window*              window    = nullptr;
+		bool                     mod_set   = false;
+		bool                     restored  = false;    // Last Journey Log loaded a game.
 		bool                     escape_classic = false;    // Escape the next text-mode cheat menu.
-		std::string              last_number;               // Result of prompt-number.
-		std::string              last_answer;               // Result of ask.
+		std::string              last_number;    // Result of prompt-number.
+		std::string              last_answer;    // Result of ask.
 	};
 
 	State& state() {
@@ -121,14 +126,14 @@ namespace {
 				if (end == std::string::npos) {
 					break;
 				}
-				const char*       val = std::getenv(line.substr(pos + 2, end - pos - 2).c_str());
+				const char* val = std::getenv(line.substr(pos + 2, end - pos - 2).c_str());
 				const std::string rep = val ? val : "";
 				line.replace(pos, end - pos + 1, rep);
 				pos += rep.size();
 			}
 			st.lines.push_back(line);
 		}
-		st.enabled        = true;
+		st.enabled = true;
 		int         secs  = 90;
 		const char* t_env = std::getenv("EXULT_MUI_TEST_TIMEOUT");
 		if (t_env && std::atoi(t_env) > 0) {
@@ -304,13 +309,11 @@ namespace {
 		}
 		return "none";
 	}
-
 	std::string keys_file_path() {
 		std::string path;
 		config->value(("config/disk/game/" + Game::get_gametitle() + "/keys").c_str(), path, "(default)");
 		return path;
 	}
-
 	// The user's live bindings as key = command lines, sorted.
 	std::vector<std::string> flatten_bindings(const std::vector<KeyBinder::Binding>& all, bool user_only) {
 		std::map<std::string, std::string> m;
@@ -387,11 +390,20 @@ namespace {
 			} else {
 				ActionFileGump(nullptr);
 			}
+		} else if (what == "quests") {
+			if (!Mui::open_quest_journal()) {
+				st.log_open = false;
+				expect(false, "open quests", "not available (classic style or no quests.txt)");
+			}
 		} else if (what == "options") {
 			if (!Mui::open_options(arg.empty() ? nullptr : arg.c_str())) {
 				Gamemenu_gump menu;
 				gman->do_modal_gump(&menu, Mouse::hand);
 			}
+		} else if (what == "classic-display") {
+			// The classic Game Display options gump, whatever the style.
+			GameDisplayOptions_gump display;
+			gman->do_modal_gump(&display, Mouse::hand);
 		} else if (what == "cheats" || what == "classic-cheats") {
 			// The classic cheat screen has its own loop the driver cannot
 			// reach: queue Escape so it closes straight away.
@@ -428,7 +440,7 @@ namespace {
 			SDL_SetModState(SDL_KMOD_NONE);
 			st.mod_set = false;
 		}
-		const std::string  line = st.lines[st.pc++];
+		const std::string line = st.lines[st.pc++];
 		std::istringstream ss(line);
 		std::string        cmd;
 		ss >> cmd;
@@ -440,6 +452,7 @@ namespace {
 		std::cout << "MUI-TEST info > " << line << std::endl;
 		Game_window* gwin = Game_window::get_instance();
 		if (Mui_dialogue_test::run(cmd, rest)) {
+		} else if (Inv_test::run(cmd, rest)) {
 		} else if (cmd == "wait") {
 			int ms = 0;
 			args >> ms;
@@ -589,8 +602,8 @@ namespace {
 			args >> spec;
 			std::string want;
 			std::getline(args, want);
-			const auto wb         = want.find_first_not_of(' ');
-			want                  = wb == std::string::npos ? std::string() : want.substr(wb);
+			const auto wb = want.find_first_not_of(' ');
+			want          = wb == std::string::npos ? std::string() : want.substr(wb);
 			const std::string got = binding_of(spec);
 			expect(got == want, "binding " + spec + " = " + want, got);
 		} else if (cmd == "expect-keysfile") {
@@ -599,8 +612,8 @@ namespace {
 			args >> how;
 			std::string text;
 			std::getline(args, text);
-			const auto tb          = text.find_first_not_of(' ');
-			text                   = tb == std::string::npos ? std::string() : text.substr(tb);
+			const auto tb = text.find_first_not_of(' ');
+			text          = tb == std::string::npos ? std::string() : text.substr(tb);
 			const std::string path = keys_file_path();
 			std::string       body;
 			bool              exists = false;
@@ -615,11 +628,9 @@ namespace {
 			if (how == "absent") {
 				expect(!exists, "keys file absent", path + (exists ? " exists" : ""));
 			} else if (how == "has") {
-				expect(exists && body.find(text) != std::string::npos, "keys file has " + text,
-					   exists ? "text missing" : "no file");
+				expect(exists && body.find(text) != std::string::npos, "keys file has " + text, exists ? "text missing" : "no file");
 			} else if (how == "lacks") {
-				expect(exists && body.find(text) == std::string::npos, "keys file lacks " + text,
-					   exists ? "text present" : "no file");
+				expect(exists && body.find(text) == std::string::npos, "keys file lacks " + text, exists ? "text present" : "no file");
 			} else {
 				expect(false, "expect-keysfile " + how, "has|lacks|absent");
 			}
@@ -630,8 +641,7 @@ namespace {
 			scratch.LoadFromText(model.snapshot(), KeyBinder::Source::file);
 			const auto want = flatten_bindings(keybinder ? keybinder->ListBindings() : std::vector<KeyBinder::Binding>(), true);
 			const auto got  = flatten_bindings(scratch.ListBindings(), false);
-			expect(!want.empty() && want == got, "keys round trip",
-				   std::to_string(got.size()) + " keys read back, " + std::to_string(want.size()) + " expected");
+			expect(!want.empty() && want == got, "keys round trip", std::to_string(got.size()) + " keys read back, " + std::to_string(want.size()) + " expected");
 		} else if (cmd == "expect-widget") {
 			std::string id;
 			std::string want;
@@ -669,8 +679,8 @@ namespace {
 			expect(got == want, "scale " + std::to_string(want), std::to_string(got));
 		} else if (cmd == "expect-frame") {
 			// Size of the window on top in layer pixels: W H.
-			const std::string got
-					= win ? std::to_string(win->get_frame_rect().w) + " " + std::to_string(win->get_frame_rect().h) : "<no window>";
+			const std::string got = win ? std::to_string(win->get_frame_rect().w) + " " + std::to_string(win->get_frame_rect().h)
+										: "<no window>";
 			std::cout << "MUI-TEST info frame " << got << std::endl;
 			if (!rest.empty()) {
 				expect(got == rest, "frame " + rest, got);
@@ -697,6 +707,35 @@ namespace {
 		} else if (cmd == "expect-focus") {
 			Mui_widget* f = win ? win->get_focus() : nullptr;
 			expect(f && f->id == rest, "focus " + rest, f ? f->id : "<none>");
+		} else if (cmd == "focus") {
+			Mui_widget* w = win != nullptr ? win->find(rest) : nullptr;
+			if (w != nullptr) {
+				win->set_focus(w);
+			} else {
+				expect(false, "focus " + rest, "no such widget");
+			}
+		} else if (cmd == "expect-text-input") {
+			// on: the window on top holds text input and SDL has it on. off: nobody holds it and SDL has it off.
+			SDL_Window* sw  = gwin->get_win()->get_screen_window();
+			const bool  sdl = SDL_TextInputActive(sw);
+			const bool  own = TextInput::owner() != nullptr;
+			const bool  ok  = rest == "on" ? (sdl && own && (win == nullptr || TextInput::held_by(win))) : (!sdl && !own);
+			expect(ok, "text-input " + rest, std::string("sdl ") + (sdl ? "on" : "off") + ", owner " + (own ? "yes" : "none"));
+		} else if (cmd == "expect-text-input-balanced") {
+			// Every start has a stop, no takeover, no stray start, no lost input (EXULT_TEXTINPUT_TRACE logs each).
+			std::string why;
+			const auto  ts = TextInput::stats();
+			const bool  ok = TextInput::balanced(&why);
+			std::cout << "MUI-TEST info text-input starts " << ts.starts << " stops " << ts.stops << " takeovers " << ts.takeovers
+					  << " strays " << ts.strays << " lost " << ts.lost << " unpumped " << ts.unpumped << " ignored " << ts.ignored
+					  << '\n'
+					  << std::flush;
+			expect(ok, "text-input balanced", why);
+		} else if (cmd == "expect-text-input-starts") {
+			unsigned at_least = 0;
+			args >> at_least;
+			expect(TextInput::stats().starts >= at_least, "text-input starts >= " + rest,
+				   std::to_string(TextInput::stats().starts));
 		} else if (cmd == "expect-open") {
 			expect(st.last_opened.find(rest) != std::string::npos, "opened " + rest, st.last_opened);
 		} else if (cmd == "expect-window") {
@@ -751,6 +790,86 @@ namespace {
 				got = "not on the map";
 			}
 			expect(ok, "npc near avatar " + rest, got);
+		} else if (cmd == "set-flag") {
+			// set-flag N on|off: set a global flag (a test helper).
+			int         num = 0;
+			std::string onoff;
+			args >> num >> onoff;
+			gwin->get_usecode()->set_global_flag(num, onoff == "on");
+		} else if (cmd == "set-npc-flag") {
+			// set-npc-flag NPC FLAG on|off: set an object flag of an NPC (a test helper).
+			int         npc = -1;
+			int         flg = 0;
+			std::string onoff;
+			args >> npc >> flg >> onoff;
+			Actor* a = gwin->get_npc(npc);
+			if (!a) {
+				expect(false, "set-npc-flag " + rest, "no such NPC");
+			} else if (onoff == "on") {
+				a->set_flag(flg);
+			} else {
+				a->clear_flag(flg);
+			}
+		} else if (cmd == "set-day") {
+			// set-day N: move the game clock to day N (a test helper).
+			int day = 0;
+			args >> day;
+			gwin->get_clock()->set_day(day);
+		} else if (cmd == "quest-eval") {
+			// Evaluate the quests now instead of waiting for the clock.
+			Quest_log::get_instance().evaluate();
+		} else if (cmd == "expect-quest") {
+			// expect-quest ID unknown|known|started|completed|failed
+			std::string qid;
+			std::string want;
+			args >> qid >> want;
+			const std::string got = quest_status_name(Quest_log::get_instance().get_state().status(qid));
+			expect(got == want, "quest " + rest, got);
+		} else if (cmd == "expect-quest-day") {
+			// expect-quest-day ID N: the day a quest last changed (-1 = blank).
+			std::string qid;
+			int         want = 0;
+			args >> qid >> want;
+			const auto* e   = Quest_log::get_instance().get_state().find(qid);
+			const int   got = e ? e->day : -2;
+			expect(got == want, "quest day " + rest, std::to_string(got));
+		} else if (cmd == "quest-dump") {
+			// Evaluate, then print every quest of the file: id, state, day.
+			auto& ql = Quest_log::get_instance();
+			ql.evaluate();
+			int n = 0;
+			for (const auto& d : ql.get_defs().quests()) {
+				const auto* e = ql.get_state().find(d.id);
+				std::cout << "MUI-TEST info quest " << d.id << " "
+						  << quest_status_name(e ? e->state : Quest_status::unknown) << " day "
+						  << (e ? e->day : -1) << std::endl;
+				n++;
+			}
+			std::cout << "MUI-TEST info quests " << n << std::endl;
+		} else if (cmd == "expect-quest-count") {
+			// Quests listed by the open Quest Journal (after its filters);
+			// with none open, the quests the Avatar knows.
+			int want = 0;
+			args >> want;
+			int got = 0;
+			if (auto* qw = dynamic_cast<Mui_quest_window*>(win)) {
+				got = qw->shown_count();
+			} else {
+				for (const auto& e : Quest_log::get_instance().get_state().entries()) {
+					got += e.state != Quest_status::unknown ? 1 : 0;
+				}
+			}
+			expect(got == want, "quest count " + rest, std::to_string(got));
+		} else if (cmd == "expect-quest-selected") {
+			auto*             qw  = dynamic_cast<Mui_quest_window*>(win);
+			const std::string got = qw ? qw->selected_id() : "no Quest Journal";
+			expect(got == rest, "quest selected " + rest, got);
+		} else if (cmd == "select-quest") {
+			// By title, in the list as it is now.
+			auto* qw = dynamic_cast<Mui_quest_window*>(win);
+			if (!qw || !qw->select_by_title(rest)) {
+				expect(false, "select-quest " + rest, qw ? "no such quest listed" : "no Quest Journal");
+			}
 		} else if (cmd == "expect-gflag") {
 			// A named global flag (flag tables of the game and the mod).
 			std::string name;
@@ -805,7 +924,8 @@ namespace {
 			const int got = count_saves();
 			expect(got == want, "saves " + std::to_string(want), std::to_string(got));
 			if (auto* log = dynamic_cast<Mui_journey_window*>(win)) {
-				expect(log->saves_count() == want, "journey saves " + std::to_string(want), std::to_string(log->saves_count()));
+				expect(log->saves_count() == want, "journey saves " + std::to_string(want),
+					   std::to_string(log->saves_count()));
 			}
 		} else if (cmd == "expect-visible") {
 			int want = 0;
@@ -818,8 +938,8 @@ namespace {
 			std::string want;
 			args >> index;
 			std::getline(args, want);
-			const auto wb         = want.find_first_not_of(' ');
-			want                  = wb == std::string::npos ? std::string() : want.substr(wb);
+			const auto wb = want.find_first_not_of(' ');
+			want          = wb == std::string::npos ? std::string() : want.substr(wb);
 			auto*             log = dynamic_cast<Mui_journey_window*>(win);
 			const std::string got = log ? log->visible_name(index) : "no Journey Log";
 			expect(got == want, "journey card " + std::to_string(index) + " = " + want, got);
@@ -834,8 +954,8 @@ namespace {
 			std::string want;
 			args >> num;
 			std::getline(args, want);
-			const auto wb                       = want.find_first_not_of(' ');
-			want                                = wb == std::string::npos ? std::string() : want.substr(wb);
+			const auto wb = want.find_first_not_of(' ');
+			want          = wb == std::string::npos ? std::string() : want.substr(wb);
 			char*                       name    = nullptr;
 			SaveGame_Details*           details = nullptr;
 			SaveGame_Party*             party   = nullptr;
@@ -1007,6 +1127,38 @@ void Mui_selftest::click_window(float wx, float wy, int button) {
 	push_click(wx, wy, Uint8(button));
 }
 
+bool Mui_selftest::game_to_window(const Gump* g, int gx, int gy, float& wx, float& wy) {
+	if (g) {
+		return gump_to_window(g, gx - g->get_x(), gy - g->get_y(), wx, wy);
+	}
+	int sx;
+	int sy;
+	Game_window::get_instance()->get_win()->game_to_screen(gx, gy, false, sx, sy);
+	SDL_Renderer* r = SDL_GetRenderer(screen_window());
+	return r && SDL_RenderCoordinatesToWindow(r, float(sx), float(sy), &wx, &wy);
+}
+void Mui_selftest::mouse_event(float wx, float wy, int kind, int button) {
+	const SDL_WindowID id = SDL_GetWindowID(screen_window());
+	SDL_Event          e{};
+	if (kind == 0) {
+		e.type             = SDL_EVENT_MOUSE_MOTION;
+		e.motion.windowID  = id;
+		e.motion.x         = wx;
+		e.motion.y         = wy;
+		e.motion.state     = button ? SDL_BUTTON_MASK(button) : 0;
+		e.motion.timestamp = SDL_GetTicksNS();
+	} else {
+		e.type             = kind == 1 ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+		e.button.windowID  = id;
+		e.button.button    = Uint8(button);
+		e.button.down      = kind == 1;
+		e.button.clicks    = 1;
+		e.button.x         = wx;
+		e.button.y         = wy;
+		e.button.timestamp = SDL_GetTicksNS();
+	}
+	SDL_PushEvent(&e);
+}
 void Mui_selftest::wheel_window(float wx, float wy, int dy) {
 	SDL_Event e{};
 	e.type            = SDL_EVENT_MOUSE_WHEEL;

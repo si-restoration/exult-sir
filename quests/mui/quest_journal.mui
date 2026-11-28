@@ -1,0 +1,101 @@
+# Quest Journal walk-through, run by quests/mui/run.sh (see docs/modern_ui.md).
+# The quest file is quests/mui/quests.txt; flags 1989-1999 stand in for story flags.
+# Shots go to ${QJ_SHOT_DIR}.
+display 1280 800
+wait 1500
+expect-binding j quest_journal
+# Ultima style: key, list, selection.
+style ultima
+key j
+wait 300
+expect-window open
+expect-quest-count 2
+expect-widget quests.details spare
+shot ${QJ_SHOT_DIR}/ultima-notstarted.png
+# Search and filters.
+key /
+type Erstam
+wait 300
+expect-quest-count 1
+close
+wait 300
+# J closes, Esc closes, X closes.
+key j
+wait 300
+key j
+wait 300
+expect-window none
+key j
+wait 300
+key escape
+wait 300
+expect-window none
+key j
+wait 300
+click mui.close
+wait 300
+expect-window none
+# State changes by flag.
+set-flag 1990 on
+set-flag 1996 on
+set-flag 1991 on
+quest-eval
+expect-quest tale started
+expect-quest ledger started
+expect-quest spare started
+set-flag 1992 on
+set-flag 1997 on
+quest-eval
+expect-quest tale completed
+expect-quest ledger completed
+expect-quest spare failed
+# A flag cleared later does not take a quest back.
+set-flag 1992 off
+quest-eval
+expect-quest tale completed
+style modern
+key j
+wait 300
+expect-window open
+expect-quest-count 3
+select-quest Hawk's Tales
+expect-quest-selected tale
+shot ${QJ_SHOT_DIR}/modern-completed.png
+select quests.state 3
+wait 300
+expect-quest-count 2
+select quests.state 4
+wait 300
+expect-quest-count 1
+select quests.state 0
+wait 300
+select-quest Hawk's Tales
+close
+wait 300
+# No Game menu entry: the journal opens with its key only.
+open menu
+expect-no-widget menu.quests
+close
+wait 300
+expect-window none
+# Options toggle writes the key and the window honours it.
+open options ui
+expect-config config/gameplay/quest_journal_show_all <absent>
+click opt.ui.quest_journal_show_all
+click options.apply
+wait 300
+expect-config config/gameplay/quest_journal_show_all yes
+close
+wait 300
+open quests
+expect-quest-count 5
+shot ${QJ_SHOT_DIR}/modern-showall.png
+close
+wait 300
+# Classic: nothing opens.
+style classic
+wait 300
+key j
+wait 300
+expect-window none
+quit

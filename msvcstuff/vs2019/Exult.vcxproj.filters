@@ -131,6 +131,9 @@
     <ClCompile Include="..\..\files\crc.cc">
       <Filter>files</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\gumps\Mui_quest_journal.cc">
+      <Filter>gumps</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\questlog.cc">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -879,6 +882,9 @@
   <ItemGroup>
     <ClInclude Include="..\..\actions.h">
       <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\gumps\Mui_quest_journal.h">
+      <Filter>gumps</Filter>
     </ClInclude>
     <ClInclude Include="..\..\questlog.h">
       <Filter>Header Files</Filter>
