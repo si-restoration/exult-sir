@@ -25,6 +25,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_router.h"
 #include "gamewin.h"
 #include "items.h"
+#include "shadedlight.h"
 
 #include <algorithm>
 #include <cctype>
@@ -626,6 +627,11 @@ void Mui_options_window::apply_all() {
 		search.clear();
 		tab_index = advanced_tab;
 		last_tab  = advanced_tab;
+	}
+	if (editor_wrote) {
+		// Settings with no classic screen to apply them: the shaded light
+		// sliders.
+		Shaded_light::get().reload_sliders();
 	}
 	if (display_applied || editor_wrote) {
 		// The display page reloads the game text (language, fonts): every
