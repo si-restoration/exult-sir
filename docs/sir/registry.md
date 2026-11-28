@@ -201,3 +201,16 @@ Read-aloud, conversations first. Branch `feature/tts`, cut from `feature/modern-
 | Save files | none | |
 | `flx.in` entries | none | |
 | Patch-folder data files | `tts_names.txt`, `tts_pronounce.txt` (both optional) | Missing file means default behaviour. |
+
+---
+## 11. controller block (30 Nov 2026, Systems stream)
+Gamepad support, part 1 (world play and map). Branch `feature/controller`, cut from `feature/key-bindings-sir`. Part 2 (window navigation) follows UI round 2 R11.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0xFC0-0xFFF | Reserved in section 1. Key action texts, radial labels, glyph names (Xbox names by default), hints. |
+| Key actions | `PAD_CURSOR_SNAP`, `PAD_RADIAL`, `PAD_TAB_NEXT`, `PAD_TAB_PREV` | Ids of their description strings, taken from 0xFC0-0xFFF. |
+| Config prefix | `config/input/controller/*` | Keys: `enabled`, `deadzone`, `cursor_speed`, `glyphs`, `map`. Each key goes in `data/mui_config_keys.txt`. |
+| Usecode intrinsics | none | |
+| Save files | none | |
+| `flx.in` entries | none | |
+| Patch-folder data files | `controller_map.txt` (optional) | Missing file means the bundled map. |
