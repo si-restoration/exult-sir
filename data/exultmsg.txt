@@ -1738,3 +1738,65 @@
 0xE4D:The quests. Up and Down choose one, Home and End jump to the first and last.
 0xE4E:Clear the search and the filters.
 0xE4F:Close the journal.
+# UI consistency (gumps/Mui_window.cc), ids 0x1040-0x10BF
+0x1040:Discard changes?
+0x1041:Discard
+0x1042:Keep editing
+0x1043:Interface fill mode:
+0x1044:Interface fill quality:
+0x1045:Interface scaler:
+0x1046:Interface layer size:
+0x1047:Picture & Window
+0x1048:Lighting & Shadows
+0x1049:Sound
+0x104A:Controls
+0x104B:Gameplay
+0x104C:Screen & Text
+0x104D:Startup
+0x104E:Menus & Conversations
+0x104F:Advanced (exult.cfg)
+0x1050:Window
+0x1051:Game picture
+0x1052:Interface layers
+0x1053:Shaded light
+0x1054:Shadows
+0x1055:Colour & night
+0x1056:Sun
+0x1057:Weather
+0x1058:Output
+0x1059:Music
+0x105A:Sound effects
+0x105B:Speech
+0x105C:Mouse
+0x105D:Touch
+0x105E:Key bindings
+0x105F:Pace & help
+0x1060:Combat
+0x1061:Rules
+0x1062:Heads-up display
+0x1063:Look
+0x1064:Window opacity:
+0x1065:How solid the themed windows are. The frame and background fade; text and controls stay solid.
+0x1066:Group party inventory by:
+0x1067:How the party inventory first sorts its tree: by companion, by kind of item or by container.
+0x1068:Companion
+0x1069:Item
+0x106A:Container
+0x106B:Party & travel
+0x106C:World
+0x106D:Scripts & flags
+0x106E:Troubleshooting
+0x106F:Classic screen
+0x1070:Movement
+0x1071:Combat
+0x1072:Inventory & party
+0x1073:Menus & system
+0x1074:Cheats
+0x1075:Camera & screen
+0x1076:Map editor
+0x1077:Other
+0x1078:Group by:
+0x1079:Everything
+0x107A:Carried, not in a bag
+0x107B:Main quest
+0x107C:Side quests
