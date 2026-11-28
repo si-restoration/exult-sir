@@ -33,6 +33,7 @@ MAIN_OBJS:=actions.o \
 	perf.o \
 	paths.o \
 	playscene.o \
+	questlog.o \
 	readnpcs.o \
 	schedule.o \
 	shapeid.o \
@@ -111,6 +112,10 @@ AUDIO_OBJS:=\
 	$(MIDI_DRV_OBJS)
 # unused: test.o u7audiotool.o
 
+QUEST_OBJS:=\
+	quests/quest_defs.o \
+	quests/quest_expr.o \
+	quests/quest_state.o
 FLIC_OBJS:=\
 	flic/playfli.o
 
@@ -304,7 +309,7 @@ USECODE_OBJS:= \
 	usecode/ucsymtbl.o \
 	usecode/useval.o
 
-OBJS:=$(MAIN_OBJS) $(PATH_OBJS) $(CONF_OBJS) $(AUDIO_OBJS) $(FLIC_OBJS) $(FILE_OBJS) $(SDLRWOPS_OBJS) $(GAMEMGR_OBJS) $(GUMPS_OBJS) $(OBJS_OBJS) $(SHAPES_OBJS) $(IMAGEWIN_OBJS) $(USECODE_OBJS) $(ZIP_OBJS) $(SERVER_OBJS) $(ICON_OBJS) $(IOS_OBJS) $(ANDROID_OBJS) $(WIN32_OBJS)
+OBJS:=$(MAIN_OBJS) $(PATH_OBJS) $(CONF_OBJS) $(AUDIO_OBJS) $(QUEST_OBJS) $(FLIC_OBJS) $(FILE_OBJS) $(SDLRWOPS_OBJS) $(GAMEMGR_OBJS) $(GUMPS_OBJS) $(OBJS_OBJS) $(SHAPES_OBJS) $(IMAGEWIN_OBJS) $(USECODE_OBJS) $(ZIP_OBJS) $(SERVER_OBJS) $(ICON_OBJS) $(IOS_OBJS) $(ANDROID_OBJS) $(WIN32_OBJS)
 
 EXULT_FLX := data/exult.flx data/exult_flx.h
 EXULT_FLX_OBJECTS := \

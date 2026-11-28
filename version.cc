@@ -239,6 +239,16 @@ void getVersionInfo(std::ostream& out) {
 	out << "DEBUG";
 #endif
 
+#ifndef __OPTIMIZE__
+	// Built without -O1 or higher (a plain "make" instead of
+	// make OPT_LEVEL="-O2"): visibly slower, so say so up front.
+	if (!firstoption) {
+		out << ", ";
+	}
+	firstoption = false;
+	out << "NOT OPTIMISED";
+#endif
+
 #ifdef USE_TIMIDITY_MIDI
 	if (!firstoption) {
 		out << ", ";
