@@ -1363,6 +1363,7 @@ android/lib/src/Makefile
 audio/Makefile
 audio/midi_drivers/Makefile
 audio/midi_drivers/timidity/Makefile
+quests/Makefile
 conf/Makefile
 content/Makefile
 content/sifixes/Makefile

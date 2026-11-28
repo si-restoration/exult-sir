@@ -9,7 +9,7 @@ AM_CPPFLAGS = -I$(srcdir) -I$(srcdir)/headers -I$(srcdir)/imagewin -I$(srcdir)/s
 	$(DEBUG_LEVEL) $(OPT_LEVEL) $(WARNINGS) $(CPPFLAGS) -DEXULT_DATADIR=\"$(EXULT_DATADIR)\"
 
 SUBDIRS = files conf data shapes imagewin pathfinder \
-	gamemgr flic usecode tools audio gumps objs server \
+	gamemgr flic usecode tools audio quests gumps objs server \
 	mapedit desktop docs
 
 if BUILD_MODS
@@ -131,6 +131,7 @@ EXULTLIBS = \
 	audio/libaudio.la	\
 	audio/midi_drivers/libmididrv.la	\
 	audio/midi_drivers/timidity/libtimidity.la	\
+	quests/libquests.la	\
 	conf/libconf.la		\
 	imagewin/libimagewin.la	\
 	server/libserver.la \
