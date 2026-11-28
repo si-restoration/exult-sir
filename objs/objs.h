@@ -508,7 +508,8 @@ public:
 
 	virtual int get_effective_range(const Weapon_info* winf = nullptr, int reach = -1) const;
 	int  get_weapon_ammo(int weapon, int family, int proj, bool ranged, Game_object** ammo = nullptr, bool recursive = false);
-	void play_hit_sfx(int weapon, bool ranged);
+	void play_hit_sfx(int weapon, bool ranged, int ammo = -1);
+	int  get_worn_armour_shape();
 
 	virtual bool try_to_hit(Game_object* attacker, int attval) {
 		ignore_unused_variable_warning(attacker, attval);

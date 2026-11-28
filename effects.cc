@@ -647,7 +647,7 @@ void Explosion_effect::handle_event(
 	}
 	const int frnum = sprite.get_framenum();
 	if (!frnum) {    // Max. volume, with stereo position.
-		Audio::get_ptr()->play_sound_effect(exp_sfx, pos, AUDIO_MAX_VOLUME);
+		Audio::get_ptr()->play_engine_sfx_at(exp_sfx, pos, AUDIO_MAX_VOLUME, -1, projectile >= 0 ? projectile : weapon);
 	}
 	if (frnum == frames / 4) {
 		// this was in ~Explosion_effect before
@@ -937,7 +937,7 @@ void Projectile_effect::handle_event(
 				tgt_obj->get_center_tile().distance(pos) < 3) {
 				hit = autohit || tgt_obj->try_to_hit(att_obj.get(), attval);
 				if (hit) {
-					tgt_obj->play_hit_sfx(weapon, true);
+					tgt_obj->play_hit_sfx(weapon, true, projectile_shape);
 					tgt_obj->attacked(att_obj.get(), weapon, projectile_shape, false);
 				}
 			} else {
@@ -1029,7 +1029,7 @@ Homing_projectile::Homing_projectile(    // A better name is welcome...
 	stop_time = Game::get_ticks() + 20 * 1000;
 	// Start immediately.
 	gwin->get_tqueue()->add(Game::get_ticks(), this);
-	channel = Audio::get_ptr()->play_sound_effect(sfx, pos, -1);
+	channel = Audio::get_ptr()->play_engine_sfx_at(sfx, pos, -1, -1, shnum);
 }
 
 /**
@@ -1651,7 +1651,7 @@ void Lightning_effect::handle_event(
 		}
 	} else if ((fromusecode || !gwin->is_in_dungeon()) && !active) {    // Time to flash.
 		// Play thunder.
-		Audio::get_ptr()->play_sound_effect(Audio::game_sfx(62));
+		Audio::get_ptr()->play_engine_sfx(Audio::game_sfx(62));
 		active   = true;
 		flashing = true;
 		gwin->get_pal()->set(PALETTE_LIGHTNING);
@@ -1994,7 +1994,7 @@ void Earthquake::handle_event(
 	if (eqsoundonce != 1) {
 		eqsoundonce = 1;
 		// Play earthquake SFX once
-		Audio::get_ptr()->play_sound_effect(Audio::game_sfx(60));
+		Audio::get_ptr()->play_engine_sfx(Audio::game_sfx(60));
 	}
 
 	Game_window*  gwin = Game_window::get_instance();

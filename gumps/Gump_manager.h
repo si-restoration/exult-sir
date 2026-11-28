@@ -86,6 +86,10 @@ public:
 
 	bool remove_gump(Gump* gump);               // Detatch a gump from the list
 	bool close_gump(Gump* gump);                // Close a gump
+	// Which Sfx_gump kind (sound_map.h) a gump is, or -1.
+	static int get_gump_sfx_kind(const Gump* gump);
+	// Set by buttons that already played the close sound for their gump.
+	bool close_sfx_played = false;
 	void close_all_gumps(bool pers = false);    // Close all gumps
 	void set_kbd_focus(Gump* gump);
 

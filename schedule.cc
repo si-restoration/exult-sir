@@ -1569,6 +1569,7 @@ void Patrol_schedule::now_what() {
 		const int repcnt = 1 + rand() % 3;
 
 		auto* scr = new Usecode_script(npc);
+		scr->sfx_site = static_cast<int>(Sfx_site::Guard_hammer);
 		(*scr) << Ucscript::delay_ticks << 2 << Ucscript::npc_ready_frame << Ucscript::delay_ticks << 2
 			   << Ucscript::npc_raise1_frame << Ucscript::delay_ticks << 2 << Ucscript::sfx << Audio::game_sfx(45)
 			   << Ucscript::npc_out_frame << Ucscript::delay_ticks << 2 << Ucscript::repeat << -13 << repcnt
@@ -3276,7 +3277,7 @@ void Lab_schedule::now_what() {
 				const int                nframes = ShapeID(340, 0).get_num_frames() - 1;
 				const Game_object_shared p       = gmap->create_ireg_object(ShapeID::get_info(340), 340, rand() % nframes, 0, 0, 0);
 				p->move(t);
-				Audio::get_ptr()->play_sound_effect(drop_sfx_id(), t, sfx_vol());
+				Audio::get_ptr()->play_engine_sfx_at(drop_sfx_id(), t, sfx_vol(), static_cast<int>(Sfx_site::Schedule));
 			}
 		}
 		signed char frames[2];
@@ -3661,7 +3662,7 @@ Game_object* Waiter_schedule::create_customer_plate() {
 			const Game_object_shared plate = gmap->create_ireg_object(717, 4 + rand() % 2);
 			plate->set_flag(Obj_flags::is_temporary);
 			plate->move(spot);
-			Audio::get_ptr()->play_sound_effect(drop_sfx_id(), spot, sfx_vol());
+			Audio::get_ptr()->play_engine_sfx_at(drop_sfx_id(), spot, sfx_vol(), static_cast<int>(Sfx_site::Schedule));
 			return plate.get();
 		}
 	}
@@ -3949,7 +3950,7 @@ void Waiter_schedule::now_what() {
 			npc->remove(food);
 			food->set_invalid();
 			food->move(spot);
-			Audio::get_ptr()->play_sound_effect(drop_sfx_id(), spot, sfx_vol());
+			Audio::get_ptr()->play_engine_sfx_at(drop_sfx_id(), spot, sfx_vol(), static_cast<int>(Sfx_site::Schedule));
 			if (rand() % 3) {
 				npc->say(first_waiter_serve, last_waiter_serve);
 			}
@@ -4146,7 +4147,7 @@ void Sew_schedule::now_what() {
 			const auto newobj = std::make_shared<Ireg_game_object>(654, rand() % 10, 0, 0);
 			spindle                         = Game_object_weak(newobj);
 			newobj->move(t);
-			Audio::get_ptr()->play_sound_effect(drop_sfx_id(), t, sfx_vol());
+			Audio::get_ptr()->play_engine_sfx_at(drop_sfx_id(), t, sfx_vol(), static_cast<int>(Sfx_site::Schedule));
 			gwin->add_dirty(newobj.get());
 			npc->set_action(new Pickup_actor_action(newobj.get(), 250));
 		}
@@ -4199,7 +4200,7 @@ void Sew_schedule::now_what() {
 			const auto newobj = std::make_shared<Ireg_game_object>(851, framenum, 0, 0);
 			cloth                           = Game_object_weak(newobj);
 			newobj->move(t);
-			Audio::get_ptr()->play_sound_effect(drop_sfx_id(), newobj.get(), sfx_vol());
+			Audio::get_ptr()->play_engine_sfx(drop_sfx_id(), newobj.get(), sfx_vol(), 0, static_cast<int>(Sfx_site::Schedule));
 			gwin->add_dirty(newobj.get());
 			npc->set_action(new Sequence_actor_action(
 					new Frames_actor_action(0x20 | Actor::standing, 50), new Pickup_actor_action(newobj.get(), 250)));
@@ -4276,7 +4277,7 @@ void Sew_schedule::now_what() {
 			const auto newobj = std::make_shared<Ireg_game_object>(851, rframes, 0, 0);
 			newobj->move(t);
 			cloth_remnants_obj = newobj;
-			Audio::get_ptr()->play_sound_effect(drop_sfx_id(), t, sfx_vol());
+			Audio::get_ptr()->play_engine_sfx_at(drop_sfx_id(), t, sfx_vol(), static_cast<int>(Sfx_site::Schedule));
 			gwin->add_dirty(newobj.get());
 		}
 		cloth_remnants = Game_object_weak(cloth_remnants_obj);
@@ -5455,7 +5456,7 @@ void Forge_schedule::now_what() {
 		}
 
 		npc->change_frame(npc->get_dir_framenum(dir, Actor::bow_frame));
-		Audio::get_ptr()->play_sound_effect(splash_sfx, trough_obj, sfx_vol());
+		Audio::get_ptr()->play_engine_sfx(splash_sfx, trough_obj, sfx_vol(), 0, static_cast<int>(Sfx_site::Schedule));
 		int current_frame = trough_obj->get_framenum();
 		int new_frame     = std::min(current_frame + 1, 3);
 		trough_obj->change_frame(new_frame);
@@ -5722,7 +5723,7 @@ Game_object* Eat_schedule::create_plate_on_table(Game_object* table_obj) {
 		const Game_object_shared new_plate = gmap->create_ireg_object(717, 4 + rand() % 2);
 		new_plate->set_flag(Obj_flags::is_temporary);
 		new_plate->move(spot);
-		Audio::get_ptr()->play_sound_effect(drop_sfx_id(), spot, sfx_vol());
+		Audio::get_ptr()->play_engine_sfx_at(drop_sfx_id(), spot, sfx_vol(), static_cast<int>(Sfx_site::Schedule));
 		return new_plate.get();
 	}
 	return nullptr;

@@ -799,7 +799,7 @@ int Frames_actor_action::handle_event(Actor* actor) {
 			}
 
 			Game_object* source = src ? src.get() : actor;
-			audio->play_sound_effect(sound_id, source, volume, repeat);
+			audio->play_engine_sfx(sound_id, source, volume, repeat, static_cast<int>(Sfx_site::Schedule));
 			sound_played = true;
 		}
 		return 0;    // Done.
@@ -943,7 +943,7 @@ int Pickup_actor_action::handle_event(Actor* actor) {
 			// Play sound effect
 			if (play_sfx) {
 				Audio* audio = Audio::get_ptr();
-				audio->play_sound_effect(sound_id, obj_ptr.get(), volume, repeat);
+				audio->play_engine_sfx(sound_id, obj_ptr.get(), volume, repeat, static_cast<int>(Sfx_site::Schedule));
 			}
 			if (to_del) {
 				obj_ptr->remove_this();    // Delete it.
@@ -957,7 +957,7 @@ int Pickup_actor_action::handle_event(Actor* actor) {
 			// Play sound effect
 			if (play_sfx) {
 				Audio* audio = Audio::get_ptr();
-				audio->play_sound_effect(sound_id, obj_ptr.get(), volume, repeat);
+				audio->play_engine_sfx(sound_id, obj_ptr.get(), volume, repeat, static_cast<int>(Sfx_site::Schedule));
 			}
 			if (temp) {
 				obj_ptr->set_flag(Obj_flags::is_temporary);
@@ -1056,7 +1056,7 @@ int Play_sfx_actor_action::handle_event(Actor* actor) {
 	Game_object_shared obj = object.lock();
 	if (obj) {
 		Audio* audio = Audio::get_ptr();
-		audio->play_sound_effect(sound_id, obj.get(), volume, repeat);
+		audio->play_engine_sfx(sound_id, obj.get(), volume, repeat, static_cast<int>(Sfx_site::Schedule));
 	}
 	return 0;
 }

@@ -282,7 +282,7 @@ void Background_noise::handle_event(unsigned long curtime, uintptr udata) {
 			last_sound = sound;
 		}
 		if (sound >= 0 && sound != 255) {
-			Audio::get_ptr()->play_sound_effect(Audio::game_sfx(sound), AUDIO_MAX_VOLUME - 64);
+			Audio::get_ptr()->play_engine_sfx(Audio::game_sfx(sound), nullptr, AUDIO_MAX_VOLUME - 64);
 			repeats++;    // Count it.
 			if (rand() % (repeats + 1) == 0) {
 				// Repeat.

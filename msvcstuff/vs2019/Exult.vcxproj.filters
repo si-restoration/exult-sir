@@ -341,6 +341,9 @@
     <ClCompile Include="..\..\audio\WavAudioSample.cc">
       <Filter>audio</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\audio\sound_map.cc">
+      <Filter>audio</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\usecode\debugserver.cc">
       <Filter>usecode</Filter>
     </ClCompile>
@@ -1052,6 +1055,9 @@
       <Filter>audio</Filter>
     </ClInclude>
     <ClInclude Include="..\..\audio\WavAudioSample.h">
+      <Filter>audio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\audio\sound_map.h">
       <Filter>audio</Filter>
     </ClInclude>
     <ClInclude Include="..\..\usecode\conversation.h">

@@ -111,7 +111,8 @@ Dragging_info::Dragging_info(
 			button->push(Gump::MouseButton::Left);
 			// Pushed button, so make noise.
 			if (!button->is_checkmark()) {
-				Audio::get_ptr()->play_sound_effect(Audio::game_sfx(73));
+				Audio::get_ptr()->play_engine_sfx(
+						Audio::game_sfx(73), nullptr, AUDIO_MAX_VOLUME, 0, static_cast<int>(Sfx_site::Gump_button));
 			}
 			gwin->set_painted();
 		} else if ((mouse_widget = gump->forward_mouse_down(gx, gy, Gump::MouseButton::Left)) != nullptr) {
@@ -176,7 +177,8 @@ bool Dragging_info::start(
 		// Don't want to move walls.
 		if (!cheat.in_hack_mover() && !obj->is_dragable() && !obj->get_owner()) {
 			Mouse::mouse()->flash_shape(Mouse::tooheavy);
-			Audio::get_ptr()->play_sound_effect(Audio::game_sfx(76));
+			Audio::get_ptr()->play_engine_sfx(
+					Audio::game_sfx(76), nullptr, AUDIO_MAX_VOLUME, 0, static_cast<int>(Sfx_site::Pickup_refused));
 			obj  = nullptr;
 			gump = nullptr;
 			okay = false;
@@ -534,7 +536,8 @@ static bool Check_weight(
 	const int wt = owner->get_weight() + to_drop->get_weight();
 	if (wt / 10 > owner->get_max_weight()) {
 		Mouse::mouse()->flash_shape(Mouse::tooheavy);
-		Audio::get_ptr()->play_sound_effect(Audio::game_sfx(76));
+		Audio::get_ptr()->play_engine_sfx(
+				Audio::game_sfx(76), nullptr, AUDIO_MAX_VOLUME, 0, static_cast<int>(Sfx_site::Drop_refused));
 		return false;
 	}
 	return true;
@@ -582,7 +585,8 @@ bool Dragging_info::drop_on_gump(
 	// always red X and ding when putting into itself
 	if (owner_obj == obj.get()) {
 		Mouse::mouse()->flash_shape(Mouse::redx);
-		Audio::get_ptr()->play_sound_effect(Audio::game_sfx(76));
+		Audio::get_ptr()->play_engine_sfx(
+				Audio::game_sfx(76), nullptr, AUDIO_MAX_VOLUME, 0, static_cast<int>(Sfx_site::Drop_refused));
 		return false;
 	}
 	// Check the range
@@ -638,7 +642,8 @@ bool Dragging_info::drop_on_map(
 	// Attempting to drop off screen?
 	if (x < 0 || y < 0 || x >= gwin->get_width() || y >= gwin->get_height()) {
 		Mouse::mouse()->flash_shape(Mouse::redx);
-		Audio::get_ptr()->play_sound_effect(Audio::game_sfx(76));
+		Audio::get_ptr()->play_engine_sfx(
+				Audio::game_sfx(76), nullptr, AUDIO_MAX_VOLUME, 0, static_cast<int>(Sfx_site::Drop_refused));
 		return false;
 	}
 
@@ -673,12 +678,14 @@ bool Dragging_info::drop_on_map(
 				// Object is too tall to drop on.
 				(lift = found->get_info().get_3d_height()) > max_lift) {
 			Mouse::mouse()->flash_shape(Mouse::redx);
-			Audio::get_ptr()->play_sound_effect(Audio::game_sfx(76));
+			Audio::get_ptr()->play_engine_sfx(
+					Audio::game_sfx(76), nullptr, AUDIO_MAX_VOLUME, 0, static_cast<int>(Sfx_site::Drop_refused));
 			return false;
 		} else {
 			// Too high.
 			Mouse::mouse()->flash_shape(Mouse::blocked);
-			Audio::get_ptr()->play_sound_effect(Audio::game_sfx(76));
+			Audio::get_ptr()->play_engine_sfx(
+					Audio::game_sfx(76), nullptr, AUDIO_MAX_VOLUME, 0, static_cast<int>(Sfx_site::Drop_refused));
 			return false;
 		}
 	}
@@ -690,7 +697,8 @@ bool Dragging_info::drop_on_map(
 
 	if (dropped <= 0) {
 		Mouse::mouse()->flash_shape(Mouse::redx);
-		Audio::get_ptr()->play_sound_effect(Audio::game_sfx(76));
+		Audio::get_ptr()->play_engine_sfx(
+				Audio::game_sfx(76), nullptr, AUDIO_MAX_VOLUME, 0, static_cast<int>(Sfx_site::Drop_refused));
 		return false;
 	}
 	// Moved more than 2 tiles.
@@ -755,7 +763,9 @@ bool Dragging_info::drop(
 		return false;
 	}
 	// Make a 'dropped' sound.
-	Audio::get_ptr()->play_sound_effect(Audio::game_sfx(74));
+	Audio::get_ptr()->play_engine_sfx(
+			Audio::game_sfx(74), nullptr, AUDIO_MAX_VOLUME, 0,
+			static_cast<int>(on_gump ? Sfx_site::Drop_gump : Sfx_site::Drop_map));
 	if (!gump) {    // Do eggs where it came from.
 		gmap->get_chunk(oldcx, oldcy)->activate_eggs(obj.get(), old_pos.tx, old_pos.ty, old_pos.tz, old_pos.tx, old_pos.ty);
 	}

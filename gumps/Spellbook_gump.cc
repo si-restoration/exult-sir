@@ -33,6 +33,7 @@
 #	pragma GCC diagnostic pop
 #endif    // __GNUC__
 
+#include "Audio.h"
 #include "Gump_button.h"
 #include "Gump_manager.h"
 #include "Spellbook_gump.h"
@@ -369,6 +370,12 @@ void Spellbook_gump::change_page(int delta) {
 		}
 		turning_page = 1;
 	}
+	// Stock plays no page turn sound; a sound_map rule may add one.
+	Sfx_ctx turn;
+	turn.event     = Sfx_event::Page_turn;
+	turn.gump_kind = static_cast<int>(Sfx_gump::Spellbook);
+	turn.dir       = delta > 0 ? 1 : -1;
+	Audio::get_ptr()->play_mapped_sfx(turn);
 	const ShapeID shape(TURNINGPAGE, 0, SF_GUMPS_VGA);
 	const int     nframes = shape.get_num_frames();
 	int           i;
