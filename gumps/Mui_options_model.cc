@@ -177,11 +177,13 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		rows[8].indent = true;
 		// Original sounds or the mod's, only if a mod provides sound effects.
 		if (Audio::get_ptr() && Audio::get_ptr()->has_mod_sounds() && !Game_window::get_instance()->is_in_exult_menu()) {
-			R mod            = row("mod_sounds", -1, 0xE23, 0xE24, "config/audio/effects/mod_sounds");
-			mod.config_labels = {msg(0xE25), Sound_map::mod_name().empty() ? msg(0xE26) : Sound_map::mod_name()};
-			mod.config_values = {"no", "yes"};
+			R mod              = row("mod_sounds", -1, 0xE23, 0xE24, "config/audio/effects/mod_sounds");
+			mod.config_labels  = {msg(0xE25), Sound_map::mod_name().empty() ? msg(0xE26) : Sound_map::mod_name()};
+			mod.config_values  = {"no", "yes"};
 			mod.config_default = "yes";
-			const auto pack  = std::find_if(rows.begin(), rows.end(), [](const R& x) { return x.id == "sfx_pack"; });
+			const auto pack    = std::find_if(rows.begin(), rows.end(), [](const R& x) {
+                return x.id == "sfx_pack";
+            });
 			rows.insert(pack + 1, std::move(mod));
 		}
 		break;

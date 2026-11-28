@@ -440,7 +440,7 @@ void Audio::Load_sound_map() {
 	Sound_map::clear();
 	FileList loose;
 	U7ListFiles("<PATCH>/sfx/*.wav", loose, true);
-	mod_sounds_available_ = !loose.empty();
+	mod_sounds_available_     = !loose.empty();
 	const char* const mapname = "<PATCH>/sound_map.txt";
 	if (!U7exists(mapname)) {
 		return;

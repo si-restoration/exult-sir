@@ -98,7 +98,7 @@ private:
 	int               speech_volume = 100;
 	int               sfx_volume    = 100;
 	bool              mod_sounds_   = true;
-	bool              mod_sounds_available_ = false;
+	bool                                   mod_sounds_available_ = false;
 	std::unique_ptr<SFX_cache_manager>     sfxs;    // SFX and voice cache manager
 	bool                                   initialized = false;
 	std::unique_ptr<Pentagram::AudioMixer> mixer;
