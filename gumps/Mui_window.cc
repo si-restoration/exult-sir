@@ -42,6 +42,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include <algorithm>
 #include <iostream>
+#include <map>
+#include <typeinfo>
 
 namespace {
 	class Strings : public GumpStrings {
@@ -66,6 +68,26 @@ namespace {
 			return get_text_msg(0xC1C - msg_file_start);
 		}
 
+		static auto ResetPage() {
+			return get_text_msg(0xC2B - msg_file_start);
+		}
+
+		static auto Apply() {
+			return get_text_msg(0xC2C - msg_file_start);
+		}
+
+		static auto DiscardQuestion() {
+			return get_text_msg(0x1040 - msg_file_start);
+		}
+
+		static auto Discard() {
+			return get_text_msg(0x1041 - msg_file_start);
+		}
+
+		static auto KeepEditing() {
+			return get_text_msg(0x1042 - msg_file_start);
+		}
+
 		static auto Confirm() {
 			return get_text_msg(0xD2A - msg_file_start);
 		}
@@ -74,6 +96,13 @@ namespace {
 			return get_text_msg(0xD2B - msg_file_start);
 		}
 	};
+
+	// Where the user dragged each kind of window to (offset from the centred
+	// place, layer pixels), for this session only.
+	std::map<std::string, std::pair<int, int>>& saved_positions() {
+		static std::map<std::string, std::pair<int, int>> positions;
+		return positions;
+	}
 
 	// Themed windows open: the classic questions use the themed dialog.
 	int open_windows = 0;
@@ -92,7 +121,6 @@ namespace {
 }    // namespace
 
 Mui_window::Mui_window(std::string title_) : Modal_gump(nullptr, -1), title(std::move(title_)) {
-	no_dragging = true;
 	theme_ptr   = Mui_theme::load(Mui::menu_style());
 	if (!theme_ptr) {
 		theme_ptr = Mui_theme::load("modern");
@@ -126,12 +154,14 @@ bool Mui_window::ensure_layers() {
 		return false;
 	}
 	const int pct = Mui::menu_scale();
-	if (layer >= 0 && dw == layer_w && dh == layer_h) {
+	const int opa = Mui::menu_opacity(theme_ptr->opacity);
+	if (layer >= 0 && dw == layer_w && dh == layer_h && opa == opacity_pct) {
 		if (pct != scale_percent) {
 			// The menu size was changed in Options.
 			scale_percent = pct;
 			scale         = Mui_theme::ui_scale(dw, dh, pct);
 			dirty         = true;
+			reset_position();
 			if (!need_build) {
 				rebuild();
 			}
@@ -141,14 +171,25 @@ bool Mui_window::ensure_layers() {
 	destroy_layers();
 	layer_w = dw;
 	layer_h = dh;
+	opacity_pct = opa;
+	// Layers from the bottom: scrim, frame and fills (only below 100%), text
+	// and controls. At 100% the frame is painted into the top layer as before.
+	scrim = w->create_layer("mui scrim", 1, 1, 255, 0, z_hint - 2);
+	if (opacity_pct < 100) {
+		bg_layer = w->create_layer("mui bg", dw, dh, 255, 0, z_hint - 1);
+	}
 	layer   = w->create_layer("mui", dw, dh, 255, 0, z_hint);
-	scrim   = w->create_layer("mui scrim", 1, 1, 255, 0, z_hint - 1);
-	if (layer < 0 || scrim < 0) {
+	if (layer < 0 || scrim < 0 || (opacity_pct < 100 && bg_layer < 0)) {
 		destroy_layers();
 		return false;
 	}
 	w->layer_set_ui_kind(layer, Image_window::UiLayerMenus);
 	w->layer_set_dest(layer, 0, 0, dw, dh);
+	if (bg_layer >= 0) {
+		w->layer_set_ui_kind(bg_layer, Image_window::UiLayerMenus);
+		w->layer_set_dest(bg_layer, 0, 0, dw, dh);
+		w->layer_set_alpha(bg_layer, static_cast<unsigned char>(opacity_pct * 255 / 100));
+	}
 	w->layer_set_ui_kind(scrim, Image_window::UiLayerMenus);
 	w->layer_set_dest(scrim, 0, 0, dw, dh);
 	w->layer_set_alpha(scrim, static_cast<unsigned char>(theme_ptr->backdrop_alpha));
@@ -169,10 +210,13 @@ void Mui_window::destroy_layers() {
 	if (layer >= 0) {
 		w->destroy_layer(layer);
 	}
+	if (bg_layer >= 0) {
+		w->destroy_layer(bg_layer);
+	}
 	if (scrim >= 0) {
 		w->destroy_layer(scrim);
 	}
-	layer = scrim = -1;
+	layer = scrim = bg_layer = -1;
 	layer_w = layer_h = 0;
 }
 
@@ -180,6 +224,9 @@ void Mui_window::hide_layers() {
 	Image_window* w = iwin();
 	if (layer >= 0) {
 		w->layer_set_visible(layer, false);
+	}
+	if (bg_layer >= 0) {
+		w->layer_set_visible(bg_layer, false);
 	}
 	if (scrim >= 0) {
 		w->layer_set_visible(scrim, false);
@@ -201,7 +248,10 @@ void Mui_window::set_layer_z_hint(int z) {
 	z_hint = z;
 	if (layer >= 0) {
 		iwin()->layer_set_z(layer, z);
-		iwin()->layer_set_z(scrim, z - 1);
+		iwin()->layer_set_z(scrim, z - 2);
+		if (bg_layer >= 0) {
+			iwin()->layer_set_z(bg_layer, z - 1);
+		}
 	}
 }
 
@@ -262,6 +312,8 @@ void Mui_window::rebuild(const std::string& focus_id) {
 void Mui_window::clear_pointers() {
 	hover   = nullptr;
 	pressed = nullptr;
+	tip_owner = nullptr;
+	tip_shown = false;
 	if (focus) {
 		focus_id_for_rebuild = focus->id;
 	}
@@ -305,7 +357,7 @@ void Mui_window::rebuild_now() {
 	// Close button in the title bar.
 	close_button           = std::make_unique<Mui_button>("mui.close", "", Mui_button::Style::flat, [this] {
         post([this] {
-            on_cancel();
+            request_cancel();
         });
     });
 	close_button->has_icon = true;
@@ -325,6 +377,14 @@ void Mui_window::rebuild_now() {
 	build_footer(*footer);
 	for (Mui_widget* w : roots()) {
 		w->attach(this);
+	}
+	if (!pos_loaded) {
+		pos_loaded = true;
+		auto it    = saved_positions().find(typeid(*this).name());
+		if (remember_position() && it != saved_positions().end()) {
+			drag_dx = it->second.first;
+			drag_dy = it->second.second;
+		}
 	}
 	layout_all();
 	// Restore focus by id, else the first focusable widget of the body.
@@ -376,7 +436,14 @@ void Mui_window::layout_all() {
 		body->measure(p, w - 2 * fb - side_w - 2 * pad, cw, ch);
 		h = std::min(2 * fb + title_h + tabs_h + ch + 2 * pad + help_h + foot_h, layer_h - 2 * margin);
 	}
-	frame_rect = TileRect((layer_w - w) / 2, (layer_h - h) / 2, w, h);
+	// Centred, moved by the user's drag, kept on the display.
+	const int cx = (layer_w - w) / 2;
+	const int cy = (layer_h - h) / 2;
+	const int fx = std::clamp(cx + drag_dx, 0, std::max(0, layer_w - w));
+	const int fy = std::clamp(cy + drag_dy, 0, std::max(0, layer_h - h));
+	drag_dx      = fx - cx;
+	drag_dy      = fy - cy;
+	frame_rect   = TileRect(fx, fy, w, h);
 	// The gump look has the checkmark tab of Exult's menus on the left, its
 	// right part under the frame as in the classic gumps. It gets smaller
 	// (whole multiples) to fit beside the window, or is left out.
@@ -540,12 +607,15 @@ void Mui_window::paint_frame(Mui_painter& p) {
 			p.hline(frame_rect.x + rad, footer_rect.y, frame_rect.w - 2 * rad, th.colour(Mui_colour::frame));
 		}
 	}
-	// Title.
-	const uint8 title_bg = stone ? th.colour(Mui_colour::frame) : th.colour(Mui_colour::window);
-	TileRect    tr(
-            title_rect.x + p.px(m.gap * 2), title_rect.y,
-            title_rect.w - p.px(m.gap * 4) - close_button->rect.w - (title_bar ? title_bar->rect.w + p.px(m.gap * 2) : 0),
-            title_rect.h);
+}
+
+void Mui_window::paint_title(Mui_painter& p) {
+	const auto& th       = *theme_ptr;
+	const auto& m        = th.metrics;
+	const uint8 title_bg = th.bevelled() ? th.colour(Mui_colour::frame) : th.colour(Mui_colour::window);
+	TileRect    tr(title_rect.x + p.px(m.gap * 2), title_rect.y,
+				   title_rect.w - p.px(m.gap * 4) - close_button->rect.w - (title_bar ? title_bar->rect.w + p.px(m.gap * 2) : 0),
+				   title_rect.h);
 	p.text_in_idx(title, tr, Mui_font_role::title, th.colour(Mui_colour::title_text), title_bg, Mui_align::left);
 }
 
@@ -594,6 +664,9 @@ void Mui_window::paint() {
 	Image_window* w = iwin();
 	w->layer_set_visible(layer, true);
 	w->layer_set_visible(scrim, true);
+	if (bg_layer >= 0) {
+		w->layer_set_visible(bg_layer, true);
+	}
 	if (need_build) {
 		rebuild_now();
 	}
@@ -605,7 +678,19 @@ void Mui_window::paint() {
 	buf->clear_clip();
 	buf->fill8(255);
 	Mui_painter p(buf, *theme_ptr, scale);
+	if (bg_layer >= 0) {
+		// Frame and fills go to their own layer, which the opacity fades.
+		auto* bbuf = static_cast<Image_buffer8*>(w->get_layer_ibuf(bg_layer));
+		bbuf->clear_clip();
+		bbuf->fill8(255);
+		Mui_painter bp(bbuf, *theme_ptr, scale);
+		paint_frame(bp);
+		bbuf->clear_clip();
+		w->layer_set_dirty(bg_layer);
+	} else {
 	paint_frame(p);
+	}
+	paint_title(p);
 	if (tabs) {
 		tabs->paint(p);
 	}
@@ -621,6 +706,7 @@ void Mui_window::paint() {
 	for (auto& o : overlays) {
 		paint_overlay(p, o);
 	}
+	paint_tooltip(p);
 	buf->clear_clip();
 	w->layer_set_dirty(layer);
 }
@@ -644,7 +730,7 @@ bool Mui_window::run() {
 		return false;
 	}
 	// Hover follows the mouse (modal gumps only get motion while dragging).
-	if (layer >= 0 && !Mouse::use_touch_input) {
+	if (layer >= 0 && !Mouse::use_touch_input && !hover_pinned) {
 		float         fx;
 		float         fy;
 		float         rx;
@@ -672,6 +758,18 @@ bool Mui_window::run() {
 	if (done) {
 		hide_layers();
 		return false;
+	}
+	// A tooltip shows after the pointer rested 600 ms on a control with no text.
+	if (hover != tip_owner) {
+		tip_owner   = hover;
+		hover_since = SDL_GetTicks();
+		if (tip_shown) {
+			tip_shown = false;
+			dirty     = true;
+		}
+	} else if (!tip_shown && hover && !tooltip_for(hover).empty() && SDL_GetTicks() - hover_since >= 600) {
+		tip_shown = true;
+		dirty     = true;
 	}
 	// Caret blink.
 	if (focus && focus->wants_text()) {
@@ -707,6 +805,7 @@ void Mui_window::switch_theme(const std::string& name) {
 			return;
 		}
 		config->set("config/gameplay/menu_style", name, true);
+		reset_position();
 		theme_ptr      = t;
 		theme_adjusted = false;
 		if (scrim >= 0) {
@@ -954,7 +1053,9 @@ void Mui_window::close_overlay() {
 	});
 }
 
-void Mui_window::show_confirm(const std::string& msg, bool destructive, std::function<void(bool)> done_cb) {
+void Mui_window::show_confirm(
+		const std::string& msg, bool destructive, std::function<void(bool)> done_cb, const std::string& ok_label,
+		const std::string& cancel_label) {
 	auto box   = std::make_unique<Mui_box>(Mui_box::Dir::vertical, "mui.dialog");
 	box->pad   = 8;
 	auto* text = box->add<Mui_label>(msg, Mui_font_role::body, Mui_colour::text, true);
@@ -969,12 +1070,14 @@ void Mui_window::show_confirm(const std::string& msg, bool destructive, std::fun
 			}
 		});
 	};
-	row->add<Mui_button>("mui.dialog.cancel", Strings::Cancel(), Mui_button::Style::secondary, [finish_with] {
+	row->add<Mui_button>(
+			"mui.dialog.cancel", cancel_label.empty() ? std::string(Strings::Cancel()) : cancel_label, Mui_button::Style::secondary,
+			[finish_with] {
 		finish_with(false);
 	});
 	auto* ok = row->add<Mui_button>(
-			"mui.dialog.ok", Strings::OK(), destructive ? Mui_button::Style::destructive : Mui_button::Style::primary,
-			[finish_with] {
+			"mui.dialog.ok", ok_label.empty() ? std::string(Strings::OK()) : ok_label,
+			destructive ? Mui_button::Style::destructive : Mui_button::Style::primary, [finish_with] {
 				finish_with(true);
 			});
 	Overlay o;
@@ -1043,6 +1146,15 @@ bool Mui_window::mouse_down(int mx, int my, MouseButton button) {
 		return true;
 	}
 	Mui_widget* w = hit_widget(mx, my);
+	if (!w && overlays.empty() && button == MouseButton::Left && title_rect.has_point(mx, my)) {
+		// A drag by the title bar moves the window.
+		drag_title  = true;
+		drag_from_x = mx;
+		drag_from_y = my;
+		drag_base_x = drag_dx;
+		drag_base_y = drag_dy;
+		return true;
+	}
 	hover         = w;
 	pressed       = nullptr;
 	// Bubble to the first widget that takes the press.
@@ -1061,6 +1173,13 @@ bool Mui_window::mouse_down(int mx, int my, MouseButton button) {
 
 bool Mui_window::mouse_up(int mx, int my, MouseButton button) {
 	process_pending();
+	if (drag_title && button == MouseButton::Left) {
+		drag_title = false;
+		if (remember_position()) {
+			saved_positions()[typeid(*this).name()] = {drag_dx, drag_dy};
+		}
+		return true;
+	}
 	if (button == MouseButton::Right) {
 		if (!overlays.empty()) {
 			close_overlay();
@@ -1080,7 +1199,7 @@ bool Mui_window::mouse_up(int mx, int my, MouseButton button) {
 	} else if (overlays.empty() && tick_rect.has_point(mx, my) && !frame_rect.has_point(mx, my)) {
 		// The checkmark closes, as the close button does.
 		post([this] {
-			on_cancel();
+			request_cancel();
 		});
 	}
 	dirty = true;
@@ -1089,6 +1208,12 @@ bool Mui_window::mouse_up(int mx, int my, MouseButton button) {
 
 bool Mui_window::mouse_drag(int mx, int my) {
 	process_pending();
+	if (drag_title) {
+		drag_dx = drag_base_x + (mx - drag_from_x);
+		drag_dy = drag_base_y + (my - drag_from_y);
+		layout_all();
+		return true;
+	}
 	if (pressed) {
 		pressed->on_mouse_move(mx, my, true);
 	} else {
@@ -1164,7 +1289,7 @@ bool Mui_window::key_down(SDL_Keycode chr, SDL_Keycode unicode) {
 			close_overlay();
 		} else {
 			post([this] {
-				on_cancel();
+				request_cancel();
 			});
 		}
 		return true;
@@ -1194,6 +1319,243 @@ bool Mui_window::key_down(SDL_Keycode chr, SDL_Keycode unicode) {
 		break;
 	}
 	return true;
+}
+
+/*
+ *  Shell conventions: cancel, standard footers, position, tooltips, checks.
+ */
+
+void Mui_window::request_cancel() {
+	if (!overlays.empty() || !has_changes()) {
+		on_cancel();
+		return;
+	}
+	show_confirm(
+			Strings::DiscardQuestion(), true,
+			[this](bool discard) {
+				if (discard) {
+					on_cancel();
+				}
+			},
+			Strings::Discard(), Strings::KeepEditing());
+}
+
+void Mui_window::add_standard_buttons(Mui_box& footer, Footer_kind kind, bool destructive) {
+	const Mui_button::Style confirm     = destructive ? Mui_button::Style::destructive : Mui_button::Style::primary;
+	auto                    cancel_with = [this] {
+        post([this] {
+            on_cancel();
+        });
+	};
+	switch (kind) {
+	case Footer_kind::settings: {
+		auto* reset = new Mui_button("mui.btn.reset", Strings::ResetPage(), Mui_button::Style::flat, [this] {
+			post([this] {
+				on_reset_page();
+			});
+		});
+		footer.insert_widget(0, std::unique_ptr<Mui_widget>(reset));
+		footer.add<Mui_button>("mui.btn.cancel", Strings::Cancel(), Mui_button::Style::secondary, cancel_with);
+		footer.add<Mui_button>("mui.btn.apply", Strings::Apply(), Mui_button::Style::secondary, [this] {
+			post([this] {
+				on_apply();
+			});
+		});
+		footer.add<Mui_button>("mui.btn.ok", Strings::OK(), Mui_button::Style::primary, [this] {
+			post([this] {
+				on_apply();
+				finish();
+			});
+		});
+		break;
+	}
+	case Footer_kind::yes_no:
+		footer.add<Mui_button>("mui.btn.no", GumpStrings::No(), Mui_button::Style::secondary, cancel_with);
+		footer.add<Mui_button>("mui.btn.yes", GumpStrings::Yes(), confirm, [this] {
+			post([this] {
+				on_apply();
+				finish();
+			});
+		});
+		break;
+	case Footer_kind::ok_cancel:
+		footer.add<Mui_button>("mui.btn.cancel", Strings::Cancel(), Mui_button::Style::secondary, cancel_with);
+		footer.add<Mui_button>("mui.btn.ok", Strings::OK(), confirm, [this] {
+			post([this] {
+				on_apply();
+				finish();
+			});
+		});
+		break;
+	case Footer_kind::action:
+		footer.add<Mui_button>("mui.btn.close", Strings::Close(), Mui_button::Style::primary, cancel_with);
+		break;
+	}
+}
+
+void Mui_window::reset_position() {
+	drag_dx = drag_dy = 0;
+	saved_positions().clear();
+	if (layer >= 0 && !need_build) {
+		layout_all();
+	}
+}
+
+void Mui_window::move_by(int dx, int dy) {
+	drag_dx += dx;
+	drag_dy += dy;
+	layout_all();
+	if (remember_position()) {
+		saved_positions()[typeid(*this).name()] = {drag_dx, drag_dy};
+	}
+}
+
+bool Mui_window::title_on_screen() const {
+	return title_rect.x >= 0 && title_rect.y >= 0 && title_rect.x + title_rect.w <= layer_w
+		   && title_rect.y + title_rect.h <= layer_h;
+}
+
+std::string Mui_window::tooltip_for(const Mui_widget* w) const {
+	if (!w || w->help.empty()) {
+		return {};
+	}
+	// Controls with no text of their own: icon-only buttons.
+	if (const auto* b = dynamic_cast<const Mui_button*>(w)) {
+		return b->text.empty() && b->has_icon ? w->help : std::string();
+	}
+	return {};
+}
+
+std::string Mui_window::tooltip_text() const {
+	return tip_shown && hover && hover == tip_owner ? tooltip_for(hover) : std::string();
+}
+
+bool Mui_window::test_hover(const std::string& id) {
+	Mui_widget* w = find(id);
+	if (!w) {
+		return false;
+	}
+	hover_pinned = true;
+	hover        = w;
+	tip_owner    = nullptr;    // Starts the 600 ms clock at the next frame.
+	tip_shown    = false;
+	hover_since  = SDL_GetTicks();
+	dirty        = true;
+	return true;
+}
+
+void Mui_window::paint_tooltip(Mui_painter& p) {
+	const std::string tip = tooltip_text();
+	if (tip.empty()) {
+		return;
+	}
+	const auto& th  = *theme_ptr;
+	const int   pad = p.px(th.metrics.gap);
+	const int   w   = p.text_width(tip, Mui_font_role::small) + 2 * pad;
+	const int   h   = p.line_height(Mui_font_role::small) + pad;
+	TileRect    r(hover->rect.x + hover->rect.w / 2 - w / 2, hover->rect.y + hover->rect.h + p.px(4), w, h);
+	r.x = std::clamp(r.x, frame_rect.x, std::max(frame_rect.x, frame_rect.x + frame_rect.w - w));
+	if (r.y + h > frame_rect.y + frame_rect.h) {
+		r.y = hover->rect.y - h - p.px(4);
+	}
+	p.fill_rect(r, th.colour(Mui_colour::panel_alt));
+	p.frame_rect(r, std::max(1, p.px(1)), th.colour(Mui_colour::frame_light));
+	p.text_in_idx(tip, r, Mui_font_role::small, th.colour(Mui_colour::text), th.colour(Mui_colour::panel_alt), Mui_align::centre);
+}
+
+int Mui_window::layer_pixel(bool background, int x, int y) const {
+	const int handle = background ? bg_layer : layer;
+	if (handle < 0 || x < 0 || y < 0 || x >= layer_w || y >= layer_h) {
+		return -1;
+	}
+	auto* buf = static_cast<Image_buffer8*>(iwin()->get_layer_ibuf(handle));
+	return buf->get_pixel8(x, y);
+}
+
+std::string Mui_window::Standard_report::text() const {
+	std::string out;
+	for (const auto& p : problems) {
+		out += (out.empty() ? "" : "; ") + p;
+	}
+	return out.empty() ? "ok" : out;
+}
+
+Mui_window::Standard_report Mui_window::check_standard() {
+	Standard_report rep;
+	if (!body || !footer || !close_button) {
+		rep.problems.emplace_back("window not built");
+		return rep;
+	}
+	// One X: the title bar button, and no other close icon anywhere.
+	int                      closes = 0;
+	std::vector<Mui_widget*> all;
+	for (Mui_widget* r : roots()) {
+		r->collect(all);
+	}
+	for (Mui_widget* w : all) {
+		if (const auto* b = dynamic_cast<const Mui_button*>(w)) {
+			if (b->has_icon && b->icon == Mui_icon::close) {
+				closes++;
+			}
+		}
+	}
+	if (closes != 1) {
+		rep.problems.push_back("expected one close X, found " + std::to_string(closes));
+	}
+	if (!close_button->visible || !frame_rect.has_point(close_button->rect.x, close_button->rect.y)) {
+		rep.problems.emplace_back("close X is not in the title bar");
+	}
+	if (!title_on_screen()) {
+		rep.problems.emplace_back("title bar is off the display");
+	}
+	// Footer order: Reset page, then No/Cancel, Apply, Yes/OK/Close; the
+	// confirming button last.
+	std::vector<const Mui_button*> buttons;
+	for (const auto& c : footer->get_children()) {
+		if (const auto* b = dynamic_cast<const Mui_button*>(c.get())) {
+			buttons.push_back(b);
+		}
+	}
+	int prev = -1;
+	for (const Mui_button* b : buttons) {
+		const std::string tail = b->id.substr(b->id.rfind('.') + 1);
+		int               rank = -1;
+		if (tail == "reset") {
+			rank = 0;
+		} else if (tail == "cancel" || tail == "no") {
+			rank = 1;
+		} else if (tail == "apply") {
+			rank = 2;
+		} else if (tail == "ok" || tail == "yes" || tail == "close") {
+			rank = 3;
+		}
+		if (rank >= 0 && rank < prev) {
+			rep.problems.push_back("footer button " + b->id + " is out of order");
+		}
+		prev = std::max(prev, rank);
+	}
+	for (size_t i = 0; i + 1 < buttons.size(); i++) {
+		if (buttons[i]->style == Mui_button::Style::primary || buttons[i]->style == Mui_button::Style::destructive) {
+			rep.problems.push_back("confirming button " + buttons[i]->id + " is not last");
+		}
+	}
+	if (!buttons.empty() && buttons[0]->id == "mui.btn.reset" && buttons[0]->rect.x > footer->rect.x + footer->rect.w / 2) {
+		rep.problems.emplace_back("Reset page is not at the left");
+	}
+	// Every colour role resolves to a day-palette entry that does not cycle,
+	// and every text role has a font.
+	Mui_painter p(static_cast<Image_buffer8*>(iwin()->get_layer_ibuf(layer)), *theme_ptr, scale);
+	for (int c = 0; c < int(Mui_colour::count); c++) {
+		if (theme_ptr->colour(Mui_colour(c)) >= 224) {
+			rep.problems.push_back("colour role " + std::to_string(c) + " is not a theme colour");
+		}
+	}
+	for (int f = 0; f < int(Mui_font_role::count); f++) {
+		if (!p.font(Mui_font_role(f))) {
+			rep.problems.push_back("font role " + std::to_string(f) + " has no font");
+		}
+	}
+	return rep;
 }
 
 /*

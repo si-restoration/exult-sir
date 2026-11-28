@@ -93,6 +93,8 @@ namespace {
 		bool                     escape_classic = false;    // Escape the next text-mode cheat menu.
 		std::string              last_number;    // Result of prompt-number.
 		std::string              last_answer;    // Result of ask.
+		int                      frame_x = 0;    // Frame position before drag-title.
+		int                      frame_y = 0;
 	};
 
 	State& state() {
@@ -241,6 +243,44 @@ namespace {
 		SDL_PushEvent(&e);
 	}
 
+	// Press at one window point, move with the button held, release at the other.
+	void push_drag(float x0, float y0, float x1, float y1) {
+		const SDL_WindowID id = SDL_GetWindowID(screen_window());
+		SDL_Event          e{};
+		e.type             = SDL_EVENT_MOUSE_MOTION;
+		e.motion.windowID  = id;
+		e.motion.x         = x0;
+		e.motion.y         = y0;
+		e.motion.timestamp = SDL_GetTicksNS();
+		SDL_PushEvent(&e);
+		e                  = SDL_Event{};
+		e.type             = SDL_EVENT_MOUSE_BUTTON_DOWN;
+		e.button.windowID  = id;
+		e.button.button    = SDL_BUTTON_LEFT;
+		e.button.down      = true;
+		e.button.clicks    = 1;
+		e.button.x         = x0;
+		e.button.y         = y0;
+		e.button.timestamp = SDL_GetTicksNS();
+		SDL_PushEvent(&e);
+		e                  = SDL_Event{};
+		e.type             = SDL_EVENT_MOUSE_MOTION;
+		e.motion.windowID  = id;
+		e.motion.state     = SDL_BUTTON_LMASK;
+		e.motion.x         = x1;
+		e.motion.y         = y1;
+		e.motion.timestamp = SDL_GetTicksNS();
+		SDL_PushEvent(&e);
+		e                  = SDL_Event{};
+		e.type             = SDL_EVENT_MOUSE_BUTTON_UP;
+		e.button.windowID  = id;
+		e.button.button    = SDL_BUTTON_LEFT;
+		e.button.down      = false;
+		e.button.x         = x1;
+		e.button.y         = y1;
+		e.button.timestamp = SDL_GetTicksNS();
+		SDL_PushEvent(&e);
+	}
 	bool parse_key(const std::string& spec, SDL_Keycode& key, SDL_Keymod& mod) {
 		mod              = SDL_KMOD_NONE;
 		std::string name = spec;
@@ -425,6 +465,59 @@ namespace {
 		std::string picked;    // Last selected node.
 	};
 
+	// A scratch settings window for tools/mui/tests/shell.mui: one toggle that
+	// makes the window dirty, the standard Settings footer.
+	class Shell_demo_window : public Mui_window {
+	public:
+		Shell_demo_window() : Mui_window("Shell demo") {}
+
+		int applied = 0;
+
+	protected:
+		void build(Mui_box& body) override {
+			body.add<Mui_toggle>("demo.toggle", changed, [this](bool v) {
+				changed = v;
+			});
+			body.add<Mui_label>("Applied " + std::to_string(applied), Mui_font_role::body, Mui_colour::text)->id = "demo.applied";
+		}
+
+		void build_footer(Mui_box& footer) override {
+			add_standard_buttons(footer, Footer_kind::settings);
+		}
+
+		void on_apply() override {
+			applied++;
+			changed = false;
+			if (auto* l = dynamic_cast<Mui_label*>(find("demo.applied"))) {
+				l->text = "Applied " + std::to_string(applied);
+			}
+			if (auto* t = dynamic_cast<Mui_toggle*>(find("demo.toggle"))) {
+				t->value = false;
+			}
+		}
+
+		void on_reset_page() override {
+			resets++;
+			changed = false;
+			if (auto* t = dynamic_cast<Mui_toggle*>(find("demo.toggle"))) {
+				t->value = false;
+			}
+		}
+
+		bool has_changes() const override {
+			return changed;
+		}
+
+		void preferred_size(float& w, float& h) const override {
+			w = 560;
+			h = 320;
+		}
+
+	private:
+		bool changed = false;
+		int  resets  = 0;
+	};
+
 	Mui_tree* find_tree(Mui_window* win, const std::string& id) {
 		return win ? dynamic_cast<Mui_tree*>(win->find(id)) : nullptr;
 	}
@@ -435,6 +528,9 @@ namespace {
 		auto* gman  = Game_window::get_instance()->get_gump_man();
 		if (what == "menu") {
 			ActionMenuGump(nullptr);
+		} else if (what == "shell-demo") {
+			Shell_demo_window demo;
+			gman->do_modal_gump(&demo, Mouse::hand);
 		} else if (what == "tree-demo") {
 			Tree_demo_window demo;
 			gman->do_modal_gump(&demo, Mouse::hand);
@@ -762,6 +858,97 @@ namespace {
 			args >> tid >> want;
 			Mui_tree* t = find_tree(win, tid);
 			expect(t && t->visible_count() == want, "tree rows " + rest, t ? std::to_string(t->visible_count()) : "no such tree");
+		} else if (cmd == "set-config") {
+			// set-config KEY VALUE (in memory and in the throwaway config only).
+			std::string key;
+			std::string value;
+			args >> key;
+			std::getline(args, value);
+			const auto vb = value.find_first_not_of(' ');
+			value         = vb == std::string::npos ? std::string() : value.substr(vb);
+			if (value == "none") {
+				config->remove(key, true);
+			} else {
+				config->set(key, value, true);
+			}
+		} else if (cmd == "expect-standard") {
+			// The shell conventions hold for the window on top.
+			if (!win) {
+				expect(false, "standard", "no themed window");
+			} else {
+				win->force_paint();
+				const auto rep = win->check_standard();
+				expect(rep.ok(), "standard", rep.text());
+			}
+		} else if (cmd == "drag-title") {
+			// drag-title DX DY: press on the title bar, move, release (layer pixels).
+			int dx = 0;
+			int dy = 0;
+			args >> dx >> dy;
+			float x0;
+			float y0;
+			float x1;
+			float y1;
+			if (!win) {
+				expect(false, "drag-title " + rest, "no themed window");
+			} else {
+				win->force_paint();
+				const TileRect f = win->get_frame_rect();
+				const TileRect t = win->get_title_rect();
+				st.frame_x       = f.x;
+				st.frame_y       = f.y;
+				const int sx     = f.x + f.w / 3;
+				const int sy     = t.y + t.h / 2;
+				if (layer_to_window(win, sx, sy, x0, y0) && layer_to_window(win, sx + dx, sy + dy, x1, y1)) {
+					push_drag(x0, y0, x1, y1);
+				} else {
+					expect(false, "drag-title " + rest, "unmappable");
+				}
+			}
+		} else if (cmd == "expect-frame-moved") {
+			// expect-frame-moved DX DY: the frame is that far from where drag-title found it.
+			int dx = 0;
+			int dy = 0;
+			args >> dx >> dy;
+			const TileRect    f   = win ? win->get_frame_rect() : TileRect(0, 0, 0, 0);
+			const std::string got = std::to_string(f.x - st.frame_x) + " " + std::to_string(f.y - st.frame_y);
+			expect(win && f.x - st.frame_x == dx && f.y - st.frame_y == dy, "frame moved " + rest, got);
+		} else if (cmd == "expect-frame-on-screen") {
+			expect(win && win->title_on_screen(), "title bar on screen", win ? "off screen" : "no themed window");
+		} else if (cmd == "expect-opacity") {
+			int want = 0;
+			args >> want;
+			expect(win && win->get_opacity() == want, "opacity " + rest,
+				   win ? std::to_string(win->get_opacity()) : "no themed window");
+		} else if (cmd == "expect-layer") {
+			// expect-layer fg|bg WIDGET|frame opaque|clear: the pixel at a widget's centre (or the
+			// middle of the frame's top edge) is drawn in that layer or is transparent.
+			std::string which;
+			std::string target;
+			std::string want;
+			args >> which >> target >> want;
+			int x = 0;
+			int y = 0;
+			if (win) {
+				win->force_paint();
+				TileRect r;
+				if (target == "frame") {
+					r = win->get_frame_rect();
+					x = r.x + r.w / 2;
+					y = r.y;
+				} else if (win->widget_rect(target, r)) {
+					x = r.x + r.w / 2;
+					y = r.y + r.h / 2;
+				}
+			}
+			const int  px        = win ? win->layer_pixel(which == "bg", x, y) : -1;
+			const bool is_opaque = px >= 0 && px != 255;
+			expect(win && is_opaque == (want == "opaque"), "layer " + rest, std::to_string(px));
+		} else if (cmd == "tip-hover") {
+			expect(win && win->test_hover(rest), "tip-hover " + rest, "no such widget");
+		} else if (cmd == "expect-tooltip") {
+			const std::string got = win ? win->tooltip_text() : std::string();
+			expect(rest == "none" ? got.empty() : (!got.empty() && got == rest), "tooltip " + rest, got);
 		} else if (cmd == "expect-widget") {
 			std::string id;
 			std::string want;

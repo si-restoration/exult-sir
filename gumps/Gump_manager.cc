@@ -103,6 +103,8 @@ Gump_manager::Container_view Gump_manager::container_view_from_name(const std::s
 // (see Dragging_info::paint, which uses z 1<<19).
 namespace {
 	constexpr int gump_layer_z_base            = 1 << 18;
+	// Room between gumps for the scrim and background layers of a themed window.
+	constexpr int gump_layer_z_stride          = 4;
 	constexpr int gump_layer_text_tier_offset  = 1 << 16;
 	constexpr int gump_layer_modal_tier_offset = 1 << 17;
 	// Extra margin around a gump's reported bounds so outlines/badges are not
@@ -384,9 +386,9 @@ void Gump_manager::render_gumps_to_layer(bool modal) {
 			continue;
 		}
 		if (g->uses_render_layer()) {
-			render_gump_to_layer(g, gump_layer_z_base + z_tier_offset_for(g) + idx);
+			render_gump_to_layer(g, gump_layer_z_base + z_tier_offset_for(g) + idx * gump_layer_z_stride);
 		} else {
-			g->set_layer_z_hint(gump_layer_z_base + z_tier_offset_for(g) + idx);
+			g->set_layer_z_hint(gump_layer_z_base + z_tier_offset_for(g) + idx * gump_layer_z_stride);
 			g->paint();
 		}
 	}

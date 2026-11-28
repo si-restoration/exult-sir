@@ -1,0 +1,153 @@
+# Shell conventions of Mui_window: standard footer, one X, Esc = X = Cancel, Discard changes?,
+# dragging, tooltips, opacity layers, expect-standard. Run with tools/mui/tests/run.sh.
+display 1280 800
+wait 1500
+style modern
+set-config config/gameplay/menu_opacity none
+# --- the settings footer and the checker
+open shell-demo
+wait 400
+expect-standard
+expect-widget demo.applied Applied 0
+# --- drag by the title bar; keeps the title on screen
+drag-title 100 60
+wait 300
+expect-frame-moved 100 60
+expect-frame-on-screen
+drag-title 6000 6000
+wait 300
+expect-frame-on-screen
+drag-title -9000 -9000
+wait 300
+expect-frame-on-screen
+drag-title 0 0
+wait 100
+# The place is remembered for this kind of window during the session.
+close
+wait 300
+open shell-demo
+wait 400
+expect-frame-on-screen
+close
+wait 300
+# --- a clean window closes on Esc and on the X, without asking
+open shell-demo
+wait 300
+key escape
+wait 300
+expect-window none
+open shell-demo
+wait 300
+click mui.close
+wait 300
+expect-window none
+# --- a dirty window asks "Discard changes?" once
+open shell-demo
+wait 300
+click demo.toggle
+wait 200
+key escape
+wait 300
+expect-widget mui.dialog.text Discard changes?
+key escape
+wait 300
+expect-no-widget mui.dialog.text
+expect-window open
+click mui.close
+wait 300
+expect-widget mui.dialog.text Discard changes?
+click mui.dialog.cancel
+wait 300
+expect-window open
+click mui.close
+wait 300
+click mui.dialog.ok
+wait 300
+expect-window none
+# --- the Cancel button needs no question; Apply makes the window clean
+open shell-demo
+wait 300
+click demo.toggle
+wait 200
+click mui.btn.cancel
+wait 300
+expect-window none
+open shell-demo
+wait 300
+click demo.toggle
+wait 200
+click mui.btn.apply
+wait 300
+expect-widget demo.applied Applied 1
+key escape
+wait 300
+expect-window none
+# --- OK applies and closes; Reset page makes the window clean
+open shell-demo
+wait 300
+click demo.toggle
+wait 200
+click mui.btn.reset
+wait 300
+key escape
+wait 300
+expect-window none
+# --- tooltips: an icon-only button shows its help after 600 ms
+open shell-demo
+wait 300
+tip-hover mui.close
+wait 200
+expect-tooltip none
+wait 900
+expect-tooltip Close this window.
+close
+wait 300
+# --- opacity layers
+set-config config/gameplay/menu_opacity 60
+open shell-demo
+wait 400
+expect-opacity 60
+expect-layer bg frame opaque
+expect-layer fg frame clear
+expect-layer fg mui.close opaque
+expect-standard
+close
+wait 300
+set-config config/gameplay/menu_opacity 100
+open shell-demo
+wait 400
+expect-opacity 100
+expect-layer bg frame clear
+expect-layer fg frame opaque
+close
+wait 300
+set-config config/gameplay/menu_opacity none
+# --- expect-standard on the game menu, a Yes/No question and a number prompt
+open menu
+wait 400
+expect-standard
+close
+wait 300
+# A themed window must be open for the classic questions to use the themed dialog.
+open shell-demo
+wait 300
+ask Really do it?
+wait 400
+expect-standard
+key y
+wait 300
+expect-answer yes
+ask Really do it?
+wait 400
+key n
+wait 300
+expect-answer no
+prompt-number 1 10 1 5
+wait 400
+expect-standard
+key return
+wait 300
+expect-number 5
+close
+wait 300
+quit

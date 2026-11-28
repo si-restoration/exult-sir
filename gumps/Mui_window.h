@@ -113,8 +113,11 @@ public:
 		return !overlays.empty();
 	}
 
-	// Confirmation and text prompt dialogs (overlays).
-	void show_confirm(const std::string& msg, bool destructive, std::function<void(bool)> done);
+	// Confirmation and text prompt dialogs (overlays). Empty labels are
+	// the standard Cancel and OK.
+	void show_confirm(
+			const std::string& msg, bool destructive, std::function<void(bool)> done, const std::string& ok_label = {},
+			const std::string& cancel_label = {});
 	void show_prompt(const std::string& msg, const std::string& initial, std::function<void(bool, const std::string&)> done);
 
 	// Switch the menu style (writes config/gameplay/menu_style) and relayout.
@@ -141,6 +144,38 @@ public:
 	Mui_widget* get_pressed() const {
 		return pressed;
 	}
+
+	const TileRect& get_title_rect() const {
+		return title_rect;
+	}
+
+	// Window background and frame in percent (100 = one layer, as before).
+	int get_opacity() const {
+		return opacity_pct;
+	}
+
+	// The shell conventions a screen must meet (see check_standard()).
+	struct Standard_report {
+		std::vector<std::string> problems;
+
+		bool ok() const {
+			return problems.empty();
+		}
+
+		std::string text() const;
+	};
+
+	Standard_report check_standard();
+
+	// Test driver: pretend the pointer rests on a widget (for tooltips) and
+	// the text of the tooltip showing, if any. A layer pixel (palette index)
+	// of the foreground (fg) or background (bg) layer, -1 if none.
+	bool        test_hover(const std::string& id);
+	std::string tooltip_text() const;
+	int         layer_pixel(bool background, int x, int y) const;
+	// Move the window as a title bar drag would (clamped to the display).
+	void move_by(int dx, int dy);
+	bool title_on_screen() const;
 
 protected:
 	std::string title;
@@ -173,6 +208,38 @@ protected:
 		finish();
 	}
 	virtual void on_apply() {}
+
+	// True when the window holds changes that were not applied: Esc or the
+	// X then ask "Discard changes?" first.
+	virtual bool has_changes() const {
+		return false;
+	}
+
+	// The "Reset page" link of a settings footer.
+	virtual void on_reset_page() {}
+
+	// Windows that open centred over their parent (dialogs) do not keep the
+	// place the user dragged them to.
+	virtual bool remember_position() const {
+		return true;
+	}
+
+	// Esc, the X and the checkmark tab: Cancel, after "Discard changes?"
+	// when has_changes().
+	void request_cancel();
+
+	// The standard footers. Settings: "Reset page" link at the left, then
+	// Cancel, Apply, OK. Choice: No/Yes, or Cancel/OK when ok_cancel.
+	// Action: the verb buttons the screen adds first, then Close. The
+	// confirming button is the primary one (the danger colour when
+	// destructive), always last.
+	enum class Footer_kind {
+		settings,
+		yes_no,
+		ok_cancel,
+		action
+	};
+	void add_standard_buttons(Mui_box& footer, Footer_kind kind, bool destructive = false);
 	// Preferred window size in reference pixels; height 0 = fit content.
 	virtual void preferred_size(float& w, float& h) const {
 		w = 1120;
@@ -223,6 +290,20 @@ private:
 	bool                       dirty     = true;
 	bool                       need_build = true;
 	bool                       theme_adjusted = false;
+	int                              bg_layer       = -1;    // Frame and fills when opacity < 100.
+	int                              opacity_pct    = 100;
+	int                              drag_dx        = 0;    // Offset of the frame from the centred place.
+	int                              drag_dy        = 0;
+	bool                             drag_title     = false;
+	int                              drag_from_x    = 0;
+	int                              drag_from_y    = 0;
+	int                              drag_base_x    = 0;
+	int                              drag_base_y    = 0;
+	uint32                           hover_since    = 0;
+	bool                             hover_pinned   = false;    // Test driver: do not follow the pointer.
+	bool                             tip_shown      = false;
+	Mui_widget*                      tip_owner      = nullptr;
+	bool                             pos_loaded     = false;
 	TileRect                   frame_rect{0, 0, 0, 0};    // Whole window.
 	TileRect                   title_rect{0, 0, 0, 0};
 	TileRect                   tabs_rect{0, 0, 0, 0};
@@ -262,6 +343,10 @@ private:
 	void hide_layers();
 	void layout_all();
 	void paint_frame(Mui_painter& p);
+	void                paint_title(Mui_painter& p);
+	void                paint_tooltip(Mui_painter& p);
+	std::string         tooltip_for(const Mui_widget* w) const;
+	void                reset_position();
 	void paint_gump_box(Mui_painter& p, const TileRect& r);
 	void paint_tick_tab(Mui_painter& p);
 	static Shape_frame* tick_tab_shape();

@@ -58,6 +58,13 @@ namespace Mui {
 		return std::clamp(pct, 50, 200);
 	}
 
+	int menu_opacity(int default_pct) {
+		int pct = default_pct;
+		config->value("config/gameplay/menu_opacity", pct, default_pct);
+		pct = std::clamp(pct, 60, 100);
+		return pct - pct % 5;
+	}
+
 	bool themed() {
 		const std::string style = menu_style();
 		if (style == "classic") {

@@ -269,6 +269,9 @@ void Mui_theme::apply(const Configuration& conf) {
 		tabs_left = s == "left";
 	}
 	get_float("layout/sidebar_width", sidebar_width);
+	if (get("layout/opacity", s) && !s.empty()) {
+		opacity = std::clamp(std::atoi(s.c_str()), 60, 100);
+	}
 	get_float("metrics/unit", metrics.unit);
 	get_float("metrics/gap", metrics.gap);
 	get_float("metrics/control_h", metrics.control_h);

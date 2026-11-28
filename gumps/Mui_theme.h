@@ -104,6 +104,7 @@ struct Mui_theme {
 	bool        tabs_left      = true;
 	float       sidebar_width  = 200;
 	int         backdrop_alpha = 170;
+	int         opacity         = 100;      // Window background and frame, percent (the user's setting wins).
 	bool        frame_stone    = false;    // Stone block frame, else flat.
 	bool        frame_gump     = false;    // Exult's own menu gump look.
 	bool        panel_parchment = false;    // Parchment texture, else plain.
