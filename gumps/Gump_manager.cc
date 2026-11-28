@@ -812,12 +812,7 @@ Inventory_gump* Gump_manager::open_inventory() {
 	if (touchui != nullptr && !gumps_dont_pause_game()) {
 		touchui->hideGameControls();
 	}
-	Sfx_ctx ctx;
-	ctx.event      = Sfx_event::Gump_open;
-	ctx.sfx        = Audio::game_sfx(14);
-	ctx.gump_kind  = get_gump_sfx_kind(inv);
-	ctx.gump_shape = -1;
-	Audio::get_ptr()->play_mapped_sfx(ctx);
+	Audio::get_ptr()->play_sound_effect(Audio::game_sfx(14));
 	gwin->paint();
 	return inv;
 }

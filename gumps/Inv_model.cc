@@ -72,7 +72,7 @@ namespace {
 			}
 		}
 		if (why != Inv_fail::out_of_range && why != Inv_fail::no_room && Audio::get_ptr()) {
-			Audio::get_ptr()->play_engine_sfx(Audio::game_sfx(76));
+			Audio::get_ptr()->play_sound_effect(Audio::game_sfx(76));
 		}
 	}
 
@@ -321,7 +321,7 @@ namespace {
 		}
 		Audio* audio = Audio::get_ptr();
 		if (audio) {
-			audio->play_engine_sfx(Audio::game_sfx(74));
+			audio->play_sound_effect(Audio::game_sfx(74));
 		}
 		if (partial) {
 			obj->modify_quantity(-quantity);
