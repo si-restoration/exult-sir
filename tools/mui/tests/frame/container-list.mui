@@ -50,6 +50,7 @@ ui-hold ${UI_HOLD}
 ui-phase act
 inv-gump wheel-classic bag:bag -3
 ui-hold ${UI_STEPS}
+inv-gump expect-pointer-over bag:bag
 inv-gump wheel-classic bag:bag -3
 ui-hold ${UI_STEPS}
 inv-gump wheel-classic bag:bag -3

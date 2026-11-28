@@ -1671,6 +1671,15 @@ void Mui_selftest::mouse_event(float wx, float wy, int kind, int button) {
 	SDL_PushEvent(&e);
 }
 void Mui_selftest::wheel_window(float wx, float wy, int dy) {
+	// A non-modal gump takes the wheel by the pointer position, not the event's: move the pointer there first,
+	// else the wheel falls through to the cheat world scroll (16 full repaints per step).
+	SDL_Event m{};
+	m.type             = SDL_EVENT_MOUSE_MOTION;
+	m.motion.windowID  = SDL_GetWindowID(screen_window());
+	m.motion.x         = wx;
+	m.motion.y         = wy;
+	m.motion.timestamp = SDL_GetTicksNS();
+	SDL_PushEvent(&m);
 	SDL_Event e{};
 	e.type            = SDL_EVENT_MOUSE_WHEEL;
 	e.wheel.windowID  = SDL_GetWindowID(screen_window());

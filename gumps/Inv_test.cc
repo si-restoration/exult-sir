@@ -37,6 +37,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "flags.h"
 #include "gamemap.h"
 #include "gamewin.h"
+#include "mouse.h"
 #include "party.h"
 #include "shapeid.h"
 #include "shapeinf.h"
@@ -532,6 +533,18 @@ namespace {
 			} else {
 				Mui_selftest::wheel_window(wx, wy, dy);
 			}
+			return;
+		}
+		if (sub == "expect-pointer-over") {
+			// expect-pointer-over SPEC: the game pointer is over the classic gump, so a wheel turn reaches it
+			// and not the world scroll (the non-modal wheel path reads this position).
+			std::string spec;
+			args >> spec;
+			Gump* cg = classic_gump(spec);
+			Gump* at = cg ? Game_window::get_instance()->get_gump_man()->find_gump(
+									Mouse::mouse()->get_mousex(), Mouse::mouse()->get_mousey())
+						  : nullptr;
+			report(cg && at == cg, "inv-gump expect-pointer-over " + spec, at ? "over a gump" : "not over the gump");
 			return;
 		}
 		if (sub == "expect-classic") {
