@@ -99,6 +99,7 @@ namespace {
 		int                      frame_x = 0;    // Frame position before drag-title.
 		int                      frame_y = 0;
 		std::map<std::string, Mui_frame_rects> frames;    // frame-metrics-store.
+		std::map<std::string, std::string>     noted;     // note-widget.
 	};
 
 	State& state() {
@@ -735,8 +736,9 @@ namespace {
 			Tree_demo_window demo;
 			gman->do_modal_gump(&demo, Mouse::hand);
 		} else if (what == "journey") {
+			// open journey [save|load]: Save / Load, or opened only to save or to load.
 			bool restored = false;
-			if (Mui::open_journey_log(&restored)) {
+			if (Mui::open_journey_log(&restored, arg == "save" ? 1 : arg == "load" ? 2 : 0)) {
 				st.restored = restored;
 				std::cout << "MUI-TEST info journey closed, restored " << (restored ? "yes" : "no") << std::endl;
 			} else {
@@ -907,6 +909,39 @@ namespace {
 			if (!w || !w->select_index(idx)) {
 				expect(false, "select " + rest, "no such widget");
 			}
+		} else if (cmd == "select-other") {
+			// select-other ID: choose another value than the current one (the first, else the second).
+			Mui_widget* w = win ? win->find(rest) : nullptr;
+			if (!w) {
+				expect(false, "select-other " + rest, "no such widget");
+			} else {
+				const std::string before = w->value_text();
+				if (!w->select_index(0) || w->value_text() == before) {
+					w->select_index(1);
+				}
+				std::cout << "MUI-TEST info select-other " << rest << ": " << before << " -> " << w->value_text() << std::endl;
+			}
+		} else if (cmd == "note-widget") {
+			Mui_widget* w = win ? win->find(rest) : nullptr;
+			st.noted[rest] = w ? w->value_text() : std::string("<missing>");
+			std::cout << "MUI-TEST info noted " << rest << " = " << st.noted[rest] << std::endl;
+		} else if (cmd == "expect-widget-noted" || cmd == "expect-widget-not-noted") {
+			// The widget's value is (or is not) the one note-widget kept.
+			Mui_widget*       w    = win ? win->find(rest) : nullptr;
+			const std::string now  = w ? w->value_text() : std::string("<missing>");
+			const bool        same = now == st.noted[rest];
+			expect(same == (cmd == "expect-widget-noted"), cmd.substr(7) + " " + rest + " (" + st.noted[rest] + ")", now);
+		} else if (cmd == "expect-widget-starts") {
+			// expect-widget-starts ID TEXT: the widget's value begins with TEXT.
+			std::string id;
+			std::string want;
+			args >> id;
+			std::getline(args, want);
+			const auto wb = want.find_first_not_of(' ');
+			want          = wb == std::string::npos ? std::string() : want.substr(wb);
+			Mui_widget* w = win ? win->find(id) : nullptr;
+			expect(w && w->value_text().compare(0, want.size(), want) == 0, "widget " + id + " starts " + want,
+				   w ? w->value_text() : "<missing>");
 		} else if (cmd == "expect-tree-leaves") {
 			// expect-tree-leaves TREE KEY...: each key is a node of the tree exactly once, and the
 			// tree has no other leaf (nothing lost, nothing twice).
@@ -1148,6 +1183,73 @@ namespace {
 			}
 			std::cout << "MUI-TEST info roundtrip " << text << '\n' << std::flush;
 			expect(problems.empty() && tested > 0, "options roundtrip", text);
+		} else if (cmd == "expect-control-metrics") {
+			// expect-control-metrics: every control of the window has the one look of its kind
+			// (R6): buttons, toggles, segmented controls, dropdowns, sliders and text fields are
+			// the control height; command buttons are at least the standard width; toggles are
+			// all one width.
+			if (!win) {
+				expect(false, "control-metrics", "no themed window");
+			} else {
+				win->force_paint();
+				const float s      = win->get_scale();
+				const int   ch     = std::max(1, int(std::lround(win->theme().metrics.control_h * s)));
+				const int   bw     = std::max(1, int(std::lround(Mui_window::button_w_ref * s)));
+				int         toggle_w = -1;
+				int         n        = 0;
+				std::string bad;
+				for (Mui_widget* w : win->all_widgets()) {
+					if (!w->visible || w->rect.w <= 0 || w->rect.h <= 0) {
+						continue;
+					}
+					const char* kind = nullptr;
+					auto*       b    = dynamic_cast<Mui_button*>(w);
+					if (b && b->style != Mui_button::Style::flat) {
+						kind = "button";
+						if (!b->text.empty() && w->rect.w < bw && (!w->parent || w->rect.w < w->parent->rect.w)) {
+							bad += " " + w->id + " narrow " + std::to_string(w->rect.w);
+						}
+					} else if (dynamic_cast<Mui_toggle*>(w)) {
+						kind = "toggle";
+						if (toggle_w >= 0 && w->rect.w != toggle_w) {
+							bad += " " + w->id + " toggle width " + std::to_string(w->rect.w);
+						}
+						toggle_w = w->rect.w;
+					} else if (dynamic_cast<Mui_segmented*>(w)) {
+						kind = "segmented";
+					} else if (dynamic_cast<Mui_dropdown*>(w)) {
+						kind = "dropdown";
+					} else if (dynamic_cast<Mui_slider*>(w)) {
+						kind = "slider";
+					} else if (dynamic_cast<Mui_text_field*>(w)) {
+						kind = "text";
+					}
+					if (!kind) {
+						continue;
+					}
+					n++;
+					if (w->rect.h != ch) {
+						bad += " " + w->id + " " + kind + " height " + std::to_string(w->rect.h);
+					}
+				}
+				expect(bad.empty(), "control-metrics (" + std::to_string(n) + " controls)", bad);
+			}
+		} else if (cmd == "expect-title") {
+			// expect-title TEXT: the title of the window on top.
+			expect(win && win->get_title_text() == rest, "title " + rest, win ? win->get_title_text() : "no window");
+		} else if (cmd == "expect-tree-box") {
+			// expect-tree-box ID: the tree's +/- box is the shared size (R7): five eighths of a
+			// row, 20 reference pixels at the control height of 32.
+			Mui_tree* t = find_tree(win, rest);
+			if (!t) {
+				expect(false, "tree-box " + rest, "no tree");
+			} else {
+				win->force_paint();
+				const int row  = std::max(1, int(std::lround(win->theme().metrics.control_h * win->get_scale())));
+				const int want = Mui_tree::box_size(row);
+				expect(t->get_box_px() == want && want >= int(std::lround(20 * win->get_scale())), "tree-box " + rest + " " + std::to_string(want),
+					   std::to_string(t->get_box_px()));
+			}
 		} else if (cmd == "expect-frame-metrics") {
 			// expect-frame-metrics [TARGET] [search|nosearch]: the window's title bar, X and
 			// search box are where Mui_window::frame_layout puts them for its size, the X

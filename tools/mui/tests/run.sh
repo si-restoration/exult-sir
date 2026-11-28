@@ -21,7 +21,7 @@ RUN=${RUN:-${TMPDIR:-/tmp}/ui-consistency-run}
 SHOTS=${SHOTS:-$RUN/shots}
 CFG=${EXULT_USER_CFG:-$HOME/Library/Preferences/exult.cfg}
 GAMEPATH=$(sed -n '/<silverseed>/,/<\/silverseed>/s:.*<path>\(.*\)</path>.*:\1:p' "$CFG" | head -1)
-mkdir -p "$RUN/mods/uic/data" "$RUN/mods/uicq/data" "$RUN/gamedat" "$RUN/saves" "$SHOTS/after"
+mkdir -p "$RUN/mods/uic/data" "$RUN/mods/uicq/data" "$RUN/gamedat" "$RUN/saves" "$SHOTS/after" "$SHOTS/classic"
 cp "$ENGINE/quests/mui/quests.txt" "$RUN/mods/uicq/data/"
 for MODNAME in uic uicq; do
 cat > "$RUN/mods/$MODNAME.cfg" <<MOD

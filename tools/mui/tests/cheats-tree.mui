@@ -82,11 +82,11 @@ expect-standard
 tab teleport
 wait 300
 expect-has cheats.tele.go
-# --- footer: Classic screen at the left, Close the only primary button
+# --- footer: Classic screen at the left; no Close button (the X and Esc close, R5)
 expect-has cheats.classic
-expect-has mui.btn.close
+expect-no-widget mui.btn.close
 expect-no-widget cheats.close
-click mui.btn.close
+click mui.close
 wait 300
 expect-window none
 quit

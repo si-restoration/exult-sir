@@ -710,7 +710,21 @@ namespace {
  *  Window.
  */
 
-Mui_journey_window::Mui_journey_window() : Mui_window(Strings::JourneyLog()) {
+namespace {
+	// The window's title for what it is opened for (D2: Save / Load).
+	std::string journey_title(Mui_journey_window::Mode m) {
+		switch (m) {
+		case Mui_journey_window::Mode::save_only:
+			return Mui_window::message_or(0x10CA, "Save Game");
+		case Mui_journey_window::Mode::load_only:
+			return Mui_window::message_or(0x10CB, "Load Game");
+		default:
+			return Mui_window::message_or(0xC12, "Save / Load");
+		}
+	}
+}    // namespace
+
+Mui_journey_window::Mui_journey_window(Mode mode_) : Mui_window(journey_title(mode_)), mode(mode_) {
 	gwin->get_tqueue()->pause(SDL_GetTicks());
 	std::string v;
 	config->value(view_key, v, "grid");
@@ -1210,24 +1224,29 @@ void Mui_journey_window::build_footer(Mui_box& footer) {
         });
     });
 	rename_button->help = Strings::RenameHelp();
-	save_button         = footer.add<Mui_button>("journey.save", Strings::SaveHere(), Mui_button::Style::secondary, [this] {
-        post([this] {
-            save_selected();
-        });
-    });
-	save_button->help   = Strings::SaveHelp();
-	// Delete (danger), Rename, Save here, Close, then the confirming Load.
-	footer.add<Mui_button>("mui.btn.close", Strings::Close(), Mui_button::Style::secondary, [this] {
-		post([this] {
-			on_cancel();
+	// Delete (danger), Rename, Save here, then the confirming Load; the X and
+	// Esc close (UI Standard). Opened only to save or only to load, the
+	// other verb is left out.
+	save_button = nullptr;
+	load_button = nullptr;
+	if (mode != Mode::load_only) {
+		save_button = footer.add<Mui_button>(
+				"journey.save", Strings::SaveHere(), mode == Mode::save_only ? Mui_button::Style::primary : Mui_button::Style::secondary,
+				[this] {
+					post([this] {
+						save_selected();
+					});
+				});
+		save_button->help = Strings::SaveHelp();
+	}
+	if (mode != Mode::save_only) {
+		load_button = footer.add<Mui_button>("journey.load", Strings::Load(), Mui_button::Style::primary, [this] {
+			post([this] {
+				load_selected();
+			});
 		});
-	});
-	load_button         = footer.add<Mui_button>("journey.load", Strings::Load(), Mui_button::Style::primary, [this] {
-        post([this] {
-            load_selected();
-        });
-    });
-	load_button->help   = Strings::LoadHelp();
+		load_button->help = Strings::LoadHelp();
+	}
 	update_buttons();
 }
 
@@ -1268,7 +1287,7 @@ bool Mui_journey_window::key_down(SDL_Keycode chr, SDL_Keycode unicode) {
 
 void Mui_journey_window::load_selected() {
 	const Save* s = selected_save();
-	if (!s || s->kind == Save::Kind::current || !s->readable) {
+	if (mode == Mode::save_only || !s || s->kind == Save::Kind::current || !s->readable) {
 		return;
 	}
 	// As Newfile_gump::load(): restore the slot (the quick save is gamedat
@@ -1301,7 +1320,7 @@ void Mui_journey_window::write_save(int num, const std::string& name) {
 
 void Mui_journey_window::save_selected() {
 	const Save* s = selected_save();
-	if (!s) {
+	if (mode == Mode::load_only || !s) {
 		return;
 	}
 	if (s->kind == Save::Kind::current) {

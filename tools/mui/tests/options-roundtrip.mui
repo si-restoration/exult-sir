@@ -1,5 +1,7 @@
-# Options: Apply and read back every row in both styles; OK applies and closes, Apply stays,
-# Cancel and the X discard. New rows: Window opacity (menu_opacity) and Group party inventory by.
+# Options: Apply and read back every row in both styles (the model's own apply); in the window a
+# change applies at once (D1), the X closes without asking and nothing is lost. New rows: Window
+# opacity (menu_opacity) and Group party inventory by. Revert and the display countdown are in
+# options-live.mui.
 display 1280 800
 wait 1500
 style modern
@@ -7,46 +9,37 @@ options-roundtrip
 style ultima
 options-roundtrip
 style modern
-# Window opacity: 100 when missing, a written value after Apply.
+# Window opacity: 100 when missing, written as soon as it is chosen.
 set-config config/gameplay/menu_opacity none
 open options menus
 wait 400
 expect-has opt.ui.menu_opacity
 expect-widget opt.ui.menu_opacity 8
-expect-widget opt.ui.inventory_group_by Companion
+expect-widget opt.ui.inventory_group_by 0
 select opt.ui.menu_opacity 4
-wait 200
-click mui.btn.apply
-wait 300
+wait 400
 expect-config config/gameplay/menu_opacity 80
 expect-opacity 80
-expect-has mui.btn.ok
+expect-no-widget mui.btn.ok
+expect-no-widget mui.btn.apply
+expect-no-widget mui.btn.cancel
 select opt.ui.inventory_group_by 1
-wait 200
-# OK applies and closes.
-click mui.btn.ok
 wait 400
 expect-config config/gameplay/inventory_group_by item
-expect-gump none
-# Cancel throws the change away.
-open options menus
-wait 400
-expect-widget opt.ui.inventory_group_by Item
-select opt.ui.inventory_group_by 2
-wait 200
-click mui.btn.cancel
-wait 400
-expect-config config/gameplay/inventory_group_by item
-# The X asks first, then discards.
-open options menus
-wait 400
-select opt.ui.menu_opacity 8
-wait 200
+# The X closes without a question; the changes stay.
 click mui.close
-wait 300
-click mui.dialog.ok
 wait 400
-expect-config config/gameplay/menu_opacity 80
+expect-gump none
+expect-config config/gameplay/inventory_group_by item
+open options menus
+wait 400
+expect-widget opt.ui.inventory_group_by 1
+select opt.ui.inventory_group_by 2
+wait 400
+key escape
+wait 400
+expect-gump none
+expect-config config/gameplay/inventory_group_by container
 # Back to the defaults for the next script.
 set-config config/gameplay/menu_opacity none
 set-config config/gameplay/inventory_group_by none

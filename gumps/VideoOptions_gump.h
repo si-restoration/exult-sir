@@ -99,6 +99,10 @@ public:
 	void load_settings(bool Fullscreen);
 	void save_settings();
 	void cancel();
+	// The "keep these settings?" countdown after a display change: seconds
+	// (0: no question, keep), and its text (empty: the classic text).
+	int         keep_timeout = 20;
+	std::string keep_question;
 	void help();
 
 	void set_scaling(int scaleVal) {

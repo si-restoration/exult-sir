@@ -241,6 +241,24 @@ namespace {
 		return b && a == b;
 	}
 
+	// Two to four choices that fit side by side in the control column.
+	bool short_choices(const std::vector<std::string>& ch) {
+		if (ch.size() == 2) {
+			return true;
+		}
+		if (ch.size() < 2 || ch.size() > 4) {
+			return false;
+		}
+		size_t total = 0;
+		for (const auto& c : ch) {
+			if (c.size() > 10) {
+				return false;
+			}
+			total += c.size();
+		}
+		return total <= 24;
+	}
+
 	bool is_off(const std::string& s) {
 		return same(s, GumpStrings::No()) || same(s, GumpStrings::Disabled()) || s == "Off";
 	}
@@ -286,6 +304,13 @@ namespace {
 
 Mui_options_window::Mui_options_window(const char* tab) : Mui_window(Strings::Options()) {
 	create_models();
+	for (const auto& m : models) {
+		std::map<std::string, int> vals;
+		for (const Row& row : m->rows()) {
+			vals[row.id] = row.value;
+		}
+		open_values.push_back(std::move(vals));
+	}
 	editor = std::make_unique<Mui_config_editor>(*this, [this](const std::string& focus_id) {
 		rebuild(focus_id);
 	});
@@ -502,32 +527,51 @@ void Mui_options_window::build_title(Mui_box& bar) {
 }
 
 /*
- *  Footer: Reset page, Cancel, Apply, OK.
+ *  Footer: Reset page, Revert changes (settings apply as they change, D1).
  */
 
 void Mui_options_window::build_footer(Mui_box& footer) {
-	add_standard_buttons(footer, Footer_kind::settings);
+	add_standard_buttons(footer, Footer_kind::live);
 	const std::string sel = tree_state.get_selected();
 	if (auto* reset = dynamic_cast<Mui_button*>(footer.get_children().empty() ? nullptr : footer.get_children().front().get())) {
 		reset->help    = Strings::ResetHelp();
 		reset->enabled = search.empty() && group_changed(sel);
 	}
-	for (const auto& w : footer.get_children()) {
-		if (w->id == "mui.btn.cancel") {
-			w->help = Strings::CancelHelp();
-		} else if (w->id == "mui.btn.apply") {
-			w->help = Strings::ApplyHelp();
-		}
-	}
 }
 
+// Nothing is waiting to be applied: the rows apply as they change, the key
+// bindings and the Advanced page when the window closes. No "Discard?".
 bool Mui_options_window::has_changes() const {
-	return std::any_of(
-				   models.begin(), models.end(),
-				   [](const std::unique_ptr<Model>& m) {
-					   return m->changed();
-				   })
-		   || keys->changed() || editor->changed();
+	return false;
+}
+
+bool Mui_options_window::can_revert() const {
+	for (size_t t = 0; t < models.size() && t < open_values.size(); t++) {
+		for (const Row& row : models[t]->rows()) {
+			const auto it = open_values[t].find(row.id);
+			if (it != open_values[t].end() && it->second != row.value) {
+				return true;
+			}
+		}
+	}
+	return keys->changed() || editor->changed();
+}
+
+void Mui_options_window::on_revert() {
+	// Every row back to its value when the window opened, applied at once
+	// (a display mode goes back without asking); the key bindings and the
+	// Advanced page drop what they hold.
+	for (size_t t = 0; t < models.size() && t < open_values.size(); t++) {
+		for (const auto& [id, value] : open_values[t]) {
+			const Row* row = models[t]->find(id);
+			if (row && row->value != value && value >= 0) {
+				models[t]->set_value(id, value);
+			}
+		}
+	}
+	keys->revert();
+	editor->revert();
+	apply_all(0);
 }
 
 // Unapplied changes in the rows of a group (or the editor a node stands for).
@@ -544,8 +588,10 @@ bool Mui_options_window::group_changed(const std::string& id) const {
 		const auto [tab, rid] = split_ref(ref);
 		for (int t = 0; t < num_model_tabs; t++) {
 			if (tab == tab_key(t)) {
-				const Row* r = models[size_t(t)]->find(rid);
-				if (r && models[size_t(t)]->row_changed(*r)) {
+				// Changed since the window opened (the rows apply as they change).
+				const Row* r  = models[size_t(t)]->find(rid);
+				const auto it = size_t(t) < open_values.size() ? open_values[size_t(t)].find(rid) : std::map<std::string, int>::const_iterator();
+				if (r && size_t(t) < open_values.size() && it != open_values[size_t(t)].end() && it->second != r->value) {
 					return true;
 				}
 			}
@@ -555,9 +601,16 @@ bool Mui_options_window::group_changed(const std::string& id) const {
 }
 
 void Mui_options_window::on_cancel() {
-	// Unapplied changes are dropped with the models; anything a classic
-	// sub-screen (mixer, MIDI settings) already applied stays, as in the
-	// classic screens.
+	// The X and Esc: the key bindings and the Advanced page apply now (the
+	// rows already did); exult.cfg is written. A value the Advanced page
+	// cannot take keeps the window open on it.
+	if (keys->changed() || editor->changed()) {
+		apply_all();
+		if (failed) {
+			return;
+		}
+	}
+	config->write_back();
 	finish();
 }
 
@@ -578,8 +631,10 @@ void Mui_options_window::build(Mui_box& body) {
 	if (sel == "advanced" || sel.rfind(advanced_prefix, 0) == 0) {
 		build_advanced(body);
 	} else if (is_keys_node(sel)) {
-		// One purpose of the key bindings.
+		// One purpose of the key bindings. They apply when the window closes (D1).
 		body.gap = 6;
+		body.add<Mui_label>(message_or(0x10C8, "Applies when you close this window."), Mui_font_role::small, Mui_colour::text_dim)->id
+				= "options.applies-on-close";
 		keys->build(body, sel.substr(std::string(keys_prefix).size()));
 	} else {
 		build_group(body, sel.empty() ? "picture/window" : sel);
@@ -587,6 +642,9 @@ void Mui_options_window::build(Mui_box& body) {
 }
 
 void Mui_options_window::build_advanced(Mui_box& body) {
+	// The Advanced page applies when the window closes (D1).
+	body.add<Mui_label>(message_or(0x10C8, "Applies when you close this window."), Mui_font_role::small, Mui_colour::text_dim)->id
+			= "options.applies-on-close";
 	editor->build(body);
 }
 
@@ -702,11 +760,12 @@ void Mui_options_window::build_row(Mui_box& body, int tab, const Row& r) {
 			};
 			s->on_release = [this] {
 				post([this] {
-					rebuild();
+					apply_all();
 				});
 			};
 			control = s;
-		} else if (ch.size() == 2) {
+		} else if (short_choices(ch)) {
+			// Two to four short choices: the segmented control (R6); more, or long ones: a dropdown.
 			control = line->add<Option_segmented>(cid, ch, r.value, on_change);
 		} else {
 			control = line->add<Option_dropdown>(cid, ch, r.value, on_change);
@@ -720,7 +779,10 @@ void Mui_options_window::build_row(Mui_box& body, int tab, const Row& r) {
 
 void Mui_options_window::change(int tab, const std::string& id, int index, bool defer_rebuild) {
 	const bool structural = models[size_t(tab)]->set_value(id, index);
-	if (!defer_rebuild || structural) {
+	if (!defer_rebuild) {
+		// Live (D1): the change applies now; a slider applies when let go.
+		apply_all();
+	} else if (structural) {
 		rebuild();
 	}
 }
@@ -872,7 +934,7 @@ void Mui_options_window::jump_to_key_section() {
  *  Apply and reset.
  */
 
-void Mui_options_window::apply_all() {
+void Mui_options_window::apply_all(int keep_seconds) {
 	const std::string old_style       = Mui::menu_style();
 	bool              display_applied = false;
 	failed                            = false;
@@ -881,7 +943,7 @@ void Mui_options_window::apply_all() {
 		if (!m.changed()) {
 			continue;
 		}
-		m.apply();
+		m.apply(keep_seconds);
 		display_applied |= m.get_tab() == Model::Tab::display;
 	}
 	// The key bindings write their own keys file and use it at once.
@@ -943,8 +1005,9 @@ void Mui_options_window::on_reset_page() {
 				}
 				Model&     m = *models[size_t(t)];
 				const Row* r = m.find(rid);
-				if (r && m.row_changed(*r)) {
-					m.set_value(rid, m.baseline_value(rid));
+				const auto it = open_values[size_t(t)].find(rid);
+				if (r && it != open_values[size_t(t)].end() && r->value != it->second && it->second >= 0) {
+					m.set_value(rid, it->second);
 				}
 			}
 		}
@@ -952,5 +1015,5 @@ void Mui_options_window::on_reset_page() {
 			keys->revert();
 		}
 	}
-	rebuild();
+	apply_all(0);
 }

@@ -41,6 +41,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "shadedlight.h"
 
 #include <algorithm>
+#include <cstring>
 #include <cctype>
 #include <cstdlib>
 #include <map>
@@ -905,17 +906,24 @@ bool Mui_options_model::apply_config_rows() {
 	return shaded;
 }
 
-void Mui_options_model::apply() {
+void Mui_options_model::apply(int keep_seconds) {
 	const bool  shaded = apply_config_rows();
 	Modal_gump* g      = gump.get();
 	switch (which) {
-	case Tab::video:
-		static_cast<VideoOptions_gump*>(g)->save_settings();
+	case Tab::video: {
+		// Options applies a display change at once and asks to keep it (D1).
+		auto* video          = static_cast<VideoOptions_gump*>(g);
+		video->keep_timeout  = keep_seconds;
+		const char* question = get_text_msg(0x10C6 - msg_file_start);
+		video->keep_question = question && *question && std::strcmp(question, "Missing String") != 0 ? question
+																									  : "Keep these settings?";
+		video->save_settings();
 		// The settings may have been kept or rolled back by the countdown:
 		// start again from what is now in effect.
 		gump.reset();
 		create();
 		break;
+	}
 	case Tab::audio: {
 		auto* audio = static_cast<AudioOptions_gump*>(g);
 		audio->save_settings();

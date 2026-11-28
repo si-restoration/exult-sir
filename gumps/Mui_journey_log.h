@@ -37,7 +37,16 @@ class Mui_journey_window : public Mui_window {
 public:
 	struct Save;    // One card: the current game, the quick save or a slot.
 
-	Mui_journey_window();
+	// What the window is opened for: both (the game menu's Save / Load), or
+	// only saving or only loading (the title then says "Save Game" or
+	// "Load Game" and the other verb is not offered).
+	enum class Mode {
+		both,
+		save_only,
+		load_only
+	};
+
+	explicit Mui_journey_window(Mode mode_ = Mode::both);
 	~Mui_journey_window() override;
 
 	// True after a game was loaded (callers close their own menus).
@@ -46,6 +55,10 @@ public:
 	}
 
 	bool key_down(SDL_Keycode chr, SDL_Keycode unicode) override;
+
+	Mode get_mode() const {
+		return mode;
+	}
 
 	// Test driver access.
 	int         saves_count() const;      // Numbered saves found.
@@ -69,6 +82,7 @@ protected:
 	void        preferred_size(float& w, float& h) const override;
 
 private:
+	Mode mode = Mode::both;
 	enum class Sort {
 		newest,
 		oldest,

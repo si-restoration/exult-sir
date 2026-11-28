@@ -1930,7 +1930,7 @@ TileRect Mui_tree::box_rect(int i, int depth) const {
 void Mui_tree::measure(Mui_painter& p, int avail_w, int& w, int& h) {
 	row_px    = p.px(metrics(p).control_h);
 	indent_px = p.px(metrics(p).indent * 0.75f);
-	box_px    = std::max(8, row_px / 2);
+	box_px    = box_size(row_px);
 	w         = avail_w;
 	h         = row_px * visible_count();
 }
@@ -1965,10 +1965,20 @@ void Mui_tree::paint(Mui_painter& p) {
 		const int      depth = rs[size_t(i)].depth;
 		const TileRect br    = box_rect(i, depth);
 		if (!n.children.empty()) {
-			control_box(p, br, fill, p.col(Mui_colour::frame_light));
-			TileRect ir = br;
-			ir.enlarge(-std::max(2, br.w / 5));
-			p.icon(state.is_open(n.id) ? Mui_icon::minus : Mui_icon::plus, ir, p.col(Mui_colour::text));
+			// A clear plus or minus (R7): a box framed in the text colour with
+			// a thick bar, and a thick upright bar for the plus.
+			const uint8 ink   = p.col(Mui_colour::text);
+			const int   frame = std::max(1, p.px(1.5f));
+			p.fill_rect(br, p.col(Mui_colour::panel_alt));
+			p.frame_rect(br, frame, ink);
+			const int stroke = std::max(2, (br.w + 3) / 7);
+			const int arm    = br.w - 2 * (frame + std::max(2, br.w / 6));
+			const int cx     = br.x + br.w / 2;
+			const int cy     = br.y + br.h / 2;
+			p.fill_rect(TileRect(cx - arm / 2, cy - stroke / 2, arm, stroke), ink);
+			if (!state.is_open(n.id)) {
+				p.fill_rect(TileRect(cx - stroke / 2, cy - arm / 2, stroke, arm), ink);
+			}
 		}
 		const int lx0 = br.x + br.w + pad;
 		if (paint_label && paint_label(p, n, TileRect(lx0, r.y, std::max(0, r.x + r.w - pad - lx0), r.h), fill, sel)) {

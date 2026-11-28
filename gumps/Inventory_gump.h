@@ -158,6 +158,11 @@ public:
 		return descending_;
 	}
 
+	// Display pixels per reference pixel at the last paint.
+	float ui_scale() const {
+		return last_ks_;
+	}
+
 	const std::string& get_search() const {
 		return search_;
 	}

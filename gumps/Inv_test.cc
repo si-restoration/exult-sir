@@ -45,6 +45,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "shapevga.h"
 #include "tqueue.h"
 
+#include <cmath>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -863,6 +864,14 @@ namespace {
 				std::cout << "MUI-TEST info inv-gump act " << rest << " -> " << (last_result.ok ? "ok" : "fail") << ' '
 						  << Inv_names::fail_name(last_result.reason) << std::endl;
 			}
+		} else if (sub == "expect-tree-box") {
+			// The sidebar tree's +/- box is the shared size (Mui_tree::box_size of a row).
+			const Mui_tree* t = g->get_tree();
+			gwin->set_all_dirty();
+			gwin->paint();
+			const int row  = std::max(1, int(std::lround(32 * g->ui_scale())));
+			const int want = Mui_tree::box_size(row);
+			report(t && t->get_box_px() == want, "inv-gump tree-box " + std::to_string(want), t ? std::to_string(t->get_box_px()) : "no tree");
 		} else if (sub == "expect-list") {
 			// expect-list open|closed: the Group by or Sort list.
 			std::string want;

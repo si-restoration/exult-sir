@@ -60,15 +60,16 @@ expect-keys-roundtrip
 shot ${SHOTS}/screens-keys-modern.png
 close
 wait 300
-# --- Journey Log: footer Delete, Rename, Save here, Close, Load; search clear is a text button
+# --- Save / Load (D2): footer Delete, Rename, Save here, Load, no Close (R5, R9); search clear is a text button
 open journey
 wait 500
 expect-open Mui_journey_window
+expect-title Save / Load
 expect-standard
 expect-has journey.delete
 expect-has journey.rename
 expect-has journey.save
-expect-has mui.btn.close
+expect-no-widget mui.btn.close
 expect-has journey.load
 click journey.search
 type zzz
@@ -79,7 +80,24 @@ click journey.search.clear
 wait 300
 expect-no-widget journey.search.clear
 shot ${SHOTS}/screens-journey-modern.png
-click mui.btn.close
+click mui.close
+wait 300
+expect-window none
+# Opened only to save or only to load: the title says so and the other verb is not there.
+open journey save
+wait 500
+expect-title Save Game
+expect-has journey.save
+expect-no-widget journey.load
+key escape
+wait 300
+expect-window none
+open journey load
+wait 500
+expect-title Load Game
+expect-has journey.load
+expect-no-widget journey.save
+key escape
 wait 300
 expect-window none
 # --- dialogs: standard footer ids, Enter/Esc/Y/N answers unchanged

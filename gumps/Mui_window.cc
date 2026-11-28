@@ -41,6 +41,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <SDL3/SDL.h>
 
 #include <algorithm>
+#include <cstring>
 #include <iostream>
 #include <map>
 #include <typeinfo>
@@ -340,6 +341,8 @@ void Mui_window::rebuild_now() {
 	body_box = box.get();
 	body     = std::make_unique<Mui_scroll_view>(std::move(box), "mui.body");
 	build(*body_box);
+	// One command button size in every window's body (R6).
+	standard_buttons(*body_box);
 	// Tabs.
 	const auto labels = tab_labels();
 	tabs.reset();
@@ -384,6 +387,7 @@ void Mui_window::rebuild_now() {
 	footer    = std::make_unique<Mui_box>(Mui_box::Dir::horizontal, "mui.footer");
 	footer->add<Mui_spacer>(0, true);
 	build_footer(*footer);
+	standard_buttons(*footer);
 	for (Mui_widget* w : roots()) {
 		w->attach(this);
 	}
@@ -673,6 +677,17 @@ Mui_window::Frame_rects Mui_window::frame_layout(const Mui_theme& th, float scal
 			r.title.x + px(m.gap * 2), r.title.y, r.title.w - px(m.gap * 4) - r.close.w - (r.search.w > 0 ? r.search.w + px(m.gap * 2) : 0),
 			r.title.h);
 	return r;
+}
+
+void Mui_window::standard_buttons(Mui_widget& root) {
+	std::vector<Mui_widget*> all;
+	root.collect(all);
+	for (Mui_widget* w : all) {
+		auto* b = dynamic_cast<Mui_button*>(w);
+		if (b && b->style != Mui_button::Style::flat && !b->text.empty()) {
+			b->min_w = std::max(b->min_w, button_w_ref);
+		}
+	}
 }
 
 void Mui_window::main_size(int lw, int lh, float scale, int& w, int& h) {
@@ -988,6 +1003,14 @@ Mui_widget* Mui_window::hit_widget(int x, int y) const {
 		}
 	}
 	return nullptr;
+}
+
+std::vector<Mui_widget*> Mui_window::all_widgets() const {
+	std::vector<Mui_widget*> out;
+	for (Mui_widget* w : roots()) {
+		w->collect(out);
+	}
+	return out;
 }
 
 Mui_widget* Mui_window::find(const std::string& want) {
@@ -1520,10 +1543,35 @@ void Mui_window::add_standard_buttons(Mui_box& footer, Footer_kind kind, bool de
 			});
 		});
 		break;
-	case Footer_kind::action:
-		footer.add<Mui_button>("mui.btn.close", Strings::Close(), Mui_button::Style::primary, cancel_with);
+	case Footer_kind::live: {
+		// Settings that apply as they change (D1): "Reset page" at the left,
+		// "Revert changes" at the right; the X and Esc close.
+		auto* reset = new Mui_button("mui.btn.reset", Strings::ResetPage(), Mui_button::Style::flat, [this] {
+			post([this] {
+				on_reset_page();
+			});
+		});
+		footer.insert_widget(0, std::unique_ptr<Mui_widget>(reset));
+		auto* revert    = footer.add<Mui_button>("mui.btn.revert", message_or(0x10C4, "Revert changes"), Mui_button::Style::secondary, [this] {
+			post([this] {
+				on_revert();
+			});
+		});
+		revert->help    = message_or(0x10C5, "Puts back every setting you changed since this window opened.");
+		revert->enabled = can_revert();
 		break;
 	}
+	case Footer_kind::action:
+		// The X and Esc close (UI Standard): no Close button.
+		ignore_unused_variable_warning(cancel_with);
+		break;
+	}
+}
+
+std::string Mui_window::message_or(int id, const char* english) {
+	// Ids past the end of the message file read "Missing String".
+	const char* text = get_text_msg(unsigned(id) - unsigned(msg_file_start));
+	return text && *text && std::strcmp(text, "Missing String") != 0 ? std::string(text) : std::string(english);
 }
 
 void Mui_window::reset_position() {
@@ -1725,8 +1773,14 @@ bool Mui_dialog_window::ask_number(int minv, int maxv, int step, int defval, boo
 
 std::string Mui_dialog_window::countdown_text() const {
 	// As Countdown_gump: the question, then the whole seconds left.
-	const int left = std::max(0, timeout * 1000 - int(SDL_GetTicks() - start_time));
-	return text + " " + std::to_string(left / 1000) + "...";
+	// The question, then "Reverting in N s" with the whole seconds left.
+	const int   left = std::max(0, timeout * 1000 - int(SDL_GetTicks() - start_time));
+	std::string tail = message_or(0x10C7, "Reverting in %d s");
+	const auto  at   = tail.find("%d");
+	if (at != std::string::npos) {
+		tail.replace(at, 2, std::to_string((left + 999) / 1000));
+	}
+	return text + " " + tail;
 }
 
 void Mui_dialog_window::build(Mui_box& body) {

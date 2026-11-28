@@ -24,7 +24,7 @@ wait 400
 expect-window none
 expect-text-input off
 expect-text-input-balanced
-# --- 2. the same, closed with the Close button
+# --- 2. the same, closed with the X (there is no Close button, R5)
 open cheats
 wait 400
 tab npcs
@@ -33,7 +33,7 @@ focus cheats.npc.search
 type "a"
 wait 100
 expect-text-input on
-click mui.btn.close
+click mui.close
 wait 400
 expect-window none
 expect-text-input off
@@ -50,7 +50,7 @@ wait 200
 click cheats.npc.teleport
 wait 400
 expect-text-input off
-click mui.btn.close
+click mui.close
 wait 400
 expect-window none
 expect-text-input off
@@ -69,7 +69,7 @@ expect-text-input off
 focus cheats.flag.search
 wait 100
 expect-text-input on
-focus mui.btn.close
+focus mui.close
 wait 100
 expect-text-input off
 focus cheats.flag.search
@@ -101,7 +101,7 @@ expect-text-input off
 focus cheats.npc.search
 wait 100
 expect-text-input on
-click mui.btn.close
+click mui.close
 wait 400
 expect-window none
 expect-text-input off
@@ -125,7 +125,7 @@ expect-text-input on
 key escape
 wait 400
 expect-text-input on
-click mui.btn.close
+click mui.close
 wait 400
 expect-window none
 expect-text-input off

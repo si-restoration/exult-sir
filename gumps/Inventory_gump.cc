@@ -864,7 +864,7 @@ void Inventory_gump::rebuild_tree() {
 				theme->font(Mui_font_role::small).face, int(std::lround(theme->font(Mui_font_role::small).px * s)));
 		const float                                            row  = m.control_h;
 		const float                                            ind  = m.indent * 0.75f;
-		const float                                            box  = std::max(8.0f / s, row / 2);
+		const float                                            box  = float(Mui_tree::box_size(int(std::lround(row * s)))) / s;
 		const float                                            pad  = std::max(2.0f / s, ind / 4);
 		std::function<void(const std::vector<Inv_node>&, int)> walk = [&](const std::vector<Inv_node>& list, int depth) {
 			for (const Inv_node& n : list) {
@@ -1023,7 +1023,7 @@ bool Inventory_gump::labels_fit(std::string& why) const {
 	};
 	const int                                                   row  = px(m.control_h);
 	const int                                                   ind  = px(m.indent * 0.75f);
-	const int                                                   box  = std::max(8, row / 2);
+	const int                                                   box  = Mui_tree::box_size(row);
 	const int                                                   pad  = std::max(2, ind / 4);
 	bool                                                        ok   = true;
 	std::function<void(const std::vector<Mui_tree_node>&, int)> walk = [&](const std::vector<Mui_tree_node>& list, int depth) {

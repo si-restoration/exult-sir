@@ -149,6 +149,15 @@ public:
 
 	// Test driver access.
 	Mui_widget* find(const std::string& id);
+	const std::string& get_title_text() const {
+		return title;
+	}
+
+	// A message of exultmsg.txt, or the English when the id is not there.
+	static std::string message_or(int id, const char* english);
+
+	// Every widget of the window (chrome, body, footer, overlays).
+	std::vector<Mui_widget*> all_widgets() const;
 	bool        widget_rect(const std::string& id, TileRect& r);
 	int         get_layer() const {
 		return layer;
@@ -198,6 +207,11 @@ public:
 	static constexpr float search_w_ref = 320;    // The search box in the title bar.
 	static constexpr float min_hit_ref  = 32;     // Smallest hit target.
 	static constexpr float margin_ref   = 16;     // Kept free at the display edges.
+	static constexpr float button_w_ref = 160;    // Smallest command button in a settings row.
+
+	// Give every command button (secondary, primary, destructive, with text)
+	// under root the standard smallest width, so the buttons of a page line up.
+	static void standard_buttons(Mui_widget& root);
 
 	using Frame_rects = Mui_frame_rects;
 
@@ -301,16 +315,24 @@ protected:
 	void request_cancel();
 
 	// The standard footers. Settings: "Reset page" link at the left, then
-	// Cancel, Apply, OK. Choice: No/Yes, or Cancel/OK when ok_cancel.
-	// Action: the verb buttons the screen adds first, then Close. The
-	// confirming button is the primary one (the danger colour when
-	// destructive), always last.
+	// Cancel, Apply, OK. Live: "Reset page", then "Revert changes".
+	// Choice: No/Yes, or Cancel/OK when ok_cancel. Action: only the verb
+	// buttons the screen adds (the X and Esc close). The confirming button
+	// is the primary one (the danger colour when destructive), always last.
 	enum class Footer_kind {
 		settings,
+		live,    // Changes apply at once: Reset page, Revert changes (Options).
 		yes_no,
 		ok_cancel,
-		action
+		action    // Only the screen's own verbs: the X and Esc close.
 	};
+
+	// The live footer's "Revert changes" and whether there is anything to revert.
+	virtual void on_revert() {}
+
+	virtual bool can_revert() const {
+		return false;
+	}
 	void add_standard_buttons(Mui_box& footer, Footer_kind kind, bool destructive = false);
 	// Preferred window size in reference pixels; height 0 = fit content.
 	// Main windows: the Quest Journal's size (UI Standard).
