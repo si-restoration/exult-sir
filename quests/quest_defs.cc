@@ -109,7 +109,9 @@ namespace {
 		}
 		try {
 			size_t used = 0;
-			long   v    = std::stol(s, &used, 0);
+			// Decimal, or hex with 0x (never octal, as in the expressions).
+			const bool hex = s.size() > 2 && s[0] == '0' && (s[1] == 'x' || s[1] == 'X');
+			long       v   = std::stol(s, &used, hex ? 16 : 10);
 			if (used != s.size() || v < 0 || v > INT_MAX) {
 				return false;
 			}

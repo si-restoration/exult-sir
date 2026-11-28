@@ -294,6 +294,10 @@ static void test_defs_formats() {
 	CHECK(errors.empty());
 	const Quest_def* q = defs.find("a");
 	CHECK(q && q->title == "A" && q->giver == 40);
+	// Decimal giver with a leading zero is decimal, not octal.
+	errors.clear();
+	defs = load("quest o\n title: O\n giver: 010\n", errors);
+	CHECK(errors.empty() && defs.find("o") && defs.find("o")->giver == 10);
 	// Continuation lines join with one space.
 	errors.clear();
 	defs = load(
