@@ -40,6 +40,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "ibuf8.h"
 #include "items.h"
 #include "shadedlight.h"
+#include "sound_categories.h"
 
 #include <algorithm>
 #include <cctype>
@@ -189,6 +190,24 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 			mod.config_default = "yes";
 			const auto pack  = std::find_if(rows.begin(), rows.end(), [](const R& x) { return x.id == "sfx_pack"; });
 			rows.insert(pack + 1, std::move(mod));
+		}
+		// Volume by type (feature/sound-categories): one 0-100% slider per sound category, under Sound effects.
+		{
+			static const char* const names[] = {"combat", "interface", "ambience", "world", "magic"};
+			std::vector<R>           vols;
+			for (unsigned i = 0; i < 5; i++) {
+				R v = row(("cat_" + std::string(names[i])).c_str(), -1, 0x10E1 + i, 0x10E6 + i,
+						("config/audio/categories/" + std::string(names[i])).c_str());
+				for (int pc = 0; pc <= 100; pc += 5) {
+					v.config_labels.push_back(std::to_string(pc) + "%");
+					v.config_values.push_back(std::to_string(pc));
+				}
+				v.config_default = "100";
+				v.indent         = true;
+				vols.push_back(std::move(v));
+			}
+			const auto sfx = std::find_if(rows.begin(), rows.end(), [](const R& x) { return x.id == "sfx"; });
+			rows.insert(sfx + 1, vols.begin(), vols.end());
 		}
 		break;
 	}
@@ -409,6 +428,8 @@ const std::vector<Mui_options_model::Group>& Mui_options_model::tree() {
 		{"sound/music", 0x1059, "sound", {"audio/music", "audio/looping", "audio/digital_music", "audio/midi_driver",
 			"audio/midi_settings"}},
 		{"sound/effects", 0x105A, "sound", {"audio/sfx", "audio/sfx_pack", "audio/mod_sounds"}},
+		{"sound/effects/volumes", 0x10E0, "sound/effects", {"audio/cat_combat", "audio/cat_interface",
+			"audio/cat_ambience", "audio/cat_world", "audio/cat_magic"}},
 		{"sound/speech", 0x105B, "sound", {"audio/speech"}},
 		{"controls", 0x104A, "", {}},
 		{"controls/mouse", 0x105C, "controls", {"input/doubleclick", "input/rightclick_close", "input/right_pathfind",
@@ -909,6 +930,13 @@ bool Mui_options_model::apply_config_rows() {
 		config->set(r.keys, r.config_values[size_t(it->second)], false);
 		if (r.keys == "config/audio/effects/mod_sounds" && Audio::get_ptr()) {
 			Audio::get_ptr()->set_mod_sounds_enabled(r.config_values[size_t(it->second)] != "no");
+		}
+		static const std::string cat_prefix = "config/audio/categories/";
+		if (r.keys.rfind(cat_prefix, 0) == 0) {
+			const int cat = category_from_name(r.keys.substr(cat_prefix.size()).c_str());
+			if (cat >= 0) {
+				Audio::set_category_volume(cat, std::atoi(r.config_values[size_t(it->second)].c_str()), false);
+			}
 		}
 		shaded |= r.keys.rfind("config/video/shaded_light/", 0) == 0;
 	}
