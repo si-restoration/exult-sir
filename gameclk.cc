@@ -29,7 +29,6 @@
 #include "game.h"
 #include "gamewin.h"
 #include "questlog.h"
-#include "shadedlight.h"
 
 #include <iostream> /* Debugging. */
 
