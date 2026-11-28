@@ -254,6 +254,7 @@ protected:
 	virtual bool apply_failed() const {
 		return false;
 	}
+
 	// The "Reset page" link of a settings footer.
 	virtual void on_reset_page() {}
 

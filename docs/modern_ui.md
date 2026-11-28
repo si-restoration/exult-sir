@@ -300,7 +300,7 @@ Mode `0` keeps the gump classic in every style, mode `1` themes it whenever a th
 - The audio/sound test screen hides UI layers other than text gumps; the skin is a `UiLayerMenus` layer, so it would still show there (a debug screen only).
 ---
 ## Key Bindings
-The Input tab of the themed Options window (Classic: Enhanced and Modern styles) ends with a Key bindings section. The Classic style is unchanged: Options there is the original gump set, and its Input options gump has no key editor.
+The Controls group of the themed Options window (Classic: Enhanced and Modern styles) has a Key bindings node, with one child per purpose. The Classic style is unchanged: Options there is the original gump set, and its Input options gump has no key editor.
 
 **How Exult reads keys** (keys.cc, gamewin.cc). A keys file has one binding per line: `[Ctrl-][Alt-][Shift-]KEY  ACTION  [up to 4 numbers]  [# help text]`. KEY is one printable character (not `% { | } ~`) or a name such as `ESC`, `SPACE`, `ENTER`, `UP`, `KP7`, `KP+`, `F1`..`F15`; `#-` hides a line from the help screen. One key has one action; an action can have many keys; a later line for the same key replaces the earlier one. The same action with other numbers is another command (`walk_west` runs, `walk_west 1` walks). At game start `KeyBinder::LoadConfigured()` reads `config/disk/game/<game>/keys`: `(default)` loads the built-in set (`config/defaultkeys` in exult.flx, from data/bg|si/defaultkeys.txt), any other value loads that file instead of the defaults (the defaults are not loaded too). Then `<PATCH>/patchkeys.txt` (a mod's keys) loads on top, so a mod's key always wins.
 
