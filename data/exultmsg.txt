@@ -221,8 +221,8 @@
 0x5D9:Original
 0x5DA:Serif
 0x5DC:Containers:
-0x5DD:Picture
-0x5DE:List
+0x5DD:Classic
+0x5DE:Classic: Lists
 
 # Gamemenu_gump.cc
 0x5E0:Load/Save Game
@@ -1454,9 +1454,59 @@
 0xD29:Size of these menus; 100% is a comfortable part of the screen, whatever its width.
 0xD2A:Confirm
 0xD2B:How many?
+0xD94:Open backpacks, bags and chests as the original picture, as a list, or in the Modern inventory screen.
 0xDF9:Conversation size
 0xDFA:Size of the conversation panel, portraits and text; 100% is the normal size. Applies from the next conversation.
 0xDFB:Conversation text
 0xDFC:Size of the text in conversations. Applies from the next conversation.
 0xDFD:Small
 0xDFE:Large
+0xE40:Everything
+0xE41:Weapons
+0xE42:Armour
+0xE43:Ammo
+0xE44:Food
+0xE45:Reagents
+0xE46:Keys
+0xE47:Valuables
+0xE48:Books
+0xE49:Quest items
+0xE4A:Other
+# Party inventory screen (gumps/Inventory_gump.cc); 0xE50 is also the INVENTORY_SCREEN key action
+0xE50:Party inventory
+0xE51:Every item the party carries in one window.
+0xE52:Search
+0xE53:Item
+0xE54:Qty
+0xE55:Wt
+0xE56:Who
+0xE57:Where
+0xE58:Everyone
+0xE5A:Name
+0xE5B:Weight
+0xE5C:Member
+0xE5D:Quantity
+0xE5E:Ready on
+0xE5F:Give
+0xE60:Put in
+0xE61:Use
+0xE62:Drop
+0xE63:Show
+0xE64:readied
+0xE65:carried
+0xE66:Nothing here.
+0xE67:Dmg
+0xE68:Armour
+0xE70:Too heavy to carry.
+0xE71:No room there.
+0xE72:Out of reach.
+0xE73:It cannot be worn.
+0xE74:Its slot is taken.
+0xE75:Already readied.
+0xE76:It cannot go there.
+0xE77:You cannot act now.
+0xE78:Item not found.
+0xE79:No one to give it to.
+0xE7A:Nowhere to put it.
+0xE7B:Inventory
+0xE7C:Modern

@@ -309,16 +309,34 @@ The editor keeps edits pending until Apply, validates them all, then calls `conf
 |---|---|
 | `wait MS` | Let the game run. |
 | `style NAME\|none`, `display W H` | Change the style key or the display size. |
-| `open menu\|journey\|options [tab]\|cheats\|classic-menu\|classic-file\|classic-cheats` | Open a screen. |
+| `open menu\|journey\|options [tab]\|cheats\|classic-menu\|classic-file\|classic-cheats\|classic-display` | Open a screen. |
 | `click ID-or-part`, `rclick X Y`, `key [shift+\|ctrl+\|alt+]NAME`, `type TEXT`, `select ID INDEX`, `tab KEY` | Input. |
 | `shot PATH` | Full-display PNG. |
 | `close`, `quit`, `escape-classic` | Close the window, quit, queue Escape for the next text-mode cheat menu. |
 | `expect-config KEY VALUE\|<absent>`, `expect-widget ID VALUE`, `expect-widget-atleast ID N`, `expect-focus ID`, `expect-open CLASS`, `expect-window none\|open` | Checks. |
 | `expect-cheat NAME on\|off`, `expect-time D H M`, `expect-flag N on\|off` | Cheat checks. |
 | `save-game NUM NAME`, `save-compression N`, `play-time SECS`, `restore-game NUM`, `expect-saves N`, `expect-visible N`, `expect-card-name I NAME`, `select-card NAME`, `expect-save-name NUM NAME`, `expect-save-play-time NUM none\|MIN`, `expect-restored yes\|no` | Journey Log checks. |
+| `inv-expect-category SHAPE FRAME TAB`, `inv-check-all-classes`, `inv-set-patch FILE\|none\|default`, `inv-expect-rows shipped\|patch MIN`, `inv-list FILE` | Party inventory categories ([item_categories.txt](#party-inventory-categories)): a tab for an item, every weapon, armour and ammo shape in its tab, a test patch table, row counts, a tab-separated list of every shape and frame with its name, weight and tab. |
+| `inv-party NPC...`, `inv-gather NPC...`, `inv-clear NPC`, `inv-new LABEL SHAPE FRAME QTY npc:N\|bag:LABEL`, `inv-info` | Set up a party and items for the model tests. |
+| `inv-do ready\|give\|put\|use\|drop LABEL [TARGET] [QTY]`, `inv-expect-result ok\|REASON`, `inv-expect-where LABEL TEXT`, `inv-expect-count TAB N [npc:N] [bag:LABEL] [search TEXT]`, `inv-expect-first SORT [desc] LABEL`, `inv-expect-quantity LABEL N` | Run a party inventory action through the engine's own paths and check where things ended up. |
 
+| `inv-gump open\|toggle\|close\|expect-open yes\|no`, `inv-gump tab KEY\|member NPC\|all\|sort KEY [desc]\|search TEXT\|none\|select LABEL\|none\|act ACTION [TARGET] [QTY]`, `inv-gump click close\|search\|member\|sort\|tab KEY\|action NAME\|popup N\|portrait NPC\|row LABEL`, `inv-gump drag LABEL to-portrait NPC\|to-row LABEL\|to-gump npc:N\|bag:LABEL\|to-title\|to-world X Y`, `inv-gump drag-title DX DY`, `inv-gump note-pos`, `inv-gump expect-delta DX DY [TOL]`, `inv-gump expect-rows\|expect-tab\|expect-current-tab\|expect-first\|expect-selected\|expect-member\|expect-status\|expect-popup ...`, `inv-gump pause-mode on\|off`, `inv-gump expect-paused yes\|no`, `inv-gump menu-scale PCT`, `inv-gump remember-size`, `inv-gump expect-size-ratio MIN MAX`, `inv-gump expect-on-screen`, `inv-gump open-classic\|close-classic\|move-classic SPEC [X Y]`, `inv-gump expect-classic SPEC yes\|no`, `inv-gump expect-filter SPEC\|none`, `inv-gump move X Y`, `inv-gump free-avatar` | The party inventory screen (Inventory_gump): open it, real clicks and drags through the event queue, and checks. `free-avatar` clears the Avatar's dont_move flag a fresh game may start with, which otherwise makes the engine ignore the mouse. |
 Run it headless only: `SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy EXULT_MUI_TEST=script.mui exult -c test.cfg --game ... --nomenu`. Use game area 320×200 with fill mode Fit in the test configuration; under the dummy driver an Auto game area renders a tiled world.
 
+---
+## Container View
+`config/gameplay/container_view` is `picture` (Classic, the default and the value for anything unknown), `list` (Classic: Lists) or `modern`. With `modern`, opening a plain bag, backpack or chest that a party member carries opens the party inventory screen filtered to that bag and its nested bags (tab All); opening the same bag again closes the screen. Actor gumps, spellbooks, locked or usecode-driven containers and containers off the party stay the Classic picture. Options (themed and classic) show the three choices.
+---
+## Party Inventory
+The party inventory screen (`Inventory_gump`, gumps/Inventory_gump.{h,cc}) lists every item that every party member carries, bags included, in one window. It is an ordinary non-modal gump, not a Mui window: the game keeps running (unless `gumps_dont_pause_game` says otherwise), the title bar drags it, a click raises it, and its rows are the real objects, so dragging a row drops it onto a portrait, a paperdoll, an open container gump or the world with the usual checks and sounds. It is drawn with the current theme (Classic: Enhanced or Modern); with the Classic style it uses the Modern theme. It scales with Menu size.
+**Opening.** Shift-I (action `inventory_screen`, rebindable in the key editor; plain `I` stays the classic inventory) or "Party inventory" on the Game menu. Pressing Shift-I again, or Esc, closes it. With `container_view` set to `modern` (see [Container View](#container-view)) opening a party member's bag opens the screen filtered to that bag.
+**Layout.** A title row with search, member filter and sort; one tab per category with its count (All, Weapons, Armour, Ammo, Food, Reagents, Keys, Valuables, Books, Quest items, Other); 24-pixel rows; an action strip under the selected row only (Ready, Give, Put in, Use, Drop, Show); and a party strip with portraits and a weight bar per member (green under 70% of the limit, amber under 90%, red above). Arrows, PgUp/PgDn, Enter and Esc work, and typing searches.
+**Actions** go through the engine's own paths, so a heavy item, a second two-handed item or a bag that is too full is refused as in the classic gumps. Stacks ask for a number first. Bags are never re-sorted.
+**Quest items.** The Quest items tab is filled from `item_categories.txt` (next section). The SIR mod ships its own table in its patch folder (`data/item_categories.txt` in the mod) for its own quest items; other mods can do the same, and a game without such a file uses the shipped table only.
+**Self-test.** `inv-gump ...` and `inv-expect-category`, listed in the table under [Self-Test Driver](#self-test-driver). `inv-gump free-avatar` must come first in any input test.
+---
+## Party Inventory Categories
+`item_categories.txt` (data/si, data/bg, resource `files/item_categories`; then `<PATCH>/item_categories.txt`) decides the tab of an item in the party inventory: `weapons`, `armour`, `ammo`, `food`, `reagents`, `keys`, `valuables`, `books`, `quest`, `other`. It has the layout of gump_info.txt: `#` comments, `%%section items` ... `%%endsection`, and rows `:shape/frame/category` (frame a number or `*`; shape decimal or `0x` hex). A row for one frame wins over a `*` row of the same shape, and a patch row wins over a shipped row. The category `none` in a patch removes a shipped row. Items without a row use the engine's data: `ammo_info` (ammo), `weapon_info` (weapons), `armor_info` or a worn slot (armour), spellbooks (books), else other. Code: gumps/Inv_categories.{h,cc}; the model of the party's items and its actions is gumps/Inv_model.{h,cc}.
 ---
 ## Files
 | File | Role |
@@ -335,6 +353,7 @@ Run it headless only: `SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy EXULT_MUI_T
 | gumps/Mui_journey_log.{h,cc} | Journey Log. |
 | gumps/Mui_cheats.{h,cc} | Cheat window. |
 | gumps/Mui_selftest.{h,cc} | Headless test driver. |
+| gumps/Inv_categories.{h,cc}, gumps/Inv_model.{h,cc}, gumps/Inv_test.{h,cc} | Party inventory: item tabs, the model and its actions, test commands. |
 | gumps/Gump_skin.{h,cc} | Themed dynamic gumps: `Gump_theme::current()`/`wants()`, the skin layer and its drawing helpers. |
 | data/mui_fonts.vga, data/mui_ultima.thm, data/mui_modern.thm, data/mui_config_keys.txt, data/fonts/DejaVu-LICENSE.txt | Data. |
 | tools/mui/gen_mui_fonts.py, tools/mui/scan_config_keys.py, tools/mui/test_scan_config_keys.py | Maintainer tools. |
