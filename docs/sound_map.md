@@ -45,8 +45,8 @@ A target number must have a loose `sfx/NNN.wav` file or exist in the stock sound
 | `script` | A usecode script runs its sound opcode. |
 | `egg` | A sound egg is triggered. |
 | `shape_sfx` | A shape with a sound in `shape_info` plays it. |
-| `swing` | A weapon is swung or fired, or a monster attacks. |
-| `hit` | A blow lands. |
+| `swing` | A weapon is swung or fired, or a monster attacks. Also asked when the game has no sound for the attack (the stock number is -1), and then plays only if a rule matches. |
+| `hit` | A blow lands. Also asked for bare-handed and natural blows, which have no stock hit sound (the stock number is -1), and then plays only if a rule matches. |
 | `hit_layer` | Played in addition to `hit`. Stock plays nothing here, so it can add, for example, an armour sound. |
 | `deflect` | Armour stops a blow. |
 | `gump_open` | A container, paperdoll, stats or spell book window opens. |
