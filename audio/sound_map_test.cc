@@ -212,7 +212,8 @@ static void test_site() {
 	CHECK(load("rule event=engine sfx=43 site=drop_refused -> 20\n"
 			   "rule event=engine sfx=43 site=pickup_refused -> 21\n"
 			   "rule event=engine sfx=43 -> 22\n"
-			   "rule event=engine sfx=43 site=nowhere -> 23\n") == 3);
+			   "rule event=engine sfx=43 site=nowhere -> 23\n")
+		  == 3);
 	Sfx_ctx c = ctx(Sfx_event::Engine, 43);
 	CHECK(Sound_map::resolve(c).sfx == 22);    // no site given: the general rule
 	c.site = static_cast<int>(Sfx_site::Drop_refused);

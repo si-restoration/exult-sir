@@ -34,19 +34,19 @@
 #include "ignore_unused_variable_warning.h"
 #include "utils.h"
 
-#include <chrono>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
 
+#include <algorithm>
+#include <chrono>
 #include <climits>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <iostream>
-#include <algorithm>
 #include <limits>
 #include <map>
 #include <set>
@@ -103,6 +103,7 @@ namespace {
 		AudioSample* sample = nullptr;    // Owns one reference.
 		bool         exists = false;
 	};
+
 	std::map<int, Patch_sfx_entry> patch_sfx_cache;
 
 	/** Forgets the cached WAV overrides (the game or mod changed). */
@@ -468,9 +469,9 @@ void Audio::Load_sound_map() {
 int Audio::map_sfx(const Sfx_ctx& ctx, int* volume) {
 	const Sfx_result res = Sound_map::resolve(ctx);
 	if (Sound_map::tracing()) {
-		cerr << "SFX-MAP event=" << Sound_map::event_name(ctx.event) << " sfx=" << ctx.sfx << " fn=" << ctx.fn << " shape=" << ctx.shape
-			 << " site=" << Sound_map::site_name(static_cast<Sfx_site>(ctx.site))
-			 << " -> " << (res.silent ? "none" : (res.sfx != ctx.sfx ? "new" : "same")) << " out=" << (res.silent ? -1 : res.sfx)
+		cerr << "SFX-MAP event=" << Sound_map::event_name(ctx.event) << " sfx=" << ctx.sfx << " fn=" << ctx.fn
+			 << " shape=" << ctx.shape << " site=" << Sound_map::site_name(static_cast<Sfx_site>(ctx.site)) << " -> "
+			 << (res.silent ? "none" : (res.sfx != ctx.sfx ? "new" : "same")) << " out=" << (res.silent ? -1 : res.sfx)
 			 << " vol=" << res.volume_percent << " rule=" << res.line << endl;
 	}
 	if (res.silent) {
@@ -485,6 +486,7 @@ int Audio::play_mapped_sfx(const Sfx_ctx& ctx, int volume) {
 	const int mapped = map_sfx(ctx, &volume);
 	return mapped < 0 ? -1 : play_sound_effect(mapped, volume);
 }
+
 int Audio::play_engine_sfx(int sfx, const Game_object* obj, int volume, int repeat, int site) {
 	Sfx_ctx ctx;
 	ctx.event = Sfx_event::Engine;
@@ -500,12 +502,13 @@ int Audio::play_engine_sfx(int sfx, const Game_object* obj, int volume, int repe
 	}
 	return obj ? play_sound_effect(mapped, obj, volume, repeat) : play_sound_effect(mapped, volume, 0, repeat);
 }
+
 int Audio::play_engine_sfx_at(int sfx, const Tile_coord& tile, int volume, int site, int shape) {
 	Sfx_ctx ctx;
-	ctx.event = Sfx_event::Engine;
-	ctx.sfx   = sfx;
-	ctx.site  = site;
-	ctx.shape = shape;
+	ctx.event        = Sfx_event::Engine;
+	ctx.sfx          = sfx;
+	ctx.site         = site;
+	ctx.shape        = shape;
 	const int mapped = map_sfx(ctx, &volume);
 	return mapped < 0 ? -1 : play_sound_effect(mapped, tile, volume);
 }
@@ -809,8 +812,8 @@ int Audio::play_wave_sfx(
 	const auto                  t_load    = std::chrono::steady_clock::now();
 	const Patch_sfx_load_result patch_sfx = load_patch_sfx(num, mod_sounds_);
 	if (Sound_map::tracing()) {
-		cerr << "SFX-PLAY num=" << num << " loose=" << (patch_sfx.exists ? 1 : 0) << " load_us="
-			 << std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t_load).count() << endl;
+		cerr << "SFX-PLAY num=" << num << " loose=" << (patch_sfx.exists ? 1 : 0)
+			 << " load_us=" << std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t_load).count() << endl;
 	}
 	AudioSample*                wave      = patch_sfx.sample;
 	if (patch_sfx.exists && !wave) {

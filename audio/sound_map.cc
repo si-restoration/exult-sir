@@ -52,7 +52,7 @@ namespace {
 		int       tx        = -1;
 		int       ty        = -1;
 		int       dir       = 0;
-		int       site      = -1;
+		int                  site       = -1;
 		const std::set<int>* wclass  = nullptr;
 		const std::set<int>* aclass  = nullptr;
 		const std::set<int>* surface = nullptr;
@@ -75,8 +75,8 @@ namespace {
 
 	const char* const event_names[] = {"any", "usecode", "usecode_item", "script", "egg", "shape_sfx", "swing", "hit",
 									   "hit_layer", "deflect", "gump_open", "gump_close", "page_turn", "engine"};
-	const char* const site_names[]  = {"gump_button", "pickup_refused", "drop_refused", "drop_gump", "drop_map", "ready_drop",
-									   "schedule", "guard_hammer", "deflect_actor", "deflect_object"};
+	const char* const site_names[]  = {"gump_button", "pickup_refused", "drop_refused", "drop_gump",     "drop_map",
+									   "ready_drop",  "schedule",       "guard_hammer", "deflect_actor", "deflect_object"};
 	const char* const gump_names[]  = {"container", "paperdoll", "stats", "combat_stats", "spellbook", "spellscroll",
 									   "jawbone", "book", "scroll", "sign", "notebook"};
 
@@ -481,6 +481,7 @@ bool Sound_map::tracing() {
 const char* Sound_map::event_name(Sfx_event e) {
 	return event_names[static_cast<int>(e)];
 }
+
 const char* Sound_map::site_name(Sfx_site s) {
 	const int i = static_cast<int>(s);
 	return i >= 0 && i < static_cast<int>(Sfx_site::Count_) ? site_names[i] : "none";
