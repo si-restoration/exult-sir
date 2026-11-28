@@ -249,6 +249,7 @@ Newfile_gump::~Newfile_gump() {
 		}
 		SDL_SetHint(SDL_HINT_RETURN_KEY_HIDES_IME, "0");
 	}
+	TextInput::stop(this);    // An on-screen keyboard left open by a tap ends with the window.
 }
 
 /*
@@ -750,12 +751,12 @@ bool Newfile_gump::mouse_up(
 	}
 	if (touchui != nullptr && ((selected == -2 && last_selected != -4) || (selected >= 0 && selected == last_selected))) {
 		SDL_Window* window = gwin->get_win()->get_screen_window();
-		if (!SDL_TextInputActive(window)) {
+		if (!TextInput::held_by(this)) {
 			SDL_SetHint(SDL_HINT_RETURN_KEY_HIDES_IME, "1");
 			SetTextInputArea(window);
-			TouchUI::startTextInput(window);
+			TextInput::start(this, "Newfile_gump", window);
 		} else {
-			SDL_StopTextInput(window);
+			TextInput::stop(this);
 		}
 		result = true;
 	}

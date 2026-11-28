@@ -1,0 +1,158 @@
+# Text input has one owner and is stopped before its window goes away: the cheat window's
+# search boxes, closed every way. Run with tools/mui/tests/textinput-run.sh (it sets
+# EXULT_TEXTINPUT_TRACE=1 and checks the START/STOP trace as well).
+display 1280 800
+wait 1500
+style modern
+expect-text-input off
+# --- 1. search the NPC list, pick a result, close with Escape
+open cheats
+wait 400
+expect-open Mui_cheat_window
+tab npcs
+wait 300
+focus cheats.npc.search
+wait 100
+expect-text-input on
+type "ant"
+wait 200
+expect-text-input on
+select cheats.npc.list 0
+wait 200
+key escape
+wait 400
+expect-window none
+expect-text-input off
+expect-text-input-balanced
+# --- 2. the same, closed with the Close button
+open cheats
+wait 400
+tab npcs
+wait 300
+focus cheats.npc.search
+type "a"
+wait 100
+expect-text-input on
+click cheats.close
+wait 400
+expect-window none
+expect-text-input off
+expect-text-input-balanced
+# --- 3. the NPC's action (teleport) rebuilds the window: focus leaves the search box, input stops
+open cheats
+wait 400
+tab npcs
+wait 300
+focus cheats.npc.search
+type "a"
+select cheats.npc.list 0
+wait 200
+click cheats.npc.teleport
+wait 400
+expect-text-input off
+click cheats.close
+wait 400
+expect-window none
+expect-text-input off
+expect-text-input-balanced
+# --- 4. move between two search boxes and a plain button: never two starts in a row
+open cheats
+wait 400
+tab npcs
+wait 300
+focus cheats.npc.search
+wait 100
+expect-text-input on
+tab flags
+wait 300
+expect-text-input off
+focus cheats.flag.search
+wait 100
+expect-text-input on
+focus cheats.close
+wait 100
+expect-text-input off
+focus cheats.flag.search
+wait 100
+expect-text-input on
+# --- 5. switch menu style (rebuild with the box focused), then close by the title bar X
+style ultima
+wait 400
+expect-focus cheats.flag.search
+expect-text-input on
+click mui.close
+wait 400
+expect-window none
+expect-text-input off
+expect-text-input-balanced
+# --- 6. the classic cheat screen from the window, with the box focused (run_hidden)
+open cheats
+wait 400
+tab npcs
+wait 300
+focus cheats.npc.search
+wait 100
+expect-text-input on
+escape-classic
+click cheats.classic
+wait 600
+expect-focus cheats.classic
+expect-text-input off
+focus cheats.npc.search
+wait 100
+expect-text-input on
+click cheats.close
+wait 400
+expect-window none
+expect-text-input off
+expect-text-input-balanced
+# --- 7. Options opened over the cheat window: off there, then handed over to Options' search box, then back
+open cheats
+wait 400
+tab flags
+wait 300
+focus cheats.flag.search
+wait 100
+open options
+wait 400
+expect-text-input off
+focus options.search
+wait 100
+expect-text-input on
+type "vol"
+wait 200
+expect-text-input on
+key escape
+wait 400
+expect-text-input on
+click cheats.close
+wait 400
+expect-window none
+expect-text-input off
+expect-text-input-balanced
+# --- 8. the themed number prompt over the cheat window's search box (its field takes keys,
+#        not text input): off in the prompt, back on in the cheat window, off when it closes
+open cheats
+wait 400
+tab flags
+wait 300
+focus cheats.flag.search
+wait 100
+expect-text-input on
+prompt-number 1 50 1 7
+wait 400
+expect-window open
+expect-focus dialog.number
+expect-text-input off
+type "2"
+key escape
+wait 400
+expect-number 7 escaped
+expect-focus cheats.flag.search
+expect-text-input on
+key escape
+wait 400
+expect-window none
+expect-text-input off
+expect-text-input-balanced
+expect-text-input-starts 10
