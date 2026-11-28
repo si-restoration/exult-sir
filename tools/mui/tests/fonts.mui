@@ -1,0 +1,147 @@
+# mod: uicq
+# timeout: 300
+# One font scale per window (R4): every text a window draws is in a theme role at that role's size
+# for the menu scale (one body, one heading and one small size; the title role for titles), in
+# Enhanced (ultima) and Modern at 1280x800. Each window also adds a row to ${SHOTS}/font-audit.md
+# (window, style, display, the sizes in use, result). Run with tools/mui/tests/run.sh.
+display 1280 800
+wait 1500
+inv-gump free-avatar
+pause-world on
+inv-party 1 2
+inv-gather 1 2
+inv-clear 0
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new sword 599 0 1 bag:bag
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/inventory_group_by none
+inv-gump container-view list
+# ===== ultima
+style ultima
+wait 300
+open quests
+wait 500
+font-audit-row quest-journal ${SHOTS}/font-audit.md
+close
+wait 300
+open options
+wait 500
+font-audit-row options-window ${SHOTS}/font-audit.md
+close
+wait 300
+open options gameplay/combat
+wait 500
+font-audit-row options-combat ${SHOTS}/font-audit.md
+close
+wait 300
+open journey
+wait 500
+font-audit-row save-load ${SHOTS}/font-audit.md
+close
+wait 300
+open cheats
+wait 500
+font-audit-row cheats ${SHOTS}/font-audit.md
+close
+wait 300
+open doctor
+wait 500
+font-audit-row doctor ${SHOTS}/font-audit.md
+close
+wait 300
+open menu
+wait 400
+font-audit-row game-menu ${SHOTS}/font-audit.md
+close
+wait 300
+open shell-demo
+wait 300
+ask Really do it?
+wait 400
+font-audit-row yes-no-dialog ${SHOTS}/font-audit.md
+key n
+wait 300
+close
+wait 300
+inv-gump open
+wait 500
+font-audit-row party-inventory ${SHOTS}/font-audit.md inventory
+inv-gump close
+wait 300
+inv-gump open-classic bag:bag
+wait 400
+font-audit-row list-view ${SHOTS}/font-audit.md bag:bag
+inv-gump close-classic bag:bag
+wait 200
+inv-gump open-classic npc:0
+wait 400
+font-audit-row paperdoll ${SHOTS}/font-audit.md npc:0
+inv-gump close-classic npc:0
+wait 200
+# ===== modern
+style modern
+wait 300
+open quests
+wait 500
+font-audit-row quest-journal ${SHOTS}/font-audit.md
+close
+wait 300
+open options
+wait 500
+font-audit-row options-window ${SHOTS}/font-audit.md
+close
+wait 300
+open options gameplay/combat
+wait 500
+font-audit-row options-combat ${SHOTS}/font-audit.md
+close
+wait 300
+open journey
+wait 500
+font-audit-row save-load ${SHOTS}/font-audit.md
+close
+wait 300
+open cheats
+wait 500
+font-audit-row cheats ${SHOTS}/font-audit.md
+close
+wait 300
+open doctor
+wait 500
+font-audit-row doctor ${SHOTS}/font-audit.md
+close
+wait 300
+open menu
+wait 400
+font-audit-row game-menu ${SHOTS}/font-audit.md
+close
+wait 300
+open shell-demo
+wait 300
+ask Really do it?
+wait 400
+font-audit-row yes-no-dialog ${SHOTS}/font-audit.md
+key n
+wait 300
+close
+wait 300
+inv-gump open
+wait 500
+font-audit-row party-inventory ${SHOTS}/font-audit.md inventory
+inv-gump close
+wait 300
+inv-gump open-classic bag:bag
+wait 400
+font-audit-row list-view ${SHOTS}/font-audit.md bag:bag
+inv-gump close-classic bag:bag
+wait 200
+inv-gump open-classic npc:0
+wait 400
+font-audit-row paperdoll ${SHOTS}/font-audit.md npc:0
+inv-gump close-classic npc:0
+wait 200
+inv-gump container-view picture
+style modern
+pause-world off
+quit

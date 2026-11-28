@@ -753,6 +753,12 @@ bool Mui_window::frame_metrics(Frame_rects& out) const {
 		return false;
 	}
 	out = frame_rects;
+	TileRect fr(0, 0, 0, 0);
+	if (!filter_row_id().empty() && const_cast<Mui_window*>(this)->widget_rect(filter_row_id(), fr)) {
+		// Where the row is with the body scrolled to the top (a small display may scroll it).
+		fr.y += body ? body->scroll : 0;
+		out.filters = fr;
+	}
 	return true;
 }
 

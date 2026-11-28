@@ -24,9 +24,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "game.h"
 
-#include <cstdlib>
 #include <functional>
-#include <iostream>
 
 #include "Mui_font.h"
 #include "Mui_router.h"
@@ -466,10 +464,22 @@ int Gump_skin::text(
 int Gump_skin::text(
 		const std::string& s, int ax, int ay, int halign, int valign, int classic_font, Mui_font_role role, Mui_colour fg,
 		Mui_colour bg, const TileRect* lim) {
-	const Mui_text_font* f = s.empty() ? nullptr : font_for(classic_font, role);
+	const Mui_text_font* f  = nullptr;
+	int                  px = 0;
+	if (!s.empty() && role_fonts) {
+		Game_window* gw = Game_window::get_instance();
+		const float  us = Mui_theme::ui_scale(
+                gw->get_win()->get_display_width(), gw->get_win()->get_display_height(), Mui::menu_scale());
+		px = std::max(1, static_cast<int>(std::lround(static_cast<float>(theme_ptr->font(role).px) * us)));
+		f  = Mui_fonts::get().pick(theme_ptr->font(role).face, px);
+	} else if (!s.empty()) {
+		f  = font_for(classic_font, role);
+		px = f ? f->height() : 0;    // A classic-matched size (not a role size).
+	}
 	if (!f) {
 		return 0;
 	}
+	Mui_painter::note_font(role, px);
 	const TileRect& r = lim ? *lim : panel_game;
 	int             avail;
 	if (halign == 1) {
@@ -893,10 +903,6 @@ Gump_skin::Art_band Gump_skin::find_band(const ShapeID& sid, int cx, int cy) {
 			band.w      = fw;
 			band.mask   = std::make_shared<const std::vector<unsigned char>>(std::move(mask));
 		}
-	}
-	if (std::getenv("EXULT_BAND_DEBUG")) {
-		std::cerr << "BAND shape " << sid.get_shapenum() << " file " << int(sid.get_shapefile()) << " seed " << cx << "," << cy
-				  << " size " << fw << "x" << fh << " -> rows " << band.top << ".." << band.bottom << std::endl;
 	}
 	cache[key] = band;
 	return band;

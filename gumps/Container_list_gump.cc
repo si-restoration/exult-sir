@@ -642,6 +642,12 @@ void Container_list_gump::paint_skin(Gump_skin& skin) {
 		set_picture();    // Centred under the list window.
 		gwin->set_all_dirty();
 	}
+	// The themed view (title bar, centred picture) may reach past the
+	// display where the picture view fitted: keep it on screen (R11).
+	if (isOffscreen(true)) {
+		set_pos();
+		gwin->set_all_dirty();
+	}
 	// The panel covers the art's opaque pixels, not the transparent margin
 	// and roller ends; the standard title bar sits on its top (UI Standard),
 	// the panel growing upwards when the bar would reach the arrows' row.
@@ -674,6 +680,7 @@ void Container_list_gump::paint_skin(Gump_skin& skin) {
 		skin.store_base();
 	}
 	last_frame = std::make_unique<Mui_frame_rects>(fr);
+	skin.role_fonts = true;    // One font scale in the window (R4).
 	Mui_painter p(skin.painter().get_buf(), th, s);
 	// The title bar: the container's name and the one X (the checkmark's button moves under it).
 	Mui_window::paint_title_text(p, fr, title_text(), Mui_font_role::title);

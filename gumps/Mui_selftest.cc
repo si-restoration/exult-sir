@@ -32,6 +32,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_journey_log.h"
 #include "Mui_keys_model.h"
 #include "Mui_options_model.h"
+#include "Mui_painter.h"
 #include "Mui_quest_journal.h"
 #include "Mui_router.h"
 #include "Mui_window.h"
@@ -53,6 +54,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "mouse.h"
 #include "questlog.h"
 #include "touchui.h"
+#include "tqueue.h"
 #include "ucmachine.h"
 #include "utils.h"
 #include "vgafile.h"
@@ -65,6 +67,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <fstream>
 #include <iostream>
 #include <map>
+#include <set>
 #include <sstream>
 #include <string>
 #include <thread>
@@ -909,6 +912,14 @@ namespace {
 			if (!w || !w->select_index(idx)) {
 				expect(false, "select " + rest, "no such widget");
 			}
+		} else if (cmd == "pause-world") {
+			// pause-world on|off: hold the world's clock (schedules, a passer-by who comes to
+			// talk) so a long script of windows is not interrupted by the game.
+			if (rest == "on") {
+				gwin->get_tqueue()->pause(SDL_GetTicks());
+			} else if (gwin->get_tqueue()->is_paused()) {
+				gwin->get_tqueue()->resume(SDL_GetTicks());
+			}
 		} else if (cmd == "select-other") {
 			// select-other ID: choose another value than the current one (the first, else the second).
 			Mui_widget* w = win ? win->find(rest) : nullptr;
@@ -1233,6 +1244,117 @@ namespace {
 					}
 				}
 				expect(bad.empty(), "control-metrics (" + std::to_string(n) + " controls)", bad);
+			}
+		} else if (cmd == "expect-fonts-roles" || cmd == "font-audit-row") {
+			// expect-fonts-roles [TARGET]: every text the window draws is in a theme role at
+			// that role's size for the menu scale (one body, one heading, one small size; the
+			// title role for the title). font-audit-row NAME FILE [TARGET]: the same, also
+			// appended as a row of a Markdown table (window, style, display, sizes, result).
+			std::string name;
+			std::string file;
+			if (cmd == "font-audit-row") {
+				args >> name >> file;
+			}
+			std::string spec;
+			args >> spec;
+			std::vector<Mui_font_use> uses;
+			Mui_painter::font_audit = &uses;
+			Mui_frame_rects f;
+			std::string     why;
+			const bool      ok_frame = target_frame(win, spec, f, why);
+			Mui_painter::font_audit  = nullptr;
+			if (!ok_frame || !f.theme) {
+				expect(false, cmd + " " + rest, why);
+			} else {
+				std::map<int, std::set<int>> by_role;
+				std::string                  bad;
+				for (const auto& u : uses) {
+					by_role[int(u.role)].insert(u.px);
+					const int want = int(std::lround(float(f.theme->font(u.role).px) * f.scale));
+					if (u.px != want && bad.find(std::to_string(u.px) + "px") == std::string::npos) {
+						bad += " role " + std::to_string(int(u.role)) + " at " + std::to_string(u.px) + "px (not "
+							   + std::to_string(want) + ")";
+					}
+				}
+				static const char* role_names[] = {"title", "heading", "body", "small", "mono"};
+				std::string        sizes;
+				for (const auto& [role, set] : by_role) {
+					sizes += std::string(sizes.empty() ? "" : ", ") + role_names[std::clamp(role, 0, 4)];
+					for (const int v : set) {
+						sizes += " " + std::to_string(v);
+					}
+				}
+				std::cout << "MUI-TEST info fonts " << (spec.empty() ? "window" : spec) << ": " << sizes << " (" << uses.size()
+						  << " texts)" << std::endl;
+				if (!file.empty()) {
+					std::ofstream out(file, std::ios::app);
+					Image_window* iw = gwin->get_win();
+					out << "| " << name << " | " << Mui::menu_style() << " | " << iw->get_display_width() << "x"
+						<< iw->get_display_height() << " | " << sizes << " | " << (bad.empty() ? "pass" : "FAIL" + bad) << " |\n";
+				}
+				expect(bad.empty() && !uses.empty(), "fonts " + (name.empty() ? (spec.empty() ? std::string("window") : spec) : name) + " in role sizes",
+					   uses.empty() ? std::string("no text") : bad);
+			}
+		} else if (cmd == "expect-focus-walk") {
+			// expect-focus-walk: Tab alone reaches every control of the window (R11), and comes
+			// back round to where it started.
+			if (!win) {
+				expect(false, "focus-walk", "no themed window");
+			} else {
+				win->force_paint();
+				std::set<std::string> want;
+				for (Mui_widget* w : win->all_widgets()) {
+					if (w->focusable && w->is_live() && w->visible && w->rect.w > 0 && !w->id.empty()) {
+						want.insert(w->id);
+					}
+				}
+				std::set<std::string> seen;
+				std::string           start = win->get_focus() ? win->get_focus()->id : std::string();
+				bool                  round = false;
+				seen.insert(start);
+				for (size_t i = 0; i < want.size() + 3; i++) {
+					win->key_down(SDLK_TAB, 0);
+					const std::string id = win->get_focus() ? win->get_focus()->id : std::string();
+					if (start.empty()) {
+						start = id;    // Nothing had the focus: the first Tab gives it.
+						seen.insert(id);
+						continue;
+					}
+					if (id == start) {
+						round = true;
+						break;
+					}
+					seen.insert(id);
+				}
+				std::string missing;
+				for (const auto& id : want) {
+					if (!seen.count(id)) {
+						missing += " " + id;
+					}
+				}
+				expect(missing.empty() && round, "focus-walk " + std::to_string(want.size()) + " controls",
+					   missing.empty() ? std::string("did not come round") : "not reached:" + missing);
+			}
+		} else if (cmd == "expect-min-hit-size") {
+			// expect-min-hit-size: every control of the window is at least the minimum hit target
+			// (32 reference pixels at the menu scale, never below 24 display pixels).
+			if (!win) {
+				expect(false, "min-hit-size", "no themed window");
+			} else {
+				win->force_paint();
+				const int   min = std::max(24, int(std::lround(Mui_window::min_hit_ref * win->get_scale())) - 1);
+				std::string small;
+				int         n = 0;
+				for (Mui_widget* w : win->all_widgets()) {
+					if (!w->focusable || !w->is_live() || !w->visible || w->rect.w <= 0) {
+						continue;
+					}
+					n++;
+					if (w->rect.w < min || w->rect.h < min) {
+						small += " " + w->id + " " + std::to_string(w->rect.w) + "x" + std::to_string(w->rect.h);
+					}
+				}
+				expect(small.empty(), "min-hit-size " + std::to_string(min) + " (" + std::to_string(n) + " controls)", small);
 			}
 		} else if (cmd == "expect-title") {
 			// expect-title TEXT: the title of the window on top.

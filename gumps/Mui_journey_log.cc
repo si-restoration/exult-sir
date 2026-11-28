@@ -715,9 +715,9 @@ namespace {
 	std::string journey_title(Mui_journey_window::Mode m) {
 		switch (m) {
 		case Mui_journey_window::Mode::save_only:
-			return Mui_window::message_or(0x10CA, "Save Game");
+			return Mui_window::message_or(0x10C9, "Save Game");
 		case Mui_journey_window::Mode::load_only:
-			return Mui_window::message_or(0x10CB, "Load Game");
+			return Mui_window::message_or(0x10CA, "Load Game");
 		default:
 			return Mui_window::message_or(0xC12, "Save / Load");
 		}

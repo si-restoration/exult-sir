@@ -245,6 +245,10 @@ public:
 	}
 
 	static const char* focus_name(Focus f);
+	// A key as the screen gets it from the keyboard (tests: no modifiers).
+	bool key_for_test(SDL_Keycode key) {
+		return key_down_event(key, 0);
+	}
 	// Every focusable control's rectangle in display pixels (for the hit-size tests).
 	std::vector<std::pair<std::string, TileRect>> focus_rects() const;
 

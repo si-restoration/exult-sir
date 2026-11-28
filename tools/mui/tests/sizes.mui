@@ -9,6 +9,7 @@
 # share the title bar. Written out per size by hand-run loops; run with tools/mui/tests/run.sh.
 wait 1500
 inv-gump free-avatar
+pause-world on
 inv-party 1 2
 inv-gather 1 2
 inv-clear 0
@@ -680,4 +681,5 @@ set-config config/gameplay/menu_scale none
 set-config config/gameplay/inventory_group_by none
 inv-gump container-view picture
 style modern
+pause-world off
 quit

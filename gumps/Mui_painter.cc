@@ -45,6 +45,8 @@ Mui_painter::Mui_painter(Image_buffer8* b, const Mui_theme& th, float s) : buf(b
 	apply_clip();
 }
 
+std::vector<Mui_font_use>* Mui_painter::font_audit = nullptr;
+
 int Mui_painter::px(float ref) const {
 	if (ref <= 0) {
 		return 0;
@@ -399,6 +401,7 @@ void Mui_painter::blit_shape(Shape_frame* frame, const TileRect& r, bool keep_as
 
 int Mui_painter::text_idx(const std::string& s, int x, int y, Mui_font_role role, uint8 fg, uint8 bg) {
 	const Mui_text_font* f = font(role);
+	note_font(role, int(std::lround(float(theme.font(role).px) * scale)));
 	return f ? f->draw(buf, s, x, y, fg, bg) : 0;
 }
 
@@ -410,6 +413,9 @@ void Mui_painter::text_in_idx(const std::string& s, const TileRect& r, Mui_font_
 	const Mui_text_font* f = font(role);
 	if (!f) {
 		return;
+	}
+	if (!s.empty()) {
+		note_font(role, int(std::lround(float(theme.font(role).px) * scale)));
 	}
 	const std::string t = f->elide(s, r.w);
 	const int         w = f->width(t);

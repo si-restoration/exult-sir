@@ -282,7 +282,13 @@ protected:
 		ignore_unused_variable_warning(bar);
 	}
 	virtual float title_bar_width() const {
-		return 320;
+		return search_w_ref;
+	}
+
+	// The id of the row of filters below the title bar, if the window has
+	// one (R3: every window puts it in the same place).
+	virtual std::string filter_row_id() const {
+		return std::string();
 	}
 	virtual void on_cancel() {
 		finish();

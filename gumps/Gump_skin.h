@@ -151,6 +151,10 @@ public:
 	int text(
 			const std::string& s, int ax, int ay, int halign, int valign, int classic_font, Mui_font_role role, Mui_colour fg,
 			Mui_colour bg, const TileRect* bounds = nullptr);
+	// The texts in the theme's role sizes at the menu scale (the list view,
+	// R4), instead of sizes matched to the classic fonts (dynamic gumps,
+	// whose art is laid out for those).
+	bool role_fonts = false;
 	// Plate behind a button's art, an arrow control, a groove and a knob.
 	void plate(const TileRect& r, bool pushed);
 	void arrow(const TileRect& r, Mui_icon which, bool pushed);

@@ -1,0 +1,815 @@
+# mod: uicq
+# timeout: 400
+# Keyboard (controller) alone, small screens (R11): in every window Tab reaches every control and
+# comes round, Enter or Space works the focused control, Esc backs out of a list or closes, and
+# every control is at least the minimum hit target, at 960x600, 1146x480 and 1280x800 (the Steam
+# Deck) and Menu size 150 at 960x600, in Enhanced and Modern. Run with tools/mui/tests/run.sh.
+wait 1500
+inv-gump free-avatar
+pause-world on
+inv-party 1 2
+inv-gather 1 2
+inv-clear 0
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new sword 599 0 1 bag:bag
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/inventory_group_by none
+# ===== ultima 960x600 Menu size 100
+display 960 600
+wait 600
+style ultima
+set-config config/gameplay/menu_scale 100
+wait 300
+open options gameplay/combat
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open journey
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open cheats
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open doctor
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open quests
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open menu
+wait 400
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open shell-demo
+wait 300
+ask Really do it?
+wait 400
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-answer no
+prompt-number 1 10 1 5
+wait 400
+expect-focus-walk
+expect-min-hit-size
+key return
+wait 300
+close
+wait 300
+inv-gump open
+wait 500
+inv-gump expect-focus-walk
+inv-gump expect-min-hit-size
+inv-gump expect-focus list
+inv-gump key tab
+inv-gump expect-focus close
+inv-gump key tab
+inv-gump expect-focus search
+inv-gump key tab
+inv-gump expect-focus group
+inv-gump key return
+inv-gump expect-list open
+inv-gump key down
+inv-gump key return
+inv-gump expect-list closed
+inv-gump expect-group item
+inv-gump key tab
+inv-gump expect-focus sort
+inv-gump key tab
+inv-gump expect-focus tree
+inv-gump key tab
+inv-gump expect-focus list
+inv-gump key tab
+inv-gump expect-focus close
+inv-gump key return
+wait 400
+inv-gump expect-open no
+inv-gump open
+wait 400
+inv-gump group-by companion
+inv-gump key escape
+wait 400
+inv-gump expect-open no
+# ===== ultima 1146x480 Menu size 100
+display 1146 480
+wait 600
+style ultima
+set-config config/gameplay/menu_scale 100
+wait 300
+open options gameplay/combat
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open journey
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open cheats
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open doctor
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open quests
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open menu
+wait 400
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open shell-demo
+wait 300
+ask Really do it?
+wait 400
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-answer no
+prompt-number 1 10 1 5
+wait 400
+expect-focus-walk
+expect-min-hit-size
+key return
+wait 300
+close
+wait 300
+inv-gump open
+wait 500
+inv-gump expect-focus-walk
+inv-gump expect-min-hit-size
+inv-gump expect-focus list
+inv-gump key tab
+inv-gump expect-focus close
+inv-gump key tab
+inv-gump expect-focus search
+inv-gump key tab
+inv-gump expect-focus group
+inv-gump key return
+inv-gump expect-list open
+inv-gump key down
+inv-gump key return
+inv-gump expect-list closed
+inv-gump expect-group item
+inv-gump key tab
+inv-gump expect-focus sort
+inv-gump key tab
+inv-gump expect-focus tree
+inv-gump key tab
+inv-gump expect-focus list
+inv-gump key tab
+inv-gump expect-focus close
+inv-gump key return
+wait 400
+inv-gump expect-open no
+inv-gump open
+wait 400
+inv-gump group-by companion
+inv-gump key escape
+wait 400
+inv-gump expect-open no
+# ===== ultima 1280x800 Menu size 100
+display 1280 800
+wait 600
+style ultima
+set-config config/gameplay/menu_scale 100
+wait 300
+open options gameplay/combat
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open journey
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open cheats
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open doctor
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open quests
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open menu
+wait 400
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open shell-demo
+wait 300
+ask Really do it?
+wait 400
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-answer no
+prompt-number 1 10 1 5
+wait 400
+expect-focus-walk
+expect-min-hit-size
+key return
+wait 300
+close
+wait 300
+inv-gump open
+wait 500
+inv-gump expect-focus-walk
+inv-gump expect-min-hit-size
+inv-gump expect-focus list
+inv-gump key tab
+inv-gump expect-focus close
+inv-gump key tab
+inv-gump expect-focus search
+inv-gump key tab
+inv-gump expect-focus group
+inv-gump key return
+inv-gump expect-list open
+inv-gump key down
+inv-gump key return
+inv-gump expect-list closed
+inv-gump expect-group item
+inv-gump key tab
+inv-gump expect-focus sort
+inv-gump key tab
+inv-gump expect-focus tree
+inv-gump key tab
+inv-gump expect-focus list
+inv-gump key tab
+inv-gump expect-focus close
+inv-gump key return
+wait 400
+inv-gump expect-open no
+inv-gump open
+wait 400
+inv-gump group-by companion
+inv-gump key escape
+wait 400
+inv-gump expect-open no
+# ===== ultima 960x600 Menu size 150
+display 960 600
+wait 600
+style ultima
+set-config config/gameplay/menu_scale 150
+wait 300
+open options gameplay/combat
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open journey
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open cheats
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open doctor
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open quests
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open menu
+wait 400
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open shell-demo
+wait 300
+ask Really do it?
+wait 400
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-answer no
+prompt-number 1 10 1 5
+wait 400
+expect-focus-walk
+expect-min-hit-size
+key return
+wait 300
+close
+wait 300
+inv-gump open
+wait 500
+inv-gump expect-focus-walk
+inv-gump expect-min-hit-size
+inv-gump expect-focus list
+inv-gump key tab
+inv-gump expect-focus close
+inv-gump key tab
+inv-gump expect-focus search
+inv-gump key tab
+inv-gump expect-focus group
+inv-gump key return
+inv-gump expect-list open
+inv-gump key down
+inv-gump key return
+inv-gump expect-list closed
+inv-gump expect-group item
+inv-gump key tab
+inv-gump expect-focus sort
+inv-gump key tab
+inv-gump expect-focus tree
+inv-gump key tab
+inv-gump expect-focus list
+inv-gump key tab
+inv-gump expect-focus close
+inv-gump key return
+wait 400
+inv-gump expect-open no
+inv-gump open
+wait 400
+inv-gump group-by companion
+inv-gump key escape
+wait 400
+inv-gump expect-open no
+# ===== modern 960x600 Menu size 100
+display 960 600
+wait 600
+style modern
+set-config config/gameplay/menu_scale 100
+wait 300
+open options gameplay/combat
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open journey
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open cheats
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open doctor
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open quests
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open menu
+wait 400
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open shell-demo
+wait 300
+ask Really do it?
+wait 400
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-answer no
+prompt-number 1 10 1 5
+wait 400
+expect-focus-walk
+expect-min-hit-size
+key return
+wait 300
+close
+wait 300
+inv-gump open
+wait 500
+inv-gump expect-focus-walk
+inv-gump expect-min-hit-size
+inv-gump expect-focus list
+inv-gump key tab
+inv-gump expect-focus close
+inv-gump key tab
+inv-gump expect-focus search
+inv-gump key tab
+inv-gump expect-focus group
+inv-gump key return
+inv-gump expect-list open
+inv-gump key down
+inv-gump key return
+inv-gump expect-list closed
+inv-gump expect-group item
+inv-gump key tab
+inv-gump expect-focus sort
+inv-gump key tab
+inv-gump expect-focus tree
+inv-gump key tab
+inv-gump expect-focus list
+inv-gump key tab
+inv-gump expect-focus close
+inv-gump key return
+wait 400
+inv-gump expect-open no
+inv-gump open
+wait 400
+inv-gump group-by companion
+inv-gump key escape
+wait 400
+inv-gump expect-open no
+# ===== modern 1146x480 Menu size 100
+display 1146 480
+wait 600
+style modern
+set-config config/gameplay/menu_scale 100
+wait 300
+open options gameplay/combat
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open journey
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open cheats
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open doctor
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open quests
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open menu
+wait 400
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open shell-demo
+wait 300
+ask Really do it?
+wait 400
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-answer no
+prompt-number 1 10 1 5
+wait 400
+expect-focus-walk
+expect-min-hit-size
+key return
+wait 300
+close
+wait 300
+inv-gump open
+wait 500
+inv-gump expect-focus-walk
+inv-gump expect-min-hit-size
+inv-gump expect-focus list
+inv-gump key tab
+inv-gump expect-focus close
+inv-gump key tab
+inv-gump expect-focus search
+inv-gump key tab
+inv-gump expect-focus group
+inv-gump key return
+inv-gump expect-list open
+inv-gump key down
+inv-gump key return
+inv-gump expect-list closed
+inv-gump expect-group item
+inv-gump key tab
+inv-gump expect-focus sort
+inv-gump key tab
+inv-gump expect-focus tree
+inv-gump key tab
+inv-gump expect-focus list
+inv-gump key tab
+inv-gump expect-focus close
+inv-gump key return
+wait 400
+inv-gump expect-open no
+inv-gump open
+wait 400
+inv-gump group-by companion
+inv-gump key escape
+wait 400
+inv-gump expect-open no
+# ===== modern 1280x800 Menu size 100
+display 1280 800
+wait 600
+style modern
+set-config config/gameplay/menu_scale 100
+wait 300
+open options gameplay/combat
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open journey
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open cheats
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open doctor
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open quests
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open menu
+wait 400
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open shell-demo
+wait 300
+ask Really do it?
+wait 400
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-answer no
+prompt-number 1 10 1 5
+wait 400
+expect-focus-walk
+expect-min-hit-size
+key return
+wait 300
+close
+wait 300
+inv-gump open
+wait 500
+inv-gump expect-focus-walk
+inv-gump expect-min-hit-size
+inv-gump expect-focus list
+inv-gump key tab
+inv-gump expect-focus close
+inv-gump key tab
+inv-gump expect-focus search
+inv-gump key tab
+inv-gump expect-focus group
+inv-gump key return
+inv-gump expect-list open
+inv-gump key down
+inv-gump key return
+inv-gump expect-list closed
+inv-gump expect-group item
+inv-gump key tab
+inv-gump expect-focus sort
+inv-gump key tab
+inv-gump expect-focus tree
+inv-gump key tab
+inv-gump expect-focus list
+inv-gump key tab
+inv-gump expect-focus close
+inv-gump key return
+wait 400
+inv-gump expect-open no
+inv-gump open
+wait 400
+inv-gump group-by companion
+inv-gump key escape
+wait 400
+inv-gump expect-open no
+# ===== modern 960x600 Menu size 150
+display 960 600
+wait 600
+style modern
+set-config config/gameplay/menu_scale 150
+wait 300
+open options gameplay/combat
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open journey
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open cheats
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open doctor
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open quests
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open menu
+wait 400
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open shell-demo
+wait 300
+ask Really do it?
+wait 400
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-answer no
+prompt-number 1 10 1 5
+wait 400
+expect-focus-walk
+expect-min-hit-size
+key return
+wait 300
+close
+wait 300
+inv-gump open
+wait 500
+inv-gump expect-focus-walk
+inv-gump expect-min-hit-size
+inv-gump expect-focus list
+inv-gump key tab
+inv-gump expect-focus close
+inv-gump key tab
+inv-gump expect-focus search
+inv-gump key tab
+inv-gump expect-focus group
+inv-gump key return
+inv-gump expect-list open
+inv-gump key down
+inv-gump key return
+inv-gump expect-list closed
+inv-gump expect-group item
+inv-gump key tab
+inv-gump expect-focus sort
+inv-gump key tab
+inv-gump expect-focus tree
+inv-gump key tab
+inv-gump expect-focus list
+inv-gump key tab
+inv-gump expect-focus close
+inv-gump key return
+wait 400
+inv-gump expect-open no
+inv-gump open
+wait 400
+inv-gump group-by companion
+inv-gump key escape
+wait 400
+inv-gump expect-open no
+display 1280 800
+set-config config/gameplay/menu_scale none
+set-config config/gameplay/inventory_group_by none
+style modern
+pause-world off
+quit

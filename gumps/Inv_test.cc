@@ -50,6 +50,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include <fstream>
 #include <iostream>
 #include <map>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -872,6 +873,45 @@ namespace {
 			const int row  = std::max(1, int(std::lround(32 * g->ui_scale())));
 			const int want = Mui_tree::box_size(row);
 			report(t && t->get_box_px() == want, "inv-gump tree-box " + std::to_string(want), t ? std::to_string(t->get_box_px()) : "no tree");
+		} else if (sub == "expect-focus-walk") {
+			// Tab alone reaches search, Group by, Sort, the tree, the list and the X, and comes round.
+			std::set<std::string> seen;
+			const auto            start = g->get_focus();
+			for (int i = 0; i < 8; i++) {
+				g->key_for_test(SDLK_TAB);
+				seen.insert(Inventory_gump::focus_name(g->get_focus()));
+				if (g->get_focus() == start) {
+					break;
+				}
+			}
+			std::string missing;
+			for (const char* want : {"search", "group", "sort", "tree", "list", "close"}) {
+				if (!seen.count(want)) {
+					missing += std::string(" ") + want;
+				}
+			}
+			report(missing.empty() && g->get_focus() == start, "inv-gump focus-walk", missing.empty() ? "did not come round" : missing);
+		} else if (sub == "key") {
+			// key NAME: a key to the screen as it would get it (tab, return, escape, up, down, left, right, space).
+			std::string name;
+			args >> name;
+			const SDL_Keycode k = name == "tab" ? SDLK_TAB : name == "return" ? SDLK_RETURN : name == "escape" ? SDLK_ESCAPE
+								: name == "up" ? SDLK_UP : name == "down" ? SDLK_DOWN : name == "left" ? SDLK_LEFT
+								: name == "right" ? SDLK_RIGHT : SDLK_SPACE;
+			g->key_for_test(k);
+		} else if (sub == "expect-min-hit-size") {
+			// Every control is at least the minimum hit target (32 reference pixels, 24 display pixels).
+			gwin->set_all_dirty();
+			gwin->paint();
+			const int   min = std::max(24, int(std::lround(32 * g->ui_scale())) - 1);
+			std::string small;
+			const auto  rects = g->focus_rects();
+			for (const auto& [id, r] : rects) {
+				if (r.w < min || r.h < min) {
+					small += " " + id + " " + std::to_string(r.w) + "x" + std::to_string(r.h);
+				}
+			}
+			report(small.empty() && !rects.empty(), "inv-gump min-hit-size " + std::to_string(min), small);
 		} else if (sub == "expect-list") {
 			// expect-list open|closed: the Group by or Sort list.
 			std::string want;

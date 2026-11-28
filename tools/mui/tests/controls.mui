@@ -8,6 +8,7 @@
 display 1280 800
 wait 1500
 inv-gump free-avatar
+pause-world on
 inv-party 1 2
 inv-gather 1 2
 set-config config/gameplay/menu_opacity none
@@ -72,4 +73,5 @@ wait 400
 inv-gump expect-tree-box
 inv-gump close
 style modern
+pause-world off
 quit

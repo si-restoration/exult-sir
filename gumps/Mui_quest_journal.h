@@ -57,6 +57,10 @@ protected:
 	std::string default_help() const override;
 	void        preferred_size(float& w, float& h) const override;
 
+	std::string filter_row_id() const override {
+		return "quests.filters";
+	}
+
 private:
 	enum class Sort {
 		recent,

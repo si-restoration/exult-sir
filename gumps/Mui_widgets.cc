@@ -29,6 +29,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <SDL3/SDL_timer.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cctype>
 #include <cstdlib>
 #include <functional>
@@ -770,7 +771,8 @@ Mui_list::Mui_list(std::string id_, std::vector<std::string> rows_, int sel)
 }
 
 void Mui_list::measure(Mui_painter& p, int avail_w, int& w, int& h) {
-	row_px = p.px(row_ref > 0 ? row_ref : metrics(p).row_h);
+	// A row is never smaller than a control: the minimum hit target (R11).
+	row_px = p.px(row_ref > 0 ? std::max(row_ref, metrics(p).control_h) : metrics(p).row_h);
 	w      = avail_w;
 	h      = row_px * std::max(1, std::min(visible_rows, std::max(1, int(rows.size()))));
 }
@@ -1395,6 +1397,7 @@ void Mui_text_field::paint(Mui_painter& p) {
 	}
 	p.push_clip(tr);
 	if (!text.empty()) {
+		Mui_painter::note_font(Mui_font_role::body, int(std::lround(float(p.get_theme().font(Mui_font_role::body).px) * p.get_scale())));
 		f->draw(p.get_buf(), text, tr.x - offset, tr.y + (tr.h - f->height()) / 2, p.col(Mui_colour::text), fill);
 	}
 	if (foc && (SDL_GetTicks() / 500) % 2 == 0) {
