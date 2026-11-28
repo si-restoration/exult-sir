@@ -62,6 +62,7 @@ struct Shaded_weather_input {
 	bool                             fog           = false;    // A started Fog_effect.
 	bool                             rain          = false;
 	bool                             snow          = false;
+	std::vector<Shaded_cloud_source> lit_clouds;    // The clouds as last lit (see Shaded_light::cloud_step_ms).
 };
 
 /*

@@ -2834,6 +2834,9 @@ Shaded_light::Shaded_light()
 	params.night_tint = std::min(params.night_tint, 1.0f);
 	env_switch("EXULT_SHADED_WEATHER", params.weather);
 	env_percent("EXULT_SHADED_CLOUD_SHADOWS", params.cloud_shadows);
+	if (const char* step = std::getenv("EXULT_SHADED_CLOUD_STEP"); step && *step) {
+		cloud_step_ms = std::clamp(std::atoi(step), 0, 5000);
+	}
 	params.cloud_shadows = std::min(params.cloud_shadows, 1.0f);
 	env_percent("EXULT_SHADED_OVERCAST_SOFTEN", params.overcast_soften);
 	params.overcast_soften = std::min(params.overcast_soften, 1.0f);
@@ -2865,6 +2868,10 @@ Shaded_light::Shaded_light()
 	// Light the whole game area afresh after each lit paint and compare.
 	const char* ver = std::getenv("EXULT_SHADED_VERIFY");
 	verify_on       = ver && *ver && *ver != '0';
+	if (verify_on) {
+		// A debug check left in the environment makes every lit frame 5 to 45 times slower.
+		std::cout << "SHADED: EXULT_SHADED_VERIFY is set: every lit paint is checked against a full relight (debug only, slow)" << std::endl;
+	}
 	record_on       = enabled;
 	params.enabled  = enabled ? 1 : 0;
 	if (record_on) {
@@ -3713,7 +3720,17 @@ bool Shaded_light::prepare_weather() {
 	uint64_t hash = 14695981039346656037ull;
 	if (cloud_shadows_shown()) {
 		const Clock::time_point start = Clock::now();
-		for (const Shaded_cloud_source& c : in.clouds) {
+		// Lit positions: those of the last step, until cloud_step_ms has
+		// passed or the clouds are not the same ones.
+		bool same = in.lit_clouds.size() == in.clouds.size();
+		for (size_t i = 0; same && i < in.clouds.size(); i++) {
+			same = in.lit_clouds[i].frame == in.clouds[i].frame;
+		}
+		if (!same || start - cloud_latch_at >= std::chrono::milliseconds(cloud_step_ms)) {
+			in.lit_clouds    = in.clouds;
+			cloud_latch_at = start;
+		}
+		for (const Shaded_cloud_source& c : in.lit_clouds) {
 			if (!c.frame || !c.frame->is_rle()) {
 				continue;
 			}

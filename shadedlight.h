@@ -1522,6 +1522,11 @@ private:
 	std::unordered_map<const Shape_frame*, int32_t> cloud_mask_cache;    // Frame to index in weather_set.masks.
 	int                  cloud_mask_blur = -1;    // Blur of the cached masks.
 	std::string          cloud_mask_game;
+	// The clouds as lit: the effect moves them every 100 ms, and each step
+	// would relight the whole game area, so the shadows follow in steps of
+	// cloud_step_ms (EXULT_SHADED_CLOUD_STEP; 0 = every paint).
+	Clock::time_point                cloud_latch_at;
+	int                              cloud_step_ms = 250;
 	// The weather palettes (FOG, LIGHTNING; raw 6-bit, 768 each) and the
 	// fog tables fitted to FOG, built once per game.
 	std::vector<std::vector<uint8_t>> weather_pals;
