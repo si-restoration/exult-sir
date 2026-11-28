@@ -2230,6 +2230,52 @@ static void Apply_night_tint(const uint8_t* in768, float weight, uint8_t* out768
 	}
 }
 
+// The least green (6-bit) a lamp-lit colour c of palette index i may have,
+// read as gains over DAY: amber keeps green's gain at least blue's, at least
+// halfway from blue's to red's (level with blue under a red gain is pink)
+// and at least 0.8 of red's, and never above red's. A channel DAY barely
+// has (under 6 of 63) says nothing about the light and is left out; with
+// green or red missing there is no bound (returns c[1]).
+static float Warm_green_need(const float c[3], const uint8_t* day768, int i) {
+	constexpr int min_day = 6;
+	const int     dr = day768[3 * i], dg = day768[3 * i + 1], db = day768[3 * i + 2];
+	if (dg < min_day || dr < min_day) {
+		return c[1];
+	}
+	const float gain_r = c[0] / static_cast<float>(dr);
+	float       need   = 0.8f * gain_r;
+	if (db >= min_day) {
+		const float gain_b = c[2] / static_cast<float>(db);
+		need               = std::max({need, gain_b, 0.5f * (gain_r + gain_b)});
+	}
+	return std::min(need, gain_r) * static_cast<float>(dg);
+}
+
+// A ramp colour c (6-bit) of index i between the night and a warmed light
+// stop: where the light's gain over DAY is warm (red over blue), green is
+// lifted to Warm_green_need, as warm_stop does for the stop itself. A night
+// stop that is pink for a colour would otherwise carry pink into the
+// falloff. lift (0..1) eases it in from the night.
+static void Warm_ramp_green(float c[3], const uint8_t* day768, int i, float lift) {
+	const int dr = day768[3 * i], db = day768[3 * i + 2];
+	if (dr <= 0 || static_cast<float>(db) * c[0] <= static_cast<float>(dr) * c[2]) {
+		return;    // Not warm: red's gain is not above blue's.
+	}
+	const int dg = day768[3 * i + 1];
+	if (dg >= 6 && dr >= 6) {
+		// Nor above red's gain: the mid-ramp lifts towards blue would turn a
+		// red cloth orange.
+		const float cap = c[0] * static_cast<float>(dg) / static_cast<float>(dr);
+		if (c[1] > cap) {
+			c[1] -= (c[1] - cap) * lift;
+		}
+	}
+	const float need = Warm_green_need(c, day768, i);
+	if (c[1] < need) {
+		c[1] = std::min(c[1] + (need - c[1]) * lift, 63.0f);
+	}
+}
+
 void Shaded_cpu::warm_stop(const uint8_t* stop768, const uint8_t* day768, float warmth, uint8_t* out768) {
 	std::memcpy(out768, stop768, 768);
 	if (warmth <= 0.0f) {
@@ -2249,19 +2295,14 @@ void Shaded_cpu::warm_stop(const uint8_t* stop768, const uint8_t* day768, float 
 			const float warm = std::min(w[k] * scale, 63.0f);
 			mix[k]           = static_cast<float>(stop768[3 * i + k]) + (warm - static_cast<float>(stop768[3 * i + k])) * warmth;
 		}
-		// Lamplight tints a colour the way amber does: as a gain over DAY,
-		// green at least blue's and at least 0.8 of red's. SI's CANDLE takes
-		// more green than blue from neutral stone, so half of it (the default
-		// warmth) still left pink pools and a magenta falloff, and redder
-		// than DAY brick (exult#1017, magenta2 report). Lift green to the
-		// bound, then scale back to the stop's luminance.
-		const float day_g  = static_cast<float>(day768[3 * i + 1]) + 1.0f;
-		const float gain_r = mix[0] / (static_cast<float>(day768[3 * i]) + 1.0f);
-		const float gain_g = mix[1] / day_g;
-		const float gain_b = mix[2] / (static_cast<float>(day768[3 * i + 2]) + 1.0f);
-		const float need_g = std::max(gain_b, gain[1] * gain_r);
-		if (gain_g < need_g) {
-			mix[1]          = need_g * day_g;
+		// Lamplight tints a colour the way amber does (Warm_green_need). SI's
+		// CANDLE takes more green than blue from neutral stone, so half of it
+		// (the default warmth) still left pink pools and a magenta falloff,
+		// and redder than DAY brick (exult#1017, magenta2 report). Lift green
+		// to the bound, then scale back to the stop's luminance.
+		const float need_g = Warm_green_need(mix, day768, i);
+		if (mix[1] < need_g) {
+			mix[1]          = need_g;
 			const float ym  = 0.299f * mix[0] + 0.587f * mix[1] + 0.114f * mix[2];
 			const float fit = ym > 0.01f ? y / ym : 1.0f;
 			for (float& v : mix) {
@@ -2408,6 +2449,11 @@ void Shaded_cpu::build_remap(
 				green += static_cast<int>(std::lround(static_cast<float>(c[2] - green) * 4.0f * t * (1.0f - t)));
 			}
 			c[1] = std::min(green, 63);
+			if (warmth > 0.0f && seg >= 1 && t > 0.0f) {
+				float cf[3] = {static_cast<float>(c[0]), static_cast<float>(c[1]), static_cast<float>(c[2])};
+				Warm_ramp_green(cf, day, i, std::min(3.0f * t, 1.0f));
+				c[1] = static_cast<int>(std::lround(cf[1]));
+			}
 			float lab[3];
 			colour_lab(c[0], c[1], c[2], lab);
 			// Nearest DAY colour, not letting the snap lose the green again.
@@ -2418,10 +2464,11 @@ void Shaded_cpu::build_remap(
 				const float da    = lab[1] - day_lab[j][1];
 				const float db    = lab[2] - day_lab[j][2];
 				const float short_g = std::max(0.0f, static_cast<float>(c[1] - day[3 * j + 1]) - 1.0f);
-				// Nor pick a colour more magenta (red and blue over green)
-				// than wanted: warm light on a blue cloth snapped to purple.
+				// Nor pick a colour more pink or magenta (green under the
+				// mean of red and blue) than wanted: warm light on blue cloth
+				// snapped to purple, on warm grey stone to dusky pink.
 				auto magenta = [](int r, int g, int b) {
-					return static_cast<float>(std::min(r, b) - g);
+					return 0.5f * static_cast<float>(r + b) - static_cast<float>(g);
 				};
 				const float to_mag = std::max(
 						0.0f, magenta(day[3 * j], day[3 * j + 1], day[3 * j + 2]) - std::max(magenta(c[0], c[1], c[2]), 0.0f));
@@ -2540,6 +2587,9 @@ void Shaded_cpu::build_colour_ramp(
 			c[1]             = std::max(c[1], std::min(lo_g, hi_g));
 			if (colours[seg + 1] && colours[seg + 1][3 * i] >= colours[seg + 1][3 * i + 2] && c[1] < c[2]) {
 				c[1] += (c[2] - c[1]) * 4.0f * t * (1.0f - t);
+			}
+			if (warmth > 0.0f && seg >= 1 && t > 0.0f) {
+				Warm_ramp_green(c, day, i, std::min(3.0f * t, 1.0f));
 			}
 			uint32_t m = 0xff000000u, a = 0xff000000u;
 			for (int k = 0; k < 3; k++) {
