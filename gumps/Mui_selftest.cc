@@ -28,6 +28,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Gump_manager.h"
 #include "Mui_dialogue_test.h"
 #include "Mui_journey_log.h"
+#include "Mui_quest_journal.h"
 #include "Mui_router.h"
 #include "Mui_window.h"
 #include "Newfile_gump.h"
@@ -42,6 +43,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "keyactions.h"
 #include "listfiles.h"
 #include "mouse.h"
+#include "questlog.h"
 #include "ucmachine.h"
 #include "vgafile.h"
 
@@ -315,6 +317,11 @@ namespace {
 				std::cout << "MUI-TEST info journey closed, restored " << (restored ? "yes" : "no") << std::endl;
 			} else {
 				ActionFileGump(nullptr);
+			}
+		} else if (what == "quests") {
+			if (!Mui::open_quest_journal()) {
+				st.log_open = false;
+				expect(false, "open quests", "not available (classic style or no quests.txt)");
 			}
 		} else if (what == "options") {
 			if (!Mui::open_options(arg.empty() ? nullptr : arg.c_str())) {
@@ -701,6 +708,86 @@ namespace {
 		} else if (cmd == "expect-restored") {
 			const bool want = rest == "yes";
 			expect(st.restored == want, "journey restored " + rest, st.restored ? "yes" : "no");
+		} else if (cmd == "set-flag") {
+			// set-flag N on|off: set a global flag (a test helper).
+			int         num = 0;
+			std::string onoff;
+			args >> num >> onoff;
+			gwin->get_usecode()->set_global_flag(num, onoff == "on");
+		} else if (cmd == "set-npc-flag") {
+			// set-npc-flag NPC FLAG on|off: set an object flag of an NPC (a test helper).
+			int         npc = -1;
+			int         flg = 0;
+			std::string onoff;
+			args >> npc >> flg >> onoff;
+			Actor* a = gwin->get_npc(npc);
+			if (!a) {
+				expect(false, "set-npc-flag " + rest, "no such NPC");
+			} else if (onoff == "on") {
+				a->set_flag(flg);
+			} else {
+				a->clear_flag(flg);
+			}
+		} else if (cmd == "set-day") {
+			// set-day N: move the game clock to day N (a test helper).
+			int day = 0;
+			args >> day;
+			gwin->get_clock()->set_day(day);
+		} else if (cmd == "quest-eval") {
+			// Evaluate the quests now instead of waiting for the clock.
+			Quest_log::get_instance().evaluate();
+		} else if (cmd == "expect-quest") {
+			// expect-quest ID unknown|known|started|completed|failed
+			std::string qid;
+			std::string want;
+			args >> qid >> want;
+			const std::string got = quest_status_name(Quest_log::get_instance().get_state().status(qid));
+			expect(got == want, "quest " + rest, got);
+		} else if (cmd == "expect-quest-day") {
+			// expect-quest-day ID N: the day a quest last changed (-1 = blank).
+			std::string qid;
+			int         want = 0;
+			args >> qid >> want;
+			const auto* e   = Quest_log::get_instance().get_state().find(qid);
+			const int   got = e ? e->day : -2;
+			expect(got == want, "quest day " + rest, std::to_string(got));
+		} else if (cmd == "quest-dump") {
+			// Evaluate, then print every quest of the file: id, state, day.
+			auto& ql = Quest_log::get_instance();
+			ql.evaluate();
+			int n = 0;
+			for (const auto& d : ql.get_defs().quests()) {
+				const auto* e = ql.get_state().find(d.id);
+				std::cout << "MUI-TEST info quest " << d.id << " "
+						  << quest_status_name(e ? e->state : Quest_status::unknown) << " day "
+						  << (e ? e->day : -1) << std::endl;
+				n++;
+			}
+			std::cout << "MUI-TEST info quests " << n << std::endl;
+		} else if (cmd == "expect-quest-count") {
+			// Quests listed by the open Quest Journal (after its filters);
+			// with none open, the quests the Avatar knows.
+			int want = 0;
+			args >> want;
+			int got = 0;
+			if (auto* qw = dynamic_cast<Mui_quest_window*>(win)) {
+				got = qw->shown_count();
+			} else {
+				for (const auto& e : Quest_log::get_instance().get_state().entries()) {
+					got += e.state != Quest_status::unknown ? 1 : 0;
+				}
+			}
+			expect(got == want, "quest count " + rest, std::to_string(got));
+		} else if (cmd == "expect-quest-selected") {
+			auto*             qw  = dynamic_cast<Mui_quest_window*>(win);
+			const std::string got = qw ? qw->selected_id() : "no Quest Journal";
+			expect(got == rest, "quest selected " + rest, got);
+		} else if (cmd == "select-quest") {
+			// By title, in the list as it is now.
+			auto* qw = dynamic_cast<Mui_quest_window*>(win);
+			if (!qw || !qw->select_by_title(rest)) {
+				expect(false, "select-quest " + rest, qw ? "no such quest listed" : "no Quest Journal");
+			}
 		} else if (cmd == "close") {
 			if (win) {
 				win->finish();

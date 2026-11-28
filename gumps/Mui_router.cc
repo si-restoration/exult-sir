@@ -30,11 +30,13 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_game_menu.h"
 #include "Mui_journey_log.h"
 #include "Mui_options.h"
+#include "Mui_quest_journal.h"
 #include "Mui_theme.h"
 #include "cheat.h"
 #include "exult.h"
 #include "gamewin.h"
 #include "mouse.h"
+#include "questlog.h"
 
 #include <algorithm>
 
@@ -115,6 +117,17 @@ namespace Mui {
 		return true;
 	}
 
+	bool open_quest_journal() {
+		if (!themed() || !Quest_log::get_instance().available()) {
+			return false;
+		}
+		Quest_log::get_instance().evaluate();
+		Game_window*     gwin = Game_window::get_instance();
+		Mui_quest_window journal;
+		gwin->get_gump_man()->do_modal_gump(&journal, Mouse::hand);
+		gwin->set_all_dirty();
+		return true;
+	}
 	bool open_cheats() {
 		if (!themed() || !cheat() || !cheat.get_cheat_screen()) {
 			return false;
