@@ -166,7 +166,7 @@ void Gump_skin::compose(Image_buffer8* art) {
 	}
 	std::vector<char> used(static_cast<size_t>(ah), 0);
 	for (int y = 0; y < ah; y++) {
-		const unsigned char* row = src + y * apitch;
+		const unsigned char* row     = src + y * apitch;
 		used[static_cast<size_t>(y)] = std::any_of(row, row + aw, [](unsigned char pix) {
 			return pix != 255;
 		});
@@ -235,8 +235,8 @@ TileRect Gump_skin::tab_rect(const TileRect& check_rect, const TileRect& check_t
 		return TileRect(0, 0, 0, 0);
 	}
 	const TileRect tab(
-			check_rect.x + check_rect.w / 2 - default_tab_w / 2, check_rect.y + check_rect.h / 2 - default_tab_h / 2,
-			default_tab_w, default_tab_h);
+			check_rect.x + check_rect.w / 2 - default_tab_w / 2, check_rect.y + check_rect.h / 2 - default_tab_h / 2, default_tab_w,
+			default_tab_h);
 	return tab.intersect(bounds);
 }
 
@@ -258,8 +258,8 @@ bool Gump_skin::base_valid(const TileRect& panel_rect, const TileRect& tab_rect,
 	}
 	const int pitch = static_cast<int>(buf->get_line_width());
 	for (int y = 0; y < h; y++) {
-		std::memcpy(buf->get_bits() + y * pitch, base.data() + static_cast<size_t>(y) * static_cast<size_t>(w),
-					static_cast<size_t>(w));
+		std::memcpy(
+				buf->get_bits() + y * pitch, base.data() + static_cast<size_t>(y) * static_cast<size_t>(w), static_cast<size_t>(w));
 	}
 	return true;
 }
@@ -271,8 +271,8 @@ void Gump_skin::store_base() {
 	base.resize(static_cast<size_t>(w) * static_cast<size_t>(h));
 	const int pitch = static_cast<int>(buf->get_line_width());
 	for (int y = 0; y < h; y++) {
-		std::memcpy(base.data() + static_cast<size_t>(y) * static_cast<size_t>(w), buf->get_bits() + y * pitch,
-					static_cast<size_t>(w));
+		std::memcpy(
+				base.data() + static_cast<size_t>(y) * static_cast<size_t>(w), buf->get_bits() + y * pitch, static_cast<size_t>(w));
 	}
 	base_key = pending_key;
 	has_base = true;
@@ -287,9 +287,9 @@ void Gump_skin::panel(const TileRect& r, const TileRect& tab) {
 	if (r.w <= 0 || r.h <= 0) {
 		return;
 	}
-	Mui_painter&   p    = *paint;
-	const auto&    th   = *theme_ptr;
-	const TileRect page = to_skin(r);
+	Mui_painter&   p     = *paint;
+	const auto&    th    = *theme_ptr;
+	const TileRect page  = to_skin(r);
 	TileRect       outer = page;
 	outer.enlarge(static_cast<int>(std::lround(frame_ring * std::min(sx, sy))));
 	const int bev = std::max(1, p.px(2));

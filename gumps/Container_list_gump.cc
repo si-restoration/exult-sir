@@ -166,7 +166,7 @@ Container_list_gump::~Container_list_gump() {
  */
 
 void Container_list_gump::set_picture() {
-	const int shnum  = get_shapenum();
+	const int shnum = get_shapenum();
 	TileRect  area{};
 	int       checkx = 0;
 	int       checky = 0;
@@ -223,8 +223,8 @@ TileRect Container_list_gump::get_rect() const {
 	TileRect           rect(x, y, total_w(layout), layout.bg_height);
 	const Shape_frame* frame = get_shape();
 	if (frame) {
-		rect = rect.add(TileRect(
-				x + pic_x - frame->get_xleft(), y + pic_y - frame->get_yabove(), frame->get_width(), frame->get_height()));
+		rect = rect.add(
+				TileRect(x + pic_x - frame->get_xleft(), y + pic_y - frame->get_yabove(), frame->get_width(), frame->get_height()));
 	}
 	return rect;
 }
@@ -487,8 +487,8 @@ void Container_list_gump::paint_title() {
 	const int      font = layout.title_font;
 
 	// Centred between the arrows.
-	const std::string title
-			= Dynamic_list_widget::fit_text(font, container ? Dynamic_list_widget::display_name(container) : std::string(), tw - 28);
+	const std::string title = Dynamic_list_widget::fit_text(
+			font, container ? Dynamic_list_widget::display_name(container) : std::string(), tw - 28);
 	sman->paint_text(font, title.c_str(), tx + (tw - sman->get_text_width(font, title.c_str())) / 2, ty - 2);
 	if (tw > 8) {
 		ib->fill_hline8(ink, tw - 8, tx + 4, ty + 8);
@@ -609,10 +609,10 @@ namespace {
 void Container_list_gump::paint_skin(Gump_skin& skin) {
 	// The panel covers the art's opaque pixels, not the transparent margin
 	// and roller ends, so its frame stays on screen.
-	const TileRect art = Gump_skin::art_bounds(background);
-	const Panel_box pb = panel_box(layout, art.x, art.y, art.w, art.h);
-	const TileRect panel(x + pb.x, y + pb.y, pb.w, pb.h);
-	const TileRect none(0, 0, 0, 0);
+	const TileRect  art = Gump_skin::art_bounds(background);
+	const Panel_box pb  = panel_box(layout, art.x, art.y, art.w, art.h);
+	const TileRect  panel(x + pb.x, y + pb.y, pb.w, pb.h);
+	const TileRect  none(0, 0, 0, 0);
 	if (!skin.base_valid(panel, none, none)) {
 		skin.panel(panel, none);
 		skin.store_base();
@@ -667,8 +667,9 @@ void Container_list_gump::paint_skin(Gump_skin& skin) {
 		for (const char* line : lines) {
 			if (*line) {
 				const TileRect line_r(px, ly, pw, 8);
-				skin.text(line, px + pw / 2, ly, 2, 0, layout.panel_small_font, Mui_font_role::small, Mui_colour::text,
-						  Mui_colour::panel, &line_r);
+				skin.text(
+						line, px + pw / 2, ly, 2, 0, layout.panel_small_font, Mui_font_role::small, Mui_colour::text,
+						Mui_colour::panel, &line_r);
 			}
 			ly += 8;
 		}

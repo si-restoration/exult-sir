@@ -270,8 +270,7 @@ Dynamic_slider::Part Dynamic_slider::hit_part(int mx, int my) const {
 TileRect Dynamic_slider::part_rect(Part p) const {
 	// A frame's rect with its hotspot at (hx, hy), slider-local.
 	auto frame_rect = [](const Shape_frame* sf, int hx, int hy) {
-		return sf ? TileRect(hx - sf->get_xleft(), hy - sf->get_yabove(), sf->get_width(), sf->get_height())
-				  : TileRect(0, 0, 0, 0);
+		return sf ? TileRect(hx - sf->get_xleft(), hy - sf->get_yabove(), sf->get_width(), sf->get_height()) : TileRect(0, 0, 0, 0);
 	};
 	const Shape_frame* tf = thumb.get_shape();
 	const Shape_frame* df = dec_btn ? dec_btn->get_shape() : nullptr;
