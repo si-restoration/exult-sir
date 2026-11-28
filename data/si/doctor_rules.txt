@@ -49,10 +49,10 @@ dupres_shield|warning|item|+BANES_RELEASED -WANTONNESS_BANE_DEAD|shape=490 min=1
 # (content/sifixes/src/misc/inn_keys.uc:30-35, si_shapes.uc:330,400).
 # ignore= lists the qualities that are locked without any key on a new
 # game (keys handed out by usecode later, or doors opened by other means);
-# found by running the check-up on a new game.
+# found with run-headless-save.sh -c on a new sir_test game.
 locked_without_key|warning|keys|always|key=641 doors=270,376,432,433 locked=2 containers=522 ignore=0,3,4,5,6,7,11,15,24,25,40,50,51,61,79,81,82,84,85,89,94,97,102,103,104,117,122,135,139,141,179,180,194,200,202,203,211,223,230,231,232,233,234,235,238,239,241,254,255|Something is locked and no key for it exists
 
 # Generic consistency checks. A new game already has bodies of NPCs who are
 # alive (Gwenno 149, Murder7 184, the automatons 1Auto-4Auto 197, 228-230,
-# Larry 231 and Stan 232), placed by the game; found on a new game.
+# Larry 231 and Stan 232), placed by the game; found on a new sir_test game.
 orphans|error|orphans|always|ignore=149,184,197,228,229,230,231,232|Object tree problem

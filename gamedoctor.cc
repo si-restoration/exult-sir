@@ -102,9 +102,9 @@ namespace {
 			base = 16;
 			text.remove_prefix(2);
 		}
-		unsigned    value = 0;
-		const auto* end   = text.data() + text.size();
-		auto [ptr, ec]    = std::from_chars(text.data(), end, value, base);
+		unsigned value = 0;
+		const auto* end = text.data() + text.size();
+		auto [ptr, ec]  = std::from_chars(text.data(), end, value, base);
 		if (text.empty() || ec != std::errc() || ptr != end) {
 			return std::nullopt;
 		}
@@ -229,7 +229,8 @@ void Game_doctor::load_flags() {
 	auto at = [](const std::vector<std::optional<std::string>>& v, size_t i) {
 		return i < v.size() && v[i] ? *v[i] : std::string();
 	};
-	const size_t count = std::max({base.names.size(), base.descriptions.size(), patch.names.size(), patch.descriptions.size()});
+	const size_t count = std::max(
+			{base.names.size(), base.descriptions.size(), patch.names.size(), patch.descriptions.size()});
 	for (size_t i = 0; i < count; i++) {
 		Flag_info info;
 		info.num                    = static_cast<unsigned>(i);
@@ -293,13 +294,10 @@ std::vector<Game_doctor::Flag_info> Game_doctor::search_flags(std::string_view t
 		if (usecode != nullptr && *number < Usecode_machine::max_num_gflags) {
 			Flag_info info;
 			info.num = *number;
-			out.insert(
-					std::upper_bound(
-							out.begin(), out.end(), info.num,
-							[](unsigned n, const Flag_info& f) {
-								return n < f.num;
-							}),
-					info);
+			out.insert(std::upper_bound(out.begin(), out.end(), info.num, [](unsigned n, const Flag_info& f) {
+						   return n < f.num;
+					   }),
+					   info);
 		}
 	}
 	return out;
@@ -309,6 +307,7 @@ bool Game_doctor::flag_value(unsigned num) const {
 	auto* usecode = gwin != nullptr ? gwin->get_usecode() : nullptr;
 	return usecode != nullptr && usecode->get_global_flag_bool(static_cast<int>(num));
 }
+
 
 //
 // Log capture.
@@ -350,42 +349,13 @@ std::vector<std::string> Game_doctor::recent_log(size_t n) const {
 
 std::string Game_doctor::schedule_name(int type) {
 	// In the order of Schedule::Schedule_types.
-	static const char* const names[]
-			= {"combat",
-			   "horiz_pace",
-			   "vert_pace",
-			   "talk",
-			   "dance",
-			   "eat",
-			   "farm",
-			   "tend_shop",
-			   "miner",
-			   "hound",
-			   "stand",
-			   "loiter",
-			   "wander",
-			   "blacksmith",
-			   "sleep",
-			   "wait",
-			   "sit",
-			   "graze",
-			   "bake",
-			   "sew",
-			   "shy",
-			   "lab",
-			   "thief",
-			   "waiter",
-			   "special",
-			   "kid_games",
-			   "eat_at_inn",
-			   "duel",
-			   "preach",
-			   "patrol",
-			   "desk_work",
-			   "follow_avatar",
-			   "walk_to_schedule",
-			   "street_maintenance",
-			   "arrest_avatar"};
+	static const char* const names[] = {
+			"combat",     "horiz_pace", "vert_pace", "talk",       "dance",    "eat",           "farm",
+			"tend_shop",  "miner",      "hound",     "stand",      "loiter",   "wander",        "blacksmith",
+			"sleep",      "wait",       "sit",       "graze",      "bake",     "sew",           "shy",
+			"lab",        "thief",      "waiter",    "special",    "kid_games", "eat_at_inn",   "duel",
+			"preach",     "patrol",     "desk_work", "follow_avatar", "walk_to_schedule", "street_maintenance",
+			"arrest_avatar"};
 	static_assert(std::size(names) == Schedule::arrest_avatar + 1, "schedule names out of step");
 	if (type >= 0 && static_cast<size_t>(type) < std::size(names)) {
 		return names[type];
@@ -528,18 +498,18 @@ Game_doctor::Npc_info Game_doctor::npc_info(int num) const {
 			info.body_where += info.body_where.empty() ? owner : " > " + owner;
 		}
 	}
-	info.schedule                                         = npc->get_schedule_type();
-	info.schedule_name                                    = schedule_name(info.schedule);
-	info.alignment                                        = npc->get_alignment();
-	info.alignment_name                                   = alignment_name(info.alignment);
+	info.schedule       = npc->get_schedule_type();
+	info.schedule_name  = schedule_name(info.schedule);
+	info.alignment      = npc->get_alignment();
+	info.alignment_name = alignment_name(info.alignment);
 	static const std::pair<int, const char*> flag_names[] = {
-			{   Obj_flags::asleep,    "asleep"},
-			{  Obj_flags::charmed,   "charmed"},
-			{   Obj_flags::cursed,    "cursed"},
+			{Obj_flags::asleep,    "asleep"   },
+			{Obj_flags::charmed,   "charmed"  },
+			{Obj_flags::cursed,    "cursed"   },
 			{Obj_flags::invisible, "invisible"},
 			{Obj_flags::paralyzed, "paralysed"},
-			{ Obj_flags::poisoned,  "poisoned"},
-			{      Obj_flags::met,       "met"}
+			{Obj_flags::poisoned,  "poisoned" },
+			{Obj_flags::met,       "met"      }
     };
 	if (info.in_party) {
 		info.flags.emplace_back("in party");
@@ -553,9 +523,8 @@ Game_doctor::Npc_info Game_doctor::npc_info(int num) const {
 	info.strength = npc->get_property(Actor::strength);
 	Recursive_object_iterator next(npc->get_objects());
 	while (Game_object* item = next.get_next()) {
-		info.inventory.push_back(
-				Inventory_row{
-						item->get_shapenum(), item->get_framenum(), item->get_quality(), item->get_quantity(), object_name(item)});
+		info.inventory.push_back(Inventory_row{
+				item->get_shapenum(), item->get_framenum(), item->get_quality(), item->get_quantity(), object_name(item)});
 	}
 	return info;
 }
@@ -711,13 +680,13 @@ void Game_doctor::walk_world(const std::function<void(Game_object*)>& visit) {
 	}
 	scan_world();
 	std::unordered_set<const Game_object*> seen;
-	auto                                   walk_list = [&](Object_list& list) {
-        Recursive_object_iterator next(list);
-        while (Game_object* obj = next.get_next()) {
-            if (seen.insert(obj).second) {
-                visit(obj);
-            }
-        }
+	auto walk_list = [&](Object_list& list) {
+		Recursive_object_iterator next(list);
+		while (Game_object* obj = next.get_next()) {
+			if (seen.insert(obj).second) {
+				visit(obj);
+			}
+		}
 	};
 	for (Game_map* map : gwin->get_maps()) {
 		if (map == nullptr) {
@@ -861,7 +830,8 @@ namespace {
 	}
 
 	std::string place_text(const Tile_coord& t, int map) {
-		return std::to_string(t.tx) + ',' + std::to_string(t.ty) + ',' + std::to_string(t.tz) + " map " + std::to_string(map);
+		return std::to_string(t.tx) + ',' + std::to_string(t.ty) + ',' + std::to_string(t.tz) + " map "
+			   + std::to_string(map);
 	}
 
 	// Where an object is: its outermost owner's tile, or the NPC holding it.
@@ -912,7 +882,8 @@ std::string Game_doctor::dump_text(bool with_checkup) {
 		return out.str();
 	}
 	const Game_clock* clock = gwin->get_clock();
-	out << "clock: day " << clock->get_day() << ' ' << dec(clock->get_hour(), 2) << ':' << dec(clock->get_minute(), 2) << '\n';
+	out << "clock: day " << clock->get_day() << ' ' << dec(clock->get_hour(), 2) << ':' << dec(clock->get_minute(), 2)
+		<< '\n';
 	const Actor* av = gwin->get_main_actor();
 	out << "avatar: " << (av->get_chunk() != nullptr ? place_text(av->get_tile(), av->get_map_num()) : "not on map") << '\n';
 	out << "party:";
@@ -973,9 +944,8 @@ std::string Game_doctor::dump_text(bool with_checkup) {
 		if (!info.inventory.empty()) {
 			std::vector<std::string> items;
 			for (const auto& row : info.inventory) {
-				items.push_back(
-						std::to_string(row.shape) + ':' + std::to_string(row.frame) + ':' + std::to_string(row.quality) + 'x'
-						+ std::to_string(row.quantity));
+				items.push_back(std::to_string(row.shape) + ':' + std::to_string(row.frame) + ':' + std::to_string(row.quality)
+								+ 'x' + std::to_string(row.quantity));
 			}
 			std::sort(items.begin(), items.end());
 			out << key << ".items:";
@@ -1013,8 +983,8 @@ std::string Game_doctor::dump_text(bool with_checkup) {
 		std::map<std::string, int> seen;
 		for (const auto& finding : run_checkup()) {
 			const int n = ++seen[finding.id];
-			out << "finding." << finding.id << (n > 1 ? "." + std::to_string(n) : std::string()) << ": " << finding.severity << ' '
-				<< one_line(finding.message) << '\n';
+			out << "finding." << finding.id << (n > 1 ? "." + std::to_string(n) : std::string()) << ": "
+				<< finding.severity << ' ' << one_line(finding.message) << '\n';
 		}
 	}
 	return out.str();
@@ -1414,16 +1384,19 @@ std::string Game_doctor::export_bug_report(std::string* err) {
 		std::string usecode;
 		if (is_system_path_defined("<PATCH>") && read_whole_file(PATCH_USECODE, usecode)) {
 			info << "Mod usecode CRC32: 0x"
-				 << hex(standard_crc32(reinterpret_cast<const unsigned char*>(usecode.data()), usecode.size()), 8) << '\n';
+				 << hex(standard_crc32(reinterpret_cast<const unsigned char*>(usecode.data()), usecode.size()), 8)
+				 << '\n';
 			info << "Mod usecode size: " << usecode.size() << '\n';
 		} else {
 			info << "Mod usecode: (none)\n";
 		}
 	}
 	const Actor* av = gwin->get_main_actor();
-	info << "Avatar: " << (av->get_chunk() != nullptr ? place_text(av->get_tile(), av->get_map_num()) : "not on map") << '\n';
+	info << "Avatar: " << (av->get_chunk() != nullptr ? place_text(av->get_tile(), av->get_map_num()) : "not on map")
+		 << '\n';
 	const Game_clock* clock = gwin->get_clock();
-	info << "Time: day " << clock->get_day() << ' ' << dec(clock->get_hour(), 2) << ':' << dec(clock->get_minute(), 2) << '\n';
+	info << "Time: day " << clock->get_day() << ' ' << dec(clock->get_hour(), 2) << ':' << dec(clock->get_minute(), 2)
+		 << '\n';
 	info << "Platform: " << SDL_GetPlatform() << '\n';
 	{
 		std::string style;
@@ -1467,12 +1440,12 @@ std::string Game_doctor::export_bug_report(std::string* err) {
 	}
 
 	const std::vector<std::pair<std::string, std::string>> entries = {
-			{"save/game.sav",        save_data},
-            {     "info.txt",       info.str()},
-            {      "log.txt",              log},
-			{    "flags.txt", flags_text.str()},
-            {     "dump.txt",  dump_text(true)},
-            {  "checkup.txt",    checkup.str()}
+			{"save/game.sav", save_data         },
+			{"info.txt",      info.str()        },
+			{"log.txt",       log               },
+			{"flags.txt",     flags_text.str()  },
+			{"dump.txt",      dump_text(true)   },
+			{"checkup.txt",   checkup.str()     }
     };
 
 	U7mkdir("<SAVEGAME>/bug-reports", 0755);
@@ -1486,7 +1459,8 @@ std::string Game_doctor::export_bug_report(std::string* err) {
 	}
 	bool ok = true;
 	for (const auto& [name, data] : entries) {
-		if (zipOpenNewFileInZip(zipfile, name.c_str(), nullptr, nullptr, 0, nullptr, 0, nullptr, Z_DEFLATED, Z_BEST_COMPRESSION)
+		if (zipOpenNewFileInZip(
+					zipfile, name.c_str(), nullptr, nullptr, 0, nullptr, 0, nullptr, Z_DEFLATED, Z_BEST_COMPRESSION)
 			!= ZIP_OK) {
 			ok = false;
 			break;
@@ -1575,8 +1549,8 @@ bool Game_doctor::apply_load_save() {
 	const std::string id              = get_game_identity(file.c_str(), Game::get_gametitle());
 	const std::string static_identity = get_game_identity(INITGAME, Game::get_gametitle());
 	if (id.empty() || (id[0] != '*' && static_identity != id)) {
-		std::cout << "DOCTOR: identity mismatch: '" << file << "' is '" << id << "', the game is '" << static_identity << "'"
-				  << std::endl;
+		std::cout << "DOCTOR: identity mismatch: '" << file << "' is '" << id << "', the game is '" << static_identity
+				  << "'" << std::endl;
 		cli_status = 2;
 		return false;
 	}
@@ -1598,8 +1572,8 @@ void Game_doctor::cli_tick(uint32 ticks) {
 	if (!cli_started) {
 		cli_started = true;
 		cli_start   = ticks;
-		std::cout << "DOCTOR: actions " << (opt_at_exit ? "at exit" : "in " + std::to_string(opt_delay) + " ms") << ", watchdog "
-				  << opt_timeout << " s" << std::endl;
+		std::cout << "DOCTOR: actions " << (opt_at_exit ? "at exit" : "in " + std::to_string(opt_delay) + " ms")
+				  << ", watchdog " << opt_timeout << " s" << std::endl;
 		// A modal loop runs its own event loop and may never come back
 		// here, so end the process from a watchdog thread.
 		const int limit = opt_timeout;

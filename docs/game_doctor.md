@@ -1,4 +1,4 @@
-# Troubleshooting (Game_doctor) — Implementation Summary
+# Troubleshooting (Game Doctor) — Implementation Summary
 
 ## Overview
 
@@ -71,7 +71,7 @@ python3 tools/doctor/uc_flags_to_table.py --merge-into data/si/global_flags.txt 
 python3 tools/doctor/uc_flags_to_table.py --range 1500-1999 -o <mod>/data/global_flags.txt <mod>/src/header/flags.uc
 ```
 
-Example: a mod keeps its own flags in `src/header/flags.uc`, numbered from 1500 up. `--range 1500-1999` drops its non-flag constants (such as frame numbers) and its aliases of base-game flags, and the output goes to the mod's `data/global_flags.txt` (its `<PATCH>`). The shipped SI and BG tables were merged from content/sifixes (si_gflags.uc) and content/bgkeyring (bg_gflags.uc, bg_gflags2.uc). Unit tests: `python3 -m unittest discover -s tools/doctor -p 'test_*.py'`.
+Example: Serpent Isle Restored keeps its flags in `src/restored/header/restored_flags.uc` (1500 and up). `--range 1500-1999` drops its non-flag constants (such as frame numbers) and its aliases of base-game flags, and the output goes to the mod's `data/global_flags.txt` (its `<PATCH>`). The shipped SI and BG tables were merged from content/sifixes (si_gflags.uc) and content/bgkeyring (bg_gflags.uc, bg_gflags2.uc). Unit tests: `python3 -m unittest discover -s tools/doctor -p 'test_*.py'`.
 
 ## Check-up Rules
 
@@ -117,8 +117,8 @@ Plain text, one fact per line, `key: value`, in a stable order so two dumps diff
 ```
 # exult-doctor-dump 1
 meta.exult: Exult version 1.13.1git
-meta.game: serpentisle
-meta.mod: mymod
+meta.game: silverseed
+meta.mod: sir_test
 meta.usecode_crc32: 0x390A9620
 meta.usecode_size: 453569
 clock: day 0 06:00

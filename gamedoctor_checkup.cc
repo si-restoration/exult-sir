@@ -93,7 +93,7 @@ namespace {
 	}
 
 	std::optional<int> parse_int(std::string_view text) {
-		text          = trim(text);
+		text      = trim(text);
 		bool negative = !text.empty() && text[0] == '-';
 		if (negative) {
 			text.remove_prefix(1);
@@ -389,11 +389,11 @@ std::vector<Game_doctor::Finding> Game_doctor::run_checkup() {
 				add(*rule, rule->message + " (" + object_name(npc) + " is dead)", gwin->get_body(*num), *num);
 			}
 		} else if (rule->kind == "keys") {
-			const int           key_shape = parse_int(rule->arg("key", "641")).value_or(641);
-			const auto          doors     = parse_int_list(rule->arg("doors"));
-			const auto          chests    = parse_int_list(rule->arg("containers"));
-			const int           locked    = parse_int(rule->arg("locked", "2")).value_or(2);
-			const auto          ignore_v  = parse_int_list(rule->arg("ignore"));
+			const int  key_shape = parse_int(rule->arg("key", "641")).value_or(641);
+			const auto doors     = parse_int_list(rule->arg("doors"));
+			const auto chests    = parse_int_list(rule->arg("containers"));
+			const int  locked    = parse_int(rule->arg("locked", "2")).value_or(2);
+			const auto ignore_v  = parse_int_list(rule->arg("ignore"));
 			const std::set<int> ignore(ignore_v.begin(), ignore_v.end());
 			std::set<int>       keys;
 			for (const Game_object* key : index.by_shape[key_shape]) {
@@ -404,11 +404,11 @@ std::vector<Game_doctor::Finding> Game_doctor::run_checkup() {
 			}
 			// Quality -> locked objects without a key.
 			std::map<int, std::vector<const Game_object*>> missing;
-			auto                                           check = [&](const Game_object* obj) {
-                const int q = obj->get_quality();
-                if (ignore.count(q) == 0 && keys.count(q) == 0) {
-                    missing[q].push_back(obj);
-                }
+			auto check = [&](const Game_object* obj) {
+				const int q = obj->get_quality();
+				if (ignore.count(q) == 0 && keys.count(q) == 0) {
+					missing[q].push_back(obj);
+				}
 			};
 			for (const int shape : doors) {
 				for (const Game_object* obj : index.by_shape[shape]) {
@@ -425,8 +425,9 @@ std::vector<Game_doctor::Finding> Game_doctor::run_checkup() {
 			for (const auto& [quality, objs] : missing) {
 				const Game_object* first = objs.front();
 				const Game_object* top   = first->get_outermost();
-				std::string text = rule->message + ": key quality " + std::to_string(quality) + ", " + std::to_string(objs.size())
-								   + " locked object(s), first " + object_name(first);
+				std::string        text  = rule->message + ": key quality " + std::to_string(quality) + ", "
+									+ std::to_string(objs.size()) + " locked object(s), first "
+									+ object_name(first);
 				if (top->get_chunk() != nullptr) {
 					text += " at " + tile_text(top->get_tile()) + " map " + std::to_string(top->get_map_num());
 				}

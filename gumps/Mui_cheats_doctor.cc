@@ -29,6 +29,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #endif
 
 #include "Mui_cheats.h"
+
 #include "actors.h"
 #include "exult_constants.h"
 #include "gamedoctor.h"
@@ -182,10 +183,10 @@ void Mui_cheat_window::filter_doctor_flags() {
 }
 
 void Mui_cheat_window::show_doctor_flag() {
-	Game_doctor&                  doc = Game_doctor::get();
-	const Game_doctor::Flag_info* cur = nullptr;
-	std::vector<std::string>      rows;
-	int                           sel = -1;
+	Game_doctor&                   doc = Game_doctor::get();
+	const Game_doctor::Flag_info*  cur = nullptr;
+	std::vector<std::string>       rows;
+	int                            sel = -1;
 	rows.reserve(doctor_flag_rows.size());
 	for (size_t i = 0; i < doctor_flag_rows.size(); i++) {
 		const auto& f = doctor_flag_rows[i];
@@ -213,7 +214,8 @@ void Mui_cheat_window::show_doctor_flag() {
 		doctor_flag_name->text = text;
 	}
 	if (doctor_flag_desc) {
-		doctor_flag_desc->text = cur ? (cur->description.empty() ? std::string(Msg(0xD4D)) : cur->description) : std::string();
+		doctor_flag_desc->text = cur ? (cur->description.empty() ? std::string(Msg(0xD4D)) : cur->description)
+									 : std::string();
 	}
 	if (doctor_flag_toggle) {
 		doctor_flag_toggle->value   = cur && doc.flag_value(cur->num);
@@ -229,9 +231,9 @@ void Mui_cheat_window::build_doctor_flags(Mui_box& body) {
 	search->search_icon = true;
 	search->help        = Msg(0xD46);
 	search->on_change   = [this](const std::string& s) {
-        doctor_flag_filter = s;
-        filter_doctor_flags();
-        show_doctor_flag();
+		doctor_flag_filter = s;
+		filter_doctor_flags();
+		show_doctor_flag();
 	};
 	doctor_flag_list            = add_list(body, "doctor.flags.list", 8, 0xD4A);
 	doctor_flag_list->on_select = [this](int i) {
@@ -242,25 +244,25 @@ void Mui_cheat_window::build_doctor_flags(Mui_box& body) {
 			});
 		}
 	};
-	auto* row                 = body.add<Mui_box>(Mui_box::Dir::horizontal);
-	doctor_flag_name          = row->add<Mui_label>("", Mui_font_role::heading);
+	auto* row        = body.add<Mui_box>(Mui_box::Dir::horizontal);
+	doctor_flag_name = row->add<Mui_label>("", Mui_font_role::heading);
 	doctor_flag_name->id      = "doctor.flags.name";
 	doctor_flag_name->stretch = true;
 	doctor_flag_toggle        = row->add<Mui_toggle>("doctor.flags.toggle", false, [this](bool) {
-        if (doctor_flag_selected < 0) {
-            return;
-        }
-        const unsigned    num  = unsigned(doctor_flag_selected);
-        const bool        on   = !Game_doctor::get().flag_value(num);
-        const auto*       info = Game_doctor::get().find_flag(num);
-        const std::string name = info ? info->name : std::to_string(num);
-        // The toggle shows the real value again after the question.
-        doctor_change(Fmt(on ? 0xD4B : 0xD4C, name), "doctor.flags.toggle", [num, on] {
-            return Game_doctor::get().set_flag(num, on);
-        });
-    });
-	doctor_flag_toggle->help  = Msg(0xD4A);
-	doctor_flag_desc          = add_label(body, "doctor.flags.desc", Mui_font_role::body, Mui_colour::text_dim, true);
+		if (doctor_flag_selected < 0) {
+			return;
+		}
+		const unsigned    num  = unsigned(doctor_flag_selected);
+		const bool        on   = !Game_doctor::get().flag_value(num);
+		const auto*       info = Game_doctor::get().find_flag(num);
+		const std::string name = info ? info->name : std::to_string(num);
+		// The toggle shows the real value again after the question.
+		doctor_change(Fmt(on ? 0xD4B : 0xD4C, name), "doctor.flags.toggle", [num, on] {
+			return Game_doctor::get().set_flag(num, on);
+		});
+	});
+	doctor_flag_toggle->help = Msg(0xD4A);
+	doctor_flag_desc = add_label(body, "doctor.flags.desc", Mui_font_role::body, Mui_colour::text_dim, true);
 	show_doctor_flag();
 }
 
@@ -284,7 +286,8 @@ void Mui_cheat_window::show_doctor_npc() {
 		const int    num = doctor_npc_rows[i];
 		const Actor* a   = gwin->get_npc(num);
 		char         buf[200];
-		snprintf(buf, sizeof(buf), "%03d %s - %s", num, a ? a->get_npc_name().c_str() : "", Msg(a && a->is_dead() ? 0xD51 : 0xD50));
+		snprintf(buf, sizeof(buf), "%03d %s - %s", num, a ? a->get_npc_name().c_str() : "",
+				 Msg(a && a->is_dead() ? 0xD51 : 0xD50));
 		rows.emplace_back(buf);
 		if (num == doctor_npc_selected) {
 			sel = int(i);
@@ -297,13 +300,11 @@ void Mui_cheat_window::show_doctor_npc() {
 		std::string text = Msg(0xD52);
 		if (have) {
 			char buf[160];
-			snprintf(
-					buf, sizeof(buf), "%03d %s - %s   %s: %s   %s: %s   %s: %d/%d", info.num, info.name.c_str(),
-					Msg(info.alive ? 0xD50 : 0xD51), Msg(0xD53), info.schedule_name.c_str(), Msg(0xD54),
-					info.alignment_name.c_str(), Msg(0xD56), info.health, info.strength);
+			snprintf(buf, sizeof(buf), "%03d %s - %s   %s: %s   %s: %s   %s: %d/%d", info.num, info.name.c_str(),
+					 Msg(info.alive ? 0xD50 : 0xD51), Msg(0xD53), info.schedule_name.c_str(), Msg(0xD54),
+					 info.alignment_name.c_str(), Msg(0xD56), info.health, info.strength);
 			text = buf;
-			text += std::string("   ") + Msg(0xD55) + ": "
-					+ (info.flags.empty() ? std::string(Msg(0xD67)) : join(info.flags, ", "));
+			text += std::string("   ") + Msg(0xD55) + ": " + (info.flags.empty() ? std::string(Msg(0xD67)) : join(info.flags, ", "));
 		}
 		doctor_npc_details->text = text;
 	}
@@ -358,9 +359,9 @@ void Mui_cheat_window::build_doctor_npcs(Mui_box& body) {
 	search->search_icon = true;
 	search->help        = Msg(0xD4F);
 	search->on_change   = [this](const std::string& s) {
-        doctor_npc_filter = s;
-        filter_doctor_npcs();
-        show_doctor_npc();
+		doctor_npc_filter = s;
+		filter_doctor_npcs();
+		show_doctor_npc();
 	};
 	doctor_npc_list            = add_list(body, "doctor.npcs.list", 7, 0xD66);
 	doctor_npc_list->on_select = [this](int i) {
@@ -375,7 +376,6 @@ void Mui_cheat_window::build_doctor_npcs(Mui_box& body) {
 	doctor_npc_location  = add_label(body, "doctor.npcs.location", Mui_font_role::body, Mui_colour::text_dim, true);
 	doctor_npc_inventory = add_label(body, "doctor.npcs.inventory", Mui_font_role::small, Mui_colour::text_dim, true);
 	auto* actions        = body.add<Mui_box>(Mui_box::Dir::horizontal);
-
 	struct Action {
 		const char*  id;
 		unsigned     label;
@@ -385,26 +385,26 @@ void Mui_cheat_window::build_doctor_npcs(Mui_box& body) {
 	};
 
 	const Action list[] = {
-			{   "doctor.npcs.bring", 0xD5C, 0xD61,    &doctor_npc_bring,        &Game_doctor::bring_npc},
-			{    "doctor.npcs.goto", 0xD5D, 0xD62,     &doctor_npc_goto,         &Game_doctor::goto_npc},
-			{  "doctor.npcs.revive", 0xD5E, 0xD63,   &doctor_npc_revive,       &Game_doctor::revive_npc},
+			{"doctor.npcs.bring",    0xD5C, 0xD61, &doctor_npc_bring,    &Game_doctor::bring_npc       },
+			{"doctor.npcs.goto",     0xD5D, 0xD62, &doctor_npc_goto,     &Game_doctor::goto_npc        },
+			{"doctor.npcs.revive",   0xD5E, 0xD63, &doctor_npc_revive,   &Game_doctor::revive_npc      },
 			{"doctor.npcs.schedule", 0xD5F, 0xD64, &doctor_npc_schedule, &Game_doctor::restore_schedule},
-			{    "doctor.npcs.heal", 0xD60, 0xD65,     &doctor_npc_heal,         &Game_doctor::heal_npc},
+			{"doctor.npcs.heal",     0xD60, 0xD65, &doctor_npc_heal,     &Game_doctor::heal_npc        },
 	};
 	for (const auto& it : list) {
 		const std::string id       = it.id;
 		const unsigned    question = it.question;
 		const auto        fn       = it.fn;
-		*it.widget         = actions->add<Mui_button>(id, Msg(it.label), Mui_button::Style::secondary, [this, id, question, fn] {
-            const int num = doctor_npc_selected;
-            if (num < 0) {
-                return;
-            }
-            const Actor* a = gwin->get_npc(num);
-            doctor_change(Fmt(question, a ? Game_doctor::object_name(a) : std::to_string(num)), id, [num, fn] {
-                return (Game_doctor::get().*fn)(num);
-            });
-        });
+		*it.widget = actions->add<Mui_button>(id, Msg(it.label), Mui_button::Style::secondary, [this, id, question, fn] {
+			const int num = doctor_npc_selected;
+			if (num < 0) {
+				return;
+			}
+			const Actor* a = gwin->get_npc(num);
+			doctor_change(Fmt(question, a ? Game_doctor::object_name(a) : std::to_string(num)), id, [num, fn] {
+				return (Game_doctor::get().*fn)(num);
+			});
+		});
 		(*it.widget)->help = Msg(0xD66);
 	}
 	show_doctor_npc();
@@ -441,7 +441,7 @@ void Mui_cheat_window::show_doctor_items() {
 	}
 	set_rows(doctor_item_list, std::move(rows), item_selected);
 	if (doctor_item_count) {
-		doctor_item_count->text = !items_searched     ? std::string(Msg(0xD8D))
+		doctor_item_count->text = !items_searched    ? std::string(Msg(0xD8D))
 								  : item_hits.empty() ? std::string(Msg(0xD6F))
 													  : count_text(item_hits.size(), 0xD93, 0xD6E);
 	}
@@ -460,22 +460,18 @@ void Mui_cheat_window::build_doctor_items(Mui_box& body) {
 	auto* fields = body.add<Mui_box>(Mui_box::Dir::horizontal);
 	fields->gap  = 12;
 	auto number  = [&](const char* id, unsigned label, int maxv, int& var) {
-        auto* col = fields->add<Mui_box>(Mui_box::Dir::vertical);
-        col->gap  = 2;
-        col->add<Mui_label>(Msg(label), Mui_font_role::small, Mui_colour::text_dim);
-        col->add<Mui_number_field>(
-                   id, -1, maxv, 1, std::clamp(var, -1, maxv),
-                   [&var](int v) {
-                       var = v;
-                   })
-                ->help
-                = Msg(0xD6D);
+		auto* col = fields->add<Mui_box>(Mui_box::Dir::vertical);
+		col->gap  = 2;
+		col->add<Mui_label>(Msg(label), Mui_font_role::small, Mui_colour::text_dim);
+		col->add<Mui_number_field>(id, -1, maxv, 1, std::clamp(var, -1, maxv), [&var](int v) {
+			var = v;
+		})->help = Msg(0xD6D);
 	};
 	// Mods can add shapes beyond c_max_shapes.
 	number("doctor.items.shape", 0xD68, 0xFFFF, item_shape);
 	number("doctor.items.frame", 0xD69, 1023, item_frame);
 	number("doctor.items.quality", 0xD6A, 255, item_quality);
-	auto* namecol    = fields->add<Mui_box>(Mui_box::Dir::vertical);
+	auto* namecol = fields->add<Mui_box>(Mui_box::Dir::vertical);
 	namecol->gap     = 2;
 	namecol->stretch = true;
 	namecol->add<Mui_label>(Msg(0xD6B), Mui_font_role::small, Mui_colour::text_dim);
@@ -487,29 +483,29 @@ void Mui_cheat_window::build_doctor_items(Mui_box& body) {
 	auto* gocol = fields->add<Mui_box>(Mui_box::Dir::vertical);
 	gocol->gap  = 2;
 	gocol->add<Mui_label>(" ", Mui_font_role::small);
-	auto* search    = gocol->add<Mui_button>("doctor.items.search", Msg(0xD6C), Mui_button::Style::primary, [this] {
-        post([this] {
-            if (item_shape < 0 && item_frame < 0 && item_quality < 0 && item_name.empty()) {
-                items_searched = false;
-                item_hits.clear();
-                item_selected = -1;
-                message       = Msg(0xD8D);
-            } else {
-                item_selected = 0;
-                search_doctor_items();
-                message.clear();
-            }
-            rebuild("doctor.items.search");
-        });
-    });
-	search->help    = Msg(0xD8E);
+	auto* search = gocol->add<Mui_button>("doctor.items.search", Msg(0xD6C), Mui_button::Style::primary, [this] {
+		post([this] {
+			if (item_shape < 0 && item_frame < 0 && item_quality < 0 && item_name.empty()) {
+				items_searched = false;
+				item_hits.clear();
+				item_selected = -1;
+				message       = Msg(0xD8D);
+			} else {
+				item_selected = 0;
+				search_doctor_items();
+				message.clear();
+			}
+			rebuild("doctor.items.search");
+		});
+	});
+	search->help = Msg(0xD8E);
 	name->on_submit = [search](const std::string&) {
 		if (search->on_click) {
 			search->on_click();
 		}
 	};
-	doctor_item_count           = add_label(body, "doctor.items.count", Mui_font_role::small, Mui_colour::text_dim, false);
-	doctor_item_list            = add_list(body, "doctor.items.list", 8, 0xD90);
+	doctor_item_count = add_label(body, "doctor.items.count", Mui_font_role::small, Mui_colour::text_dim, false);
+	doctor_item_list  = add_list(body, "doctor.items.list", 8, 0xD90);
 	doctor_item_list->on_select = [this](int i) {
 		if (i >= 0 && i < int(item_hits.size())) {
 			item_selected = i;
@@ -518,27 +514,28 @@ void Mui_cheat_window::build_doctor_items(Mui_box& body) {
 			});
 		}
 	};
-	auto* actions     = body.add<Mui_box>(Mui_box::Dir::horizontal);
+	auto* actions = body.add<Mui_box>(Mui_box::Dir::horizontal);
 	auto  item_action = [this](const char* id, unsigned question, bool teleport) {
-        const std::string wid = id;
-        return [this, wid, question, teleport] {
-            if (item_selected < 0 || item_selected >= int(item_hits.size())) {
-                return;
-            }
-            const Game_doctor::Item_hit hit = item_hits[size_t(item_selected)];
-            doctor_change(Fmt(question, hit.name), wid, [this, hit, teleport] {
-                Game_doctor::Action_result r = teleport ? Game_doctor::get().goto_item(hit) : Game_doctor::get().fetch_item(hit);
-                // Where the items are now.
-                search_doctor_items();
-                return r;
-            });
-        };
+		const std::string wid = id;
+		return [this, wid, question, teleport] {
+			if (item_selected < 0 || item_selected >= int(item_hits.size())) {
+				return;
+			}
+			const Game_doctor::Item_hit hit = item_hits[size_t(item_selected)];
+			doctor_change(Fmt(question, hit.name), wid, [this, hit, teleport] {
+				Game_doctor::Action_result r = teleport ? Game_doctor::get().goto_item(hit)
+														: Game_doctor::get().fetch_item(hit);
+				// Where the items are now.
+				search_doctor_items();
+				return r;
+			});
+		};
 	};
 	doctor_item_goto = actions->add<Mui_button>(
 			"doctor.items.goto", Msg(0xD70), Mui_button::Style::secondary, item_action("doctor.items.goto", 0xD72, true));
 	doctor_item_goto->help = Msg(0xD90);
 	doctor_item_fetch      = actions->add<Mui_button>(
-            "doctor.items.fetch", Msg(0xD71), Mui_button::Style::secondary, item_action("doctor.items.fetch", 0xD73, false));
+			"doctor.items.fetch", Msg(0xD71), Mui_button::Style::secondary, item_action("doctor.items.fetch", 0xD73, false));
 	doctor_item_fetch->help = Msg(0xD90);
 	show_doctor_items();
 }
@@ -564,25 +561,25 @@ void Mui_cheat_window::show_doctor_findings() {
 
 void Mui_cheat_window::build_doctor_checkup(Mui_box& body) {
 	body.add<Help_text>(Msg(0xD77));
-	auto* bar     = body.add<Mui_box>(Mui_box::Dir::horizontal);
-	auto* run     = bar->add<Mui_button>("doctor.checkup.run", Msg(0xD76), Mui_button::Style::primary, [this] {
-        post([this] {
-            findings         = Game_doctor::get().run_checkup();
-            checkup_ran      = true;
-            finding_selected = findings.empty() ? -1 : 0;
-            message.clear();
-            rebuild("doctor.checkup.run");
-        });
-    });
+	auto* bar = body.add<Mui_box>(Mui_box::Dir::horizontal);
+	auto* run = bar->add<Mui_button>("doctor.checkup.run", Msg(0xD76), Mui_button::Style::primary, [this] {
+		post([this] {
+			findings         = Game_doctor::get().run_checkup();
+			checkup_ran      = true;
+			finding_selected = findings.empty() ? -1 : 0;
+			message.clear();
+			rebuild("doctor.checkup.run");
+		});
+	});
 	run->help     = Msg(0xD77);
 	auto* summary = bar->add<Mui_label>(
 			!checkup_ran       ? std::string(Msg(0xD7A))
 			: findings.empty() ? std::string(Msg(0xD79))
 							   : count_text(findings.size(), 0xD7D, 0xD78),
 			Mui_font_role::heading);
-	summary->id                    = "doctor.checkup.summary";
-	summary->stretch               = true;
-	doctor_checkup_list            = add_list(body, "doctor.checkup.list", 9, 0xD91);
+	summary->id      = "doctor.checkup.summary";
+	summary->stretch = true;
+	doctor_checkup_list = add_list(body, "doctor.checkup.list", 9, 0xD91);
 	doctor_checkup_list->on_select = [this](int i) {
 		if (i >= 0 && i < int(findings.size())) {
 			finding_selected = i;
@@ -591,22 +588,22 @@ void Mui_cheat_window::build_doctor_checkup(Mui_box& body) {
 			});
 		}
 	};
-	doctor_checkup_goto         = body.add<Mui_button>("doctor.checkup.goto", Msg(0xD7B), Mui_button::Style::secondary, [this] {
-        if (finding_selected < 0 || finding_selected >= int(findings.size())) {
-            return;
-        }
-        const Game_doctor::Finding f = findings[size_t(finding_selected)];
-        doctor_change(Fmt(0xD7C, f.id), "doctor.checkup.goto", [f] {
-            Game_doctor& doc = Game_doctor::get();
-            if (f.tile.tx < 0) {
-                return doc.goto_npc(f.npc);
-            }
-            return doc.apply_change(Fmt(0xD8B, f.id), Game_doctor::Undo_entry::Kind::teleport, [f] {
-                Game_window::get_instance()->teleport_party(f.tile, false, f.map);
-                return Game_doctor::Action_result{true, Fmt(0xD8B, f.id)};
-            });
-        });
-    });
+	doctor_checkup_goto = body.add<Mui_button>("doctor.checkup.goto", Msg(0xD7B), Mui_button::Style::secondary, [this] {
+		if (finding_selected < 0 || finding_selected >= int(findings.size())) {
+			return;
+		}
+		const Game_doctor::Finding f = findings[size_t(finding_selected)];
+		doctor_change(Fmt(0xD7C, f.id), "doctor.checkup.goto", [f] {
+			Game_doctor& doc = Game_doctor::get();
+			if (f.tile.tx < 0) {
+				return doc.goto_npc(f.npc);
+			}
+			return doc.apply_change(Fmt(0xD8B, f.id), Game_doctor::Undo_entry::Kind::teleport, [f] {
+				Game_window::get_instance()->teleport_party(f.tile, false, f.map);
+				return Game_doctor::Action_result{true, Fmt(0xD8B, f.id)};
+			});
+		});
+	});
 	doctor_checkup_goto->help   = Msg(0xD91);
 	doctor_checkup_goto->fill_w = false;
 	show_doctor_findings();
@@ -631,34 +628,34 @@ void Mui_cheat_window::build_doctor_safety(Mui_box& body) {
 	const auto labels = doc.undo_labels();
 	add_label(body, "doctor.safety.history", Mui_font_role::body, Mui_colour::text_dim, true)->text
 			= labels.empty() ? std::string(Msg(0xD82)) : join(labels, "\n");
-	auto* undo    = body.add<Mui_button>("doctor.safety.undo", Msg(0xD83), Mui_button::Style::secondary, [this] {
-        const auto last = Game_doctor::get().undo_labels();
-        if (last.empty()) {
-            return;
-        }
-        post([this, label = last.front()] {
-            show_confirm(Fmt(0xD84, label), true, [this](bool ok) {
-                if (ok) {
-                    message = Game_doctor::get().undo().message;
-                    // A snapshot undo replaced the world.
-                    forget_world_rows();
-                }
-                rebuild("doctor.safety.undo");
-            });
-        });
-    });
+	auto* undo = body.add<Mui_button>("doctor.safety.undo", Msg(0xD83), Mui_button::Style::secondary, [this] {
+		const auto last = Game_doctor::get().undo_labels();
+		if (last.empty()) {
+			return;
+		}
+		post([this, label = last.front()] {
+			show_confirm(Fmt(0xD84, label), true, [this](bool ok) {
+				if (ok) {
+					message = Game_doctor::get().undo().message;
+					// A snapshot undo replaced the world.
+					forget_world_rows();
+				}
+				rebuild("doctor.safety.undo");
+			});
+		});
+	});
 	undo->help    = Msg(0xD92);
 	undo->enabled = doc.undo_depth() > 0;
 	undo->fill_w  = false;
 	body.add<Mui_section_header>(Msg(0xD8F));
-	auto* exp   = body.add<Mui_button>("doctor.safety.export", Msg(0xD85), Mui_button::Style::primary, [this] {
-        post([this] {
-            std::string err;
-            report_path = Game_doctor::get().export_bug_report(&err);
-            message     = report_path.empty() ? Fmt(0xD8A, err) : Fmt(0xD87, report_path);
-            rebuild("doctor.safety.export");
-        });
-    });
+	auto* exp = body.add<Mui_button>("doctor.safety.export", Msg(0xD85), Mui_button::Style::primary, [this] {
+		post([this] {
+			std::string err;
+			report_path = Game_doctor::get().export_bug_report(&err);
+			message     = report_path.empty() ? Fmt(0xD8A, err) : Fmt(0xD87, report_path);
+			rebuild("doctor.safety.export");
+		});
+	});
 	exp->help   = Msg(0xD86);
 	exp->fill_w = false;
 	body.add<Help_text>(exp->help);

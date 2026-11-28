@@ -62,12 +62,12 @@ private:
 	CheatScreen* cscreen;
 
 	// World & time and Teleport fields (kept across rebuilds).
-	int day      = 0;
-	int hour     = 0;
-	int minute   = 0;
-	int tele_x   = 0;
-	int tele_y   = 0;
-	int tele_z   = 0;
+	int day    = 0;
+	int hour   = 0;
+	int minute = 0;
+	int tele_x = 0;
+	int tele_y = 0;
+	int tele_z = 0;
 	int tele_map = 0;
 	// NPC and flag lists (filtered numbers) and their selection.
 	std::string           npc_filter;
@@ -96,9 +96,9 @@ private:
 	std::string                         doctor_npc_filter;
 	std::vector<int>                    doctor_npc_rows;
 	int                                 doctor_npc_selected = -1;    // NPC number.
-	int                                 item_shape          = -1;    // -1 means any.
-	int                                 item_frame          = -1;
-	int                                 item_quality        = -1;
+	int                                 item_shape   = -1;    // -1 means any.
+	int                                 item_frame   = -1;
+	int                                 item_quality = -1;
 	std::string                         item_name;
 	bool                                items_searched = false;
 	std::vector<Game_doctor::Item_hit>  item_hits;
@@ -108,25 +108,25 @@ private:
 	int                                 finding_selected = -1;    // Index in findings.
 	std::string                         report_path;
 	// Game doctor widgets of the current build (null otherwise).
-	Mui_list*   doctor_flag_list     = nullptr;
-	Mui_label*  doctor_flag_name     = nullptr;
-	Mui_label*  doctor_flag_desc     = nullptr;
-	Mui_toggle* doctor_flag_toggle   = nullptr;
-	Mui_list*   doctor_npc_list      = nullptr;
-	Mui_label*  doctor_npc_details   = nullptr;
-	Mui_label*  doctor_npc_location  = nullptr;
-	Mui_label*  doctor_npc_inventory = nullptr;
-	Mui_button* doctor_npc_bring     = nullptr;
-	Mui_button* doctor_npc_goto      = nullptr;
-	Mui_button* doctor_npc_revive    = nullptr;
-	Mui_button* doctor_npc_schedule  = nullptr;
-	Mui_button* doctor_npc_heal      = nullptr;
-	Mui_list*   doctor_item_list     = nullptr;
-	Mui_label*  doctor_item_count    = nullptr;
-	Mui_button* doctor_item_goto     = nullptr;
-	Mui_button* doctor_item_fetch    = nullptr;
-	Mui_list*   doctor_checkup_list  = nullptr;
-	Mui_button* doctor_checkup_goto  = nullptr;
+	Mui_list*   doctor_flag_list      = nullptr;
+	Mui_label*  doctor_flag_name      = nullptr;
+	Mui_label*  doctor_flag_desc      = nullptr;
+	Mui_toggle* doctor_flag_toggle    = nullptr;
+	Mui_list*   doctor_npc_list       = nullptr;
+	Mui_label*  doctor_npc_details    = nullptr;
+	Mui_label*  doctor_npc_location   = nullptr;
+	Mui_label*  doctor_npc_inventory  = nullptr;
+	Mui_button* doctor_npc_bring      = nullptr;
+	Mui_button* doctor_npc_goto       = nullptr;
+	Mui_button* doctor_npc_revive     = nullptr;
+	Mui_button* doctor_npc_schedule   = nullptr;
+	Mui_button* doctor_npc_heal       = nullptr;
+	Mui_list*   doctor_item_list      = nullptr;
+	Mui_label*  doctor_item_count     = nullptr;
+	Mui_button* doctor_item_goto      = nullptr;
+	Mui_button* doctor_item_fetch     = nullptr;
+	Mui_list*   doctor_checkup_list   = nullptr;
+	Mui_button* doctor_checkup_goto   = nullptr;
 
 	void build_warning(Mui_box& body);
 	void build_player(Mui_box& body);
@@ -152,7 +152,7 @@ private:
 	// Run a text-mode menu of the cheat screen, then refresh this window.
 	void run_classic(CheatScreen::Which which, Actor* actor = nullptr, unsigned flag = 0);
 	// Lay out again after list or label contents changed.
-	void        invalidate_all();
+	void invalidate_all();
 	std::string flag_label(unsigned num) const;
 
 	// Game doctor helpers (Mui_cheats_doctor.cc).
@@ -166,7 +166,8 @@ private:
 	void show_doctor_findings();
 	// Ask first, then run the change, show its result and rebuild with
 	// focus_id focused.
-	void doctor_change(const std::string& question, const std::string& focus_id, std::function<Game_doctor::Action_result()> fn);
+	void doctor_change(
+			const std::string& question, const std::string& focus_id, std::function<Game_doctor::Action_result()> fn);
 	// Forget rows that point into the world (after a snapshot undo).
 	void forget_world_rows();
 };
