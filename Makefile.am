@@ -133,6 +133,8 @@ EXULTSOURCES =	\
 	tqueue.h	\
 	txtscroll.cc	\
 	txtscroll.h	\
+	ui_frame_timing.cc	\
+	ui_frame_timing.h	\
 	verify.cc	\
 	verify.h	\
 	version.cc	\
