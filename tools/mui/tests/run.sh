@@ -70,7 +70,14 @@ if [ "$1" = "--matrix" ]; then
 	set --
 elif [ $# -eq 0 ]; then
 	MATRIX=2
-	set -- "$HERE"/*.mui
+	set --
+	for f in "$HERE"/*.mui; do
+		case "$f" in
+		# the ttf scripts are screenshot scripts driven by ttf-run.sh (they need STYLE, W, H)
+		*/ttf.mui | */ttf-classic.mui) ;;
+		*) set -- "$@" "$f" ;;
+		esac
+	done
 fi
 FAILED=0
 run_one() {	# script mod

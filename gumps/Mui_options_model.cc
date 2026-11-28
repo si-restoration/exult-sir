@@ -453,7 +453,7 @@ const std::vector<Mui_options_model::Group>& Mui_options_model::tree() {
 		{"startup", 0x104D, "", {"display/skip_intro", "display/skip_first_scene", "display/extended_intro",
 			"display/android_autolaunch"}},
 		{"menus", 0x104E, "", {"ui/menu_style", "ui/menu_scale", "ui/menu_opacity", "ui/conversation_scale",
-			"ui/conversation_text", "ui/quest_journal_show_all", "display/container_view", "ui/inventory_group_by"}},
+			"ui/conversation_text", "ui/quest_journal_show_all", "display/container_view", "ui/inventory_group_by", "ui/ttf"}},
 		{"advanced", 0x104F, "", {}},
 	};
 	// clang-format on
