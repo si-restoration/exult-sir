@@ -2064,15 +2064,19 @@ void Shaded_cpu::light_rows(
 			if (fog_out) {
 				// Fog in front of the pixel, lit by the sky and by the lamps
 				// whose light it scatters (no facing, no shadows).
-				const float m    = params.fog ? Shaded_fog_factor(params, Shaded_point{px, py, wz}, o) : 0.0f;
-				const int   fk   = quantise7(m * 8.0f, x + 2, y + 1);
+				float       m    = params.fog ? Shaded_fog_factor(params, Shaded_point{px, py, wz}, o) : 0.0f;
 				uint8_t     code = 0;
-				if (fk > 0) {
+				if (m > 0.0f) {
 					const float scatter = scatter_sum(bin, id, px, py, wz);
-					const float lit     = ambient_p
-									  + (1.0f - ambient_p)
-												* (1.0f - std::exp(-scatter * params.brightness * params.fog_scatter * inv_soft));
-					code = static_cast<uint8_t>(fk + 8 * quantise7(lit * 7.0f, x + 1, y + 3));
+					const float glow    = 1.0f - std::exp(-scatter * params.brightness * params.fog_scatter * inv_soft);
+					// A lamp lights the fog round it and makes it read thicker
+					// there: a halo in the fog, not a hole through it.
+					m            = std::min(m * (1.0f + params.fog_halo * glow), 7.0f / 8.0f);
+					const int fk = quantise7(m * 8.0f, x + 2, y + 1);
+					if (fk > 0) {
+						const float lit = ambient_p + (1.0f - ambient_p) * glow;
+						code            = static_cast<uint8_t>(fk + 8 * quantise7(lit * 7.0f, x + 1, y + 3));
+					}
 				}
 				fog_out[idx] = code;
 			}
@@ -2269,6 +2273,53 @@ void Shaded_cpu::warm_stop(const uint8_t* stop768, const uint8_t* day768, float 
 		}
 	}
 }
+
+/*
+ *  The night palette lifts its brightest and bluest colours (the pure blue
+ *  water 0x4b-0x50 keep 0.82 of DAY's luminance, pale stone and cliffs
+ *  0.6, against 0.39 for the median colour), so they read as daylit
+ *  beside everything else.  Each lit colour is held to the ambient level
+ *  of its own DAY luminance, by night_cap (0 leaves the game's colours).
+ */
+static void Cap_night_highlights(const uint8_t* ambient768, const uint8_t* day768, float ambient, float cap, uint8_t* out768) {
+	std::memcpy(out768, ambient768, 768);
+	if (cap <= 0.0f) {
+		return;
+	}
+	for (int i = 1; i <= shaded_last_lit_index; i++) {
+		const float ya = static_cast<float>(Shaded_luminance(ambient768[3 * i], ambient768[3 * i + 1], ambient768[3 * i + 2]));
+		const float yd = static_cast<float>(Shaded_luminance(day768[3 * i], day768[3 * i + 1], day768[3 * i + 2]));
+		if (ya <= 1.0f || ya <= ambient * yd) {
+			continue;
+		}
+		const float s = 1.0f - cap * (1.0f - ambient * yd / ya);
+		for (int k = 0; k < 3; k++) {
+			out768[3 * i + k]
+					= static_cast<uint8_t>(std::clamp(std::lround(static_cast<float>(ambient768[3 * i + k]) * s), 0L, 63L));
+		}
+	}
+}
+
+/*
+ *  The water colours (0xe0-0xe7) as they show at night: the game's night
+ *  palette keeps them a vivid blue while everything round them is dark
+ *  (its blue is 3/4 of DAY's, the soil's is 0), so they take half their
+ *  ambient colour scaled to the ambient level's luminance and half DAY's
+ *  colour at that level.  At ambient 1 (day) they are the palette's own.
+ */
+static void Water_night_colours(const uint8_t* ambient768, const uint8_t* day768, float ambient, uint8_t* out768) {
+	for (int i = 0xe0; i <= 0xe7; i++) {
+		const float ya = static_cast<float>(Shaded_luminance(ambient768[3 * i], ambient768[3 * i + 1], ambient768[3 * i + 2]));
+		const float yd = static_cast<float>(Shaded_luminance(day768[3 * i], day768[3 * i + 1], day768[3 * i + 2]));
+		const float s  = ya > 1.0f ? std::min(1.0f, ambient * yd / ya) : 1.0f;
+		for (int k = 0; k < 3; k++) {
+			const float v
+					= 0.5f * static_cast<float>(ambient768[3 * i + k]) * s + 0.5f * static_cast<float>(day768[3 * i + k]) * ambient;
+			out768[3 * i + k] = static_cast<uint8_t>(std::clamp(std::lround(v), 0L, 63L));
+		}
+	}
+}
+
 void Shaded_cpu::build_remap(
 		const uint8_t* ambient768, const uint8_t* const refs[4], Shaded_light_params& params, uint8_t* remap,
 		uint8_t* displayed768, Shaded_ramp* ramp, float warmth) {
@@ -2301,6 +2352,9 @@ void Shaded_cpu::build_remap(
 			ambient_colours = tinted;
 		}
 	}
+	uint8_t capped[768];
+	Cap_night_highlights(ambient_colours, day, ambient, params.night_cap, capped);
+	ambient_colours = capped;
 	add_stop(Shaded_ramp::ambient, ambient, ambient_colours);
 	std::pair<float, int> brighter[3];
 	int                   nbrighter = 0;
@@ -2392,6 +2446,7 @@ void Shaded_cpu::build_remap(
 	for (int i = shaded_last_lit_index + 1; i < 0xff; i++) {
 		std::memcpy(displayed768 + 3 * i, (Shaded_glow_index(i) ? glow : ambient768) + 3 * i, 3);
 	}
+	Water_night_colours(ambient_colours, day, ambient, displayed768);
 	params.ambient_level = ambient;
 	if (ramp) {
 		*ramp = stops;
@@ -2414,6 +2469,9 @@ void Shaded_cpu::build_colour_ramp(
 			ambient_colours = tinted;
 		}
 	}
+	uint8_t capped[768];
+	Cap_night_highlights(ambient_colours, day, ambient, params.night_cap, capped);
+	ambient_colours = capped;
 	// Our night: the remap's ambient row as shown (DAY colours), with 45 %
 	// of the ambient palette's own hue.
 	const int top_q = std::max(params.level_count - 1, 1);
@@ -2427,6 +2485,11 @@ void Shaded_cpu::build_colour_ramp(
 					std::lround(0.55f * static_cast<float>(day[3 * shown + k]) + 0.45f * static_cast<float>(ambient_colours[3 * i + k])));
 		}
 	}
+	// The water, as the displayed palette shows it (see build_remap).
+	uint8_t water[768];
+	std::memcpy(water, ambient768, 768);
+	Water_night_colours(ambient_colours, day, ambient, water);
+	std::memcpy(night + 3 * 0xe0, water + 3 * 0xe0, 3 * 8);
 	ambient_colours = night;
 	// Stops: black, our night, the CANDLE colours in the pool, DAY.
 	float          level[4];
@@ -2461,7 +2524,7 @@ void Shaded_cpu::build_colour_ramp(
 			const size_t at = static_cast<size_t>(q) * 256 + i;
 			mul[at]         = 0xff808080u;    // 128: unchanged.
 			add[at]         = 0xff000000u;
-			if (i < 1 || i > shaded_last_lit_index) {
+			if (!Shaded_relit_index(i)) {
 				continue;
 			}
 			float c[3];
@@ -2481,7 +2544,8 @@ void Shaded_cpu::build_colour_ramp(
 			uint32_t m = 0xff000000u, a = 0xff000000u;
 			for (int k = 0; k < 3; k++) {
 				const float want = to8(c[k]);
-				const float have = to8(static_cast<float>(day[3 * i + k]));
+				// What the scene shows: DAY's colour, or the water's night one.
+				const float have = to8(static_cast<float>(Shaded_water_index(i) ? water[3 * i + k] : day[3 * i + k]));
 				int         mk, ak;
 				if (have < 0.5f) {
 					mk = 0;
@@ -2547,16 +2611,33 @@ void Shaded_cpu::colour_rows(
 				m = nm;
 				a = na;
 			}
-			const int fc = fog_codes && pix <= shaded_last_lit_index ? fog_codes[i] : 0;
+			const int fc = fog_codes && Shaded_relit_index(pix) ? fog_codes[i] : 0;
 			if (fc) {
 				// Fog in front: lit * (1 - amount) + fog colour * light * amount.
 				const int fk = fc & 7;
 				const int fl = fc >> 3;
 				uint32_t  nm = 0xff000000u, na = 0xff000000u;
+				// Lamp light in the fog takes the lamps' colour, as far as the
+				// lamps make up the light there.
+				const bool lamp  = tint && levels[i] > amb_q;
+				const int  share = lamp ? (levels[i] - amb_q) * 256 / levels[i] : 0;
+				int        top   = 1;
+				if (lamp) {
+					for (int k = 0; k < 3; k++) {
+						top = std::max(top, static_cast<int>((tint[i] >> (16 - 8 * k)) & 0xff));
+					}
+				}
 				for (int k = 0; k < 3; k++) {
 					const int sh = 16 - 8 * k;
 					const int mk = static_cast<int>((m >> sh) & 0xff) * (8 - fk) / 8;
-					const int ak = static_cast<int>((a >> sh) & 0xff) * (8 - fk) / 8 + fog_rgb[k] * fl * fk / (7 * 8);
+					int       veil = fog_rgb[k];
+					if (lamp) {
+						const int gain = static_cast<int>((tint[i] >> sh) & 0xff) * 256 / top;    // 0..256
+						const int warm
+								= gain * (gain + 256) / 512;    // The lamp's hue, a little sharpened: fog reads warm round a flame.
+						veil = veil * (256 - share * (256 - warm) / 256) / 256;
+					}
+					const int ak = static_cast<int>((a >> sh) & 0xff) * (8 - fk) / 8 + veil * fl * fk / (7 * 8);
 					nm |= static_cast<uint32_t>(mk) << sh;
 					na |= static_cast<uint32_t>(std::min(ak, 255)) << sh;
 				}
@@ -2877,6 +2958,12 @@ void Shaded_light::read_sliders() {
 	params.overcast_soften = std::min(percent("weather/overcast_soften", 50), 1.0f);
 	params.fog_density     = percent("weather/fog", 100);
 	params.fog_scatter     = percent("weather/fog_scatter", 100);
+	params.fog_variation   = std::min(percent("weather/fog_variation", 25), 1.0f);
+	params.fog_depth       = std::min(percent("weather/fog_depth", 35), 1.0f);
+	params.fog_halo        = std::min(percent("weather/fog_halo", 60), 2.0f);
+	params.fog_near        = std::min(percent("weather/fog_near", 30), 1.0f);
+	params.night_cap       = std::min(percent("night_cap", 100), 1.0f);
+	fog_drift_speed        = std::min(percent("weather/fog_drift", 100), 4.0f) * 0.2f;
 	int value;
 	config->value(base + "weather/cloud_softness", value, 6);
 	params.cloud_softness = static_cast<float>(std::clamp(value, 0, 32));
@@ -3355,7 +3442,7 @@ void Shaded_light::gather_lights() {
  *  The sliders a lit frame depends on, stage 3's first, then the weather's.
  */
 
-std::array<float, 38> Shaded_light::slider_values() const {
+std::array<float, 43> Shaded_light::slider_values() const {
 	return {params.ambient,
 			params.brightness,
 			params.radius_scale,
@@ -3393,7 +3480,12 @@ std::array<float, 38> Shaded_light::slider_values() const {
 			params.sun_fade,
 			params.sun_slope,
 			params.sun_soft,
-			params.day_reach};
+			params.day_reach,
+			params.fog_variation,
+			params.fog_depth,
+			params.fog_halo,
+			params.fog_near,
+			params.night_cap};
 }
 
 bool Shaded_light::prepare_paint() {
@@ -3430,7 +3522,7 @@ bool Shaded_light::prepare_paint() {
 	const bool weather_changed = prepare_weather();
 	// The lighting of a partial paint must match the frame around it, so
 	// any change of what it depends on paints the whole game area.
-	const std::array<float, 38> sliders = slider_values();
+	const std::array<float, 43> sliders        = slider_values();
 	const bool lights_changed = lit_active && (light_hash != lit_hash || sliders != lit_sliders || weather_changed);
 	// A change of the occlusion grid (a door opened) relights more than
 	// its own rectangle.
@@ -3600,13 +3692,23 @@ bool Shaded_light::prepare_weather() {
 			params.avatar_x    = static_cast<float>(t.tx) + 0.5f;
 			params.avatar_y    = static_cast<float>(t.ty) + 0.5f;
 			params.avatar_z    = static_cast<float>(t.tz);
-			fog_track          = {t.tx, t.ty, t.tz, gwin->get_scrolltx(), gwin->get_scrollty()};
+			fog_track          = {t.tx, t.ty, t.tz, gwin->get_scrolltx(), gwin->get_scrollty(), 0};
 		}
+		// The patches drift slowly, in quarter-tile steps (a relight per step,
+		// not per frame); EXULT_SHADED_FOG_TIME=seconds freezes them.
+		static const Clock::time_point drift_start = Clock::now();
+		double                         secs        = std::chrono::duration<double>(Clock::now() - drift_start).count();
+		if (const char* fixed = std::getenv("EXULT_SHADED_FOG_TIME"); fixed && *fixed) {
+			secs = std::atof(fixed);
+		}
+		const int step     = static_cast<int>(std::floor(secs * static_cast<double>(fog_drift_speed) / 0.25));
+		fog_track[5]       = step;
+		params.fog_drift_x = static_cast<float>(step) * 0.25f * 0.92f;
+		params.fog_drift_y = static_cast<float>(step) * 0.25f * 0.39f;
 	}
 	// The fog follows the Avatar: a step or a scroll changes every pixel,
 	// as does the fog setting in or lifting.
-	const bool fog_moved
-			= lit_active && (params.fog ? fog_track : std::array<int, 5>{-1, -1, -1, -1, -1}) != lit_fog_track;
+	const bool fog_moved = lit_active && (params.fog ? fog_track : std::array<int, 6>{-1, -1, -1, -1, -1, -1}) != lit_fog_track;
 	// Lightning: a sky light from the flash's direction.
 	const bool flash  = weather_wanted() && flash_on;
 	params.flash      = flash ? 1.0f : 0.0f;
@@ -5730,7 +5832,7 @@ void Shaded_light::finish_paint(Image_window8& win, bool full) {
 			lit_hash       = light_hash;
 			lit_sliders    = slider_values();
 			lit_cloud_hash = cloud_hash;
-			lit_fog_track  = params.fog ? fog_track : std::array<int, 5>{-1, -1, -1, -1, -1};
+			lit_fog_track  = params.fog ? fog_track : std::array<int, 6>{-1, -1, -1, -1, -1, -1};
 			lit_grid       = Shaded_grid::active ? Shaded_grid::active->get_params().generation : -1;
 		}
 		if (timing) {

@@ -33,13 +33,14 @@
 #ifndef SHADEDWEATHER_H
 #define SHADEDWEATHER_H 1
 
-#include "shadedgrid.h"
-#include "shadedlight.h"
+#	include "shadedgrid.h"
+#	include "shadedlight.h"
 
-#include <algorithm>
-#include <cmath>
-#include <cstdint>
-#include <vector>
+#	include <algorithm>
+#	include <array>
+#	include <cmath>
+#	include <cstdint>
+#	include <vector>
 
 class Shape_frame;
 
@@ -228,12 +229,68 @@ inline float Shaded_cloud_cover(const Shaded_weather_set& set, const Shaded_poin
 constexpr int shaded_fog_rows       = 64;
 constexpr int shaded_fog_table_size = shaded_fog_rows * 256;
 
+// Fog patches: value noise on a 32 x 32 lattice (wrapping), made once.
+constexpr int shaded_fog_noise_size = 32;
+
+inline std::array<float, shaded_fog_noise_size * shaded_fog_noise_size> Shaded_make_fog_noise() {
+	std::array<float, shaded_fog_noise_size * shaded_fog_noise_size> t{};
+	uint32_t                                                         h = 2463534242u;
+	for (float& v : t) {
+		h ^= h << 13;    // xorshift32, fixed seed.
+		h ^= h >> 17;
+		h ^= h << 5;
+		v = static_cast<float>(h & 0xffffu) / 65535.0f;
+	}
+	return t;
+}
+
+inline const std::array<float, shaded_fog_noise_size * shaded_fog_noise_size> shaded_fog_noise = Shaded_make_fog_noise();
+
+// Smooth value noise 0..1 at (x, y) lattice cells.
+inline float Shaded_fog_noise_at(float x, float y) {
+	const float fx     = std::floor(x);
+	const float fy     = std::floor(y);
+	float       u      = x - fx;
+	float       v      = y - fy;
+	u                  = u * u * (3.0f - 2.0f * u);
+	v                  = v * v * (3.0f - 2.0f * v);
+	constexpr int mask = shaded_fog_noise_size - 1;
+	const int     x0   = static_cast<int>(fx) & mask;
+	const int     y0   = static_cast<int>(fy) & mask;
+	const int     x1   = (x0 + 1) & mask;
+	const int     y1   = (y0 + 1) & mask;
+	auto          at   = [](int cx, int cy) {
+        return shaded_fog_noise[static_cast<size_t>(cy * shaded_fog_noise_size + cx)];
+	};
+	const float top = at(x0, y0) + (at(x1, y0) - at(x0, y0)) * u;
+	const float bot = at(x0, y1) + (at(x1, y1) - at(x0, y1)) * u;
+	return top + (bot - top) * v;
+}
+
+/*
+ *  Density multiplier of the fog patches at world point p (tiles): 1 on
+ *  average, 1 +- fog_variation at most, from large patches (8 tiles) and a
+ *  few smaller ones (3 tiles), moved by the drift.
+ */
+inline float Shaded_fog_patch(const Shaded_light_params& params, const Shaded_point& p) {
+	if (params.fog_variation <= 0.0f) {
+		return 1.0f;
+	}
+	const float x = p.x + params.fog_drift_x;
+	const float y = p.y + params.fog_drift_y;
+	const float n
+			= 0.7f * Shaded_fog_noise_at(x * 0.125f, y * 0.125f) + 0.3f * Shaded_fog_noise_at(x * 0.32f + 7.0f, y * 0.32f + 3.0f);
+	return std::clamp(1.0f + params.fog_variation * (2.0f * n - 1.0f) * 1.4f, 0.0f, 2.0f);
+}
+
 /*
  *  How much fog is in front of point p (lifts above ground, tiles), as
- *  open to the sky as open, 0..7/8: none within fog_clear tiles of the
- *  Avatar, thickening with the horizontal distance beyond (fog_distance
- *  tiles to 63 %) and thinning with height (fog_height lifts to 37 %),
- *  reaching fog_mix (the FOG palette's share) far off on the ground.
+ *  open to the sky as open, 0..7/8.  Thin at the Avatar (fog_near of the
+ *  density at fog_clear tiles and less), thickening with the horizontal
+ *  distance beyond (fog_distance tiles to 63 %), reaching fog_mix (the FOG
+ *  palette's share) far off.  Height thins it by at most fog_depth (over
+ *  fog_height lifts), so ground and objects get nearly the same fog; the
+ *  patches vary it in the world's own tiles.
  */
 inline float Shaded_fog_factor(const Shaded_light_params& params, const Shaded_point& p, float open) {
 	if (open <= 0.0f || params.fog_density <= 0.0f) {
@@ -252,13 +309,12 @@ inline float Shaded_fog_factor(const Shaded_light_params& params, const Shaded_p
 	};
 	const float dx   = wrap(p.x - params.avatar_x);
 	const float dy   = wrap(p.y - params.avatar_y);
-	const float past = std::sqrt(dx * dx + dy * dy) - params.fog_clear;
-	if (past <= 0.0f) {
-		return 0.0f;
-	}
-	const float d = 1.0f - std::exp(-past / std::max(params.fog_distance, 0.01f));
-	const float h = std::exp(-std::max(p.z, 0.0f) / std::max(params.fog_height, 0.01f));
-	return std::clamp(open * params.fog_density * params.fog_mix * d * h, 0.0f, 7.0f / 8.0f);
+	const float past = std::max(std::sqrt(dx * dx + dy * dy) - params.fog_clear, 0.0f);
+	const float far  = 1.0f - std::exp(-past / std::max(params.fog_distance, 0.01f));
+	const float d    = params.fog_near + (1.0f - params.fog_near) * far;
+	const float lift = 1.0f - std::exp(-std::max(p.z, 0.0f) / std::max(params.fog_height, 0.01f));
+	const float h    = 1.0f - params.fog_depth * lift;
+	return std::clamp(open * params.fog_density * params.fog_mix * d * h * Shaded_fog_patch(params, p), 0.0f, 7.0f / 8.0f);
 }
 
 // Lightning: flash tables of 8 rows of 256 (flash level 0..7), the

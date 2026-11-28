@@ -196,6 +196,15 @@ struct alignas(16) Shaded_light_params {
 	float   fog_clear         = 2.0f;    // Tiles round the Avatar left clear.
 	float   fog_fade          = 3.0f;    // Tiles over which sky terms fade in at doorways.
 	float   fog_scatter       = 1.0f;
+	float   fog_variation     = 0.25f;    // Patchiness: density varies by this share with slow, large patches.
+	float   fog_depth         = 0.35f;    // Share of the fog that thins with height (the rest is the same for ground and objects).
+	float   fog_halo          = 0.6f;     // How much lamps thicken (and light) the fog round them.
+	float   fog_near          = 0.3f;     // Share of the fog left at the Avatar's own tile (it never clears fully).
+	float   fog_drift_x       = 0.0f;     // Where the patches are now, tiles (set per drift step).
+	float   fog_drift_y       = 0.0f;
+	float night_cap = 1.0f;    // How far the night palette's bright colours (water, pale stone) are held to the ambient level: 0 =
+							   // as the game's palette, 1 = fully.
+	float   fog_pad           = 0.0f;    // Keeps the struct's 16-byte layout.
 	float   fog_mix           = 0.0f;
 	// Night tint: 0 = the game's own NIGHT colours, 0.5 = neutral grey, 1 = cool
 	// blue.  Only the unlit (ambient) colours change; lamp and fire light stays.
@@ -670,6 +679,19 @@ constexpr float shaded_night_tint_dusk_y  = 0.72f;
 // 0xf0-0xf7) keep the ambient colours.
 constexpr bool Shaded_glow_index(int i) {
 	return (i >= 0xe8 && i <= 0xef) || (i >= 0xf8 && i <= 0xfe);
+}
+
+// The water range (0xe0-0xe7) is relit too, but stays in the palette's
+// cycling entries so the animation keeps running: the displayed palette
+// carries its night colours (Water_night_colours) and the colour overlay
+// lights it like the rest.
+constexpr bool Shaded_water_index(int i) {
+	return i >= 0xe0 && i <= 0xe7;
+}
+
+// A palette index the light changes: the relit range and the water.
+constexpr bool Shaded_relit_index(int i) {
+	return i >= 1 && (i <= shaded_last_lit_index || Shaded_water_index(i));
 }
 // Reference palettes of the ramp, in Shaded_cpu::build_remap's refs order.
 constexpr int shaded_ref_palettes[4] = {0, 7, 11, 12};    // DAY, CANDLE, SINGLE_LIGHT, MANY_LIGHTS.
@@ -1369,7 +1391,7 @@ private:
 	std::vector<std::vector<uint8_t>>  ref_pals;    // shaded_ref_palettes, 768 each.
 	std::string                        refs_game;    // Game the refs were read for.
 	uint64_t                           lit_hash    = 0;    // Light hash of the last lit paint.
-	std::array<float, 38>              lit_sliders{};    // Sliders of the last lit paint.
+	std::array<float, 43>              lit_sliders{};      // Sliders of the last lit paint.
 	int                                lit_grid    = -1;    // Grid generation of the last lit paint.
 	std::vector<unsigned char>         unlit_frame;    // Frame before the pass, for dumps.
 	long                               relit_pixels = 0;
@@ -1508,8 +1530,9 @@ private:
 	float                             fog_fit_mix   = 0.0f;
 	float                             fog_colour[3] = {0.0f, 0.0f, 0.0f};
 	// The Avatar's tile and the scroll tile of the last lit paint with fog.
-	std::array<int, 5>   fog_track{};
-	std::array<int, 5>   lit_fog_track{-1, -1, -1, -1, -1};
+	std::array<int, 6>   fog_track{};    // Avatar tile, scroll, drift step.
+	std::array<int, 6>   lit_fog_track{-1, -1, -1, -1, -1, -1};
+	float                fog_drift_speed    = 0.2f;     // Tiles per second (config weather/fog_drift, percent of 0.2).
 	bool                 weather_test       = false;    // EXULT_SHADED_WEATHER_TEST.
 	bool                 weather_test_done  = false;
 	// Lightning: the flash shown now, its direction (tiles, tiles, lifts
@@ -1628,7 +1651,7 @@ private:
 						  const Game_object& source, const Game_object& owner, const Shaded_light_entry& entry,
 						  Shaded_light_row row, bool carried);
 	void               shift(int dx, int dy);
-	std::array<float, 38> slider_values() const;
+	std::array<float, 43> slider_values() const;
 	bool               load_weather_refs();
 	bool               prepare_weather();
 	void               prepare_weather_pass();

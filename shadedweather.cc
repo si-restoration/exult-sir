@@ -623,8 +623,9 @@ int Shaded_weather_selftest(const uint8_t* day768, const uint8_t* fog768, const 
 		   "under=" + Fmt(under) + " away=" + Fmt(away) + " two clouds=" + Fmt(twice));
 	// The fog factor round an Avatar at (100.5, 200.5) on the ground.
 	Shaded_light_params fp;
-	fp.fog_mix  = 0.5f;
-	fp.avatar_x = 100.5f;
+	fp.fog_mix       = 0.5f;
+	fp.fog_variation = 0.0f;    // Patches tested below.
+	fp.avatar_x      = 100.5f;
 	fp.avatar_y = 200.5f;
 	auto fog_at = [&fp](float dx, float z, float open) {
 		return Shaded_fog_factor(fp, Shaded_point{fp.avatar_x + dx, fp.avatar_y, z}, open);
@@ -635,13 +636,48 @@ int Shaded_weather_selftest(const uint8_t* day768, const uint8_t* fog768, const 
 	const float f_mid    = fog_at(8.0f, 0.0f, 1.0f);
 	const float f_far    = fog_at(30.0f, 0.0f, 1.0f);
 	const float f_high   = fog_at(8.0f, 4.0f, 1.0f);
+	const float f_crop   = fog_at(8.0f, 2.0f, 1.0f);
+	const float f_avatar = fog_at(0.0f, 0.0f, 1.0f);
 	const float f_wrap   = Shaded_fog_factor(fp, Shaded_point{fp.avatar_x + 8.0f + c_num_tiles, fp.avatar_y, 0.0f}, 1.0f);
-	report(f_closed == 0.0f && f_clear == 0.0f, "fog-factor-clear",
-		   "covered=" + Fmt(f_closed) + " within fog_clear=" + Fmt(f_clear));
+	report(f_closed == 0.0f && f_clear > 0.0f && std::abs(f_clear - f_avatar) < 1e-5f
+				   && std::abs(f_avatar - fp.fog_mix * fp.fog_near) < 1e-5f,
+		   "fog-factor-clear",
+		   "covered=" + Fmt(f_closed) + " within fog_clear=" + Fmt(f_clear) + " at the Avatar=" + Fmt(f_avatar));
 	report(f_near > 0.0f && f_near < f_mid && f_mid < f_far && f_far <= fp.fog_mix, "fog-factor-distance",
 		   "4 tiles=" + Fmt(f_near) + " 8=" + Fmt(f_mid) + " 30=" + Fmt(f_far));
 	report(f_high < f_mid && f_high > 0.0f && std::abs(f_wrap - f_mid) < 1e-4f, "fog-factor-height",
 		   "8 tiles at lift 4=" + Fmt(f_high) + " at 0=" + Fmt(f_mid) + " wrapped=" + Fmt(f_wrap));
+	// Ground and objects: a crop (2 lifts) keeps most of the ground's fog, the
+	// thinning is capped at fog_depth even far up.
+	const float f_top = fog_at(8.0f, 60.0f, 1.0f);
+	report(f_crop > 0.8f * f_mid && f_crop < f_mid && f_top >= (1.0f - fp.fog_depth) * f_mid - 1e-5f, "fog-factor-objects",
+		   "crop=" + Fmt(f_crop) + " ground=" + Fmt(f_mid) + " lift 60=" + Fmt(f_top));
+	// The patches: within +- fog_variation, the same at one point, moving with the drift, mean near 1.
+	{
+		Shaded_light_params np;
+		np.fog_variation = 0.5f;
+		double lo = 9.0, hi = 0.0, sum = 0.0, moved = 0.0;
+		int    n = 0;
+		for (int ix = 0; ix < 64; ix++) {
+			for (int iy = 0; iy < 64; iy++) {
+				const Shaded_point q{static_cast<float>(ix) * 3.7f, static_cast<float>(iy) * 3.7f, 0.0f};
+				const float        a = Shaded_fog_patch(np, q);
+				np.fog_drift_x       = 2.0f;
+				moved += std::abs(Shaded_fog_patch(np, q) - a);
+				np.fog_drift_x = 0.0f;
+				lo             = std::min(lo, static_cast<double>(a));
+				hi             = std::max(hi, static_cast<double>(a));
+				sum += a;
+				n++;
+			}
+		}
+		const double mean = sum / n;
+		report(lo >= 1.0 - 0.5 * 1.4 - 1e-6 && hi <= 1.0 + 0.5 * 1.4 + 1e-6 && lo < 0.9 && hi > 1.1 && std::abs(mean - 1.0) < 0.08
+					   && moved / n > 0.005,
+			   "fog-patches",
+			   "min=" + Fmt(static_cast<float>(lo)) + " max=" + Fmt(static_cast<float>(hi))
+					   + " mean=" + Fmt(static_cast<float>(mean)) + " drift change=" + Fmt(static_cast<float>(moved / n)));
+	}
 	// The flash's grid transmittance in room A, from the point (x, y) of
 	// the volume on the ground towards azimuth deg (0 = east, 90 = south)
 	// at the flash's elevation, up to the top of the grid.
