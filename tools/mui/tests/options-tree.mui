@@ -1,0 +1,110 @@
+# Options tree: sidebar in both styles, +/- by mouse and keys, state remembered over close and reopen,
+# one config key written (options_tree), no other key changed.
+display 1280 800
+wait 1500
+style modern
+set-config config/gameplay/options_tree none
+expect-config config/gameplay/combat/difficulty 0
+open options
+wait 400
+# First visit: Picture & Window open, Window selected and its rows shown.
+expect-widget options.tree picture > picture/window
+expect-tree options.tree picture open
+expect-tree options.tree picture/window selected
+expect-has opt.video.fullscreen
+expect-no-widget opt.audio.looping
+expect-no-widget mui.tabs
+expect-standard
+# Click + on Sound, then a group inside it.
+expect-tree options.tree sound/music hidden
+click options.tree.sound.box
+wait 200
+expect-tree options.tree sound open
+expect-tree options.tree sound/music visible
+# Audio is off in the test config, so only Output has rows; the other groups are greyed.
+click options.tree.sound/music
+wait 300
+expect-tree options.tree picture/window selected
+click options.tree.sound/output
+wait 300
+expect-tree options.tree sound/output selected
+expect-has opt.audio.audio
+expect-no-widget opt.video.fullscreen
+# The help is in the help line, not repeated under the row.
+expect-no-widget opt.audio.audio.help
+# Click - on Sound: it closes and takes the selection; its groups show under headers.
+click options.tree.sound.box
+wait 300
+expect-tree options.tree sound closed
+expect-tree options.tree sound selected
+expect-has opt.audio.audio
+expect-has options.group.sound/output
+expect-has options.group.sound/music
+# Keyboard: Right expands, Right again goes into the first child, Left goes back, Left collapses, * expands all.
+key right
+wait 200
+expect-tree options.tree sound open
+key right
+wait 300
+expect-tree options.tree sound/output selected
+expect-has opt.audio.audio
+key left
+wait 300
+expect-tree options.tree sound selected
+key left
+wait 300
+expect-tree options.tree sound closed
+key shift+8
+wait 300
+expect-tree options.tree sound open
+expect-tree options.tree sound/speech visible
+# Every old tab is reachable: Advanced opens a subtree, one node per config section.
+click options.tree.advanced.box
+wait 200
+expect-tree options.tree advanced open
+click options.tree.advanced/config/gameplay
+wait 300
+expect-tree options.tree advanced/config/gameplay selected
+expect-has adv.section
+# Remembered over close and reopen (session), and written to the one new key.
+click options.tree.sound/output
+wait 300
+close
+wait 300
+expect-config config/gameplay/options_tree advanced advanced/config/gameplay picture sound > sound/output
+open options
+wait 400
+expect-tree options.tree sound open
+expect-tree options.tree advanced open
+expect-tree options.tree sound/output selected
+# The old tab names still open their place in the tree.
+close
+wait 300
+open options video
+wait 400
+expect-tree options.tree picture/window selected
+expect-has opt.video.fullscreen
+close
+wait 300
+# Classic: Enhanced draws the same tree.
+style ultima
+open options
+wait 400
+expect-tree options.tree picture/window selected
+expect-has opt.video.fullscreen
+click options.tree.picture/game
+wait 300
+expect-has opt.video.scaler
+expect-standard
+click options.tree.picture/game.box
+wait 200
+close
+wait 300
+# Nothing but the tree key changed.
+expect-config config/gameplay/combat/difficulty 0
+open options sound
+wait 400
+expect-tree options.tree sound selected
+close
+wait 300
+quit

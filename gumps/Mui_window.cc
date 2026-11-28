@@ -354,6 +354,15 @@ void Mui_window::rebuild_now() {
         });
 		tabs->keys = tab_keys();
 	}
+	// Optional sidebar (a tree) in place of the tabs.
+	if (sidebar) {
+		sidebar_scroll = sidebar->scroll;
+	}
+	sidebar.reset();
+	if (auto content = build_sidebar()) {
+		sidebar         = std::make_unique<Mui_scroll_view>(std::move(content), "mui.sidebar");
+		sidebar->scroll = sidebar_scroll;    // Clamped by its layout.
+	}
 	// Close button in the title bar.
 	close_button           = std::make_unique<Mui_button>("mui.close", "", Mui_button::Style::flat, [this] {
         post([this] {
@@ -422,9 +431,9 @@ void Mui_window::layout_all() {
 	const int  foot_h    = footer->get_children().size() > 1 ? p.px(m.footer_h) : 0;
 	const int  help_h    = show_help_line() ? p.line_height(Mui_font_role::small) + p.px(m.gap) : 0;
 	const int  pad       = p.px(m.gap * 2);
-	const bool left_tabs = tabs && theme_ptr->tabs_left;
+	const bool left_tabs = (tabs && theme_ptr->tabs_left) || sidebar;
 	const int  tabs_h    = tabs && !left_tabs ? p.px(m.tab_h) : 0;
-	const int  side_w    = left_tabs ? p.px(theme_ptr->sidebar_width) : 0;
+	const int  side_w    = left_tabs ? p.px(sidebar ? sidebar_width() : theme_ptr->sidebar_width) : 0;
 	int        w         = std::min(p.px(wref), layer_w - 2 * margin);
 	int        h;
 	if (href > 0) {
@@ -467,7 +476,11 @@ void Mui_window::layout_all() {
 	footer_rect = TileRect(in.x, in.y + in.h - foot_h, in.w, foot_h);
 	help_rect   = TileRect(in.x, footer_rect.y - help_h, in.w, help_h);
 	int top     = title_rect.y + title_h;
-	if (tabs) {
+	if (sidebar) {
+		tabs_rect     = TileRect(in.x + pad / 2, top + pad / 2, side_w - pad, help_rect.y - top - pad);
+		sidebar->rect = tabs_rect;
+		sidebar->layout(p);
+	} else if (tabs) {
 		if (left_tabs) {
 			tabs_rect = TileRect(in.x + pad / 2, top + pad / 2, side_w - pad, help_rect.y - top - pad);
 		} else {
@@ -491,6 +504,9 @@ void Mui_window::layout_all() {
 	const uint8 page_bg   = theme_ptr->colour(Mui_colour::panel);
 	if (tabs) {
 		tabs->surface_override = chrome_bg;
+	}
+	if (sidebar) {
+		sidebar->surface_override = stone ? page_bg : chrome_bg;
 	}
 	close_button->surface_override = chrome_bg;
 	close_button->flat_ink         = stone ? Mui_colour::title_text : Mui_colour::text;
@@ -580,7 +596,7 @@ void Mui_window::paint_frame(Mui_painter& p) {
 			paint_gump_box(p, frame_rect);
 		}
 		// Body page and footer strip, sunk into the frame.
-		TileRect page(in.x, title_rect.y + title_rect.h + (tabs && !th.tabs_left ? tabs_rect.h : 0), in.w, 0);
+		TileRect page(in.x, title_rect.y + title_rect.h + (tabs && !th.tabs_left && !sidebar ? tabs_rect.h : 0), in.w, 0);
 		page.h = in.y + in.h - page.y;
 		if (th.panel_parchment) {
 			p.texture_parchment(page, th.colour(Mui_colour::panel), th.colour(Mui_colour::panel), th.colour(Mui_colour::panel_alt));
@@ -591,7 +607,7 @@ void Mui_window::paint_frame(Mui_painter& p) {
 		if (show_help_line()) {
 			p.divider(help_rect.x + p.px(m.gap * 2), help_rect.y - p.px(m.gap) / 2, help_rect.w - p.px(m.gap * 4));
 		}
-		if (tabs && th.tabs_left) {
+		if ((tabs && th.tabs_left) || sidebar) {
 			p.vline(body_rect.x - p.px(m.gap), page.y + p.px(m.gap), body_rect.h, th.colour(Mui_colour::frame_dark));
 		}
 	} else {
@@ -693,6 +709,9 @@ void Mui_window::paint() {
 	paint_title(p);
 	if (tabs) {
 		tabs->paint(p);
+	}
+	if (sidebar) {
+		sidebar->paint(p);
 	}
 	body->paint(p);
 	close_button->paint(p);
@@ -844,6 +863,9 @@ std::vector<Mui_widget*> Mui_window::roots() const {
 	if (tabs) {
 		out.push_back(tabs.get());
 	}
+	if (sidebar) {
+		out.push_back(sidebar.get());
+	}
 	if (body) {
 		out.push_back(body.get());
 	}
@@ -904,6 +926,9 @@ std::vector<Mui_widget*> Mui_window::focus_chain() const {
 		}
 		if (tabs) {
 			tabs->collect(all);
+		}
+		if (sidebar) {
+			sidebar->collect(all);
 		}
 		if (body) {
 			body->collect(all);
@@ -1364,7 +1389,9 @@ void Mui_window::add_standard_buttons(Mui_box& footer, Footer_kind kind, bool de
 		footer.add<Mui_button>("mui.btn.ok", Strings::OK(), Mui_button::Style::primary, [this] {
 			post([this] {
 				on_apply();
+				if (!apply_failed()) {
 				finish();
+				}
 			});
 		});
 		break;

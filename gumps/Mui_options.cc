@@ -32,6 +32,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
+#include <map>
 
 namespace {
 	class Strings : public GumpStrings {
@@ -115,16 +116,59 @@ namespace {
 		static auto Cancel() {
 			return get_text_msg(0xC0A - msg_file_start);
 		}
+
+		static auto Clear() {
+			return get_text_msg(0xA57 - msg_file_start);
+		}
 	};
 
 	constexpr int num_model_tabs = int(Mui_options_model::Tab::count);
 	constexpr int advanced_tab   = num_model_tabs;    // The exult.cfg editor.
 
-	// Remembered for the session.
-	int last_tab = 0;
+	// Remembered for the session: open groups and the selected one.
+	std::string session_tree;
+	bool        session_loaded = false;
+
+	const char* const tree_config_key = "config/gameplay/options_tree";
+	const char* const advanced_prefix = "advanced/";
 
 	const char* tab_key(int tab) {
 		return tab == advanced_tab ? "advanced" : Mui_options_model::tab_key(Mui_options_model::Tab(tab));
+	}
+
+	// Where an old tab lives in the tree.
+	std::string group_of_tab(const std::string& tab) {
+		static const std::map<std::string, std::string> places = {
+				{   "video", "picture/window"},
+                {   "audio",   "sound/output"},
+                {  "engine",  "gameplay/pace"},
+                { "display",     "screen/hud"},
+				{   "input", "controls/mouse"},
+                {      "ui",          "menus"},
+                {"advanced",       "advanced"},
+		};
+		const auto it = places.find(tab);
+		if (it != places.end()) {
+			return it->second;
+		}
+		return Mui_options_model::find_group(tab) || tab.rfind(advanced_prefix, 0) == 0 ? tab : std::string();
+	}
+
+	// Ids from the root to a node of a tree, false if it is not there.
+	bool path_to(const std::vector<Mui_tree_node>& nodes, const std::string& id, std::vector<std::string>& path) {
+		for (const auto& n : nodes) {
+			path.push_back(n.id);
+			if (n.id == id || path_to(n.children, id, path)) {
+				return true;
+			}
+			path.pop_back();
+		}
+		return false;
+	}
+
+	std::pair<std::string, std::string> split_ref(const std::string& ref) {
+		const size_t slash = ref.find('/');
+		return {ref.substr(0, slash), ref.substr(slash + 1)};
 	}
 
 	std::string lower(std::string s) {
@@ -267,17 +311,38 @@ Mui_options_window::Mui_options_window(const char* tab) : Mui_window(Strings::Op
 	keys = std::make_unique<Mui_keys_editor>(*this, [this](const std::string& focus_id) {
 		rebuild(focus_id);
 	});
-	tab_index = last_tab;
+	if (!session_loaded) {
+		session_loaded = true;
+		config->value(tree_config_key, session_tree, "");
+	}
+	tree_state.parse(session_tree);
+	if (tree_state.get_selected().empty() || !Mui_options_model::find_group(tree_state.get_selected())) {
+		if (tree_state.get_selected().rfind(advanced_prefix, 0) != 0 && tree_state.get_selected() != "advanced") {
+			// First visit: Picture & Window, Window.
+			tree_state.set_open("picture", true);
+			tree_state.set_selected("picture/window");
+		}
+	}
+	if (tree_state.get_selected().rfind(advanced_prefix, 0) == 0) {
+		editor->select_node(tree_state.get_selected().substr(std::string(advanced_prefix).size()));
+	}
 	if (tab && *tab) {
-		for (int i = 0; i <= advanced_tab; i++) {
-			if (std::string(tab_key(i)) == tab) {
-				tab_index = i;
-			}
+		const std::string place = group_of_tab(tab);
+		if (!place.empty()) {
+			select_node(place);
 		}
 	}
 }
 
 Mui_options_window::~Mui_options_window() {
+	// Remember the tree: for the session, and in exult.cfg if it changed.
+	const std::string text = tree_state.serialise();
+	session_tree           = text;
+	std::string stored;
+	config->value(tree_config_key, stored, "");
+	if (stored != text) {
+		config->set(tree_config_key, text, true);
+	}
 	// Destroy the models in reverse order (the video page restores the
 	// palette it forced last).
 	while (!models.empty()) {
@@ -292,31 +357,109 @@ void Mui_options_window::create_models() {
 	}
 }
 
-std::vector<std::string> Mui_options_window::tab_labels() const {
-	std::vector<std::string> out;
-	for (int i = 0; i <= advanced_tab; i++) {
-		out.emplace_back(Strings::Tab(i));
-	}
-	return out;
-}
-
-std::vector<std::string> Mui_options_window::tab_keys() const {
-	std::vector<std::string> out;
-	for (int i = 0; i <= advanced_tab; i++) {
-		out.emplace_back(tab_key(i));
-	}
-	return out;
-}
-
-void Mui_options_window::on_tab(int index) {
-	search.clear();
-	highlight.clear();
-	last_tab = index;
-	Mui_window::on_tab(index);
-}
-
 std::string Mui_options_window::default_help() const {
 	return Strings::DefaultHelp();
+}
+
+/*
+ *  The tree in the sidebar.
+ */
+
+int Mui_options_window::group_count(const std::string& group_id) const {
+	int n = 0;
+	for (const auto& ref : Model::rows_under(group_id)) {
+		const auto [tab, id] = split_ref(ref);
+		for (int t = 0; t < num_model_tabs; t++) {
+			if (tab == tab_key(t)) {
+				const Row* r = models[size_t(t)]->find(id);
+				n += r && r->visible ? 1 : 0;
+			}
+		}
+	}
+	return n;
+}
+
+std::vector<Mui_tree_node> Mui_options_window::tree_nodes() const {
+	std::vector<Mui_tree_node> out;
+	for (const auto& g : Model::tree()) {
+		Mui_tree_node n;
+		n.id    = g.id;
+		n.label = Model::group_label(g);
+		if (g.id == "advanced") {
+			n.children = editor->tree_nodes(advanced_prefix);
+		} else if (g.id == "controls/keys") {
+			n.count = -1;
+		} else {
+			n.count = group_count(g.id);
+			// Greyed, not hidden, while the page shows none of its rows
+			// (for example Music while audio is off).
+			n.enabled = n.count > 0;
+		}
+		if (g.parent.empty()) {
+			out.push_back(std::move(n));
+		} else {
+			auto parent = std::find_if(out.begin(), out.end(), [&](const Mui_tree_node& x) {
+				return x.id == g.parent;
+			});
+			if (parent != out.end()) {
+				parent->children.push_back(std::move(n));
+			}
+		}
+	}
+	return out;
+}
+
+std::unique_ptr<Mui_widget> Mui_options_window::build_sidebar() {
+	auto      nodes = tree_nodes();
+	auto      tree  = std::make_unique<Mui_tree>("options.tree", std::move(nodes));
+	Mui_tree* t     = tree.get();
+	tree->state     = tree_state;
+	if (!tree->has_node(tree->state.get_selected())) {
+		tree->state.set_selected(tree->has_node("picture/window") ? "picture/window" : "");
+	}
+	tree_state      = tree->state;
+	tree->on_toggle = [this, t] {
+		remember_tree(t->state);
+		// The tree changed height: measure the sidebar again so it scrolls.
+		relayout();
+	};
+	tree->on_select = [this, t](const std::string& node) {
+		remember_tree(t->state);
+		post([this, node] {
+			if (node.rfind(advanced_prefix, 0) == 0) {
+				editor->select_node(node.substr(std::string(advanced_prefix).size()));
+			}
+			search.clear();
+			highlight.clear();
+			rebuild();
+		});
+	};
+	return tree;
+}
+
+void Mui_options_window::remember_tree(const Mui_tree_state& s) {
+	tree_state   = s;
+	session_tree = s.serialise();
+}
+
+// Open every group above a node and select it (other groups stay as they are).
+void Mui_options_window::reveal_node(const std::string& id) {
+	std::vector<std::string> path;
+	if (!path_to(tree_nodes(), id, path)) {
+		return;
+	}
+	for (size_t i = 0; i + 1 < path.size(); i++) {
+		tree_state.set_open(path[i], true);
+	}
+	tree_state.set_selected(id);
+	session_tree = tree_state.serialise();
+}
+
+void Mui_options_window::select_node(const std::string& id) {
+	reveal_node(id);
+	if (id.rfind(advanced_prefix, 0) == 0) {
+		editor->select_node(id.substr(std::string(advanced_prefix).size()));
+	}
 }
 
 /*
@@ -364,45 +507,68 @@ void Mui_options_window::build_title(Mui_box& bar) {
 		});
 	};
 	if (!search.empty()) {
-		auto* clear = bar.add<Mui_button>("options.search.clear", "", Mui_button::Style::flat, [this] {
+		// A text button: the window's X is the only close icon.
+		auto* clear = bar.add<Mui_button>("options.search.clear", Strings::Clear(), Mui_button::Style::flat, [this] {
 			post([this] {
 				search.clear();
 				rebuild("options.search");
 			});
 		});
-		clear->has_icon = true;
-		clear->icon     = Mui_icon::close;
-		clear->help     = Strings::ClearHelp();
+		clear->help = Strings::ClearHelp();
 	}
 }
 
 /*
- *  Footer: Reset page, Cancel, Apply.
+ *  Footer: Reset page, Cancel, Apply, OK.
  */
 
 void Mui_options_window::build_footer(Mui_box& footer) {
-	auto* reset = footer.add<Mui_button>("options.reset", Strings::ResetPage(), Mui_button::Style::secondary, [this] {
-		post([this] {
-			reset_page();
-		});
-	});
-	reset->help    = Strings::ResetHelp();
-	reset->enabled = search.empty()
-					 && (tab_index < num_model_tabs ? models[size_t(tab_index)]->changed()
-														  || (tab_index == int(Model::Tab::input) && keys->changed())
-													: editor->changed());
-	auto* cancel   = footer.add<Mui_button>("options.cancel", Strings::Cancel(), Mui_button::Style::secondary, [this] {
-		post([this] {
-			on_cancel();
-		});
-	});
-	cancel->help = Strings::CancelHelp();
-	auto* apply  = footer.add<Mui_button>("options.apply", Strings::Apply(), Mui_button::Style::primary, [this] {
-		post([this] {
-			apply_all();
-		});
-	});
-	apply->help = Strings::ApplyHelp();
+	add_standard_buttons(footer, Footer_kind::settings);
+	const std::string sel = tree_state.get_selected();
+	if (auto* reset = dynamic_cast<Mui_button*>(footer.get_children().empty() ? nullptr : footer.get_children().front().get())) {
+		reset->help    = Strings::ResetHelp();
+		reset->enabled = search.empty() && group_changed(sel);
+	}
+	for (const auto& w : footer.get_children()) {
+		if (w->id == "mui.btn.cancel") {
+			w->help = Strings::CancelHelp();
+		} else if (w->id == "mui.btn.apply") {
+			w->help = Strings::ApplyHelp();
+		}
+	}
+}
+
+bool Mui_options_window::has_changes() const {
+	return std::any_of(
+				   models.begin(), models.end(),
+				   [](const std::unique_ptr<Model>& m) {
+					   return m->changed();
+				   })
+		   || keys->changed() || editor->changed();
+}
+
+// Unapplied changes in the rows of a group (or the editor a node stands for).
+bool Mui_options_window::group_changed(const std::string& id) const {
+	if (id == "advanced" || id.rfind(advanced_prefix, 0) == 0) {
+		return editor->changed();
+	}
+	if (id == "controls/keys" || id == "controls") {
+		if (keys->changed()) {
+			return true;
+		}
+	}
+	for (const auto& ref : Model::rows_under(id)) {
+		const auto [tab, rid] = split_ref(ref);
+		for (int t = 0; t < num_model_tabs; t++) {
+			if (tab == tab_key(t)) {
+				const Row* r = models[size_t(t)]->find(rid);
+				if (r && models[size_t(t)]->row_changed(*r)) {
+					return true;
+				}
+			}
+		}
+	}
+	return false;
 }
 
 void Mui_options_window::on_cancel() {
@@ -412,6 +578,10 @@ void Mui_options_window::on_cancel() {
 	finish();
 }
 
+void Mui_options_window::on_apply() {
+	apply_all();
+}
+
 /*
  *  Body.
  */
@@ -419,10 +589,13 @@ void Mui_options_window::on_cancel() {
 void Mui_options_window::build(Mui_box& body) {
 	if (!search.empty()) {
 		build_results(body);
-	} else if (tab_index >= num_model_tabs) {
+		return;
+	}
+	const std::string sel = tree_state.get_selected();
+	if (sel == "advanced" || sel.rfind(advanced_prefix, 0) == 0) {
 		build_advanced(body);
 	} else {
-		build_page(body, tab_index);
+		build_group(body, sel.empty() ? "picture/window" : sel);
 	}
 }
 
@@ -430,14 +603,45 @@ void Mui_options_window::build_advanced(Mui_box& body) {
 	editor->build(body);
 }
 
-void Mui_options_window::build_page(Mui_box& body, int tab) {
+// A leaf group shows its rows; a section shows each of its groups under a header.
+void Mui_options_window::build_group(Mui_box& body, const std::string& id) {
 	body.gap = 6;
-	for (const auto& r : models[size_t(tab)]->rows()) {
-		if (r.visible) {
-			build_row(body, tab, r);
+	const auto* g = Model::find_group(id);
+	if (!g) {
+		return;
+	}
+	const bool leaf = !std::any_of(Model::tree().begin(), Model::tree().end(), [&](const Model::Group& x) {
+		return x.parent == id;
+	});
+	if (leaf) {
+		build_rows(body, *g, id != "controls/keys");
+		return;
+	}
+	for (const auto& child : Model::tree()) {
+		if (child.parent == id) {
+			build_rows(body, child, child.id != "controls/keys");
 		}
 	}
-	if (tab == int(Model::Tab::input)) {
+}
+
+void Mui_options_window::build_rows(Mui_box& body, const Mui_options_model::Group& g, bool header) {
+	if (header) {
+		body.add<Mui_section_header>(Model::group_label(g))->id = "options.group." + g.id;
+	}
+	for (const auto& ref : g.rows) {
+		const auto [tab, rid] = split_ref(ref);
+		for (int t = 0; t < num_model_tabs; t++) {
+			if (tab != tab_key(t)) {
+				continue;
+			}
+			const Row* r = models[size_t(t)]->find(rid);
+			if (!r || !r->visible) {
+				continue;
+			}
+			build_row(body, t, *r);
+		}
+	}
+	if (g.id == "controls/keys") {
 		keys->build(body);
 	}
 }
@@ -521,13 +725,10 @@ void Mui_options_window::build_row(Mui_box& body, int tab, const Row& r) {
 			control = line->add<Option_dropdown>(cid, ch, r.value, on_change);
 		}
 	}
+	// The help shows in the help line below the window (and as the tooltip
+	// of an icon), not under each row.
 	control->help = help;
 	label->help   = help;
-	if (!help.empty()) {
-		// Line up with the label: indent plus the theme gap of the row.
-		const float margin                     = r.indent ? theme().metrics.indent + theme().metrics.gap : 0;
-		row->add<Help_label>(help, margin)->id = cid + ".help";
-	}
 }
 
 void Mui_options_window::change(int tab, const std::string& id, int index, bool defer_rebuild) {
@@ -642,8 +843,8 @@ void Mui_options_window::build_results(Mui_box& body) {
 
 void Mui_options_window::jump_to(int tab, const std::string& id) {
 	search.clear();
-	tab_index = tab;
-	last_tab  = tab;
+	const std::string group = Model::group_of(tab_key(tab), id);
+	select_node(group.empty() ? std::string("picture/window") : group);
 	highlight = std::string("opt.") + tab_key(tab) + "." + id;
 	rebuild(highlight);
 }
@@ -651,17 +852,15 @@ void Mui_options_window::jump_to(int tab, const std::string& id) {
 void Mui_options_window::jump_to_key(const std::string& path) {
 	search.clear();
 	highlight.clear();
-	tab_index = advanced_tab;
-	last_tab  = advanced_tab;
 	editor->reveal(path);
+	select_node(advanced_prefix + editor->current_section());
 	rebuild(Mui_config_editor::control_id(path));
 }
 
 void Mui_options_window::jump_to_key_row(const std::string& id) {
 	search.clear();
 	highlight.clear();
-	tab_index = int(Model::Tab::input);
-	last_tab  = tab_index;
+	select_node("controls/keys");
 	keys->reveal(id);
 	rebuild(Mui_keys_editor::focus_id(id));
 }
@@ -669,8 +868,7 @@ void Mui_options_window::jump_to_key_row(const std::string& id) {
 void Mui_options_window::jump_to_key_section() {
 	search.clear();
 	highlight.clear();
-	tab_index = int(Model::Tab::input);
-	last_tab  = tab_index;
+	select_node("controls/keys");
 	rebuild("keys.filter");
 }
 
@@ -681,6 +879,7 @@ void Mui_options_window::jump_to_key_section() {
 void Mui_options_window::apply_all() {
 	const std::string old_style       = Mui::menu_style();
 	bool              display_applied = false;
+	failed                            = false;
 	for (int t = 0; t < num_model_tabs; t++) {
 		Model& m = *models[size_t(t)];
 		if (!m.changed()) {
@@ -700,8 +899,8 @@ void Mui_options_window::apply_all() {
 	if (editor->changed() && !editor->apply(editor_wrote)) {
 		// Show the values that need fixing; nothing of the tab was written.
 		search.clear();
-		tab_index = advanced_tab;
-		last_tab  = advanced_tab;
+		select_node("advanced");
+		failed = true;
 	}
 	if (editor_wrote) {
 		// Settings with no classic screen to apply them: the shaded light
@@ -733,14 +932,29 @@ void Mui_options_window::apply_all() {
 	}
 }
 
-void Mui_options_window::reset_page() {
-	if (tab_index < num_model_tabs) {
-		models[size_t(tab_index)]->revert();
-		if (tab_index == int(Model::Tab::input)) {
+void Mui_options_window::on_reset_page() {
+	// The rows of the selected group go back to what they were when the
+	// window opened (or was last applied); other groups and the tree stay.
+	const std::string sel = tree_state.get_selected();
+	if (sel == "advanced" || sel.rfind(advanced_prefix, 0) == 0) {
+		editor->revert();
+	} else {
+		for (const auto& ref : Model::rows_under(sel)) {
+			const auto [tab, rid] = split_ref(ref);
+			for (int t = 0; t < num_model_tabs; t++) {
+				if (tab != tab_key(t)) {
+					continue;
+				}
+				Model&     m = *models[size_t(t)];
+				const Row* r = m.find(rid);
+				if (r && m.row_changed(*r)) {
+					m.set_value(rid, m.baseline_value(rid));
+				}
+			}
+		}
+		if (sel == "controls" || sel == "controls/keys") {
 			keys->revert();
 		}
-	} else {
-		editor->revert();
 	}
 	rebuild();
 }

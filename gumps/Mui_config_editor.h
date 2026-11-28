@@ -19,6 +19,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #ifndef MUI_CONFIG_EDITOR_H
 #define MUI_CONFIG_EDITOR_H
 
+#include "Mui_widgets.h"
 #include "singles.h"
 
 #include <functional>
@@ -79,6 +80,15 @@ public:
 	std::vector<const Entry*> search(const std::string& needle) const;
 	// Show a key: select its section, clear the filter, highlight its row.
 	void reveal(const std::string& path);
+	// The section tree for the Options sidebar (node ids are id_prefix + the
+	// section path), the section shown now, and choosing one.
+	std::vector<Mui_tree_node> tree_nodes(const std::string& id_prefix) const;
+
+	const std::string& current_section() const {
+		return section;
+	}
+
+	void select_node(const std::string& path);
 
 	static std::string control_id(const std::string& path) {
 		return "adv." + path;
@@ -95,22 +105,19 @@ private:
 		int         keys         = 0;    // Keys listed directly under it.
 	};
 
-	Mui_window&                             win;
-	std::function<void(const std::string&)> rebuild;
-	std::vector<Entry>                      entries;    // Sorted by path.
-	std::vector<Node>                       nodes;      // Whole tree, in order.
-	std::map<std::string, std::string>      pending;    // path -> new value.
-	std::map<std::string, std::string>      errors;     // path -> message.
-	std::set<std::string>                   expanded;
-	std::string                             section;
-	std::string                             filter;
-	std::string                             highlight;
+	Mui_window&                              win;
+	std::function<void(const std::string&)>  rebuild;
+	std::vector<Entry>                       entries;    // Sorted by path.
+	std::vector<Node>                        nodes;      // Whole tree, in order.
+	std::map<std::string, std::string>       pending;    // path -> new value.
+	std::map<std::string, std::string>       errors;     // path -> message.
+	std::string                              section;
+	std::string                              filter;
+	std::string                              highlight;
 
-	std::vector<const Node*> visible_nodes() const;
 	std::string              value_of(const Entry& e) const;
 	void                     set_pending(const Entry& e, const std::string& value, bool now);
 	void                     select_section(const std::string& path);
-	void                     build_tree(Mui_box& col);
 	void                     build_keys(Mui_box& col);
 	void                     build_row(Mui_box& col, const Entry& e);
 	void                     add_control(Mui_box& line, const Entry& e);

@@ -40,6 +40,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <cctype>
 #include <climits>
 #include <cstdlib>
+#include <functional>
 
 namespace {
 	class Strings : public GumpStrings {
@@ -129,7 +130,6 @@ namespace {
 	const char* const root       = "config";
 
 	// Reference widths of the two columns and of the controls.
-	constexpr float tree_ref_w    = 250;
 	constexpr float control_ref_w = 260;
 
 	std::string lower(std::string s) {
@@ -161,67 +161,6 @@ namespace {
 	bool is_legacy(const Mui_config_key& k) {
 		return k.description.rfind("Old ", 0) == 0;
 	}
-
-	// Tree on the left (fixed width), keys on the right (the rest), each
-	// measured at the width it gets. The tree stays at the top of the
-	// visible part of the page while the keys scroll.
-	class Columns : public Mui_box {
-	public:
-		Columns() : Mui_box(Dir::horizontal) {}
-
-		void measure(Mui_painter& p, int avail_w, int& w, int& h) override {
-			int lw = 0;
-			int rw = 0;
-			widths(p, avail_w, lw, rw);
-			w = avail_w;
-			h = 0;
-			for (size_t i = 0; i < children.size() && i < 2; i++) {
-				int cw = 0;
-				int ch = 0;
-				children[i]->measure(p, i == 0 ? lw : rw, cw, ch);
-				h = std::max(h, ch);
-			}
-		}
-
-		void layout(Mui_painter& p) override {
-			int lw = 0;
-			int rw = 0;
-			widths(p, rect.w, lw, rw);
-			int x = rect.x;
-			for (size_t i = 0; i < children.size() && i < 2; i++) {
-				const int cwant = i == 0 ? lw : rw;
-				int       cw    = 0;
-				int       ch    = 0;
-				children[i]->measure(p, cwant, cw, ch);
-				children[i]->rect = TileRect(x, rect.y, cwant, ch);
-				children[i]->layout(p);
-				x += cwant + gap_px(p);
-			}
-		}
-
-		void paint(Mui_painter& p) override {
-			if (!children.empty()) {
-				Mui_widget*    tree = children[0].get();
-				const TileRect clip = p.get_clip();
-				const int      top  = std::max(rect.y, std::min(clip.y, rect.y + rect.h - tree->rect.h));
-				const int      dy   = top - tree->rect.y;
-				if (dy != 0) {
-					std::vector<Mui_widget*> all;
-					tree->collect(all);
-					for (auto* w : all) {
-						w->rect.y += dy;
-					}
-				}
-			}
-			Mui_box::paint(p);
-		}
-
-	private:
-		void widths(Mui_painter& p, int avail_w, int& lw, int& rw) const {
-			lw = std::min(p.px(tree_ref_w), avail_w / 3);
-			rw = std::max(1, avail_w - lw - gap_px(p));
-		}
-	};
 
 	// A wrapped small line.
 	class Note : public Mui_label {
@@ -347,11 +286,11 @@ void Mui_config_editor::reload() {
 	nodes.clear();
 	for (const auto& s : sections) {
 		Node n;
-		n.path         = s;
-		n.label        = last_segment(s);
-		n.depth        = depth_of(s);
-		n.keys         = counts.count(s) ? counts[s] : 0;
-		auto it        = sections.upper_bound(s);
+		n.path  = s;
+		n.label = last_segment(s);
+		n.depth = depth_of(s);
+		n.keys  = counts.count(s) ? counts[s] : 0;
+		auto it = sections.upper_bound(s);
 		n.has_children = it != sections.end() && it->rfind(s + "/", 0) == 0;
 		nodes.push_back(std::move(n));
 	}
@@ -442,7 +381,7 @@ bool Mui_config_editor::apply(bool& wrote) {
 	std::vector<std::pair<std::string, std::string>> now;
 	for (const auto& kv : pending) {
 		config->set(kv.first, kv.second, false);
-		wrote                   = true;
+		wrote = true;
 		const Mui_config_key* k = Mui_config_meta::get().find(kv.first);
 		if (k && k->apply == Mui_config_key::Apply::now) {
 			now.emplace_back(kv.first, kv.second);
@@ -550,10 +489,36 @@ std::vector<const Mui_config_editor::Entry*> Mui_config_editor::search(const std
 
 void Mui_config_editor::select_section(const std::string& path) {
 	section = path;
-	// Open the node and every node above it.
-	for (std::string p = path; depth_of(p) >= 1; p = parent_of(p)) {
-		expanded.insert(p);
+}
+
+void Mui_config_editor::select_node(const std::string& path) {
+	filter.clear();
+	highlight.clear();
+	if (std::any_of(nodes.begin(), nodes.end(), [&](const Node& n) {
+			return n.path == path;
+		})) {
+		section = path;
 	}
+}
+
+std::vector<Mui_tree_node> Mui_config_editor::tree_nodes(const std::string& id_prefix) const {
+	// The sections are sorted by path; build each level from the paths below it.
+	std::function<std::vector<Mui_tree_node>(const std::string&)> level = [&](const std::string& parent) {
+		std::vector<Mui_tree_node> out;
+		for (const auto& n : nodes) {
+			if ((n.path == other_node ? std::string(root) : parent_of(n.path)) != parent) {
+				continue;
+			}
+			Mui_tree_node t;
+			t.id       = id_prefix + n.path;
+			t.label    = n.label;
+			t.count    = n.keys ? n.keys : -1;
+			t.children = n.has_children ? level(n.path) : std::vector<Mui_tree_node>();
+			out.push_back(std::move(t));
+		}
+		return out;
+	};
+	return level(root);
 }
 
 void Mui_config_editor::reveal(const std::string& path) {
@@ -568,25 +533,6 @@ void Mui_config_editor::reveal(const std::string& path) {
 	highlight = path;
 }
 
-std::vector<const Mui_config_editor::Node*> Mui_config_editor::visible_nodes() const {
-	std::vector<const Node*> out;
-	for (const auto& n : nodes) {
-		bool shown = true;
-		if (n.path != other_node) {
-			for (std::string p = parent_of(n.path); depth_of(p) >= 1; p = parent_of(p)) {
-				if (!expanded.count(p)) {
-					shown = false;
-					break;
-				}
-			}
-		}
-		if (shown) {
-			out.push_back(&n);
-		}
-	}
-	return out;
-}
-
 /*
  *  Widgets.
  */
@@ -595,16 +541,16 @@ void Mui_config_editor::build(Mui_box& body) {
 	body.gap = 6;
 	body.add<Mui_section_header>(Strings::Title());
 	body.add<Note>(Strings::Intro())->id = "adv.intro";
-	auto* bar                            = body.add<Mui_box>(Mui_box::Dir::horizontal);
-	auto* field                          = bar->add<Key_text_field>("adv.filter", filter, Strings::Filter());
-	field->search_icon                   = true;
-	field->help                          = Strings::FilterHelp();
-	field->on_change                     = [this](const std::string& s) {
-        win.post([this, s] {
-            filter = s;
-            highlight.clear();
-            rebuild("adv.filter");
-        });
+	auto* bar = body.add<Mui_box>(Mui_box::Dir::horizontal);
+	auto* field = bar->add<Key_text_field>("adv.filter", filter, Strings::Filter());
+	field->search_icon = true;
+	field->help        = Strings::FilterHelp();
+	field->on_change   = [this](const std::string& s) {
+		win.post([this, s] {
+			filter = s;
+			highlight.clear();
+			rebuild("adv.filter");
+		});
 	};
 	int shown = 0;
 	if (filter.empty()) {
@@ -614,85 +560,20 @@ void Mui_config_editor::build(Mui_box& body) {
 	} else {
 		shown = int(search(lower(filter)).size());
 	}
-	auto* count = bar->add<Mui_label>(
-			std::to_string(shown) + " " + (shown == 1 ? Strings::Key() : Strings::Keys()), Mui_font_role::body,
-			Mui_colour::text_dim);
+	auto* count    = bar->add<Mui_label>(std::to_string(shown) + " " + (shown == 1 ? Strings::Key() : Strings::Keys()), Mui_font_role::body, Mui_colour::text_dim);
 	count->id      = "adv.count";
 	count->stretch = true;
 	if (!errors.empty()) {
 		body.add<Note>(Strings::FixErrors(), Mui_colour::danger)->id = "adv.errors";
 	}
-	auto* cols = body.add<Columns>();
-	auto* left = cols->add<Mui_box>(Mui_box::Dir::vertical);
-	build_tree(*left);
-	auto* right = cols->add<Mui_box>(Mui_box::Dir::vertical);
-	right->gap  = 4;
-	build_keys(*right);
-}
-
-void Mui_config_editor::build_tree(Mui_box& col) {
-	const auto               shown = visible_nodes();
-	std::vector<std::string> labels;
-	int                      sel = -1;
-	for (size_t i = 0; i < shown.size(); i++) {
-		labels.push_back(shown[i]->label);
-		if (filter.empty() && shown[i]->path == section) {
-			sel = int(i);
-		}
-	}
-	auto* list         = col.add<Mui_list>("adv.sections", labels, sel);
-	list->visible_rows = std::clamp(int(labels.size()), 4, 16);
-	list->row_ref      = 30;
-	list->help         = Strings::SectionsHelp();
-	std::vector<const Node*> nodes_shown(shown.begin(), shown.end());
-	list->paint_row = [this, nodes_shown](Mui_painter& p, int i, const TileRect& r, bool sel) {
-		const Node& n    = *nodes_shown[size_t(i)];
-		const uint8 fill = sel ? p.col(Mui_colour::accent) : p.col(Mui_colour::panel);
-		const uint8 ink  = p.col(sel ? Mui_colour::text_on_accent : Mui_colour::text);
-		const uint8 dim  = p.col(sel ? Mui_colour::text_on_accent : Mui_colour::text_dim);
-		const int   unit = p.px(8);
-		int         x    = r.x + unit + (n.depth - 1) * p.px(16);
-		const int   is   = r.h / 3;
-		if (n.has_children) {
-			const bool open = expanded.count(n.path) != 0;
-			p.icon(open ? Mui_icon::chevron_down : Mui_icon::arrow_right, TileRect(x, r.y + (r.h - is) / 2, is, is), dim);
-		}
-		x += is + unit / 2;
-		const std::string count = n.keys ? std::to_string(n.keys) : std::string();
-		const int         cw    = count.empty() ? 0 : p.text_width(count, Mui_font_role::small) + unit;
-		p.text_in_idx(n.label, TileRect(x, r.y, r.x + r.w - x - cw, r.h), Mui_font_role::body, ink, fill, Mui_align::left);
-		if (!count.empty()) {
-			p.text_in_idx(
-					count, TileRect(r.x + r.w - cw - unit / 2, r.y, cw, r.h), Mui_font_role::small, dim, fill, Mui_align::right);
-		}
-	};
-	list->on_select = [this, nodes_shown](int i) {
-		const std::string path = nodes_shown[size_t(i)]->path;
-		win.post([this, path] {
-			filter.clear();
-			highlight.clear();
-			select_section(path);
-			rebuild("adv.sections");
-		});
-	};
-	// Choosing the selected node again opens or closes it.
-	list->on_activate = [this, nodes_shown](int i) {
-		const std::string path = nodes_shown[size_t(i)]->path;
-		win.post([this, path] {
-			if (expanded.count(path) && section == path) {
-				expanded.erase(path);
-			} else {
-				select_section(path);
-			}
-			filter.clear();
-			rebuild("adv.sections");
-		});
-	};
+	auto* keys_col = body.add<Mui_box>(Mui_box::Dir::vertical);
+	keys_col->gap  = 4;
+	build_keys(*keys_col);
 }
 
 void Mui_config_editor::build_keys(Mui_box& col) {
 	if (filter.empty()) {
-		const std::string title                               = section == other_node ? std::string(Strings::Other()) : section;
+		const std::string title = section == other_node ? std::string(Strings::Other()) : section;
 		col.add<Mui_label>(title, Mui_font_role::heading)->id = "adv.section";
 		if (section == other_node) {
 			col.add<Note>(Strings::Unknown());
@@ -735,11 +616,10 @@ void Mui_config_editor::build_row(Mui_box& col, const Entry& e) {
 		row->bg    = Mui_colour::panel_alt;
 	}
 	// Name and badges, then the control and Reset, then path and text.
-	auto* line = row->add<Mui_box>(Mui_box::Dir::horizontal);
-	auto* name
-			= line->add<Mui_label>(last_segment(e.path), Mui_font_role::body, e.present ? Mui_colour::text : Mui_colour::text_dim);
-	name->stretch          = true;
-	name->id               = cid + ".name";
+	auto* line    = row->add<Mui_box>(Mui_box::Dir::horizontal);
+	auto* name    = line->add<Mui_label>(last_segment(e.path), Mui_font_role::body, e.present ? Mui_colour::text : Mui_colour::text_dim);
+	name->stretch = true;
+	name->id      = cid + ".name";
 	const std::string help = description(e);
 	name->help             = help;
 	if (!e.present && !pending.count(e.path)) {
@@ -758,24 +638,24 @@ void Mui_config_editor::build_row(Mui_box& col, const Entry& e) {
 	auto* edit = row->add<Mui_box>(Mui_box::Dir::horizontal);
 	add_control(*edit, e);
 	if (e.meta) {
-		const std::string path = e.path;
-		auto* reset    = edit->add<Mui_button>(cid + ".reset", Strings::ResetDefault(), Mui_button::Style::flat, [this, path] {
-            win.post([this, path] {
-                auto it = std::find_if(entries.begin(), entries.end(), [&](const Entry& x) {
-                    return x.path == path;
-                });
-                if (it != entries.end() && it->meta) {
-                    set_pending(*it, it->meta->def, true);
-                }
-            });
-        });
+		const std::string path  = e.path;
+		auto*             reset = edit->add<Mui_button>(cid + ".reset", Strings::ResetDefault(), Mui_button::Style::flat, [this, path] {
+			win.post([this, path] {
+				auto it = std::find_if(entries.begin(), entries.end(), [&](const Entry& x) {
+					return x.path == path;
+				});
+				if (it != entries.end() && it->meta) {
+					set_pending(*it, it->meta->def, true);
+				}
+			});
+		});
 		reset->help    = Strings::ResetHelp();
 		reset->enabled = !e.meta->def.empty() && !e.meta->is_default(value);
 	}
 	edit->add<Mui_spacer>(0, true);
 	row->add<Mui_label>(e.path, Mui_font_role::mono, Mui_colour::text_dim)->id = cid + ".path";
-	row->add<Note>(help)->id                                                   = cid + ".desc";
-	auto err                                                                   = errors.find(e.path);
+	row->add<Note>(help)->id = cid + ".desc";
+	auto err = errors.find(e.path);
 	if (err != errors.end()) {
 		row->add<Note>(err->second, Mui_colour::danger)->id = cid + ".error";
 	}
@@ -796,7 +676,7 @@ void Mui_config_editor::add_control(Mui_box& line, const Entry& e) {
 			fn(*it);
 		}
 	};
-	const Type  type    = e.meta ? e.meta->type : Type::string;
+	const Type  type = e.meta ? e.meta->type : Type::string;
 	Mui_widget* control = nullptr;
 	if (type == Type::boolean) {
 		control = line.add<Mui_toggle>(cid, is_yes(value), [this, with_entry](bool v) {
@@ -831,13 +711,13 @@ void Mui_config_editor::add_control(Mui_box& line, const Entry& e) {
 		const int maxv = int(e.meta->maxv);
 		auto*     s    = line.add<Key_slider>(cid, minv, maxv, 1, std::clamp(std::atoi(value.c_str()), minv, maxv));
 		s->on_change   = [this, with_entry, s](int v) {
-            // While dragging, rebuild only when the knob is released.
-            const bool dragging = win.get_pressed() == s;
-            win.post([this, with_entry, v, dragging] {
-                with_entry([this, v, dragging](const Entry& x) {
-                    set_pending(x, std::to_string(v), !dragging);
-                });
-            });
+			// While dragging, rebuild only when the knob is released.
+			const bool dragging = win.get_pressed() == s;
+			win.post([this, with_entry, v, dragging] {
+				with_entry([this, v, dragging](const Entry& x) {
+					set_pending(x, std::to_string(v), !dragging);
+				});
+			});
 		};
 		s->on_release = [this, cid] {
 			win.post([this, cid] {
@@ -849,13 +729,13 @@ void Mui_config_editor::add_control(Mui_box& line, const Entry& e) {
 		const int minv = e.meta->has_range ? int(e.meta->minv) : -999999;
 		const int maxv = e.meta->has_range ? int(e.meta->maxv) : 999999;
 		control        = line.add<Mui_number_field>(
-                cid, minv, maxv, 1, std::clamp(std::atoi(value.c_str()), minv, maxv), [this, with_entry](int v) {
-                    win.post([this, with_entry, v] {
-                        with_entry([this, v](const Entry& x) {
-                            set_pending(x, std::to_string(v), true);
-                        });
-                    });
-                });
+				cid, minv, maxv, 1, std::clamp(std::atoi(value.c_str()), minv, maxv), [this, with_entry](int v) {
+					win.post([this, with_entry, v] {
+						with_entry([this, v](const Entry& x) {
+							set_pending(x, std::to_string(v), true);
+						});
+					});
+				});
 	} else {
 		// Paths, text, numbers with a fraction and unknown keys.
 		auto* f      = line.add<Key_text_field>(cid, value);

@@ -192,6 +192,16 @@ protected:
 	virtual void on_tab(int index) {
 		tab_index = index;
 	}
+
+	// Optional sidebar at the left (a Mui_tree), used instead of tabs; it
+	// scrolls by itself and keeps its scroll position across rebuilds.
+	virtual std::unique_ptr<Mui_widget> build_sidebar() {
+		return nullptr;
+	}
+
+	virtual float sidebar_width() const {
+		return theme().sidebar_width;
+	}
 	// Extra footer buttons (right side).
 	virtual void build_footer(Mui_box& footer) {
 		ignore_unused_variable_warning(footer);
@@ -215,6 +225,11 @@ protected:
 		return false;
 	}
 
+	// True when the last on_apply() left something unwritten; OK then keeps
+	// the window open.
+	virtual bool apply_failed() const {
+		return false;
+	}
 	// The "Reset page" link of a settings footer.
 	virtual void on_reset_page() {}
 
@@ -315,6 +330,8 @@ private:
 	std::unique_ptr<Mui_button>      close_button;
 	std::unique_ptr<Mui_tabs>        tabs;
 	std::unique_ptr<Mui_scroll_view> body;
+	std::unique_ptr<Mui_scroll_view> sidebar;
+	int                              sidebar_scroll = 0;
 	std::unique_ptr<Mui_help_line>   help_line;
 	std::unique_ptr<Mui_box>         footer;
 	std::unique_ptr<Mui_box>         title_bar;

@@ -971,6 +971,9 @@ namespace {
 			want          = wb == std::string::npos ? std::string() : want.substr(wb);
 			Mui_widget* w = win ? win->find(id) : nullptr;
 			expect(w && w->value_text() == want, "widget " + id + " = " + want, w ? w->value_text() : "<missing>");
+		} else if (cmd == "expect-has") {
+			// The widget exists (any value).
+			expect(win && win->find(rest), "has widget " + rest, win ? "<missing>" : "no themed window");
 		} else if (cmd == "expect-game-area") {
 			// Game area in effect: W H.
 			Image_window*     iw  = gwin->get_win();
