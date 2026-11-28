@@ -3,6 +3,7 @@
  *  Build and run:  make audio/sound_map_test && audio/sound_map_test
  */
 
+#include "sound_categories.h"
 #include "sound_map.h"
 
 #include <iostream>
@@ -227,6 +228,153 @@ static void test_site() {
 	CHECK(Sound_map::resolve(ctx(Sfx_event::Engine, 43)).sfx == 43);
 	CHECK(std::string(Sound_map::site_name(Sfx_site::Guard_hammer)) == "guard_hammer");
 }
+
+static Sfx_category cat(Sfx_event e, int site = -1) {
+	Sfx_ctx c = ctx(e, 1);
+	c.site    = site;
+	return category_of(c);
+}
+
+static void test_category_table() {
+	reset_category_percents();
+	// Default category of every event, and of Engine sounds by site (card criterion 3).
+	CHECK(cat(Sfx_event::Swing) == Sfx_category::Combat);
+	CHECK(cat(Sfx_event::Hit) == Sfx_category::Combat);
+	CHECK(cat(Sfx_event::Hit_layer) == Sfx_category::Combat);
+	CHECK(cat(Sfx_event::Deflect) == Sfx_category::Combat);
+	CHECK(cat(Sfx_event::Gump_open) == Sfx_category::Interface);
+	CHECK(cat(Sfx_event::Gump_close) == Sfx_category::Interface);
+	CHECK(cat(Sfx_event::Page_turn) == Sfx_category::Interface);
+	CHECK(cat(Sfx_event::Egg) == Sfx_category::Ambience);
+	CHECK(cat(Sfx_event::Usecode) == Sfx_category::World);
+	CHECK(cat(Sfx_event::Usecode_item) == Sfx_category::World);
+	CHECK(cat(Sfx_event::Script) == Sfx_category::World);
+	CHECK(cat(Sfx_event::Shape_sfx) == Sfx_category::World);
+	CHECK(cat(Sfx_event::Usecode_call) == Sfx_category::World);
+	CHECK(cat(Sfx_event::Engine) == Sfx_category::Ambience);    // no site: ambient engine sound
+	CHECK(cat(Sfx_event::Engine, static_cast<int>(Sfx_site::Gump_button)) == Sfx_category::Interface);
+	CHECK(cat(Sfx_event::Engine, static_cast<int>(Sfx_site::Drop_map)) == Sfx_category::Interface);
+	CHECK(cat(Sfx_event::Engine, static_cast<int>(Sfx_site::Pickup_refused)) == Sfx_category::Interface);
+	CHECK(cat(Sfx_event::Engine, static_cast<int>(Sfx_site::Schedule)) == Sfx_category::World);
+	CHECK(cat(Sfx_event::Engine, static_cast<int>(Sfx_site::Guard_hammer)) == Sfx_category::World);
+	// A hook can name the category (explosion and thunder are magic); out of range falls back to the table.
+	Sfx_ctx c  = ctx(Sfx_event::Engine, 1);
+	c.category = static_cast<int>(Sfx_category::Magic);
+	CHECK(category_of(c) == Sfx_category::Magic);
+	c.category = 99;
+	CHECK(category_of(c) == Sfx_category::Ambience);
+	// Names round trip and unknown names are refused.
+	for (int i = 0; i < static_cast<int>(Sfx_category::Count_); i++) {
+		CHECK(category_from_name(category_name(static_cast<Sfx_category>(i))) == i);
+	}
+	CHECK(category_from_name("music") == -1);
+	CHECK(category_from_name(nullptr) == -1);
+	// Percents: 100 at start, clamped to 0-100, no boost.
+	CHECK(category_percent(Sfx_category::Magic) == 100);
+	set_category_percent(Sfx_category::Magic, 40);
+	CHECK(category_percent(Sfx_category::Magic) == 40);
+	CHECK(category_percent(Sfx_category::World) == 100);
+	set_category_percent(Sfx_category::Magic, 250);
+	CHECK(category_percent(Sfx_category::Magic) == 100);
+	set_category_percent(Sfx_category::Magic, -5);
+	CHECK(category_percent(Sfx_category::Magic) == 0);
+	reset_category_percents();
+	CHECK(category_percent(Sfx_category::Magic) == 100);
+}
+
+static void test_category_rules() {
+	// resolve() reports the table category with no map, and with a map that does not match.
+	Sound_map::clear();
+	CHECK(Sound_map::resolve(ctx(Sfx_event::Swing, 5)).category == static_cast<int>(Sfx_category::Combat));
+	// A rule overrides the category, in either order with volume=.
+	CHECK(load("rule event=usecode sfx=1 -> 2 category=magic\n"
+			   "rule event=usecode sfx=3 -> 4 volume=50 category=interface\n"
+			   "rule event=usecode sfx=5 -> 6 category=interface volume=50\n"
+			   "rule event=usecode sfx=7 -> 8\n")
+		  == 4);
+	Sfx_result r = Sound_map::resolve(ctx(Sfx_event::Usecode, 1));
+	CHECK(r.sfx == 2 && r.category == static_cast<int>(Sfx_category::Magic));
+	r = Sound_map::resolve(ctx(Sfx_event::Usecode, 3));
+	CHECK(r.sfx == 4 && r.volume_percent == 50 && r.category == static_cast<int>(Sfx_category::Interface));
+	r = Sound_map::resolve(ctx(Sfx_event::Usecode, 5));
+	CHECK(r.sfx == 6 && r.volume_percent == 50 && r.category == static_cast<int>(Sfx_category::Interface));
+	r = Sound_map::resolve(ctx(Sfx_event::Usecode, 7));
+	CHECK(r.category == static_cast<int>(Sfx_category::World));    // no override: the table
+	r = Sound_map::resolve(ctx(Sfx_event::Usecode, 99));
+	CHECK(!r.mapped && r.category == static_cast<int>(Sfx_category::World));
+	// The rule beats a category the hook set.
+	Sfx_ctx c  = ctx(Sfx_event::Usecode, 1);
+	c.category = static_cast<int>(Sfx_category::Combat);
+	CHECK(Sound_map::resolve(c).category == static_cast<int>(Sfx_category::Magic));
+	c.sfx = 99;
+	CHECK(Sound_map::resolve(c).category == static_cast<int>(Sfx_category::Combat));
+	// A bad category is reported and dropped; the rest of the file loads.
+	CHECK(load("rule event=usecode sfx=1 -> 2 category=bogus\n"
+			   "rule event=usecode sfx=3 -> 4 category=\n"
+			   "rule event=usecode sfx=5 -> 6 category=world\n")
+		  == 1);
+	CHECK(Sound_map::resolve(ctx(Sfx_event::Usecode, 5)).sfx == 6);
+	CHECK(Sound_map::resolve(ctx(Sfx_event::Usecode, 1)).sfx == 1);
+	// Original mode still reports the category.
+	Sound_map::set_enabled(false);
+	CHECK(Sound_map::resolve(ctx(Sfx_event::Swing, 5)).category == static_cast<int>(Sfx_category::Combat));
+	Sound_map::set_enabled(true);
+}
+
+static Sfx_ctx call(int fn, int shape = -1, int frame = -1) {
+	Sfx_ctx c = ctx(Sfx_event::Usecode_call, -1);
+	c.fn      = fn;
+	c.shape   = shape;
+	c.frame   = frame;
+	return c;
+}
+
+static void test_usecode_call() {
+	Sound_map::clear();
+	CHECK(!Sound_map::has_call_rules());
+	CHECK(load("rule event=usecode sfx=1 -> 2\n") == 1);
+	CHECK(!Sound_map::has_call_rules());    // other rules do not turn the hook on
+	// fn is required; the bad rule is dropped and the rest loads.
+	CHECK(load("rule event=usecode_call shape=810 -> 40\n"
+			   "rule event=usecode_call fn=0x889 shape=810 -> 41\n"
+			   "rule event=usecode_call fn=0x62C -> 42 category=ambience\n"
+			   "rule event=usecode_call fn=0x90D shape=810 frame=2 -> 43\n")
+		  == 3);
+	CHECK(Sound_map::has_call_rules());
+	// Matches fn and caller shape; plays its own target; no sfx needed.
+	Sfx_result r = Sound_map::resolve(call(0x889, 810));
+	CHECK(r.mapped && !r.silent && r.sfx == 41);
+	CHECK(r.category == static_cast<int>(Sfx_category::World));
+	// Wrong shape, wrong function, no caller: no match, and nothing to play (sfx stays -1).
+	r = Sound_map::resolve(call(0x889, 811));
+	CHECK(!r.mapped && r.sfx == -1);
+	r = Sound_map::resolve(call(0x88A, 810));
+	CHECK(!r.mapped && r.sfx == -1);
+	r = Sound_map::resolve(call(0x889));
+	CHECK(!r.mapped);
+	// A rule without shape matches any caller, with the category override.
+	r = Sound_map::resolve(call(0x62C, 5));
+	CHECK(r.mapped && r.sfx == 42 && r.category == static_cast<int>(Sfx_category::Ambience));
+	r = Sound_map::resolve(call(0x62C));
+	CHECK(r.mapped && r.sfx == 42);
+	// frame must match when named.
+	CHECK(Sound_map::resolve(call(0x90D, 810, 2)).sfx == 43);
+	CHECK(!Sound_map::resolve(call(0x90D, 810, 3)).mapped);
+	CHECK(!Sound_map::resolve(call(0x90D, 810)).mapped);
+	// The usecode_call rule does not fire for a sound event with the same fn.
+	Sfx_ctx u = ctx(Sfx_event::Usecode, 7);
+	u.fn      = 0x889;
+	u.shape   = 810;
+	CHECK(!Sound_map::resolve(u).mapped);
+	// none silences, and reloading without such rules turns the hook off.
+	CHECK(load("rule event=usecode_call fn=1 -> none\n") == 1);
+	CHECK(Sound_map::resolve(call(1)).silent);
+	CHECK(load("game bg\nrule event=usecode_call fn=1 -> 2\n", "si") == 0);
+	CHECK(!Sound_map::has_call_rules());
+	Sound_map::clear();
+	CHECK(!Sound_map::has_call_rules());
+	CHECK(std::string(Sound_map::event_name(Sfx_event::Usecode_call)) == "usecode_call");
+}
 int main() {
 	test_fallback();
 	test_parse();
@@ -235,6 +383,9 @@ int main() {
 	test_classes();
 	test_original();
 	test_site();
+	test_category_table();
+	test_category_rules();
+	test_usecode_call();
 	std::cout << passed << " pass, " << failed << " fail" << std::endl;
 	return failed == 0 ? 0 : 1;
 }

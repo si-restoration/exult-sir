@@ -32,6 +32,7 @@
 #include "game.h"
 #include "gamewin.h"
 #include "ignore_unused_variable_warning.h"
+#include "sound_categories.h"
 #include "utils.h"
 
 #include <fcntl.h>
@@ -311,6 +312,13 @@ Audio::Audio() {
 	config->value("config/audio/effects/mod_sounds", s, "yes");
 	mod_sounds_ = (s != "no");
 	Sound_map::set_enabled(mod_sounds_);
+	for (int c = 0; c < static_cast<int>(Sfx_category::Count_); c++) {
+		const auto   cat = static_cast<Sfx_category>(c);
+		int          pct = category_percent(cat);
+		const string key = string("config/audio/categories/") + category_name(cat);
+		config->value(key.c_str(), pct, pct);
+		set_category_percent(cat, pct);
+	}
 	config->value("config/audio/midi/looping", s, "auto");
 
 	newval = s;
@@ -472,13 +480,34 @@ int Audio::map_sfx(const Sfx_ctx& ctx, int* volume) {
 		cerr << "SFX-MAP event=" << Sound_map::event_name(ctx.event) << " sfx=" << ctx.sfx << " fn=" << ctx.fn
 			 << " shape=" << ctx.shape << " site=" << Sound_map::site_name(static_cast<Sfx_site>(ctx.site)) << " -> "
 			 << (res.silent ? "none" : (res.sfx != ctx.sfx ? "new" : "same")) << " out=" << (res.silent ? -1 : res.sfx)
-			 << " vol=" << res.volume_percent << " rule=" << res.line << endl;
+			 << " vol=" << res.volume_percent << " rule=" << res.line;
+		if (Sound_map::tracing_categories()) {
+			cerr << " cat=" << category_name(static_cast<Sfx_category>(res.category))
+				 << " catpct=" << category_percent(static_cast<Sfx_category>(res.category));
+		}
+		cerr << endl;
 	}
 	if (res.silent) {
 		return -1;
 	}
+	// Volume order: the engine's volume, the rule's volume=, the category percent, then sfx_volume (in play_sound_effect).
+	const int cat_percent = category_percent(static_cast<Sfx_category>(res.category));
+	const int volume_in = volume ? *volume : -2;
+	if (cat_percent <= 0) {
+		if (Sound_map::tracing_categories()) {
+			cerr << "SFX-VOL silenced by category " << category_name(static_cast<Sfx_category>(res.category)) << endl;
+		}
+		return -1;    // A category at 0% plays nothing.
+	}
 	if (volume && res.volume_percent != 100) {
 		*volume = std::min(AUDIO_MAX_VOLUME, *volume * res.volume_percent / 100);
+	}
+	if (volume && cat_percent != 100) {
+		// A negative volume means 'no volume given' (some callers pass -1): scale from the maximum.
+		*volume = (*volume < 0 ? AUDIO_MAX_VOLUME : *volume) * cat_percent / 100;
+	}
+	if (volume && Sound_map::tracing_categories()) {
+		cerr << "SFX-VOL in=" << volume_in << " out=" << *volume << endl;
 	}
 	return res.sfx;
 }
@@ -487,11 +516,12 @@ int Audio::play_mapped_sfx(const Sfx_ctx& ctx, int volume) {
 	return mapped < 0 ? -1 : play_sound_effect(mapped, volume);
 }
 
-int Audio::play_engine_sfx(int sfx, const Game_object* obj, int volume, int repeat, int site) {
+int Audio::play_engine_sfx(int sfx, const Game_object* obj, int volume, int repeat, int site, int category) {
 	Sfx_ctx ctx;
-	ctx.event = Sfx_event::Engine;
-	ctx.sfx   = sfx;
-	ctx.site  = site;
+	ctx.event    = Sfx_event::Engine;
+	ctx.sfx      = sfx;
+	ctx.site     = site;
+	ctx.category = category;
 	if (obj) {
 		ctx.shape = obj->get_shapenum();
 		ctx.frame = obj->get_framenum();
@@ -503,12 +533,13 @@ int Audio::play_engine_sfx(int sfx, const Game_object* obj, int volume, int repe
 	return obj ? play_sound_effect(mapped, obj, volume, repeat) : play_sound_effect(mapped, volume, 0, repeat);
 }
 
-int Audio::play_engine_sfx_at(int sfx, const Tile_coord& tile, int volume, int site, int shape) {
+int Audio::play_engine_sfx_at(int sfx, const Tile_coord& tile, int volume, int site, int shape, int category) {
 	Sfx_ctx ctx;
 	ctx.event        = Sfx_event::Engine;
 	ctx.sfx          = sfx;
 	ctx.site         = site;
 	ctx.shape        = shape;
+	ctx.category     = category;
 	const int mapped = map_sfx(ctx, &volume);
 	return mapped < 0 ? -1 : play_sound_effect(mapped, tile, volume);
 }
@@ -1101,6 +1132,18 @@ void Audio::set_speech_volume(int newvol, bool saveconfig) {
 	}
 }
 
+int Audio::get_category_volume(int cat) {
+	return category_percent(static_cast<Sfx_category>(cat));
+}
+
+void Audio::set_category_volume(int cat, int percent, bool saveconfig) {
+	const auto c = static_cast<Sfx_category>(cat);
+	set_category_percent(c, percent);
+	if (saveconfig) {
+		const string key = string("config/audio/categories/") + category_name(c);
+		config->set(key.c_str(), category_percent(c), false);
+	}
+}
 void Audio::set_sfx_volume(int newvol, bool saveconfig) {
 	sfx_volume = newvol;
 	if (saveconfig) {

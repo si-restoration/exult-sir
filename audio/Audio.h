@@ -144,9 +144,13 @@ public:
 	// and ctx.sfx is -1 (events stock plays no sound for).
 	int play_mapped_sfx(const Sfx_ctx& ctx, int volume = AUDIO_MAX_VOLUME);
 	// site (an Sfx_site, or -1) tells the Sound_map which engine call made the request.
-	int play_engine_sfx(int sfx, const Game_object* obj = nullptr, int volume = AUDIO_MAX_VOLUME, int repeat = 0, int site = -1);
+	// category (an Sfx_category, or -1) overrides the table default in sound_categories.cc.
+	int play_engine_sfx(
+			int sfx, const Game_object* obj = nullptr, int volume = AUDIO_MAX_VOLUME, int repeat = 0, int site = -1,
+			int category = -1);
 	// The same for a sound at a tile, with the shape of the thing that makes it (or -1).
-	int play_engine_sfx_at(int sfx, const Tile_coord& tile, int volume = AUDIO_MAX_VOLUME, int site = -1, int shape = -1);
+	int play_engine_sfx_at(
+			int sfx, const Tile_coord& tile, int volume = AUDIO_MAX_VOLUME, int site = -1, int shape = -1, int category = -1);
 
 	void honest_sample_rates() {
 		truthful_ = true;
@@ -296,6 +300,9 @@ public:
 
 	void set_speech_volume(int newvol, bool savetoconfig);
 	void set_sfx_volume(int newvol, bool savetoconfig);
+	// Volume by type (sound_categories.h): cat is an Sfx_category, percent 0-100 (see docs/sound_map.md).
+	static int  get_category_volume(int cat);
+	static void set_category_volume(int cat, int percent, bool savetoconfig);
 };
 
 #endif
