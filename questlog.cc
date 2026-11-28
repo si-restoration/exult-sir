@@ -22,6 +22,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "fnames.h"
 #include "gameclk.h"
 #include "gamewin.h"
+#include "shapeid.h"
 #include "ucmachine.h"
 #include "utils.h"
 #include <chrono>
@@ -119,6 +120,28 @@ void Quest_log::load() {
 		legacy_save = Game_window::get_instance()->get_clock()->get_day() > 0;
 	}
 	evaluate();
+	if (std::getenv("EXULT_QUEST_TRACE") != nullptr) {
+		// Which givers get a portrait in the journal (Mui_quest_journal.cc uses the same test).
+		Game_window* gwin = Game_window::get_instance();
+		for (const Quest_def& d : defs.quests()) {
+			std::string why = "no giver line";
+			int         face = -1;
+			std::string name;
+			if (d.giver >= 0) {
+				const Actor* npc = gwin->get_npc(d.giver);
+				if (!npc) {
+					why = "no such NPC";
+				} else {
+					name = npc->get_npc_name();
+					face = npc->get_face_shapenum();
+					ShapeID      sid(face, 0, SF_FACES_VGA);
+					Shape_frame* fr = face >= 0 ? sid.get_shape() : nullptr;
+					why             = face < 0 ? "no face number" : (fr && fr->get_width() > 0 && fr->get_height() > 0 ? "portrait" : "face shape empty");
+				}
+			}
+			std::cerr << "QUEST-FACE " << d.id << " giver=" << d.giver << " name='" << name << "' face=" << face << " -> " << why << std::endl;
+		}
+	}
 }
 int Quest_log::evaluate() {
 	if (!available()) {
