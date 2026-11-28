@@ -8,6 +8,8 @@
 #   BUILD       build folder (default: the folder with exult and data/exult.flx)
 #   SIZES       "960x600 1280x800" (default)
 #   FONTSET     value for config/gameplay/fonts (default: unset, i.e. original)
+#   MENU_SCALE  value for config/gameplay/menu_scale in percent (default: unset, i.e. 100)
+#   TTF_PATCH   folder copied into the throwaway mod's patch folder (e.g. fonts/ui_sans.ttf)
 #   (the scratch folder is a fresh mktemp dir; an inherited RUN is ignored)
 #   EXULT_USER_CFG  config to read the game path from
 set -e
@@ -48,6 +50,8 @@ LANGLINE=""
 [ -n "$LANGUAGE" ] && LANGLINE="<language>$LANGUAGE</language>"
 FONTLINE=""
 [ -n "$FONTSET" ] && FONTLINE="<fonts>$FONTSET</fonts>"
+SCALELINE=""
+[ -n "$MENU_SCALE" ] && SCALELINE="<menu_scale>$MENU_SCALE</menu_scale>"
 cat > "$RUN/exult.cfg" <<CONF
 <config>
   <disk>
@@ -64,6 +68,7 @@ cat > "$RUN/exult.cfg" <<CONF
     <cheat>yes</cheat>
     $LANGLINE
     $FONTLINE
+    $SCALELINE
   </gameplay>
   <audio>
     <enabled>no</enabled>
