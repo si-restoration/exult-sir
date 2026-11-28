@@ -74,6 +74,25 @@ public:
 	void compose(Image_buffer8* art);
 	// Done painting: show the layer.
 	void end();
+
+	// The window opacity in percent in force (panel and wells fade; texts and controls do not).
+	int get_opacity() const {
+		return opacity;
+	}
+
+	// Layer handles, for the test driver (-1 when there is none).
+	int get_layer() const {
+		return layer;
+	}
+
+	int get_bg_layer() const {
+		return bg_layer;
+	}
+
+	// A pixel (palette index) of the main or the panel layer, -1 if outside or none.
+	int pixel(bool background, int x, int y) const;
+	// Skin pixels to game coordinates (the inverse of to_skin()).
+	TileRect to_game(const TileRect& skin_rect) const;
 	// Hide the layer (the gump has nothing to draw).
 	void hide();
 
@@ -133,7 +152,8 @@ public:
 	void groove(const TileRect& r, bool vertical);
 	void knob(const TileRect& r);
 	// The close control on the checkmark's rect.
-	void close_control(const TileRect& check_rect, bool pushed);
+	// as_x draws an X in both styles (the Ultima look has the checkmark).
+	void close_control(const TileRect& check_rect, bool pushed, bool as_x = false);
 
 	// Opaque bounding box of a shape's frame, relative to its origin
 	// (hotspot). Cached per shape file, shape and frame.
@@ -155,6 +175,10 @@ private:
 	};
 
 	int                          layer = -1;
+	int                          bg_layer = -1;    // Panel and wells when the window opacity is below 100.
+	Image_buffer8*               bg_buf   = nullptr;
+	std::unique_ptr<Mui_painter> bg_paint;
+	int                          opacity = 100;
 	int                          w     = 0;
 	int                          h     = 0;
 	int                          ox    = 0;    // Game coords of the layer's (0, 0)

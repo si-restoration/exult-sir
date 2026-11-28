@@ -391,6 +391,11 @@ void Container_list_gump::paint() {
 		paint_art();
 		return;
 	}
+	if (close_rect.w > 0) {
+		// No longer themed: the checkmark goes back to its picture.
+		close_rect = TileRect(0, 0, 0, 0);
+		set_picture();
+	}
 	paint_background();
 	// The container's picture, over the bottom roller's left end.
 	if (get_shape()) {
@@ -562,7 +567,6 @@ void Container_list_gump::paint_art() {
 	}
 	gwin->set_painted();
 	list->sync_rows();
-	check->paint();
 	for (auto* elem : elems) {
 		if (auto* preview = dynamic_cast<Dynamic_shape_widget*>(elem)) {
 			preview->paint();
@@ -618,6 +622,18 @@ void Container_list_gump::paint_skin(Gump_skin& skin) {
 		skin.store_base();
 	}
 
+	// The X: the checkmark's button moves to the panel's top right corner.
+	{
+		const TileRect cur = check->get_rect();
+		const int      xs  = std::max(11, std::max(cur.w, cur.h));
+		close_rect         = TileRect(panel.x + panel.w - xs - 6, panel.y + 6, xs, xs);
+		const int dx       = close_rect.x + (close_rect.w - cur.w) / 2 - cur.x;
+		const int dy       = close_rect.y + (close_rect.h - cur.h) / 2 - cur.y;
+		if (dx || dy) {
+			check->set_pos(check->get_x() + dx, check->get_y() + dy);
+		}
+		skin.close_control(close_rect, check->is_pushed(), true);
+	}
 	// Title centred between the arrows, with a rule under it.
 	const int         tx    = x + layout.title_x;
 	const int         ty    = y + layout.title_y;
@@ -685,6 +701,12 @@ void Container_list_gump::paint_skin(Gump_skin& skin) {
 	}
 }
 
+Gump_button* Container_list_gump::on_button(int mx, int my) {
+	if (close_rect.w > 0 && close_rect.has_point(mx, my)) {
+		return check;
+	}
+	return Gump::on_button(mx, my);
+}
 /*
  *  Scrolling: the wheel anywhere on the gump scrolls the list.
  */

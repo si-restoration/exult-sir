@@ -116,6 +116,9 @@ Gump_skin::~Gump_skin() {
 	if (layer >= 0 && gwin) {
 		gwin->destroy_layer(layer);
 	}
+	if (bg_layer >= 0 && gwin) {
+		gwin->destroy_layer(bg_layer);
+	}
 }
 
 bool Gump_skin::begin(const Mui_theme& th, const TileRect& b, int dx, int dy, int dw, int dh, int z) {
@@ -145,6 +148,35 @@ bool Gump_skin::begin(const Mui_theme& th, const TileRect& b, int dx, int dy, in
 	}
 	buf->clear_clip();
 	buf->fill8(255);
+	// Below 100% the panel and wells go to their own layer under this one,
+	// and the opacity fades that layer only (as Mui_window's "mui bg").
+	const int opa = Mui::menu_opacity(th.opacity);
+	if (opa != opacity || (opa < 100) != (bg_layer >= 0)) {
+		if (bg_layer >= 0) {
+			gwin->destroy_layer(bg_layer);
+			bg_layer = -1;
+		}
+		bg_buf   = nullptr;
+		has_base = false;
+		opacity  = opa;
+		if (opa < 100) {
+			bg_layer = gwin->create_layer("gump skin bg", dw, dh, 255, 0, z - 1);
+			if (bg_layer >= 0) {
+				gwin->layer_set_ui_kind(bg_layer, Image_window::UiLayerMenus);
+			}
+		}
+	}
+	bg_paint.reset();
+	if (bg_layer >= 0) {
+		gwin->layer_set_z(bg_layer, z - 1);
+		gwin->layer_set_dest(bg_layer, dx, dy, dw, dh);
+		gwin->layer_set_alpha(bg_layer, static_cast<unsigned char>(opacity * 255 / 100));
+		bg_buf = gwin->get_layer_ibuf(bg_layer);
+		if (bg_buf) {
+			bg_buf->clear_clip();
+			bg_buf->fill8(255);
+		}
+	}
 	bounds     = b;
 	ox         = b.x;
 	oy         = b.y;
@@ -153,6 +185,9 @@ bool Gump_skin::begin(const Mui_theme& th, const TileRect& b, int dx, int dy, in
 	theme_ptr  = &th;
 	panel_game = b;
 	paint      = std::make_unique<Mui_painter>(buf, th, sy / metric_game_px);
+	if (bg_buf) {
+		bg_paint = std::make_unique<Mui_painter>(bg_buf, th, sy / metric_game_px);
+	}
 	return true;
 }
 
@@ -176,7 +211,7 @@ void Gump_skin::compose(Image_buffer8* art) {
 	}
 	std::vector<char> used(static_cast<size_t>(ah), 0);
 	for (int y = 0; y < ah; y++) {
-		const unsigned char* row     = src + y * apitch;
+		const unsigned char* row = src + y * apitch;
 		used[static_cast<size_t>(y)] = std::any_of(row, row + aw, [](unsigned char pix) {
 			return pix != 255;
 		});
@@ -209,6 +244,13 @@ void Gump_skin::end() {
 		}
 		gwin->layer_set_visible(layer, true);
 		gwin->layer_set_dirty(layer);
+		if (bg_layer >= 0) {
+			if (bg_buf) {
+				bg_buf->clear_clip();
+			}
+			gwin->layer_set_visible(bg_layer, true);
+			gwin->layer_set_dirty(bg_layer);
+		}
 	}
 }
 
@@ -216,6 +258,9 @@ void Gump_skin::hide() {
 	Game_window* gwin = Game_window::get_instance();
 	if (layer >= 0 && gwin) {
 		gwin->layer_set_visible(layer, false);
+	}
+	if (bg_layer >= 0 && gwin) {
+		gwin->layer_set_visible(bg_layer, false);
 	}
 }
 
@@ -237,6 +282,24 @@ TileRect Gump_skin::to_skin(const TileRect& game) const {
 	return TileRect(x0, y0, gx(game.x + game.w) - x0, gy(game.y + game.h) - y0);
 }
 
+TileRect Gump_skin::to_game(const TileRect& r) const {
+	const float fx = sx > 0 ? sx : 1.0f;
+	const float fy = sy > 0 ? sy : 1.0f;
+	const int   x0 = ox + static_cast<int>(std::floor(static_cast<float>(r.x) / fx));
+	const int   y0 = oy + static_cast<int>(std::floor(static_cast<float>(r.y) / fy));
+	const int   x1 = ox + static_cast<int>(std::ceil(static_cast<float>(r.x + r.w) / fx));
+	const int   y1 = oy + static_cast<int>(std::ceil(static_cast<float>(r.y + r.h) / fy));
+	return TileRect(x0, y0, std::max(1, x1 - x0), std::max(1, y1 - y0));
+}
+
+int Gump_skin::pixel(bool background, int x, int y) const {
+	Image_buffer8* b = background ? bg_buf : buf;
+	if (!b || x < 0 || y < 0 || x >= w || y >= h) {
+		return -1;
+	}
+	return b->get_pixel8(x, y);
+}
+
 TileRect Gump_skin::tab_rect(const TileRect& check_rect, const TileRect& check_tab) const {
 	if (check_tab.w > 0 && check_tab.h > 0) {
 		return check_tab;
@@ -245,8 +308,8 @@ TileRect Gump_skin::tab_rect(const TileRect& check_rect, const TileRect& check_t
 		return TileRect(0, 0, 0, 0);
 	}
 	const TileRect tab(
-			check_rect.x + check_rect.w / 2 - default_tab_w / 2, check_rect.y + check_rect.h / 2 - default_tab_h / 2, default_tab_w,
-			default_tab_h);
+			check_rect.x + check_rect.w / 2 - default_tab_w / 2, check_rect.y + check_rect.h / 2 - default_tab_h / 2,
+			default_tab_w, default_tab_h);
 	return tab.intersect(bounds);
 }
 
@@ -266,10 +329,11 @@ bool Gump_skin::base_valid(const TileRect& panel_rect, const TileRect& tab_rect,
 	if (!buf || !has_base || !(base_key == pending_key) || base.size() != static_cast<size_t>(w) * static_cast<size_t>(h)) {
 		return false;
 	}
-	const int pitch = static_cast<int>(buf->get_line_width());
+	Image_buffer8* dst   = bg_buf ? bg_buf : buf;
+	const int      pitch = static_cast<int>(dst->get_line_width());
 	for (int y = 0; y < h; y++) {
 		std::memcpy(
-				buf->get_bits() + y * pitch, base.data() + static_cast<size_t>(y) * static_cast<size_t>(w), static_cast<size_t>(w));
+				dst->get_bits() + y * pitch, base.data() + static_cast<size_t>(y) * static_cast<size_t>(w), static_cast<size_t>(w));
 	}
 	return true;
 }
@@ -279,10 +343,11 @@ void Gump_skin::store_base() {
 		return;
 	}
 	base.resize(static_cast<size_t>(w) * static_cast<size_t>(h));
-	const int pitch = static_cast<int>(buf->get_line_width());
+	Image_buffer8* src   = bg_buf ? bg_buf : buf;
+	const int      pitch = static_cast<int>(src->get_line_width());
 	for (int y = 0; y < h; y++) {
 		std::memcpy(
-				base.data() + static_cast<size_t>(y) * static_cast<size_t>(w), buf->get_bits() + y * pitch, static_cast<size_t>(w));
+				base.data() + static_cast<size_t>(y) * static_cast<size_t>(w), src->get_bits() + y * pitch, static_cast<size_t>(w));
 	}
 	base_key = pending_key;
 	has_base = true;
@@ -297,9 +362,9 @@ void Gump_skin::panel(const TileRect& r, const TileRect& tab) {
 	if (r.w <= 0 || r.h <= 0) {
 		return;
 	}
-	Mui_painter&   p     = *paint;
-	const auto&    th    = *theme_ptr;
-	const TileRect page  = to_skin(r);
+	Mui_painter&   p     = bg_paint ? *bg_paint : *paint;
+	const auto&    th   = *theme_ptr;
+	const TileRect page = to_skin(r);
 	TileRect       outer = page;
 	outer.enlarge(static_cast<int>(std::lround(frame_ring * std::min(sx, sy))));
 	const int bev = std::max(1, p.px(2));
@@ -334,7 +399,7 @@ void Gump_skin::well(const TileRect& r) {
 	if (r.w <= 0 || r.h <= 0) {
 		return;
 	}
-	Mui_painter&   p  = *paint;
+	Mui_painter&   p  = bg_paint ? *bg_paint : *paint;
 	const auto&    th = *theme_ptr;
 	const TileRect t  = to_skin(r);
 	if (th.frame_stone) {
@@ -499,7 +564,7 @@ void Gump_skin::knob(const TileRect& r) {
 	}
 }
 
-void Gump_skin::close_control(const TileRect& check_rect, bool pushed) {
+void Gump_skin::close_control(const TileRect& check_rect, bool pushed, bool as_x) {
 	if (check_rect.w <= 0 || check_rect.h <= 0) {
 		return;
 	}
@@ -513,7 +578,11 @@ void Gump_skin::close_control(const TileRect& check_rect, bool pushed) {
 		const uint8 dark  = th.colour(Mui_colour::frame_dark);
 		p.fill_rect(sq, th.colour(Mui_colour::frame));
 		p.bevel(sq, std::max(1, p.px(2)), pushed ? dark : light, pushed ? light : dark);
-		p.icon(Mui_icon::check, sq, th.colour(pushed ? Mui_colour::accent_hover : Mui_colour::accent));
+		p.icon(as_x ? Mui_icon::close : Mui_icon::check, sq,
+			   th.colour(
+					   as_x     ? Mui_colour::text
+					   : pushed ? Mui_colour::accent_hover
+								: Mui_colour::accent));
 	} else {
 		p.rounded_fill(sq, side / 2, th.colour(pushed ? Mui_colour::accent_hover : Mui_colour::panel_alt));
 		p.rounded_frame(sq, side / 2, std::max(1, p.px(th.metrics.border)), th.colour(Mui_colour::frame));

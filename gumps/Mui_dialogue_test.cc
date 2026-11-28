@@ -255,7 +255,8 @@ namespace {
 	// Themed-only commands; false if cmd is not one of them.
 	bool run_themed(const std::string& cmd, const std::string& rest, Mui_dialogue* view) {
 		if (cmd != "expect-conv-speaker" && cmd != "expect-conv-page-log" && cmd != "expect-conv-pages-atleast"
-			&& cmd != "conv-click" && cmd.compare(0, 19, "expect-conv-history") != 0 && cmd != "conv-wheel") {
+			&& cmd != "conv-click" && cmd.compare(0, 19, "expect-conv-history") != 0 && cmd != "conv-wheel"
+			&& cmd != "expect-conv-opacity" && cmd != "expect-conv-layer") {
 			return false;
 		}
 		if (!view) {
@@ -300,6 +301,23 @@ namespace {
 			Mui_selftest::report(
 					i >= 0 && i < int(log.size()) && got.find(want) != std::string::npos, "conv page-log " + rest,
 					"\"" + got + "\"");
+		} else if (cmd == "expect-conv-opacity") {
+			TileRect r;
+			view->part_rect("panel", r);    // Picks up a changed setting and repaints.
+			Mui_selftest::report(
+					view->get_opacity() == std::atoi(rest.c_str()), "conv opacity " + rest, std::to_string(view->get_opacity()));
+		} else if (cmd == "expect-conv-layer") {
+			// expect-conv-layer fg|bg opaque|clear: the pixel just inside the panel's top edge, in the
+			// text layer or in the background layer (none at 100%: reads as clear).
+			std::istringstream args(rest);
+			std::string        which;
+			std::string        want;
+			args >> which >> want;
+			TileRect r;
+			view->part_rect("panel", r);
+			const int  px        = view->layer_pixel(which == "bg", r.x + r.w / 2, r.y + 2);
+			const bool is_opaque = px >= 0 && px != 255;
+			Mui_selftest::report(is_opaque == (want == "opaque"), "conv layer " + rest, std::to_string(px));
 		} else if (cmd == "expect-conv-pages-atleast") {
 			Mui_selftest::report(int(log.size()) >= std::atoi(rest.c_str()), "conv pages >= " + rest, std::to_string(log.size()));
 		} else {

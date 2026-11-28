@@ -25,6 +25,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "Configuration.h"
 #include "Gump.h"
 #include "Gump_manager.h"
+#include "Gump_skin.h"
 #include "Inv_categories.h"
 #include "Inv_model.h"
 #include "Inventory_gump.h"
@@ -462,6 +463,41 @@ namespace {
 			args >> spec >> want;
 			const bool open = classic_gump(spec) != nullptr;
 			report(open == (want == "yes"), "inv-gump classic " + spec + " " + want, open ? "open" : "closed");
+			return;
+		}
+		if (sub == "container-view") {
+			// container-view picture|list|modern: how containers open (as the Options row sets it).
+			std::string mode;
+			args >> mode;
+			const auto view = Gump_manager::container_view_from_name(mode);
+			gm->set_container_view(view);
+			config->set("config/gameplay/container_view", Gump_manager::container_view_name(view), true);
+			return;
+		}
+		if (sub == "expect-skin" || sub == "expect-skin-layer") {
+			// expect-skin SPEC|inventory OPACITY: the window opacity of a themed gump's skin.
+			// expect-skin-layer SPEC|inventory bg|fg opaque|clear: the pixel just inside the
+			// left edge of its panel is drawn in the panel layer or in the text layer.
+			std::string spec;
+			args >> spec;
+			Gump* target = spec == "inventory" ? static_cast<Gump*>(g) : classic_gump(spec);
+			if (!target || !target->skin) {
+				fail("no themed gump " + spec);
+				return;
+			}
+			Gump_skin& sk = *target->skin;
+			if (sub == "expect-skin") {
+				int want = 0;
+				args >> want;
+				report(sk.get_opacity() == want, "inv-gump skin opacity " + rest, std::to_string(sk.get_opacity()));
+				return;
+			}
+			std::string which;
+			std::string want;
+			args >> which >> want;
+			const TileRect panel = sk.to_skin(sk.get_panel());
+			const int      px    = sk.pixel(which == "bg", panel.x + 3, panel.y + panel.h / 2);
+			report((px >= 0 && px != 255) == (want == "opaque"), "inv-gump skin layer " + rest, std::to_string(px));
 			return;
 		}
 		if (sub == "expect-filter") {

@@ -77,6 +77,13 @@ public:
 	bool themable() const override;
 	// Themed: the panel, title, divider, item details, rows and arrows.
 	void paint_skin(Gump_skin& skin) override;
+	// The themed view closes by its X in the panel's corner (the picture's
+	// checkmark is not drawn or clicked there).
+	Gump_button* on_button(int mx, int my) override;
+
+	const TileRect& get_close_rect() const {
+		return close_rect;
+	}
 
 	bool mousewheel_up(int mx, int my) override;
 	bool mousewheel_down(int mx, int my) override;
@@ -102,6 +109,7 @@ private:
 	int               pic_x = 0;
 	int               pic_y = 0;
 	Checkmark_button* check = nullptr;    // On the picture.
+	TileRect          close_rect{0, 0, 0, 0};    // The themed X (screen), empty when not themed.
 	// Object last found in the picture by find_object(), or null.
 	Game_object* picture_hit = nullptr;
 	// The container the gump was opened for; the arrows step through the

@@ -130,6 +130,19 @@ public:
 		return layer;
 	}
 
+	// The layer of the panel frame and fills when the window opacity is
+	// below 100 (-1 otherwise), and that opacity in percent.
+	int get_bg_layer() const {
+		return bg_layer;
+	}
+
+	int get_opacity() const {
+		return opacity_pct;
+	}
+
+	// A pixel (palette index) of the text layer or the background layer, -1 if none.
+	int layer_pixel(bool background, int x, int y) const;
+
 private:
 	struct Layout {
 		TileRect panel;
@@ -177,6 +190,8 @@ private:
 	std::shared_ptr<Mui_theme> theme;
 	int                        layer      = -1;
 	int                        face_layer = -1;
+	int                        bg_layer     = -1;    // Panel frame and fills below 100% opacity.
+	int                        opacity_pct  = 100;
 	int                        layer_w    = 0;
 	int                        layer_h    = 0;
 	float                      scale      = 1;
@@ -221,12 +236,12 @@ private:
 	void                                  set_focus(int i);
 	void                                  scroll_by(int dy);
 	void                                  paint_frame(Mui_painter& p, const TileRect& panel);
-	void                                  paint_panel(Mui_painter& p);
-	void                                  paint_card(Mui_painter& p, int slot);
+	void                                  paint_panel(Mui_painter& p, Mui_painter* bg = nullptr);
+	void                                  paint_card(Mui_painter& p, int slot, bool fill, bool label);
 	void                                  paint_answers(Mui_painter& p);
 	void                                  paint_faces(Mui_painter& p);
 	void                                  layout_history(Mui_painter& p);
-	void                                  paint_history(Mui_painter& p);
+	void                                  paint_history(Mui_painter& p, Mui_painter* bg = nullptr);
 	void                                  open_history();
 	void                                  close_history();
 	void                                  hist_scroll_to(int y);

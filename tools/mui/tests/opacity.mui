@@ -1,0 +1,281 @@
+# Window opacity (Group D, item 14): the frame and fills fade, text and controls stay solid, for a
+# themed window, the conversation panel and the skin of a container list view and of the party
+# inventory, in both styles at 100, 80 and 60 percent. Shots go to ${SHOTS}.
+# Run with tools/mui/tests/run.sh.
+display 1280 800
+wait 1500
+inv-gump free-avatar
+inv-party 1 2
+inv-gather 1 2
+inv-clear 0
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new sword 599 0 1 bag:bag
+inv-gump container-view list
+# ===== style ultima
+style ultima
+# --- ultima at 100%
+set-config config/gameplay/menu_opacity 100
+# A themed window
+open options
+wait 400
+expect-opacity 100
+expect-layer fg mui.close opaque
+expect-layer bg frame clear
+expect-layer fg frame opaque
+shot ${SHOTS}/opacity-ultima-100-options.png
+close
+wait 300
+# The container list view's skin
+inv-gump open-classic bag:bag
+wait 400
+inv-gump expect-skin bag:bag 100
+inv-gump expect-skin-layer bag:bag bg clear
+inv-gump expect-skin-layer bag:bag fg opaque
+shot ${SHOTS}/opacity-ultima-100-container.png
+inv-gump close-classic bag:bag
+wait 200
+# The party inventory
+inv-gump open
+wait 400
+inv-gump expect-skin inventory 100
+inv-gump expect-skin-layer inventory bg clear
+inv-gump expect-skin-layer inventory fg opaque
+shot ${SHOTS}/opacity-ultima-100-inventory.png
+inv-gump close
+wait 200
+# --- ultima at 80%
+set-config config/gameplay/menu_opacity 80
+# A themed window
+open options
+wait 400
+expect-opacity 80
+expect-layer fg mui.close opaque
+expect-layer bg frame opaque
+expect-layer fg frame clear
+shot ${SHOTS}/opacity-ultima-80-options.png
+close
+wait 300
+# The container list view's skin
+inv-gump open-classic bag:bag
+wait 400
+inv-gump expect-skin bag:bag 80
+inv-gump expect-skin-layer bag:bag bg opaque
+inv-gump expect-skin-layer bag:bag fg clear
+shot ${SHOTS}/opacity-ultima-80-container.png
+inv-gump close-classic bag:bag
+wait 200
+# The party inventory
+inv-gump open
+wait 400
+inv-gump expect-skin inventory 80
+inv-gump expect-skin-layer inventory bg opaque
+inv-gump expect-skin-layer inventory fg clear
+shot ${SHOTS}/opacity-ultima-80-inventory.png
+inv-gump close
+wait 200
+# --- ultima at 60%
+set-config config/gameplay/menu_opacity 60
+# A themed window
+open options
+wait 400
+expect-opacity 60
+expect-layer fg mui.close opaque
+expect-layer bg frame opaque
+expect-layer fg frame clear
+shot ${SHOTS}/opacity-ultima-60-options.png
+close
+wait 300
+# The container list view's skin
+inv-gump open-classic bag:bag
+wait 400
+inv-gump expect-skin bag:bag 60
+inv-gump expect-skin-layer bag:bag bg opaque
+inv-gump expect-skin-layer bag:bag fg clear
+shot ${SHOTS}/opacity-ultima-60-container.png
+inv-gump close-classic bag:bag
+wait 200
+# The party inventory
+inv-gump open
+wait 400
+inv-gump expect-skin inventory 60
+inv-gump expect-skin-layer inventory bg opaque
+inv-gump expect-skin-layer inventory fg clear
+shot ${SHOTS}/opacity-ultima-60-inventory.png
+inv-gump close
+wait 200
+# The conversation panel: one conversation, the opacity changed while it shows.
+set-config config/gameplay/menu_opacity 100
+talk Stefano
+wait 500
+set-config config/gameplay/menu_opacity 100
+wait 300
+expect-conv-opacity 100
+expect-conv-layer bg clear
+expect-conv-layer fg opaque
+shot ${SHOTS}/opacity-ultima-100-conversation.png
+set-config config/gameplay/menu_opacity 80
+wait 300
+expect-conv-opacity 80
+expect-conv-layer bg opaque
+expect-conv-layer fg clear
+shot ${SHOTS}/opacity-ultima-80-conversation.png
+set-config config/gameplay/menu_opacity 60
+wait 300
+expect-conv-opacity 60
+expect-conv-layer bg opaque
+expect-conv-layer fg clear
+shot ${SHOTS}/opacity-ultima-60-conversation.png
+key space
+wait 300
+conv-choose-key bye
+wait 800
+expect-conv-chosen bye
+# ===== style modern
+style modern
+# --- modern at 100%
+set-config config/gameplay/menu_opacity 100
+# A themed window
+open options
+wait 400
+expect-opacity 100
+expect-layer fg mui.close opaque
+expect-layer bg frame clear
+expect-layer fg frame opaque
+shot ${SHOTS}/opacity-modern-100-options.png
+close
+wait 300
+# The container list view's skin
+inv-gump open-classic bag:bag
+wait 400
+inv-gump expect-skin bag:bag 100
+inv-gump expect-skin-layer bag:bag bg clear
+inv-gump expect-skin-layer bag:bag fg opaque
+shot ${SHOTS}/opacity-modern-100-container.png
+inv-gump close-classic bag:bag
+wait 200
+# The party inventory
+inv-gump open
+wait 400
+inv-gump expect-skin inventory 100
+inv-gump expect-skin-layer inventory bg clear
+inv-gump expect-skin-layer inventory fg opaque
+shot ${SHOTS}/opacity-modern-100-inventory.png
+inv-gump close
+wait 200
+# --- modern at 80%
+set-config config/gameplay/menu_opacity 80
+# A themed window
+open options
+wait 400
+expect-opacity 80
+expect-layer fg mui.close opaque
+expect-layer bg frame opaque
+expect-layer fg frame clear
+shot ${SHOTS}/opacity-modern-80-options.png
+close
+wait 300
+# The container list view's skin
+inv-gump open-classic bag:bag
+wait 400
+inv-gump expect-skin bag:bag 80
+inv-gump expect-skin-layer bag:bag bg opaque
+inv-gump expect-skin-layer bag:bag fg clear
+shot ${SHOTS}/opacity-modern-80-container.png
+inv-gump close-classic bag:bag
+wait 200
+# The party inventory
+inv-gump open
+wait 400
+inv-gump expect-skin inventory 80
+inv-gump expect-skin-layer inventory bg opaque
+inv-gump expect-skin-layer inventory fg clear
+shot ${SHOTS}/opacity-modern-80-inventory.png
+inv-gump close
+wait 200
+# --- modern at 60%
+set-config config/gameplay/menu_opacity 60
+# A themed window
+open options
+wait 400
+expect-opacity 60
+expect-layer fg mui.close opaque
+expect-layer bg frame opaque
+expect-layer fg frame clear
+shot ${SHOTS}/opacity-modern-60-options.png
+close
+wait 300
+# The container list view's skin
+inv-gump open-classic bag:bag
+wait 400
+inv-gump expect-skin bag:bag 60
+inv-gump expect-skin-layer bag:bag bg opaque
+inv-gump expect-skin-layer bag:bag fg clear
+shot ${SHOTS}/opacity-modern-60-container.png
+inv-gump close-classic bag:bag
+wait 200
+# The party inventory
+inv-gump open
+wait 400
+inv-gump expect-skin inventory 60
+inv-gump expect-skin-layer inventory bg opaque
+inv-gump expect-skin-layer inventory fg clear
+shot ${SHOTS}/opacity-modern-60-inventory.png
+inv-gump close
+wait 200
+# The conversation panel: one conversation, the opacity changed while it shows.
+set-config config/gameplay/menu_opacity 100
+talk Stefano
+wait 500
+set-config config/gameplay/menu_opacity 100
+wait 300
+expect-conv-opacity 100
+expect-conv-layer bg clear
+expect-conv-layer fg opaque
+shot ${SHOTS}/opacity-modern-100-conversation.png
+set-config config/gameplay/menu_opacity 80
+wait 300
+expect-conv-opacity 80
+expect-conv-layer bg opaque
+expect-conv-layer fg clear
+shot ${SHOTS}/opacity-modern-80-conversation.png
+set-config config/gameplay/menu_opacity 60
+wait 300
+expect-conv-opacity 60
+expect-conv-layer bg opaque
+expect-conv-layer fg clear
+shot ${SHOTS}/opacity-modern-60-conversation.png
+key space
+wait 300
+conv-choose-key bye
+wait 800
+expect-conv-chosen bye
+set-config config/gameplay/menu_opacity none
+inv-gump container-view picture
+# The game's opening scene (Iolo, Dupre, Shamino) may have started meanwhile: page through it.
+key escape
+wait 250
+key escape
+wait 250
+key escape
+wait 250
+key escape
+wait 250
+key escape
+wait 250
+key escape
+wait 250
+key escape
+wait 250
+key escape
+wait 250
+key escape
+wait 250
+key escape
+wait 250
+key escape
+wait 250
+key escape
+wait 250
+conv-log
+quit

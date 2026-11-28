@@ -232,22 +232,35 @@ bool Mui_dialogue::ensure_layers() {
 	if (dw <= 0 || dh <= 0) {
 		return false;
 	}
-	if (layer >= 0 && dw == layer_w && dh == layer_h) {
+	const int opa = Mui::menu_opacity(theme->opacity);
+	if (layer >= 0 && dw == layer_w && dh == layer_h && opa == opacity_pct) {
 		return true;
 	}
 	destroy_layers();
-	layer      = w->create_layer("mui dlg", dw, dh, 255, 0, 0);
-	face_layer = w->create_layer("mui dlg faces", dw, dh, 255, 0, 1);
-	if (layer < 0 || face_layer < 0) {
+	opacity_pct = opa;
+	layer       = w->create_layer("mui dlg", dw, dh, 255, 0, 0);
+	face_layer  = w->create_layer("mui dlg faces", dw, dh, 255, 0, 1);
+	// Below 100% the panel frame and fills go to a layer under the text,
+	// which the opacity fades; at 100% there is no extra layer.
+	if (opacity_pct < 100) {
+		bg_layer = w->create_layer("mui dlg bg", dw, dh, 255, 0, -1);
+	}
+	if (layer < 0 || face_layer < 0 || (opacity_pct < 100 && bg_layer < 0)) {
 		destroy_layers();
 		return false;
 	}
 	layer_w = dw;
 	layer_h = dh;
-	for (const int l : {layer, face_layer}) {
+	for (const int l : {bg_layer, layer, face_layer}) {
+		if (l < 0) {
+			continue;
+		}
 		w->layer_set_ui_kind(l, Image_window::UiLayerMenus);
 		w->layer_set_dest(l, 0, 0, dw, dh);
 		w->layer_set_visible(l, false);
+	}
+	if (bg_layer >= 0) {
+		w->layer_set_alpha(bg_layer, static_cast<unsigned char>(opacity_pct * 255 / 100));
 	}
 	// Translucent face pixels (Guardian, serpents) become real alpha, with
 	// the same halfway boost as the classic conversation layer (copied from
@@ -282,7 +295,10 @@ void Mui_dialogue::destroy_layers() {
 	if (face_layer >= 0) {
 		w->destroy_layer(face_layer);
 	}
-	layer = face_layer = -1;
+	if (bg_layer >= 0) {
+		w->destroy_layer(bg_layer);
+	}
+	layer = face_layer = bg_layer = -1;
 	layer_w = layer_h = 0;
 }
 
@@ -293,6 +309,9 @@ void Mui_dialogue::hide() {
 	}
 	if (face_layer >= 0) {
 		w->layer_set_visible(face_layer, false);
+	}
+	if (bg_layer >= 0) {
+		w->layer_set_visible(bg_layer, false);
 	}
 	shown = false;
 	Game_window::get_instance()->set_all_dirty();
@@ -590,12 +609,14 @@ void Mui_dialogue::scroll_by(int dy) {
  *  Painting.
  */
 
-void Mui_dialogue::paint_card(Mui_painter& p, int slot) {
+void Mui_dialogue::paint_card(Mui_painter& p, int slot, bool fill, bool label) {
 	const auto&    th   = *theme;
 	const TileRect r    = lay.cards[slot];
 	const int      rad  = p.px(th.metrics.radius);
 	const int      line = std::max(2, p.px(2));
-	if (th.frame_stone) {
+	if (!fill) {
+		// Only the name below the card.
+	} else if (th.frame_stone) {
 		p.fill_rect(r, th.colour(Mui_colour::panel_alt));
 		p.bevel(r, line, th.colour(Mui_colour::frame_dark), th.colour(Mui_colour::frame_light));
 		if (slot == active) {
@@ -611,7 +632,7 @@ void Mui_dialogue::paint_card(Mui_painter& p, int slot) {
 	}
 	// The name of a card that is not speaking goes below it.
 	const int spk = text_slot >= 0 ? text_slot : active;
-	if (slot != spk && !faces[size_t(slot)].name.empty()) {
+	if (label && slot != spk && !faces[size_t(slot)].name.empty()) {
 		const uint8 surf = th.colour(th.frame_stone ? Mui_colour::panel : Mui_colour::window);
 		const int   pad  = p.px(pad_ref);
 		TileRect    nr(r.x - pad / 2, r.y + r.h + lay.gap, r.w + pad, p.line_height(Mui_font_role::small));
@@ -714,13 +735,17 @@ void Mui_dialogue::paint_frame(Mui_painter& p, const TileRect& panel) {
 	}
 }
 
-void Mui_dialogue::paint_panel(Mui_painter& p) {
+void Mui_dialogue::paint_panel(Mui_painter& p, Mui_painter* bg) {
 	const auto& th = *theme;
-	paint_frame(p, lay.panel);
+	// With a background layer the frame and card fills go there.
+	paint_frame(bg ? *bg : p, lay.panel);
 	const uint8 surf = th.colour(th.frame_stone ? Mui_colour::panel : Mui_colour::window);
 	for (int i = 0; i < 2; i++) {
 		if (lay.card_shown[i]) {
-			paint_card(p, i);
+			if (bg) {
+				paint_card(*bg, i, true, false);
+			}
+			paint_card(p, i, !bg, true);
 		}
 	}
 	// Speaker name and text.
@@ -816,11 +841,11 @@ void Mui_dialogue::layout_history(Mui_painter& p) {
 	hl.thumb          = TileRect(hl.track.x, th_y, hl.track.w, th_h);
 }
 
-void Mui_dialogue::paint_history(Mui_painter& p) {
+void Mui_dialogue::paint_history(Mui_painter& p, Mui_painter* bg) {
 	const auto& th   = *theme;
 	const uint8 surf = th.colour(th.frame_stone ? Mui_colour::panel : Mui_colour::window);
 	const int   rad  = p.px(th.metrics.radius);
-	paint_frame(p, hl.panel);
+	paint_frame(bg ? *bg : p, hl.panel);
 	p.text_in_idx(Strings::HistoryTitle(), hl.header, Mui_font_role::heading, th.colour(Mui_colour::text), surf, Mui_align::left);
 	// Close button.
 	const uint8 cfill = th.colour(Mui_colour::panel_alt);
@@ -984,14 +1009,27 @@ void Mui_dialogue::paint() {
 	fbuf->clear_clip();
 	fbuf->fill8(255);
 	Mui_painter p(buf, *theme, scale);
+	// The frame and fills of the panel, below the text, when the opacity is under 100%.
+	Image_buffer8*               bbuf = bg_layer >= 0 ? static_cast<Image_buffer8*>(w->get_layer_ibuf(bg_layer)) : nullptr;
+	std::unique_ptr<Mui_painter> bp;
+	if (bbuf) {
+		bbuf->clear_clip();
+		bbuf->fill8(255);
+		bp = std::make_unique<Mui_painter>(bbuf, *theme, scale);
+	}
 	layout(p);
 	if (hist_open) {
 		layout_history(p);
-		paint_history(p);
+		paint_history(p, bp.get());
 	} else {
-		paint_panel(p);
+		paint_panel(p, bp.get());
 	}
 	buf->clear_clip();
+	if (bbuf) {
+		bbuf->clear_clip();
+		w->layer_set_dirty(bg_layer);
+		w->layer_set_visible(bg_layer, true);
+	}
 	Mui_painter fp(fbuf, *theme, scale);
 	if (!hist_open) {    // The portraits are hidden while the history is open.
 		paint_faces(fp);
@@ -1048,6 +1086,14 @@ bool Mui_dialogue::part_rect(const std::string& part, TileRect& r) {
 		return true;
 	}
 	return false;
+}
+
+int Mui_dialogue::layer_pixel(bool background, int x, int y) const {
+	const int handle = background ? bg_layer : layer;
+	if (handle < 0 || x < 0 || y < 0 || x >= layer_w || y >= layer_h) {
+		return -1;
+	}
+	return static_cast<Image_buffer8*>(iwin()->get_layer_ibuf(handle))->get_pixel8(x, y);
 }
 
 bool Mui_dialogue::to_layer(int sx, int sy, int& lx, int& ly) const {
