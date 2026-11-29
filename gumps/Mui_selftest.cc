@@ -1401,6 +1401,9 @@ namespace {
 				} else if (want_search == "nosearch" && f.search.w > 0) {
 					d += " has a search box";
 				}
+				if (win && win->has_tick_tab()) {
+					d += " checkmark tab beside the X";
+				}
 				expect(d.empty(), "frame-metrics " + (spec.empty() ? std::string("window") : spec) + " standard", d);
 			}
 		} else if (cmd == "frame-metrics-store") {

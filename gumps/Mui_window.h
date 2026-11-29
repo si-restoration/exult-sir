@@ -42,6 +42,10 @@ class Shape_frame;
  */
 class Mui_window : public Modal_gump {
 public:
+	// True while a checkmark tab is laid out (always false now; the self-test asserts it).
+	bool has_tick_tab() const {
+		return tick_rect.w > 0;
+	}
 	/*
 	 *  What kind of screen a window is (docs/modern_ui.md, UI Standard).
 	 *  standard: settings and lists with the full shell. dialog: a small
@@ -355,9 +359,10 @@ protected:
 		return true;
 	}
 
-	// The checkmark tab of the gump look (not on small dialogs).
+	// The checkmark tab of round 1 is gone in Enhanced and Modern: the X is the only
+	// close control. Nothing overrides this; Classic gumps never use Mui_window.
 	virtual bool show_tick_tab() const {
-		return true;
+		return false;
 	}
 	// Adjust a private copy of the loaded theme (e.g. the cheat window's red
 	// accent and sidebar tabs); called before each build after a theme load.
@@ -520,9 +525,6 @@ protected:
 		return false;
 	}
 
-	bool show_tick_tab() const override {
-		return false;
-	}
 
 public:
 	Screen_kind screen_kind() const override {

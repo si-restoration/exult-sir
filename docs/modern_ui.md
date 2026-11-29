@@ -47,7 +47,7 @@ The themed conversation screen, which uses this toolkit, is described in [modern
 | Value | Effect |
 |---|---|
 | `classic` (default, also when the key is missing) | The classic Gamemenu_gump, Newfile_gump, option gumps and text-mode cheat screen, exactly as before. |
-| `ultima` (also `classic_enhanced`; shown as Enhanced) | The look of Exult's original menu gumps (black outline, bevelled brown body, the green checkmark tab) with the themed layout and controls, gold accents, serif type, tabs on top. |
+| `ultima` (also `classic_enhanced`; shown as Enhanced) | The look of Exult's original menu gumps (black outline, bevelled brown body) with the themed layout and controls, gold accents, serif type, tabs on top. |
 | `modern` | Dark flat panels, rounded corners, blue accent, sans type. |
 | any other name | A theme file of that name (see [Adding a Theme from a Mod](#adding-a-theme-from-a-mod)). |
 
@@ -161,7 +161,7 @@ A theme is XML in exult.cfg syntax, read with `Configuration::read_config_string
 | `colours/<role>` | `#RRGGBB` for each role: `backdrop`, `window`, `panel`, `panel_alt`, `frame`, `frame_light`, `frame_dark`, `text`, `text_dim`, `text_on_accent`, `text_on_danger`, `title_text`, `accent`, `accent_hover`, `focus`, `danger`, `warning`, `success`, `badge_now`, `badge_restart`, `badge_changed`, `cheat_accent`. |
 | `colours/backdrop_alpha` | Scrim opacity, 0–255. |
 | `fonts/<role>/face`, `fonts/<role>/px` | Roles `title`, `heading`, `body`, `small`, `mono`; faces `sans`, `sans_bold`, `serif`, `serif_bold`; px 8–96 at the reference height. |
-| `frame/style` | `stone`, `gump` (Exult's original menu gumps: black outline, bevelled body and the checkmark tab from exult.flx and gumps.vga, scaled by a whole number; the tab closes the window like the close button) or `flat`. |
+| `frame/style` | `stone`, `gump` (Exult's original menu gumps: black outline, bevelled body from gumps.vga, scaled by a whole number; the X is the only close control, there is no checkmark tab) or `flat`. |
 | `panel/texture` | `parchment` or `none`. |
 
 Colours resolve to the nearest **day palette** entry (indices 0–223, so no cycling colours) through `Palette::find_color`. The palette has few blue-greys, so Modern's greys and blue come out slightly different from their hex values; with `EXULT_MUI_TEST` set, `Mui_theme` logs each role's mapping once.
