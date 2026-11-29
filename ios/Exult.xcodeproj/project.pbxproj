@@ -104,6 +104,7 @@
 		5ADE1A0130F0C0DE00A1B003 /* shadedlight.cc in Sources */ = {isa = PBXBuildFile; fileRef = 5ADE1A0130F0C0DE00A1B002 /* shadedlight.cc */; };
 		5ADE1A0130F0C0DE00A1C003 /* shadedgrid.cc in Sources */ = {isa = PBXBuildFile; fileRef = 5ADE1A0130F0C0DE00A1C002 /* shadedgrid.cc */; };
 		5ADE1A0130F0C0DE00A1D003 /* shadedweather.cc in Sources */ = {isa = PBXBuildFile; fileRef = 5ADE1A0130F0C0DE00A1D002 /* shadedweather.cc */; };
+		5ADE1A0330F0C0DE00A1D003 /* cheat_weather.cc in Sources */ = {isa = PBXBuildFile; fileRef = 5ADE1A0330F0C0DE00A1D002 /* cheat_weather.cc */; };
 		5ADE1A0230F0C0DE00A1D003 /* ui_frame_timing.cc in Sources */ = {isa = PBXBuildFile; fileRef = 5ADE1A0230F0C0DE00A1D002 /* ui_frame_timing.cc */; };
 		8AF2AFDF2016708100696E08 /* joypad-glass-southwest.png in Resources */ = {isa = PBXBuildFile; fileRef = 8AF2AFD62016707F00696E08 /* joypad-glass-southwest.png */; };
 		8AF2AFE02016708100696E08 /* joypad-glass-north.png in Resources */ = {isa = PBXBuildFile; fileRef = 8AF2AFD72016708000696E08 /* joypad-glass-north.png */; };
@@ -550,6 +551,8 @@
 		5ADE1A0130F0C0DE00A1C004 /* shadedgrid_data.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = shadedgrid_data.h; path = ../shadedgrid_data.h; sourceTree = "<group>"; };
 		5ADE1A0130F0C0DE00A1D001 /* shadedweather.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = shadedweather.h; path = ../shadedweather.h; sourceTree = "<group>"; };
 		5ADE1A0230F0C0DE00A1D001 /* ui_frame_timing.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = ui_frame_timing.h; path = ../ui_frame_timing.h; sourceTree = "<group>"; };
+		5ADE1A0330F0C0DE00A1D001 /* cheat_weather.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = cheat_weather.h; path = ../cheat_weather.h; sourceTree = "<group>"; };
+		5ADE1A0330F0C0DE00A1D002 /* cheat_weather.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = cheat_weather.cc; path = ../cheat_weather.cc; sourceTree = "<group>"; };
 		5ADE1A0130F0C0DE00A1D002 /* shadedweather.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = shadedweather.cc; path = ../shadedweather.cc; sourceTree = "<group>"; };
 		5ADE1A0230F0C0DE00A1D002 /* ui_frame_timing.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = ui_frame_timing.cc; path = ../ui_frame_timing.cc; sourceTree = "<group>"; };
 		8AE3D1093001610500BCB1FF /* scene_layer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = scene_layer.h; path = ../scene_layer.h; sourceTree = SOURCE_ROOT; };
@@ -1298,6 +1301,8 @@
 				5ADE1A0130F0C0DE00A1D001 /* shadedweather.h */,
 				5ADE1A0230F0C0DE00A1D001 /* ui_frame_timing.h */,
 				5ADE1A0130F0C0DE00A1D002 /* shadedweather.cc */,
+				5ADE1A0330F0C0DE00A1D001 /* cheat_weather.h */,
+				5ADE1A0330F0C0DE00A1D002 /* cheat_weather.cc */,
 				5ADE1A0230F0C0DE00A1D002 /* ui_frame_timing.cc */,
 				E700DC341A6E30A7006C8BE4 /* actions.cc */,
 				E700DC351A6E30A7006C8BE4 /* actions.h */,
@@ -2241,6 +2246,7 @@
 				5ADE1A0130F0C0DE00A1B003 /* shadedlight.cc in Sources */,
 				5ADE1A0130F0C0DE00A1C003 /* shadedgrid.cc in Sources */,
 				5ADE1A0130F0C0DE00A1D003 /* shadedweather.cc in Sources */,
+				5ADE1A0330F0C0DE00A1D003 /* cheat_weather.cc in Sources */,
 				5ADE1A0230F0C0DE00A1D003 /* ui_frame_timing.cc in Sources */,
 				8AE5D3C21D2A0D9601379947 /* cheat_screen_actors.cc in Sources */,
 				AE063A4BE6FB17C98799B158 /* gamedoctor.cc in Sources */,
