@@ -1,0 +1,33 @@
+# Frame timing: the Tools bar (themed HUD strip) held on screen, then items given and taken and focus moved.
+# Needs STYLE, W, H, UI_HOLD, UI_STEPS in the environment (see README.md).
+display ${W} ${H}
+wait 2500
+inv-gump free-avatar
+inv-party 1
+inv-clear 0
+inv-clear 1
+inv-new sextant 650 0 1 npc:0
+inv-new watch 675 21 1 npc:1
+set-config config/video/toolbar/enabled yes
+style ${STYLE}
+ui-label ${STYLE}/${W}x${H}/toolsbar
+ui-phase open
+toolsbar update
+wait 500
+ui-phase hold
+ui-hold ${UI_HOLD}
+ui-phase act
+inv-new abacus 675 11 1 npc:0
+ui-hold ${UI_STEPS}
+toolsbar focus next
+ui-hold ${UI_STEPS}
+toolsbar focus next
+ui-hold ${UI_STEPS}
+inv-clear 1
+ui-hold ${UI_STEPS}
+toolsbar focus prev
+ui-hold ${UI_STEPS}
+ui-phase hold
+ui-hold ${UI_HOLD}
+ui-end
+wait 300

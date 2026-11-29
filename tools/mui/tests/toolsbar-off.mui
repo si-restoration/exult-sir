@@ -1,0 +1,34 @@
+# Stock unchanged (feature/tools-bar): with config/video/toolbar/enabled missing or no, or in Classic, the
+# stock shortcut bar is the strip on screen, digits 1-8 keep their stock "inventory N" bindings, and no
+# toolbar.dat is written. dump-gump writes the stock bar's own layer; run this script with EXULT_BIN set to
+# the base build and compare the PGM files byte for byte (docs/tools_bar.md). Run with tools/mui/tests/run.sh.
+display 1280 800
+wait 2500
+inv-gump free-avatar
+toolsbar stock on
+set-config config/video/toolbar/enabled none
+style modern
+wait 300
+toolsbar expect-present no
+toolsbar expect-stock yes
+expect-binding 1 inventory 0
+expect-binding 8 inventory 7
+dump-gump ${SHOTS}/toolsbar-off-modern.pgm shortcutbar
+set-config config/video/toolbar/enabled no
+style ultima
+wait 300
+toolsbar expect-present no
+toolsbar expect-stock yes
+dump-gump ${SHOTS}/toolsbar-off-ultima.pgm shortcutbar
+# Classic with the option on: still the stock bar
+set-config config/video/toolbar/enabled yes
+style classic
+wait 300
+toolsbar expect-present no
+toolsbar expect-stock yes
+dump-gump ${SHOTS}/toolsbar-off-classic.pgm shortcutbar
+save-game 4 toolsbar off
+toolsbar expect-saved no
+set-config config/video/toolbar/enabled none
+style none
+quit

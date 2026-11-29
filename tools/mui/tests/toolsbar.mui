@@ -1,0 +1,168 @@
+# The Tools bar and quick slots (feature/tools-bar): one strip at the bottom of the game area. TOOLS shows
+# what the party carries (greyed out otherwise), eight quick slots follow the selected party member, keys 1-8
+# use them. Enhanced and Modern only, Classic unchanged, off by default. Run with tools/mui/tests/run.sh.
+display 1280 800
+wait 2500
+inv-gump free-avatar
+inv-party 1
+inv-clear 0
+inv-clear 1
+# the stock shortcut bar is on (its own option)
+toolsbar stock on
+# off by default: no Tools bar, the stock shortcut bar is on screen, nothing is saved
+toolsbar expect-present no
+toolsbar expect-stock yes
+# on, but Classic: still the stock bar
+set-config config/video/toolbar/enabled yes
+style classic
+wait 300
+toolsbar expect-present no
+toolsbar expect-stock yes
+# Enhanced and Modern show it
+style ultima
+wait 300
+toolsbar expect-present yes
+toolsbar expect-stock no
+style modern
+wait 300
+toolsbar expect-present yes
+toolsbar expect-bottom
+toolsbar expect-min-hit 14
+toolsbar expect-alpha 100
+toolsbar clear-all
+# TOOLS: nobody carries them
+toolsbar expect-tool sextant missing
+toolsbar expect-tool whistle missing
+toolsbar expect-readout sextant none
+toolsbar expect-readout abacus none
+# picking tools up ungreys them and sets the count (the bar answers the pack hooks, no polling)
+inv-new sextant 650 0 1 npc:0
+inv-new watch 675 21 1 npc:1
+inv-new abacus 675 11 1 npc:0
+inv-new coins 644 0 150 npc:0
+inv-new purse 644 0 25 npc:1
+toolsbar expect-tool sextant carried 1
+toolsbar expect-tool watch carried 1
+toolsbar expect-tool abacus carried 1
+toolsbar expect-tool whistle missing
+# the readouts appear while the tool is carried (wide strips only: at 320 pixels they are dropped to fit)
+toolsbar dump
+shot ${SHOTS}/after/toolsbar-modern.png
+# two sextants make a count of 2, and removing them greys the slot again
+inv-new sextant2 650 0 1 npc:1
+toolsbar expect-tool sextant carried 2
+inv-clear 1
+inv-new potion 340 0 1 npc:1
+toolsbar expect-tool sextant carried 1
+toolsbar expect-tool watch missing
+# focus movement alone reaches every button, and activating one works
+toolsbar focus expect-walk
+# quick slots, per character: slot 1 of the Avatar holds the sextant, slot 1 of npc 1 a potion
+toolsbar select 0
+toolsbar assign 1 item 650 -1
+toolsbar assign 2 item 644 -1
+toolsbar expect-slot 1 item 650 count 1 usable yes
+toolsbar expect-slot 2 item 644 usable yes
+toolsbar expect-slot 3 empty
+toolsbar select 1
+toolsbar expect-slot 1 empty
+toolsbar assign 1 item 340 -1
+toolsbar expect-slot 1 item 340 count 1 usable yes
+toolsbar select 0
+toolsbar expect-slot 1 item 650 count 1 usable yes
+# the character button of the QUICK part moves the slots to the next party member, and back
+toolsbar next-member
+toolsbar expect-selected 1
+toolsbar expect-slot 1 item 340
+toolsbar next-member
+toolsbar expect-selected 0
+# a slot whose item is gone is greyed out and cannot be used
+toolsbar assign 4 item 947 -1
+toolsbar expect-slot 4 item 947 count 0 usable no
+toolsbar use-quick 4 refused
+toolsbar clear 4
+toolsbar expect-slot 4 empty
+# a spell slot is usable only while the spellbook is carried
+toolsbar assign 5 spell 5
+toolsbar expect-slot 5 spell 5 usable no
+inv-new book 761 0 1 npc:0
+toolsbar expect-slot 5 spell 5 usable yes
+# a potion is drunk by the slot's character: npc 1 falls asleep, the Avatar does not (frame 0 is the sleep potion)
+toolsbar select 1
+toolsbar expect-npc-flag 1 1 off
+toolsbar use-quick 1
+wait 1500
+toolsbar expect-slot 1 item 340 count 0 usable no
+toolsbar expect-npc-flag 1 1 on
+toolsbar expect-npc-flag 0 1 off
+set-npc-flag 1 1 off
+# with cheats off the strip works the same: the GAME and PARTY cells stay usable, the slots too
+toolsbar cheats off
+toolsbar select 0
+toolsbar expect-cell game 0 normal
+toolsbar expect-cell game 1 normal
+toolsbar expect-cell party 0 normal
+toolsbar expect-slot 1 item 650 count 1 usable yes
+toolsbar focus expect-walk
+# the stock defaults bind 1-8 to "inventory N"; the key editor row says the digit uses the quick slot
+expect-binding 6 inventory 5
+# keys 1-8 use the slots of the selected character while the bar is on (the stock "inventory N" digits yield)
+toolsbar select 0
+inv-new potion2 340 1 1 npc:0
+toolsbar assign 6 item 340 1
+toolsbar key 6
+wait 800
+toolsbar expect-slot 6 item 340 count 0 usable no
+# a key the player bound wins: 7 bound by the player to "inventory 0" does not use quick slot 7
+inv-new potion3 340 1 1 npc:0
+toolsbar assign 7 item 340 1
+toolsbar bind-player 7 inventory 0
+toolsbar key 7
+wait 500
+toolsbar expect-slot 7 item 340 count 1 usable yes
+toolsbar bind-player reset
+# held and untouched, the strip does not repaint: a full repaint of the world leaves it as it is
+toolsbar update
+toolsbar paint
+toolsbar expect-dirty no
+toolsbar paints store
+toolsbar paint
+toolsbar paint
+wait 1000
+toolsbar paint
+toolsbar paints expect-same
+toolsbar expect-dirty no
+toolsbar cheats on
+# a change (an item picked up) repaints it, once
+inv-new sextant3 650 0 1 npc:0
+toolsbar expect-dirty yes
+toolsbar update
+toolsbar paint
+toolsbar paints expect-more
+toolsbar expect-dirty no
+# save and load keep the slots
+toolsbar select 0
+save-game 3 toolsbar test
+toolsbar expect-saved yes
+toolsbar clear 1
+toolsbar clear 2
+toolsbar expect-slot 1 empty
+restore-game 3
+wait 1500
+toolsbar expect-slot 1 item 650 usable yes
+toolsbar expect-slot 2 item 644 usable yes
+# the opacity setting
+set-config config/video/toolbar/opacity 70
+toolsbar expect-alpha 70
+set-config config/video/toolbar/opacity 100
+# off again: the stock bar is back and no slots are saved
+set-config config/video/toolbar/enabled no
+toolsbar expect-present no
+toolsbar expect-stock yes
+# last, as it leaves the abacus's usecode waiting for a click: using a tool is the inventory's Use (a
+# double-click)
+set-config config/video/toolbar/enabled yes
+inv-new abacus2 675 11 1 npc:0
+toolsbar use-tool abacus
+wait 600
+quit
