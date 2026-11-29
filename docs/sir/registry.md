@@ -32,7 +32,7 @@ Planned (free) blocks. All are above every observed id. Take the whole block whe
 
 | Feature | Ids | Notes |
 |---|---|---|
-| tools-bar | 0xEC0-0xEFF | 64 ids. |
+| shortcut-bar | 0xEC0-0xEFF | 64 ids. Renamed from tools-bar on 30 Nov (section 15). |
 | paperdolls | 0xF00-0xF3F | Modern paperdoll and ring slots. |
 | readable-books | 0xF40-0xF7F | Books, scrolls and journal view. |
 | presets | 0xF80-0xFBF | Faithful, Enhanced, Modern. |
@@ -185,7 +185,7 @@ sound-map | feature/sound-map,feature/wiring-sound-map | 0xE23-0xE26 |
 soundscape | sir-soundscape,feature/soundscape | 0xEA0-0xEAF | sound-map,modern-ui
 quest-journal | quest-journal,feature/quest-engine,feature/quest-journal-window | 0x85A,0xE27-0xE3F,0xE4B-0xE4F,0xE90-0xE9F,0xEB0-0xEBF | modern-ui
 party-inventory | sir-inventory-modern,feature/party-inventory | 0xE40-0xE4A,0xE50-0xE8F | modern-ui,dynamic-list-widget,container-list-view
-tools-bar | feature/tools-bar | 0xEC0-0xEFF | modern-ui
+shortcut-bar | feature/shortcut-bar,feature/tools-bar | 0xEC0-0xEFF | modern-ui
 paperdolls | feature/paperdolls | 0xF00-0xF3F | modern-ui
 readable-books | feature/readable-books | 0xF40-0xF7F | modern-ui
 presets | feature/presets | 0xF80-0xFBF | modern-ui
@@ -259,3 +259,15 @@ Branch `feature/valuables-purse`. The purse row in the inventory tree reads `Pur
 | exultmsg ids | 0x1160-0x116F | 16 ids; 0x1160 used. |
 | Key actions, config keys, usecode intrinsics, save files, `flx.in` entries | none | |
 Signatures as built on `feature/tools-bar` (replace the two lines above): `Quick_slots::view(int npc, Quick_world&)` and `Quick_slots::use(int npc, int slot, Quick_world&)` take the NPC number; the bar's own `std::vector<Slot_view> quick_view()`, `int selected_npc() const`, `void next_member()`, `focus_move(int)` and `activate_focus()` work on the selected character. Exultmsg ids used: 0xEC0-0xEC7, 0xEE0-0xEE5.
+
+## 15. shortcut-bar block (30 Nov 2026, Screens stream)
+James rejected the Tools bar on 30 Nov; `feature/tools-bar` is not integrated. Its block 0xEC0-0xEFF is renamed `shortcut-bar` and reused by `feature/shortcut-bar` (cut from `sir-integration` 57d07865e), the customisable Exult shortcut bar. Section 13 stays as the record of the Tools bar's use; its `config/video/toolbar/*` keys, `toolbar.dat` and `toolbar_items.txt` are released.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0xEC0-0xEF4 | 0xEC0-0xEC4 Options section and groups; 0xEC8-0xED0 the bar rows; 0xED1-0xEDF one label per icon slot; 0xEE0-0xEE1 key action texts; 0xEE2-0xEE4 zone help; 0xEE5-0xEF3 icon names; 0xEF4 "(none)". 0xEC5-0xEC7 and 0xEF5-0xEFF free. |
+| Key actions | `QUICK_SLOT` 0xEE0, `SHORTCUT_BAR_FOCUS` 0xEE1 | Unbound by default. While the quick slots show, the stock "inventory N" digits 1-8 yield to them; a player or mod binding wins. |
+| Config prefix | `config/shortcutbar/<game>/*` | `<game>` is `bg` or `si`. Keys: `custom` (no), `quick` (no), `place` (own, dock, reset), `menu_1..3`, `game_1..6`, `play_1..6`, `pos_<w>x<h>`. A sub-prefix of the stock `config/shortcutbar/` section. |
+| Save files | `<GAMEDAT>/shortcutbar.dat` | Quick-slot assignments; written only when customisation is on and a slot is set. One more empty flex entry in a save, as questlog.txt. |
+| `flx.in` entries | `shortcut_items.txt` | Appended after `item_categories.txt` in `data/bg/flx.in` and `data/si/flx.in`. |
+| Patch-folder data files | `shortcut_items.txt` | Missing means the bundled table. |
+| Usecode intrinsics | none | |
