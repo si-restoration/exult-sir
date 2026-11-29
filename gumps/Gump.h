@@ -409,16 +409,19 @@ public:
 		ignore_unused_variable_warning(ev);
 		return false;
 	}
+
 	// Gamepad control (Controller, part 2). A themed window says it takes
 	// pad actions; Classic gumps keep the default and stay as they are.
 	virtual bool pad_navigable() const {
 		return false;
 	}
+
 	// Returns true when the action was used.
 	virtual bool pad_action(Pad_logic::Win_action a) {
 		ignore_unused_variable_warning(a);
 		return false;
 	}
+
 protected:
 	// For gumps used with the mouse only (paperdoll, list view): the d-pad
 	// moves the cursor to the next item or button in that direction, found
@@ -426,6 +429,7 @@ protected:
 	// double-clicks, X presses the button and a second X lets it go (a drag),
 	// B closes the gump, the page buttons turn the mouse wheel.
 	bool pad_pointer_action(Pad_logic::Win_action a);
+
 public:
 };
 

@@ -271,19 +271,23 @@ public:
 	bool         mousewheel_up(int mx, int my) override;
 	bool         mousewheel_down(int mx, int my) override;
 	bool         handle_kbd_event(void* ev) override;
+
 	// Gamepad: the d-pad and A act as the keys; LB/RB move between the
 	// controls; X picks an item up and puts it down (Left/Right choose a
 	// party member, Up/Down a row); Y steps through the row's actions.
 	bool pad_navigable() const override {
 		return true;
 	}
+
 	bool pad_action(Pad_logic::Win_action a) override;
 	// For the tests: what the pad holds ("" if nothing) and the action Y chose.
 	std::string pad_held_name() const;
-	int         pad_held_to() const {
-        return held_to_;
+
+	int pad_held_to() const {
+		return held_to_;
 	}
-	std::string pad_pick_name() const;
+
+	std::string  pad_pick_name() const;
 	void         update_gump() override;
 	void         paint() override;
 
@@ -370,8 +374,8 @@ private:
 	Game_object_weak                           bag_filter_;
 	int                                        top_   = 0;    // First visible row of view_.
 	Action                                     popup_ = Action::count_;
-	Game_object_shared                         held_;                      // Picked up with the pad's X.
-	int                                        held_to_  = -1;             // Put down on this party member; -1: the selected row.
+	Game_object_shared                         held_;             // Picked up with the pad's X.
+	int                                        held_to_  = -1;    // Put down on this party member; -1: the selected row.
 	Action                                     pad_pick_ = Action::count_;    // The action Y chose, waiting for A.
 	std::vector<Popup_entry>                   popup_entries_;
 	int                                        popup_top_ = 0;

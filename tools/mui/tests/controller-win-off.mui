@@ -1,0 +1,82 @@
+# Controller part 2 with the pad turned off (config/input/controller/enabled = no) and with no pad:
+# the pad's buttons do nothing in a themed window, Save offers no default name, and the keyboard
+# works the window exactly as before. Run with tools/mui/tests/run.sh.
+# mod: uicq
+# timeout: 200
+display 960 600
+wait 1500
+inv-gump free-avatar
+pause-world on
+style modern
+# --- turned off: A, B and the d-pad do nothing in the Options window
+pad attach
+wait 400
+pad enabled no
+wait 200
+open options gameplay/combat
+wait 500
+expect-focus opt.engine.show_hits
+pad tap DOWN
+pad tap RIGHT
+pad tap A
+pad tap B
+wait 400
+expect-window open
+expect-focus opt.engine.show_hits
+expect-pad lastpad no
+key tab
+wait 100
+expect-focus opt.engine.combat_mode
+key escape
+wait 400
+expect-window none
+# Save: no default name for the keyboard
+open journey save
+wait 500
+select journey.grid 0
+wait 200
+focus journey.grid
+key return
+wait 400
+expect-focus mui.dialog.field
+expect-widget mui.dialog.field 
+key escape
+wait 300
+key escape
+wait 400
+expect-window none
+# the conversation: the pad does nothing, the keyboard answers
+talk Stefano
+wait 800
+pad tap A
+wait 300
+expect-conv-wait continue
+key space
+wait 400
+expect-conv-wait choice
+pad tap B
+wait 300
+expect-conv-wait choice
+conv-choose-key bye
+wait 800
+expect-conv-chosen bye
+key space
+wait 400
+key space
+wait 400
+key space
+wait 800
+pad enabled yes
+# --- no pad: the keyboard is the same
+pad detach
+wait 400
+open options gameplay/combat
+wait 500
+expect-focus opt.engine.show_hits
+key down
+wait 100
+expect-focus opt.engine.combat_mode
+key escape
+wait 400
+expect-window none
+quit

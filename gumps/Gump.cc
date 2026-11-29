@@ -23,7 +23,6 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Gump.h"
 
 #include "Controller.h"
-
 #include "Dynamic_button.h"
 #include "Dynamic_list_widget.h"
 #include "Dynamic_shape_widget.h"
@@ -768,12 +767,14 @@ bool Gump::pad_pointer_action(Pad_logic::Win_action a) {
 	// on a press, never per frame).
 	const TileRect r    = get_rect();
 	constexpr int  step = 4;
+
 	struct Target {
 		const void* what;
 		TileRect    box;
 		int         px;    // A point on it (nearest the box's centre).
 		int         py;
 	};
+
 	std::vector<Target> targets;
 	for (int py = r.y + 1; py < r.y + r.h; py += step) {
 		for (int px = r.x + 1; px < r.x + r.w; px += step) {
@@ -848,8 +849,8 @@ bool Gump::pad_pointer_action(Pad_logic::Win_action a) {
 	} else {
 		// Nothing that way: a short step (an empty slot, a free place in a bag).
 		const int s = std::max(8, std::min(r.w, r.h) / 8);
-		tx          = std::clamp(lx + (d == Pad_logic::Dir::left ? -s : d == Pad_logic::Dir::right ? s : 0), r.x + 1, r.x + r.w - 2);
-		ty          = std::clamp(ly + (d == Pad_logic::Dir::up ? -s : d == Pad_logic::Dir::down ? s : 0), r.y + 1, r.y + r.h - 2);
+		tx = std::clamp(lx + (d == Pad_logic::Dir::left ? -s : d == Pad_logic::Dir::right ? s : 0), r.x + 1, r.x + r.w - 2);
+		ty = std::clamp(ly + (d == Pad_logic::Dir::up ? -s : d == Pad_logic::Dir::down ? s : 0), r.y + 1, r.y + r.h - 2);
 	}
 	int gx = 0;
 	int gy = 0;

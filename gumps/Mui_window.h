@@ -90,11 +90,13 @@ public:
 	bool     mousewheel_up(int mx, int my) override;
 	bool     mousewheel_down(int mx, int my) override;
 	bool     key_down(SDL_Keycode chr, SDL_Keycode unicode) override;
+
 	// Gamepad: every themed window takes window actions.
 	bool pad_navigable() const override {
 		return true;
 	}
-	bool pad_action(Pad_logic::Win_action a) override;
+
+	bool     pad_action(Pad_logic::Win_action a) override;
 	void     raw_key_event(const SDL_Event& ev) override;
 	bool     text_input(const char* text) override;
 
@@ -303,10 +305,12 @@ protected:
 	virtual std::string filter_row_id() const {
 		return std::string();
 	}
+
 	// The X and Y pad buttons; most windows do not use them.
 	virtual bool on_pad_secondary() {
 		return false;
 	}
+
 	virtual bool on_pad_tertiary() {
 		return false;
 	}
@@ -487,8 +491,8 @@ private:
 	// (Pad_logic::focus_dir); stays put when there is none.
 	void move_focus_dir(Pad_logic::Dir d);
 	// The scroll view the focused widget sits in, or the body.
-	Mui_scroll_view* scroll_target() const;
-	void             pad_zone(int step);
+	Mui_scroll_view*         scroll_target() const;
+	void                     pad_zone(int step);
 	void                     clear_pointers();
 	void                     update_text_input();
 	void                     sync_text_input();

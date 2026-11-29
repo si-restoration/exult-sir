@@ -100,13 +100,9 @@ wait 500
 expect-open Mui_journey_window
 expect-pad-walk
 note-saves
+select journey.grid 0
+wait 200
 focus journey.grid
-pad axis LT 32767
-wait 100
-pad tap RT
-wait 100
-pad axis LT 0
-wait 100
 expect-widget journey.grid 0
 pad tap A
 wait 400
@@ -127,8 +123,9 @@ expect-window none
 # with the keyboard the box starts empty
 open journey save
 wait 500
+select journey.grid 0
+wait 200
 focus journey.grid
-key pageup
 key return
 wait 400
 expect-focus mui.dialog.field
@@ -264,13 +261,9 @@ wait 500
 expect-open Mui_journey_window
 expect-pad-walk
 note-saves
+select journey.grid 0
+wait 200
 focus journey.grid
-pad axis LT 32767
-wait 100
-pad tap RT
-wait 100
-pad axis LT 0
-wait 100
 expect-widget journey.grid 0
 pad tap A
 wait 400
@@ -291,8 +284,9 @@ expect-window none
 # with the keyboard the box starts empty
 open journey save
 wait 500
+select journey.grid 0
+wait 200
 focus journey.grid
-key pageup
 key return
 wait 400
 expect-focus mui.dialog.field
@@ -428,13 +422,9 @@ wait 500
 expect-open Mui_journey_window
 expect-pad-walk
 note-saves
+select journey.grid 0
+wait 200
 focus journey.grid
-pad axis LT 32767
-wait 100
-pad tap RT
-wait 100
-pad axis LT 0
-wait 100
 expect-widget journey.grid 0
 pad tap A
 wait 400
@@ -455,8 +445,9 @@ expect-window none
 # with the keyboard the box starts empty
 open journey save
 wait 500
+select journey.grid 0
+wait 200
 focus journey.grid
-key pageup
 key return
 wait 400
 expect-focus mui.dialog.field
@@ -592,13 +583,9 @@ wait 500
 expect-open Mui_journey_window
 expect-pad-walk
 note-saves
+select journey.grid 0
+wait 200
 focus journey.grid
-pad axis LT 32767
-wait 100
-pad tap RT
-wait 100
-pad axis LT 0
-wait 100
 expect-widget journey.grid 0
 pad tap A
 wait 400
@@ -619,8 +606,9 @@ expect-window none
 # with the keyboard the box starts empty
 open journey save
 wait 500
+select journey.grid 0
+wait 200
 focus journey.grid
-key pageup
 key return
 wait 400
 expect-focus mui.dialog.field
@@ -756,13 +744,9 @@ wait 500
 expect-open Mui_journey_window
 expect-pad-walk
 note-saves
+select journey.grid 0
+wait 200
 focus journey.grid
-pad axis LT 32767
-wait 100
-pad tap RT
-wait 100
-pad axis LT 0
-wait 100
 expect-widget journey.grid 0
 pad tap A
 wait 400
@@ -783,8 +767,9 @@ expect-window none
 # with the keyboard the box starts empty
 open journey save
 wait 500
+select journey.grid 0
+wait 200
 focus journey.grid
-key pageup
 key return
 wait 400
 expect-focus mui.dialog.field

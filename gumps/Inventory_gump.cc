@@ -22,9 +22,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 #include "Inventory_gump.h"
 
-#include "Controller.h"
-
 #include "Configuration.h"
+#include "Controller.h"
 #include "Gump_manager.h"
 #include "Gump_skin.h"
 #include "Mui_font.h"
@@ -2031,6 +2030,7 @@ namespace {
 		return text;
 	}
 }    // namespace
+
 std::string Inventory_gump::pad_held_name() const {
 	const auto obj = held_;
 	if (!obj) {
@@ -2043,17 +2043,19 @@ std::string Inventory_gump::pad_held_name() const {
 	}
 	return "?";
 }
+
 std::string Inventory_gump::pad_pick_name() const {
 	static const char* const names[] = {"ready", "give", "put_in", "use", "drop", "show"};
 	return pad_pick_ == Action::count_ ? std::string() : names[static_cast<int>(pad_pick_)];
 }
+
 void Inventory_gump::pad_hold_status() {
 	std::string to;
 	if (held_to_ >= 0 && held_to_ < int(model_.members().size())) {
 		to = member_name(model_.members()[size_t(held_to_)].actor);
 	}
-	std::string text = msg(0xFF3, "Holding %1: choose a place, %2 puts it down");
-	text             = fill_glyphs(text, {Pad_button::X, Pad_button::X});
+	std::string text       = msg(0xFF3, "Holding %1: choose a place, %2 puts it down");
+	text                   = fill_glyphs(text, {Pad_button::X, Pad_button::X});
 	const std::string name = pad_held_name();
 	const auto        at   = text.find(':');
 	if (at != std::string::npos && !name.empty()) {
@@ -2064,6 +2066,7 @@ void Inventory_gump::pad_hold_status() {
 	}
 	set_status(text);
 }
+
 // X again: put the held item on the chosen party member, or on the selected
 // row (a bag takes it in, an item puts it where that item is).
 void Inventory_gump::pad_put_down() {
@@ -2102,6 +2105,7 @@ void Inventory_gump::pad_put_down() {
 	}
 	gwin->set_all_dirty();
 }
+
 bool Inventory_gump::pad_action(Pad_logic::Win_action a) {
 	using Pad_logic::Win_action;
 	const bool lists = popup_open() || group_list_open();
@@ -2122,8 +2126,11 @@ bool Inventory_gump::pad_action(Pad_logic::Win_action a) {
 			}
 			held_to_ = -1;    // Up and Down choose a row again.
 		}
-		pad_pick_ = Action::count_;
-		const SDL_Keycode k = a == Win_action::up ? SDLK_UP : a == Win_action::down ? SDLK_DOWN : a == Win_action::left ? SDLK_LEFT : SDLK_RIGHT;
+		pad_pick_           = Action::count_;
+		const SDL_Keycode k = a == Win_action::up     ? SDLK_UP
+							  : a == Win_action::down ? SDLK_DOWN
+							  : a == Win_action::left ? SDLK_LEFT
+													  : SDLK_RIGHT;
 		if (!lists && !held_) {
 			set_status(std::string());
 		}
@@ -2170,8 +2177,8 @@ bool Inventory_gump::pad_action(Pad_logic::Win_action a) {
 		if (held_) {
 			pad_put_down();
 		} else if (const Inv_row* row = row_of_selection()) {
-			held_    = row->obj->shared_from_this();
-			held_to_ = -1;
+			held_     = row->obj->shared_from_this();
+			held_to_  = -1;
 			pad_pick_ = Action::count_;
 			pad_hold_status();
 			gwin->set_all_dirty();
@@ -2195,9 +2202,9 @@ bool Inventory_gump::pad_action(Pad_logic::Win_action a) {
 				break;
 			}
 		}
-		static const unsigned ids[] = {0xE5E, 0xE5F, 0xE60, 0xE61, 0xE62, 0xE63};
+		static const unsigned    ids[] = {0xE5E, 0xE5F, 0xE60, 0xE61, 0xE62, 0xE63};
 		static const char* const eng[] = {"Ready on", "Give", "Put in", "Use", "Drop", "Show"};
-		const int                w = static_cast<int>(pad_pick_);
+		const int                w     = static_cast<int>(pad_pick_);
 		set_status(msg(ids[w], eng[w]) + " - " + Controller::glyph(Pad_button::A));
 		gwin->set_all_dirty();
 		return true;

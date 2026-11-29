@@ -22,9 +22,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "Mui_dialogue.h"
 
-#include "Controller.h"
-
 #include "Configuration.h"
+#include "Controller.h"
 #include "Mui_font.h"
 #include "Mui_painter.h"
 #include "Mui_router.h"
@@ -1228,7 +1227,8 @@ int Mui_dialogue::wait_input(Wait mode) {
 				// with RT page up (the history). Keys and clicks take the hints back.
 				Pad_logic::Win_action act;
 				SDL_Keycode           key;
-				if (event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_MOTION) {
+				if (event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_DOWN
+					|| event.type == SDL_EVENT_MOUSE_MOTION) {
 					Controller::observe(event, false);
 				} else if (
 						(event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || event.type == SDL_EVENT_GAMEPAD_AXIS_MOTION)

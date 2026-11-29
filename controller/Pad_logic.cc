@@ -22,8 +22,8 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdlib>
 #include <cstdio>
+#include <cstdlib>
 
 namespace Pad_logic {
 	Stick shape_stick(float x, float y, float dead_zone) {
@@ -136,11 +136,12 @@ namespace Pad_logic {
 	}
 
 	namespace {
-		const char* const win_names[] = {"",           "FOCUS_UP",  "FOCUS_DOWN", "FOCUS_LEFT", "FOCUS_RIGHT", "CONFIRM",   "BACK",
-										 "TAB_PREV",   "TAB_NEXT",  "PAGE_UP",    "PAGE_DOWN",  "SCROLL_UP",   "SCROLL_DOWN",
-										 "SECONDARY",  "TERTIARY"};
+		const char* const win_names[]
+				= {"",         "FOCUS_UP", "FOCUS_DOWN", "FOCUS_LEFT", "FOCUS_RIGHT", "CONFIRM",   "BACK",    "TAB_PREV",
+				   "TAB_NEXT", "PAGE_UP",  "PAGE_DOWN",  "SCROLL_UP",  "SCROLL_DOWN", "SECONDARY", "TERTIARY"};
 		constexpr int win_count = static_cast<int>(sizeof(win_names) / sizeof(win_names[0]));
 	}    // namespace
+
 	Win_action win_action_from_name(const std::string& name) {
 		for (int i = 1; i < win_count; i++) {
 			if (name == win_names[i]) {
@@ -149,17 +150,19 @@ namespace Pad_logic {
 		}
 		return Win_action::none;
 	}
+
 	const char* win_action_name(Win_action a) {
 		const int i = static_cast<int>(a);
 		return i >= 0 && i < win_count ? win_names[i] : "";
 	}
+
 	namespace {
 		// Only rectangles beyond the current one (overlapping it little along the
 		// direction, if at all) are candidates.
 		int focus_pick(const std::vector<Rect>& rects, int current, Dir dir) {
-			const Rect& c    = rects[size_t(current)];
-			const bool  vert = dir == Dir::up || dir == Dir::down;
-			int         best = -1;
+			const Rect& c          = rects[size_t(current)];
+			const bool  vert       = dir == Dir::up || dir == Dir::down;
+			int         best       = -1;
 			long        best_score = 0;
 			for (int i = 0; i < static_cast<int>(rects.size()); i++) {
 				const Rect& r = rects[size_t(i)];
@@ -170,13 +173,13 @@ namespace Pad_logic {
 				long across;
 				bool overlap;
 				if (vert) {
-					gap          = dir == Dir::down ? r.y - (c.y + c.h) : c.y - (r.y + r.h);
-					overlap      = r.x < c.x + c.w && c.x < r.x + r.w;
-					across       = std::labs((r.x + r.w / 2) - (c.x + c.w / 2));
+					gap     = dir == Dir::down ? r.y - (c.y + c.h) : c.y - (r.y + r.h);
+					overlap = r.x < c.x + c.w && c.x < r.x + r.w;
+					across  = std::labs((r.x + r.w / 2) - (c.x + c.w / 2));
 				} else {
-					gap          = dir == Dir::right ? r.x - (c.x + c.w) : c.x - (r.x + r.w);
-					overlap      = r.y < c.y + c.h && c.y < r.y + r.h;
-					across       = std::labs((r.y + r.h / 2) - (c.y + c.h / 2));
+					gap     = dir == Dir::right ? r.x - (c.x + c.w) : c.x - (r.x + r.w);
+					overlap = r.y < c.y + c.h && c.y < r.y + r.h;
+					across  = std::labs((r.y + r.h / 2) - (c.y + c.h / 2));
 				}
 				// A little overlap along the direction is allowed (a footer
 				// button that clips the last row), half the smaller of the two sizes.
@@ -201,12 +204,14 @@ namespace Pad_logic {
 			return best;
 		}
 	}    // namespace
+
 	int focus_dir(const std::vector<Rect>& rects, int current, Dir dir) {
 		if (current < 0 || current >= static_cast<int>(rects.size())) {
 			return -1;
 		}
 		return focus_pick(rects, current, dir);
 	}
+
 	bool stick_dir(Stick s, bool was_held, Dir was_dir, Dir& out) {
 		const float ax  = std::fabs(s.x);
 		const float ay  = std::fabs(s.y);
@@ -218,8 +223,8 @@ namespace Pad_logic {
 		if (was_held) {
 			// Keep the direction while it is still the dominant axis or
 			// within the hold level.
-			const bool was_vert = was_dir == Dir::up || was_dir == Dir::down;
-			const float along   = was_vert ? ay : ax;
+			const bool  was_vert = was_dir == Dir::up || was_dir == Dir::down;
+			const float along    = was_vert ? ay : ax;
 			if (along >= 0.35F && along * 1.0F >= (was_vert ? ax : ay) * 0.7F) {
 				out = was_dir;
 				return true;
@@ -232,10 +237,12 @@ namespace Pad_logic {
 		}
 		return true;
 	}
+
 	void Repeat::start(unsigned now) {
 		held    = true;
 		next_at = now + repeat_first_ms;
 	}
+
 	bool Repeat::step(bool is_held, unsigned now) {
 		if (!is_held) {
 			held = false;
@@ -251,6 +258,7 @@ namespace Pad_logic {
 		}
 		return false;
 	}
+
 	std::string save_name(const std::string& avatar, int year, int month, int day, int hour, int minute, std::size_t max) {
 		char stamp[32];
 		std::snprintf(stamp, sizeof(stamp), "%04d-%02d-%02d %02d:%02d", year, month, day, hour, minute);
@@ -262,8 +270,8 @@ namespace Pad_logic {
 		if (when.size() >= room) {
 			return when.substr(0, room);
 		}
-		std::string name = avatar;
-		const std::size_t sep = name.empty() ? 0 : 1;
+		std::string       name = avatar;
+		const std::size_t sep  = name.empty() ? 0 : 1;
 		if (name.size() + sep + when.size() > room) {
 			name.resize(room - sep - when.size());
 		}

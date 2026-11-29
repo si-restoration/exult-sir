@@ -922,6 +922,7 @@ void Container_list_gump::show_container(Container_game_object* cont) {
 	list->reset();
 	gwin->set_all_dirty();
 }
+
 bool Container_list_gump::pad_navigable() const {
 	return themable() && Gump_theme::current() != nullptr;
 }

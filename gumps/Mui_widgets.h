@@ -122,12 +122,14 @@ public:
 	}
 	// Called when the widget loses keyboard focus.
 	virtual void on_blur() {}
+
 	// Gamepad focus (Controller part 2): a widget that uses Up and Down
 	// itself (a tree, a list, a grid), and, for a direction, whether it is
 	// at its edge so the focus should move on to a neighbour instead.
 	virtual bool pad_owns_vertical() const {
 		return false;
 	}
+
 	virtual bool pad_leaves(Pad_logic::Dir d) {
 		ignore_unused(d);
 		return false;
@@ -372,6 +374,7 @@ public:
 	bool pad_owns_vertical() const override {
 		return true;
 	}
+
 	bool pad_leaves(Pad_logic::Dir d) override;
 	Mui_list(std::string id_, std::vector<std::string> rows_, int sel = -1);
 
@@ -548,6 +551,7 @@ public:
 	bool pad_owns_vertical() const override {
 		return true;
 	}
+
 	bool pad_leaves(Pad_logic::Dir d) override;
 	Mui_grid(std::string id_, int count_, float card_w_ref, float card_h_ref);
 
@@ -666,6 +670,7 @@ public:
 	bool pad_owns_vertical() const override {
 		return true;
 	}
+
 	bool pad_leaves(Pad_logic::Dir d) override;
 	Mui_tree(std::string id_, std::vector<Mui_tree_node> nodes_, std::function<void(const std::string&)> select = {});
 

@@ -22,8 +22,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 #include "Inv_test.h"
 
-#include "Pad_logic.h"
-
 #include "Configuration.h"
 #include "Container_list_gump.h"
 #include "Gump.h"
@@ -34,6 +32,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "Inventory_gump.h"
 #include "Mui_selftest.h"
 #include "Mui_widgets.h"
+#include "Pad_logic.h"
 #include "actors.h"
 #include "chunks.h"
 #include "contain.h"
@@ -620,6 +619,17 @@ namespace {
 			}
 			return;
 		}
+		if (sub == "expect-pad-navigable") {
+			// expect-pad-navigable SPEC yes|no: does the classic gump take pad actions (themed only)?
+			std::string spec;
+			std::string want;
+			args >> spec >> want;
+			Gump*      cg  = classic_gump(spec);
+			const bool nav = cg && cg->pad_navigable();
+			report(cg && nav == (want == "yes"), "inv-gump pad-navigable " + spec + " " + want,
+				   cg ? (nav ? "yes" : "no") : "not open");
+			return;
+		}
 		if (sub == "pointer-to") {
 			// pointer-to SPEC LABEL: press the pad's d-pad over the classic gump, each time towards
 			// the labelled item, until the pointer is on it; fails after 24 presses.
@@ -630,8 +640,8 @@ namespace {
 			Game_object* want = labelled(label);
 			bool         ok   = false;
 			// Where the item is: the gump's own hit test on a grid.
-			int        wx = 0;
-			int        wy = 0;
+			int        wx    = 0;
+			int        wy    = 0;
 			bool       found = false;
 			const auto r     = cg ? cg->get_rect() : TileRect(0, 0, 0, 0);
 			for (int py = r.y; cg && want && py < r.y + r.h && !found; py += 2) {

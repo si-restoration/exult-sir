@@ -22,13 +22,12 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "Mui_window.h"
 
-#include "Pad_logic.h"
-
 #include "Configuration.h"
 #include "Gump_manager.h"
 #include "Mui_font.h"
 #include "Mui_router.h"
 #include "Mui_selftest.h"
+#include "Pad_logic.h"
 #include "Yesno_gump.h"
 #include "exult.h"
 #include "exult_flx.h"
@@ -1113,6 +1112,7 @@ static Pad_logic::Rect pad_rect(const Mui_widget* w) {
 	}
 	return {r.x, r.y, r.w, r.h};
 }
+
 void Mui_window::move_focus_dir(Pad_logic::Dir d) {
 	const auto chain = focus_chain();
 	if (chain.empty()) {
@@ -1134,6 +1134,7 @@ void Mui_window::move_focus_dir(Pad_logic::Dir d) {
 		set_focus(chain[size_t(at)]);
 	}
 }
+
 std::string Mui_window::pad_walk_missing(int& count) const {
 	const auto chain = focus_chain();
 	count            = int(chain.size());
@@ -1166,6 +1167,7 @@ std::string Mui_window::pad_walk_missing(int& count) const {
 	}
 	return missing;
 }
+
 // LB and RB with no tabs: step between the sidebar, the body and the footer.
 void Mui_window::pad_zone(int step) {
 	std::vector<Mui_widget*> zones;
@@ -1210,6 +1212,7 @@ void Mui_window::pad_zone(int step) {
 		}
 	}
 }
+
 Mui_scroll_view* Mui_window::scroll_target() const {
 	if (overlays.empty()) {
 		for (Mui_widget* w = focus; w; w = w->parent) {
@@ -1221,11 +1224,12 @@ Mui_scroll_view* Mui_window::scroll_target() const {
 	}
 	return nullptr;
 }
+
 bool Mui_window::pad_action(Pad_logic::Win_action a) {
 	using Pad_logic::Dir;
 	using Pad_logic::Win_action;
 	process_pending();
-	dirty = true;
+	dirty           = true;
 	const bool live = focus && focus->is_live();
 	switch (a) {
 	case Win_action::confirm:
@@ -1235,7 +1239,8 @@ bool Mui_window::pad_action(Pad_logic::Win_action a) {
 	case Win_action::up:
 	case Win_action::down: {
 		const Dir d = a == Win_action::up ? Dir::up : Dir::down;
-		if (live && focus->pad_owns_vertical() && !focus->pad_leaves(d) && focus->on_key(a == Win_action::up ? SDLK_UP : SDLK_DOWN, 0)) {
+		if (live && focus->pad_owns_vertical() && !focus->pad_leaves(d)
+			&& focus->on_key(a == Win_action::up ? SDLK_UP : SDLK_DOWN, 0)) {
 			return true;
 		}
 		move_focus_dir(d);
@@ -1284,6 +1289,7 @@ bool Mui_window::pad_action(Pad_logic::Win_action a) {
 		return false;
 	}
 }
+
 bool Mui_dialog_window::pad_action(Pad_logic::Win_action a) {
 	// A number dialog: Up and Down change the number.
 	if (kind == Kind::number && (a == Pad_logic::Win_action::up || a == Pad_logic::Win_action::down)) {

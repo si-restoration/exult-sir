@@ -27,14 +27,12 @@
 #include <iostream>
 #include <vector>
 #include "Gump_manager.h"
-#include "Pad_logic.h"
 
 #include "Actor_gump.h"
 #include "Audio.h"
 #include "Book_gump.h"
 #include "CombatStats_gump.h"
 #include "Configuration.h"
-#include "Controller.h"
 #include "Container_list_gump.h"
 #include "Dynamic_container_gump.h"
 #include "Face_stats.h"
@@ -64,6 +62,10 @@
 #include "ucmachine.h"
 
 #include <iostream>
+
+// Gamepad window actions (Controller part 2).
+#include "Controller.h"
+#include "Pad_logic.h"
 
 #ifdef __GNUC__
 #	pragma GCC diagnostic push
@@ -992,6 +994,7 @@ bool Gump_manager::double_clicked(
 bool Gump_manager::handle_kbd_event(void* ev) {
 	return kbd_focus ? kbd_focus->handle_kbd_event(ev) : false;
 }
+
 Gump* Gump_manager::pad_gump() const {
 	if (kbd_focus) {
 		return kbd_focus->pad_navigable() ? kbd_focus : nullptr;
@@ -1008,6 +1011,7 @@ Gump* Gump_manager::pad_gump() const {
 	}
 	return top;
 }
+
 bool Gump_manager::gump_to_game(const Gump* g, int lx, int ly, int& gx, int& gy) const {
 	if (!g || g->render_layer < 0 || !gwin->layer_is_visible(g->render_layer)) {
 		gx = lx;
@@ -1022,6 +1026,7 @@ bool Gump_manager::gump_to_game(const Gump* g, int lx, int ly, int& gx, int& gy)
 	gwin->get_win()->screen_to_game(sx, sy, false, gx, gy);
 	return true;
 }
+
 bool Gump_manager::send_pad_action(Pad_logic::Win_action a) {
 	Gump* g = pad_gump();
 	return g && g->pad_action(a);

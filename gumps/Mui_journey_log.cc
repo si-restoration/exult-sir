@@ -1348,8 +1348,8 @@ void Mui_journey_window::new_save() {
 		Actor*            av  = gwin->get_main_actor();
 		if (tm) {
 			initial = Pad_logic::save_name(
-					av ? av->get_npc_name() : std::string(), tm->tm_year + 1900, tm->tm_mon + 1, tm->tm_mday, tm->tm_hour, tm->tm_min,
-					MAX_SAVEGAME_NAME_LEN);
+					av ? av->get_npc_name() : std::string(), tm->tm_year + 1900, tm->tm_mon + 1, tm->tm_mday, tm->tm_hour,
+					tm->tm_min, MAX_SAVEGAME_NAME_LEN);
 		}
 	}
 	show_prompt(Strings::NewSavePrompt(), initial, [this](bool ok, const std::string& name) {

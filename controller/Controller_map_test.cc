@@ -250,14 +250,18 @@ static void test_focus_dir() {
 	CHECK(focus_dir(g, 4, Dir::left) == 3);
 	CHECK(focus_dir(g, 4, Dir::up) == 1);
 	CHECK(focus_dir(g, 4, Dir::down) == 7);
-	CHECK(focus_dir(g, 0, Dir::up) == -1);      // no wrap
+	CHECK(focus_dir(g, 0, Dir::up) == -1);    // no wrap
 	CHECK(focus_dir(g, 0, Dir::left) == -1);
 	CHECK(focus_dir(g, 8, Dir::right) == -1);
 	CHECK(focus_dir(g, 8, Dir::down) == -1);
 	CHECK(focus_dir(g, -1, Dir::down) == -1);
 	CHECK(focus_dir(g, 99, Dir::down) == -1);
 	// A single column.
-	const std::vector<Rect> col{{0, 0, 100, 20}, {0, 30, 100, 20}, {0, 60, 100, 20}};
+	const std::vector<Rect> col{
+			{0,  0, 100, 20},
+            {0, 30, 100, 20},
+            {0, 60, 100, 20}
+    };
 	CHECK(focus_dir(col, 0, Dir::down) == 1);
 	CHECK(focus_dir(col, 1, Dir::down) == 2);
 	CHECK(focus_dir(col, 2, Dir::up) == 1);
@@ -265,15 +269,27 @@ static void test_focus_dir() {
 	CHECK(focus_dir(col, 1, Dir::right) == -1);
 	// A wide body above a footer row: from the body, down reaches the footer
 	// button nearest its centre; from a footer button up reaches the body.
-	const std::vector<Rect> foot{{0, 0, 300, 200}, {10, 210, 60, 20}, {120, 210, 60, 20}, {230, 210, 60, 20}};
+	const std::vector<Rect> foot{
+			{  0,   0, 300, 200},
+            { 10, 210,  60,  20},
+            {120, 210,  60,  20},
+            {230, 210,  60,  20}
+    };
 	CHECK(focus_dir(foot, 0, Dir::down) == 2);
 	CHECK(focus_dir(foot, 3, Dir::up) == 0);
 	CHECK(focus_dir(foot, 1, Dir::right) == 2);
 	CHECK(focus_dir(foot, 2, Dir::left) == 1);
 	// Staggered Options page: sidebar entries on the left, rows of controls
 	// on the right at slightly different heights.
-	const std::vector<Rect> opt{{0, 0, 80, 20},     {0, 25, 80, 20},   {0, 50, 80, 20},     {100, 3, 200, 18},
-								{100, 28, 200, 18}, {100, 53, 90, 18}, {200, 53, 100, 18}};
+	const std::vector<Rect> opt{
+			{  0,  0,  80, 20},
+            {  0, 25,  80, 20},
+            {  0, 50,  80, 20},
+            {100,  3, 200, 18},
+			{100, 28, 200, 18},
+            {100, 53,  90, 18},
+            {200, 53, 100, 18}
+    };
 	CHECK(focus_dir(opt, 0, Dir::right) == 3);
 	CHECK(focus_dir(opt, 1, Dir::right) == 4);
 	CHECK(focus_dir(opt, 2, Dir::right) == 5);
@@ -285,8 +301,14 @@ static void test_focus_dir() {
 	// A form of wide controls with a narrow toggle between them: Down walks the
 	// rows one by one, the toggle is not skipped, and Left from a toggle reaches
 	// the tall sidebar rather than the row beneath.
-	const std::vector<Rect> form{{0, 0, 200, 400},   {250, 0, 300, 30},  {250, 46, 300, 30},
-								 {490, 92, 60, 30},  {250, 138, 300, 30}, {250, 184, 300, 30}};
+	const std::vector<Rect> form{
+			{  0,   0, 200, 400},
+            {250,   0, 300,  30},
+            {250,  46, 300,  30},
+            {490,  92,  60,  30},
+            {250, 138, 300,  30},
+            {250, 184, 300,  30}
+    };
 	CHECK(focus_dir(form, 1, Dir::down) == 2);
 	CHECK(focus_dir(form, 2, Dir::down) == 3);    // the toggle
 	CHECK(focus_dir(form, 3, Dir::down) == 4);
@@ -295,23 +317,29 @@ static void test_focus_dir() {
 	CHECK(focus_dir(form, 5, Dir::left) == 0);
 	CHECK(focus_dir(form, 0, Dir::right) == 5);    // the row of the form at the sidebar's mid height
 	// An empty rectangle is never chosen.
-	const std::vector<Rect> hid{{0, 0, 10, 10}, {0, 20, 0, 0}, {0, 40, 10, 10}};
+	const std::vector<Rect> hid{
+			{0,  0, 10, 10},
+            {0, 20,  0,  0},
+            {0, 40, 10, 10}
+    };
 	CHECK(focus_dir(hid, 0, Dir::down) == 2);
 }
+
 static void test_repeat() {
 	using namespace Pad_logic;
 	Repeat r;
 	CHECK(!r.step(true, 1000));    // first call starts it
 	CHECK(!r.step(true, 1300));
-	CHECK(r.step(true, 1400));     // after 400 ms
+	CHECK(r.step(true, 1400));    // after 400 ms
 	CHECK(!r.step(true, 1450));
-	CHECK(r.step(true, 1520));     // every 120 ms
+	CHECK(r.step(true, 1520));    // every 120 ms
 	CHECK(r.step(true, 1640));
-	CHECK(!r.step(false, 1700));   // released
-	CHECK(!r.step(true, 1800));    // starts again
+	CHECK(!r.step(false, 1700));    // released
+	CHECK(!r.step(true, 1800));     // starts again
 	CHECK(!r.step(true, 2100));
 	CHECK(r.step(true, 2200));
 }
+
 static void test_stick_dir() {
 	using namespace Pad_logic;
 	Dir d = Dir::up;
@@ -325,6 +353,7 @@ static void test_stick_dir() {
 	CHECK(stick_dir({0.5F, 0.6F}, true, Dir::right, d) && d == Dir::right);    // hysteresis keeps right
 	CHECK(stick_dir({0.2F, 0.8F}, true, Dir::right, d) && d == Dir::down);
 }
+
 static void test_win_names() {
 	using namespace Pad_logic;
 	CHECK(win_action_from_name("FOCUS_UP") == Win_action::up);
@@ -337,6 +366,7 @@ static void test_win_names() {
 		CHECK(win_action_from_name(win_action_name(a)) == a);
 	}
 }
+
 static void test_save_name() {
 	using namespace Pad_logic;
 	CHECK(save_name("Avatar", 2025, 11, 30, 9, 5, 50) == "Avatar 2025-11-30 09:05");
@@ -346,13 +376,15 @@ static void test_save_name() {
 	CHECK(save_name("Avatar", 2025, 11, 30, 9, 5, 0).empty());
 	CHECK(save_name("Avatar", 2025, 11, 30, 9, 5, 50).size() < 50);
 }
-static const char* const default_window_map =
-		"window UP = FOCUS_UP\nwindow DOWN = FOCUS_DOWN\nwindow LEFT = FOCUS_LEFT\nwindow RIGHT = FOCUS_RIGHT\n"
-		"window A = CONFIRM\nwindow B = BACK\nwindow LB = TAB_PREV\nwindow RB = TAB_NEXT\n"
-		"window RT = PAGE_DOWN\nwindow LT+RT = PAGE_UP\nwindow X = SECONDARY\nwindow Y = TERTIARY\n"
-		"conversation UP = FOCUS_UP\nconversation DOWN = FOCUS_DOWN\nconversation LEFT = FOCUS_LEFT\n"
-		"conversation RIGHT = FOCUS_RIGHT\nconversation A = CONFIRM\nconversation B = BACK\n"
-		"conversation LB = PAGE_UP\nconversation RB = PAGE_DOWN\nconversation RT = PAGE_DOWN\nconversation LT+RT = PAGE_UP\n";
+
+static const char* const default_window_map
+		= "window UP = FOCUS_UP\nwindow DOWN = FOCUS_DOWN\nwindow LEFT = FOCUS_LEFT\nwindow RIGHT = FOCUS_RIGHT\n"
+		  "window A = CONFIRM\nwindow B = BACK\nwindow LB = TAB_PREV\nwindow RB = TAB_NEXT\n"
+		  "window RT = PAGE_DOWN\nwindow LT+RT = PAGE_UP\nwindow X = SECONDARY\nwindow Y = TERTIARY\n"
+		  "conversation UP = FOCUS_UP\nconversation DOWN = FOCUS_DOWN\nconversation LEFT = FOCUS_LEFT\n"
+		  "conversation RIGHT = FOCUS_RIGHT\nconversation A = CONFIRM\nconversation B = BACK\n"
+		  "conversation LB = PAGE_UP\nconversation RB = PAGE_DOWN\nconversation RT = PAGE_DOWN\nconversation LT+RT = PAGE_UP\n";
+
 static void test_window_map() {
 	using namespace Pad_logic;
 	std::vector<std::string> err;
@@ -374,7 +406,7 @@ static void test_window_map() {
 	CHECK(a && win_action_from_name(*a) == Win_action::page_up);
 	// A bad window action is found by the validator.
 	std::vector<std::string> err2;
-	const auto               m2 = Controller_map::load("window A = PAD_CLICK\nwindow B = BACK\n", err2);
+	const auto               m2      = Controller_map::load("window A = PAD_CLICK\nwindow B = BACK\n", err2);
 	int                      unknown = 0;
 	for (const auto& e : m2.entries()) {
 		if (win_action_from_name(e.action) == Win_action::none) {

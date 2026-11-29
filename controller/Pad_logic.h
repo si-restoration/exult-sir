@@ -118,12 +118,14 @@ namespace Pad_logic {
 		left,
 		right
 	};
+
 	struct Rect {
 		int x = 0;
 		int y = 0;
 		int w = 0;
 		int h = 0;
 	};
+
 	// Directional focus: the index of the rectangle to move to from
 	// rects[current] in a direction, or -1 to stay (no wrap). Candidates
 	// must lie past the current one in that direction; the lowest of
@@ -140,15 +142,17 @@ namespace Pad_logic {
 	// then one every next_ms.
 	constexpr unsigned repeat_first_ms = 400;
 	constexpr unsigned repeat_next_ms  = 120;
+
 	struct Repeat {
-		bool     held     = false;
-		unsigned next_at  = 0;
+		bool     held    = false;
+		unsigned next_at = 0;
 		// Call once per pass. now: milliseconds. Returns true when a
 		// repeat is due. A press (held false to true) is handled by the
 		// caller, which calls start().
 		bool step(bool is_held, unsigned now);
 		void start(unsigned now);
 	};
+
 	// A default save name: "avatar YYYY-MM-DD HH:MM" cut to max-1 bytes
 	// (the date kept; the avatar name is shortened first).
 	std::string save_name(const std::string& avatar, int year, int month, int day, int hour, int minute, std::size_t max);

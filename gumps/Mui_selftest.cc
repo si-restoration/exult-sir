@@ -91,7 +91,7 @@ namespace {
 		std::vector<std::string> lines;
 		size_t                   pc        = 0;
 		uint32                   next_time = 0;
-		int                      saves_noted = 0;    // note-saves
+		int                                    saves_noted = 0;    // note-saves
 		int                      pass      = 0;
 		int                      fail      = 0;
 		bool                     log_open  = false;    // Log the next gump seen.
@@ -1362,7 +1362,8 @@ namespace {
 				win->force_paint();
 				int               n       = 0;
 				const std::string missing = win->pad_walk_missing(n);
-				expect(missing.empty() && n > 0, "pad-walk " + std::to_string(n) + " controls", missing.empty() ? "none found" : "not reached:" + missing);
+				expect(missing.empty() && n > 0, "pad-walk " + std::to_string(n) + " controls",
+					   missing.empty() ? "none found" : "not reached:" + missing);
 			}
 		} else if (cmd == "expect-min-hit-size") {
 			// expect-min-hit-size: every control of the window is at least the minimum hit target
@@ -1645,8 +1646,8 @@ namespace {
 				win->force_paint();
 				for (Mui_widget* w : win->all_widgets()) {
 					if (w->focusable && w->is_live() && w->visible) {
-						std::cout << "MUI-TEST info chain " << w->id << ' ' << w->rect.x << ',' << w->rect.y << ' ' << w->rect.w << 'x'
-								  << w->rect.h << ' ' << typeid(*w).name() << std::endl;
+						std::cout << "MUI-TEST info chain " << w->id << ' ' << w->rect.x << ',' << w->rect.y << ' ' << w->rect.w
+								  << 'x' << w->rect.h << ' ' << typeid(*w).name() << std::endl;
 					}
 				}
 			}
@@ -2026,7 +2027,7 @@ namespace {
 				args >> name;
 				if (sub == "tap") {
 					// Held for a few frames, then released by step(); the script waits for it.
-					ok = Controller::Test::tap(name);
+					ok           = Controller::Test::tap(name);
 					st.next_time = SDL_GetTicks() + 220;
 				} else {
 					ok = Controller::Test::button(name, sub == "press");
