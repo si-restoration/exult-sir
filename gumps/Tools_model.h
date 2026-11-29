@@ -42,10 +42,10 @@ class Game_object;
 
 struct Tools_row {
 	std::string id;
-	int         shape   = 0;
-	int         frame   = -1;    // -1: any frame
-	std::string readout;         // "", "position", "time" or "gold"
-	bool        extra   = false;
+	int         shape = 0;
+	int         frame = -1;    // -1: any frame
+	std::string readout;       // "", "position", "time" or "gold"
+	bool        extra = false;
 };
 
 struct Tools_table {

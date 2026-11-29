@@ -29,26 +29,25 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 static int failures = 0;
 
-#define CHECK(cond)                                                              \
-	do {                                                                         \
-		if (!(cond)) {                                                           \
-			std::printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #cond);           \
-			++failures;                                                          \
-		}                                                                        \
+#define CHECK(cond)                                                    \
+	do {                                                               \
+		if (!(cond)) {                                                 \
+			std::printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #cond); \
+			++failures;                                                \
+		}                                                              \
 	} while (0)
 
-static const char* bundled_text =
-		"# test table\n"
-		"tool sextant 650\n"
-		"tool watch 675 21\n"
-		"tool torch 595\n"
-		"readout sextant position\n"
-		"readout watch time\n"
-		"tool-extra 700\n"
-		"currency 644\n"
-		"game 0 2 6\n"
-		"party 4 3 1\n"
-		"party-icon keyring\n";
+static const char* bundled_text = "# test table\n"
+								  "tool sextant 650\n"
+								  "tool watch 675 21\n"
+								  "tool torch 595\n"
+								  "readout sextant position\n"
+								  "readout watch time\n"
+								  "tool-extra 700\n"
+								  "currency 644\n"
+								  "game 0 2 6\n"
+								  "party 4 3 1\n"
+								  "party-icon keyring\n";
 
 int main() {
 	const Tools_table bundled = parse_tools_table(bundled_text);
@@ -77,21 +76,29 @@ int main() {
 			avatar.items.push_back({1000 + i, 0, 1, nullptr});
 		}
 		dupre.items.push_back({650, 0, 1, nullptr});
-		const auto slots = collect_tools({avatar, dupre, Tools_carrier{"Iolo", {}}}, bundled);
+		const auto slots = collect_tools(
+				{
+						avatar, dupre, Tools_carrier{"Iolo", {}}
+        },
+				bundled);
 		CHECK(slots[0].carried && slots[0].count == 1 && slots[0].carrier == "Dupre");
 		CHECK(!slots[1].carried);
 	}
 	// Three torches across two members; the frame row matches only its frame.
 	{
-		Tools_carrier a{"Avatar", {{595, 0, 2, nullptr}, {675, 11, 1, nullptr}}};
-		Tools_carrier b{"Iolo", {{595, 1, 1, nullptr}, {675, 21, 1, nullptr}}};
+		Tools_carrier a{
+				"Avatar", {{595, 0, 2, nullptr}, {675, 11, 1, nullptr}}
+        };
+		Tools_carrier b{
+				"Iolo", {{595, 1, 1, nullptr}, {675, 21, 1, nullptr}}
+        };
 		const auto slots = collect_tools({a, b}, bundled);
 		CHECK(slots[2].count == 3 && slots[2].carrier == "Avatar, Iolo");
 		CHECK(slots[1].carried && slots[1].count == 1 && slots[1].carrier == "Iolo" && slots[1].frame == 21);
 	}
 	// A patch table with rows replaces the bundled one; an empty one does not.
 	{
-		const Tools_table patch = parse_tools_table("tool whistle 649 4\n");
+		const Tools_table patch  = parse_tools_table("tool whistle 649 4\n");
 		const Tools_table chosen = choose_tools_table(bundled, patch);
 		CHECK(chosen.rows.size() == 1 && chosen.rows[0].id == "whistle" && chosen.rows[0].frame == 4);
 		CHECK(choose_tools_table(bundled, parse_tools_table("")).rows.size() == 4);
@@ -100,19 +107,23 @@ int main() {
 	{
 		const Tools_table none = parse_tools_table("");
 		CHECK(none.rows.empty());
-		CHECK(collect_tools({Tools_carrier{"Avatar", {{650, 0, 1, nullptr}}}}, none).empty());
+		CHECK(collect_tools(
+					  {
+							  Tools_carrier{"Avatar", {{650, 0, 1, nullptr}}}
+        },
+					  none)
+					  .empty());
 	}
 	// Malformed rows are ignored, the good ones around them are kept.
 	{
-		const Tools_table t = parse_tools_table(
-				"tool\n"
-				"tool bad notanumber\n"
-				"tool neg -3\n"
-				"tool big 70000\n"
-				"readout x sideways\n"
-				"widget x 1\n"
-				"tool ok 12 3 4\n"
-				"tool good 0x20 *\n");
+		const Tools_table t = parse_tools_table("tool\n"
+												"tool bad notanumber\n"
+												"tool neg -3\n"
+												"tool big 70000\n"
+												"readout x sideways\n"
+												"widget x 1\n"
+												"tool ok 12 3 4\n"
+												"tool good 0x20 *\n");
 		CHECK(t.rows.size() == 1);
 		CHECK(t.rows[0].id == "good" && t.rows[0].shape == 32 && t.rows[0].frame == -1);
 	}

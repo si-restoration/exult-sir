@@ -39,14 +39,16 @@ struct Quick_ref {
 		item,
 		spell
 	};
-	Kind kind  = empty;
-	int  shape = 0;     // item
-	int  frame = -1;    // item: -1 is any frame
-	int  spell_id = 0;    // spell number
+
+	Kind kind     = empty;
+	int  shape    = 0;     // item
+	int  frame    = -1;    // item: -1 is any frame
+	int  spell_id = 0;     // spell number
 
 	bool operator==(const Quick_ref& o) const {
 		return kind == o.kind && shape == o.shape && frame == o.frame && spell_id == o.spell_id;
 	}
+
 	bool operator!=(const Quick_ref& o) const {
 		return !(*this == o);
 	}
@@ -63,14 +65,14 @@ struct Slot_view {
 // What the game answers to the slots. npc is the NPC number of the character.
 class Quick_world {
 public:
-	virtual ~Quick_world() = default;
-	virtual int  count_items(int npc, int shape, int frame)    = 0;
+	virtual ~Quick_world()                                 = default;
+	virtual int count_items(int npc, int shape, int frame) = 0;
 	// Use the first carried item as a double-click would. True if one was found.
-	virtual bool use_item(int npc, int shape, int frame)       = 0;
-	virtual bool has_spellbook(int npc)                        = 0;
-	virtual int  spell_casts(int npc, int spell)               = 0;
+	virtual bool use_item(int npc, int shape, int frame) = 0;
+	virtual bool has_spellbook(int npc)                  = 0;
+	virtual int  spell_casts(int npc, int spell)         = 0;
 	// Cast through the normal spell path. True if the spell was cast.
-	virtual bool cast_spell(int npc, int spell)                = 0;
+	virtual bool cast_spell(int npc, int spell) = 0;
 };
 
 class Quick_slots {
@@ -79,8 +81,9 @@ public:
 	void      clear(int npc, int slot);
 	Quick_ref get(int npc, int slot) const;
 	bool      any_assigned() const;
-	void      clear_all() {
-        slots.clear();
+
+	void clear_all() {
+		slots.clear();
 	}
 
 	Slot_view              view_slot(int npc, int slot, Quick_world& world) const;

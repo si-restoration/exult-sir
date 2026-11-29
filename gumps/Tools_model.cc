@@ -53,9 +53,9 @@ namespace {
 }    // namespace
 
 Tools_table parse_tools_table(const std::string& text) {
-	Tools_table       table;
+	Tools_table        table;
 	std::istringstream in(text);
-	std::string       line;
+	std::string        line;
 	while (std::getline(in, line)) {
 		const auto hash = line.find('#');
 		if (hash != std::string::npos) {

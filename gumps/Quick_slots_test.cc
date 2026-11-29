@@ -40,27 +40,31 @@ static int failures = 0;
 
 namespace {
 	struct Stub : Quick_world {
-		int  items       = 3;
-		bool book        = true;
-		int  casts       = 2;
-		int  used        = 0;
-		int  cast        = 0;
-		int  last_npc    = -1;
+		int  items    = 3;
+		bool book     = true;
+		int  casts    = 2;
+		int  used     = 0;
+		int  cast     = 0;
+		int  last_npc = -1;
 
 		int count_items(int, int, int) override {
 			return items;
 		}
+
 		bool use_item(int npc, int, int) override {
 			last_npc = npc;
 			++used;
 			return true;
 		}
+
 		bool has_spellbook(int) override {
 			return book;
 		}
+
 		int spell_casts(int, int) override {
 			return casts;
 		}
+
 		bool cast_spell(int npc, int) override {
 			last_npc = npc;
 			++cast;
@@ -78,7 +82,7 @@ namespace {
 
 	Quick_ref spell(int n) {
 		Quick_ref r;
-		r.kind  = Quick_ref::spell;
+		r.kind     = Quick_ref::spell;
 		r.spell_id = n;
 		return r;
 	}
