@@ -42,6 +42,8 @@ EXULTSOURCES =	\
 	cheat.h		\
 	cheat_screen.cc	\
 	cheat_screen_actors.cc \
+	cheat_weather.cc \
+	cheat_weather.h \
 	gamedoctor.cc \
 	gamedoctor.h \
 	gamedoctor_checkup.cc \

@@ -11,8 +11,8 @@ expect-has cheats.tree
 expect-no-widget mui.tabs
 expect-has cheats.warning
 expect-standard
-# --- nothing lost: the 12 old sections (7 cheat, 5 game doctor), each once, no other leaf
-expect-tree-leaves cheats.tree player world npcs teleport flags usecode mapedit doctor_flags doctor_npcs doctor_items doctor_checkup doctor_safety
+# --- nothing lost: the 12 old sections (7 cheat, 5 game doctor) and Weather & time, each once, no other leaf
+expect-tree-leaves cheats.tree player world npcs teleport flags usecode mapedit weather doctor_flags doctor_npcs doctor_items doctor_checkup doctor_safety
 # --- groups: the first section is open on first use
 expect-tree cheats.tree group_party open
 expect-tree cheats.tree player selected
@@ -36,6 +36,10 @@ tab world
 wait 300
 expect-tree cheats.tree group_world open
 expect-has cheats.settime
+tab weather
+wait 300
+expect-tree cheats.tree group_world open
+expect-has cheats.weather.fog
 tab mapedit
 wait 300
 expect-has cheats.mapeditor

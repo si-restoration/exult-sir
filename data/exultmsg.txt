@@ -1878,3 +1878,31 @@
 0xFED:Right
 0xFEE:Share
 0xFEF:RT
+# Weather and time of day in the cheat window, block 0x1100-0x111F.
+0x1100:Weather & time
+0x1101:Weather
+0x1102:Starts one of the game's own weather effects. It lasts for the time chosen, or until you change or stop it. With shaded light on, the light follows it.
+0x1103:Clear
+0x1104:Cloudy
+0x1105:Overcast
+0x1106:Fog
+0x1107:Rain
+0x1108:Storm
+0x1109:Snow
+0x110A:Stop weather
+0x110B:Lasts
+0x110C:5 minutes
+0x110D:15 minutes
+0x110E:Until changed
+0x110F:Now
+0x1110:Time of day
+0x1111:Dawn
+0x1112:Noon
+0x1113:Dusk
+0x1114:Night
+0x1115:Hour
+0x1116:Set hour
+0x1117:Sets the clock to that hour on today's date (dawn 5:00, noon 12:00, dusk 20:00, night 23:00). The weather stays as it is.
+0x1118:Weather stopped.
+0x1119:Weather set
+0x111A:Time set to

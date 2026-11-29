@@ -73,6 +73,9 @@ private:
 	int tele_y   = 0;
 	int tele_z   = 0;
 	int tele_map = 0;
+	// Weather & time: the duration choice (5 minutes, 15 minutes, until changed) and the set hour.
+	int weather_duration = 0;
+	int tod_hour         = 12;
 	// NPC and flag lists (filtered numbers) and their selection.
 	std::string           npc_filter;
 	std::vector<int>      npc_rows;
@@ -135,6 +138,7 @@ private:
 	void build_warning(Mui_box& body);
 	void build_player(Mui_box& body);
 	void build_world(Mui_box& body);
+	void build_weather(Mui_box& body);
 	void build_npcs(Mui_box& body);
 	void build_teleport(Mui_box& body);
 	void build_flags(Mui_box& body);

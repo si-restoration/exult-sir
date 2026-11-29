@@ -251,6 +251,9 @@
     <ClCompile Include="..\..\shadedweather.cc">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\cheat_weather.cc">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\gamewin.cc">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -1022,6 +1025,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\shadedweather.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\cheat_weather.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\gamewin.h">

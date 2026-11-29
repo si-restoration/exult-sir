@@ -81,6 +81,8 @@ public:
 	void                            update_dirty_text();
 	// Remove just the weather.
 	void remove_weather_effects(int dist = 0);
+	// Rain with clouds and no lightning (the cheat window's Rain).
+	void start_rain(int duration);
 	void remove_usecode_lightning();
 	// What shaded light needs to know about the weather shown.
 	void get_shaded_weather(Shaded_weather_input& in) const;
