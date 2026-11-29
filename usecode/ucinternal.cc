@@ -919,17 +919,6 @@ void Usecode_internal::item_say(Usecode_value& objval, Usecode_value& strval) {
 		std::string translated(str);
 		translate_usecode_text(translated);
 		eman->add_text(translated.c_str(), obj);
-		// Sound map event item_say: a rule can give a bark or a meow to the bubble (docs/sound_map.md).
-		if (Sound_map::has_say_rules()) {
-			Sfx_ctx ctx;
-			ctx.event = Sfx_event::Item_say;
-			ctx.shape = obj->get_shapenum();
-			ctx.frame = obj->get_framenum();
-			if (!call_stack.empty()) {
-				ctx.fn = call_stack.front()->function->id;
-			}
-			Audio::get_ptr()->play_mapped_sfx_at(ctx, obj);
-		}
 	}
 }
 
