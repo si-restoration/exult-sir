@@ -1,0 +1,125 @@
+# Regression for the 01:12 30 Nov crash ("pointer being freed was not allocated" closing a gump):
+# a themed gump's skin kept its panel layer ("gump skin bg", used below 100% opacity) at the old
+# size when the main skin layer was resized, so the panel cache wrote past the small surface and
+# corrupted the heap; the next layer freed crashed. Here, below 100% opacity, the gumps are resized
+# by the menu size and the display size and closed by X, Esc, the tick, over another gump, with a
+# nested bag open and with the item still held. Under ASan it reports before the fix; the script
+# also checks the layer sizes. Run with run.sh (an ASan binary via EXULT_BIN to see the report).
+display 1280 800
+wait 1500
+pause-world on
+inv-gump free-avatar
+inv-party 1 2
+inv-gather 1 2
+inv-clear 0
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new pouch 802 0 1 bag:bag
+inv-new sword 599 0 1 bag:bag
+inv-new dagger 594 0 1 bag:pack
+inv-gump container-view list
+set-config config/gameplay/menu_opacity 70
+style modern
+wait 300
+# The paperdoll and a container list view, resized under the open gumps, then closed by X.
+inv-gump open-classic npc:0
+inv-gump move-classic npc:0 120 120
+inv-gump open-classic bag:pack
+inv-gump move-classic bag:pack 500 120
+wait 400
+set-config config/gameplay/menu_scale 150
+wait 400
+inv-gump expect-skin-sizes bag:pack
+wait 400
+set-config config/gameplay/menu_scale 100
+wait 400
+inv-gump expect-skin-sizes bag:pack
+wait 400
+set-config config/gameplay/menu_scale 200
+wait 400
+inv-gump expect-skin-sizes bag:pack
+wait 400
+set-config config/gameplay/menu_scale 100
+wait 400
+inv-gump expect-skin-sizes bag:pack
+wait 300
+inv-gump expect-skin bag:pack 70
+display 960 600
+wait 500
+display 1280 800
+wait 500
+inv-gump click-close-classic bag:pack
+wait 300
+inv-gump expect-classic bag:pack no
+inv-gump click-close-classic npc:0
+wait 300
+inv-gump expect-classic npc:0 no
+# Closing one with another open on top, and with a nested container open.
+inv-gump open-classic npc:0
+inv-gump open-classic bag:pack
+inv-gump open-classic bag:bag
+wait 400
+set-config config/gameplay/menu_scale 150
+wait 400
+wait 300
+inv-gump close-classic bag:pack
+wait 200
+inv-gump click-close-classic npc:0
+wait 200
+set-config config/gameplay/menu_scale 100
+wait 400
+wait 200
+inv-gump click-close-classic bag:bag
+wait 300
+inv-gump expect-classic bag:bag no
+# Esc closes the paperdoll; the tick closes it in Classic.
+inv-gump open-classic npc:0
+wait 300
+set-config config/gameplay/menu_scale 150
+wait 400
+wait 300
+key escape
+wait 300
+inv-gump expect-classic npc:0 no
+set-config config/gameplay/menu_scale 100
+wait 400
+style classic
+wait 300
+inv-gump open-classic npc:0
+wait 300
+inv-gump click-close-classic npc:0
+wait 300
+inv-gump expect-classic npc:0 no
+# Enhanced, below 100%, again.
+style ultima
+wait 300
+inv-gump open-classic bag:pack
+inv-gump move-classic bag:pack 300 150
+wait 300
+set-config config/gameplay/menu_scale 150
+wait 400
+wait 300
+inv-gump click-close-classic bag:pack
+wait 300
+inv-gump expect-classic bag:pack no
+set-config config/gameplay/menu_scale 100
+wait 400
+wait 200
+# The other way: opened small, then grown (the panel layer then is the small one).
+set-config config/gameplay/menu_scale 50
+wait 300
+inv-gump open-classic bag:pack
+inv-gump move-classic bag:pack 100 100
+wait 400
+inv-gump expect-skin-sizes bag:pack
+set-config config/gameplay/menu_scale 200
+wait 400
+inv-gump expect-skin-sizes bag:pack
+set-config config/gameplay/menu_scale 100
+wait 400
+inv-gump expect-skin-sizes bag:pack
+inv-gump move-classic bag:pack 300 150
+wait 300
+inv-gump click-close-classic bag:pack
+wait 300
+inv-gump expect-classic bag:pack no

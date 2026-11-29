@@ -696,7 +696,7 @@ namespace {
 			// cv-tree-click LIST NODE: a real click on the node's row in the list view's tree
 			// (cv-tree-toggle: on its +/- box); NODE is bag:LABEL or "top". cv-expect LIST
 			// what ...: nodes N | open NODE yes|no | selected NODE | shows NODE | rows N | no-arrows
-			// | no-paging | scrolls yes|no | has-box NODE yes|no.
+			// | no-paging | inside | scrolls yes|no | has-box NODE yes|no.
 			std::string spec;
 			args >> spec;
 			auto* lg = dynamic_cast<Container_list_gump*>(Inv_test::gump_of(spec));
@@ -753,6 +753,10 @@ namespace {
 				std::string why;
 				const bool  ok = lg->proportions_ok(why);
 				report(ok, "cv proportions (column rule, control-height rows)", why);
+			} else if (what == "inside") {
+				std::string why;
+				const bool  ok = lg->layout_inside(why);
+				report(ok, "cv title, tree, list and detail inside the window, picture clear of it", why);
 			} else if (what == "no-arrows") {
 				report(!lg->arrows_reachable(), "cv no page arrows", lg->arrows_reachable() ? "arrow reachable" : "none");
 			} else if (what == "no-paging") {
@@ -948,6 +952,27 @@ namespace {
 			const TileRect panel = sk.to_skin(sk.get_panel());
 			const int      px    = sk.pixel(which == "bg", panel.x + 3, panel.y + panel.h / 2);
 			report((px >= 0 && px != 255) == (want == "opaque"), "inv-gump skin layer " + rest, std::to_string(px));
+			return;
+		}
+		if (sub == "expect-skin-sizes") {
+			// expect-skin-sizes SPEC|inventory: a themed gump's panel layer (below 100% opacity) is as big
+			// as its main skin layer, and both are as big as the skin says.
+			std::string spec;
+			args >> spec;
+			Gump* target = spec == "inventory" ? static_cast<Gump*>(g) : classic_gump(spec);
+			if (!target || !target->skin) {
+				fail("no themed gump " + spec);
+				return;
+			}
+			Gump_skin&     sk = *target->skin;
+			Game_window*   gw = Game_window::get_instance();
+			Image_buffer8* fg = gw->get_layer_ibuf(sk.get_layer());
+			Image_buffer8* bg = sk.get_bg_layer() >= 0 ? gw->get_layer_ibuf(sk.get_bg_layer()) : nullptr;
+			const bool     ok = fg && (sk.get_bg_layer() < 0 || (bg && bg->get_width() == fg->get_width() && bg->get_height() == fg->get_height()));
+			report(ok, "inv-gump skin sizes " + spec,
+				   fg ? (std::to_string(fg->get_width()) + "x" + std::to_string(fg->get_height()) + " vs "
+						 + (bg ? std::to_string(bg->get_width()) + "x" + std::to_string(bg->get_height()) : std::string("no panel layer")))
+					  : "no layer");
 			return;
 		}
 		if (sub == "expect-filter") {

@@ -12,6 +12,7 @@
 #   SHOTS  folder for screenshots (default $RUN/shots), exported to scripts
 #   EXULT_BIN  engine binary (default ./exult of this worktree)
 #   EXULT_USER_CFG  config to read the game path from
+#   EXULT_TEST_VIDEO  file holding a <video> block to put into the throwaway config (to test a user's scaler and UI layers)
 # Prints the MUI-TEST lines; each script must end "MUI-TEST DONE n pass 0 fail".
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -64,6 +65,12 @@ cat > "$RUN/exult.cfg" <<CONF
   </audio>
 </config>
 CONF
+if [ -n "$EXULT_TEST_VIDEO" ]; then
+	sed '$d' "$RUN/exult.cfg" > "$RUN/exult.cfg.new"
+	cat "$EXULT_TEST_VIDEO" >> "$RUN/exult.cfg.new"
+	echo "</config>" >> "$RUN/exult.cfg.new"
+	mv "$RUN/exult.cfg.new" "$RUN/exult.cfg"
+fi
 MATRIX=0
 if [ "$1" = "--matrix" ]; then
 	MATRIX=1

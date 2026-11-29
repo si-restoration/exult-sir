@@ -1254,6 +1254,48 @@ bool Container_list_gump::proportions_ok(std::string& why) const {
 	return out.empty();
 }
 
+bool Container_list_gump::layout_inside(std::string& why) const {
+	if (!themed || col_tree.w <= 0 || !skin || !last_frame || win_w <= 0) {
+		why = "not themed";
+		return false;
+	}
+	const TileRect window(x, y, win_w, win_h);
+	auto           inside = [&](const TileRect& r) {
+        return r.w > 0 && r.x >= window.x && r.y >= window.y && r.x + r.w <= window.x + window.w
+               && r.y + r.h <= window.y + window.h;
+	};
+	auto rect_text = [](const TileRect& r) {
+		return std::to_string(r.x) + "," + std::to_string(r.y) + "+" + std::to_string(r.w) + "x" + std::to_string(r.h);
+	};
+	std::string out;
+	auto        check = [&](const char* what, const TileRect& r) {
+        if (!inside(r)) {
+            out += std::string(" ") + what + " " + rect_text(r);
+        }
+	};
+	// The painted frame is the window (its outline may round out by a game pixel each side).
+	const TileRect frame = skin->to_game(last_frame->frame);
+	if (std::abs(frame.x - window.x) > 1 || std::abs(frame.y - window.y) > 1 || std::abs(frame.w - window.w) > 2
+		|| std::abs(frame.h - window.h) > 2) {
+		out += " frame " + rect_text(frame);
+	}
+	if (!skin->layers_match()) {
+		out += " frame layer not the window's size";
+	}
+	check("title", skin->to_game(last_frame->title));
+	check("close", close_rect);
+	check("tree", TileRect(x + col_tree.x, y + col_tree.y, col_tree.w, col_tree.h));
+	check("list", TileRect(x + col_list.x, y + col_list.y, col_list.w, col_list.h));
+	check("detail", TileRect(x + col_detail.x, y + col_detail.y, col_detail.w, col_detail.h));
+	check("list widget", list->get_rect());
+	const TileRect pic = picture_body_rect();
+	if (!(pic.x + pic.w <= window.x || pic.x >= window.x + window.w || pic.y + pic.h <= window.y || pic.y >= window.y + window.h)) {
+		out += " picture " + rect_text(pic) + " meets window";
+	}
+	why = out.empty() ? "window " + rect_text(window) + " picture " + rect_text(pic)
+					  : "window " + rect_text(window) + ", out:" + out;
+	return out.empty();
+}
 int Container_list_gump::list_count() const {
 	return list->get_count();
 }

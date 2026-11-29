@@ -89,6 +89,8 @@ public:
 		return bg_layer;
 	}
 
+	// Is the panel layer (below the opacity) the size of the main one, so both map to the same place (tests)?
+	bool layers_match() const;
 	// A pixel (palette index) of the main or the panel layer, -1 if outside or none.
 	int pixel(bool background, int x, int y) const;
 	// Skin pixels to game coordinates (the inverse of to_skin()).
