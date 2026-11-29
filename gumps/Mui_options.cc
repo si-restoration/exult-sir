@@ -25,6 +25,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Configuration.h"
 #include "Gump_manager.h"
 #include "Mui_router.h"
+#include "effects.h"
 #include "gamewin.h"
 #include "items.h"
 #include "shadedlight.h"
@@ -966,6 +967,7 @@ void Mui_options_window::apply_all(int keep_seconds) {
 		// Settings with no classic screen to apply them: the shaded light
 		// sliders and the container view.
 		Shaded_light::get().reload_sliders();
+		reload_weather_drop_settings();
 		std::string view;
 		config->value("config/gameplay/container_view", view, "picture");
 		gumpman->set_container_view(Gump_manager::container_view_from_name(view));

@@ -1901,3 +1901,17 @@
 0x1118:Weather stopped.
 0x1119:Weather set
 0x111A:Time set to
+# Larger rain and snow, block 0x1120-0x113F.
+0x1120:Rain and snow size:
+0x1121:How big the rain and snow are drawn. Classic is the game's own single pixels. Larger and Large draw streaks and flakes.
+0x1122:Classic
+0x1123:Larger
+0x1124:Large
+0x1125:    Rain and snow density:
+0x1126:How many drops fall, as a share of the game's own number.
+0x1127:    Fall speed:
+0x1128:How fast rain and snow fall, as a share of the game's own speed.
+0x1129:    Wind slant:
+0x112A:How far the rain and snow lean sideways. 100% is the game's own slant, 0% falls straight down.
+0x112B:    Rain splashes:
+0x112C:Rain lands in small splashes. Needs the Larger or Large size.

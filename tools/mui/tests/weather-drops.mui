@@ -1,0 +1,49 @@
+# The larger rain and snow rows in Options (feature/weather-drops): present, default to the game's
+# own drops, and a change is in exult.cfg and in effect at once. Run with tools/mui/tests/run.sh.
+# timeout: 120
+display 1280 800
+wait 1500
+style modern
+set-config config/video/weather_drops/size classic
+set-config config/video/weather_drops/density 100
+set-config config/video/weather_drops/speed 100
+set-config config/video/weather_drops/wind 100
+set-config config/video/weather_drops/splashes no
+open options lighting/weather
+wait 500
+expect-has opt.display.weather_drop_size
+expect-has opt.display.weather_drop_density
+expect-has opt.display.weather_drop_speed
+expect-has opt.display.weather_drop_wind
+expect-widget opt.display.weather_drop_size 0
+expect-widget opt.display.weather_drop_density 3
+expect-widget opt.display.weather_drop_wind 4
+# Each change reaches exult.cfg at once.
+select opt.display.weather_drop_size 2
+wait 300
+expect-config config/video/weather_drops/size large
+select opt.display.weather_drop_size 1
+wait 300
+expect-config config/video/weather_drops/size larger
+select opt.display.weather_drop_density 5
+wait 300
+expect-config config/video/weather_drops/density 150
+select opt.display.weather_drop_speed 1
+wait 300
+expect-config config/video/weather_drops/speed 50
+select opt.display.weather_drop_wind 0
+wait 300
+expect-config config/video/weather_drops/wind 0
+select opt.display.weather_drop_splashes 1
+wait 300
+expect-config config/video/weather_drops/splashes yes
+# Revert changes puts the game's own drops back.
+click mui.btn.revert
+wait 500
+expect-widget opt.display.weather_drop_size 0
+expect-config config/video/weather_drops/size classic
+expect-config config/video/weather_drops/density 100
+expect-config config/video/weather_drops/wind 100
+click mui.close
+wait 300
+quit
