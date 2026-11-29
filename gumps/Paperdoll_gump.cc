@@ -325,6 +325,14 @@ bool Paperdoll_gump::frame_metrics(Mui_frame_rects& out) const {
 	return true;
 }
 
+bool Paperdoll_gump::close_centre(int& gx, int& gy) const {
+	if (!themed || close_game.w <= 0) {
+		return false;
+	}
+	gx = close_game.x + close_game.w / 2;
+	gy = close_game.y + close_game.h / 2;
+	return true;
+}
 void Paperdoll_gump::paint_skin(Gump_skin& skin) {
 	const Mui_theme& th   = skin.theme();
 	Image_window*    iwin = gwin->get_win();

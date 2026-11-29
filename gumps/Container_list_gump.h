@@ -100,6 +100,7 @@ public:
 
 	// The standard frame of the themed view as last painted.
 	bool frame_metrics(Mui_frame_rects& out) const override;
+	bool close_centre(int& gx, int& gy) const override;
 	// The title bar's text: the container's name, after its owner's when a
 	// party member carries it ("Iolo: Backpack").
 	std::string title_text() const;

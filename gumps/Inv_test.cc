@@ -36,6 +36,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "chunks.h"
 #include "contain.h"
 #include "flags.h"
+#include "game.h"
 #include "gamemap.h"
 #include "gamewin.h"
 #include "misc_buttons.h"
@@ -376,6 +377,40 @@ namespace {
 		return true;
 	}
 
+	bool checkmark_centre(const Gump* g, int& gx, int& gy) {
+		for (auto* elem : g->get_elems()) {
+			if (auto* check = dynamic_cast<Checkmark_button*>(elem)) {
+				// The middle of the tick may be transparent: the pixel nearest the middle whose
+				// neighbours within two pixels are all on the tick, so a click mapped through a
+				// scaled layer and back (a pixel or two off) still lands on it.
+				const TileRect r      = check->get_rect();
+				int            best   = -1;
+				auto           on_all = [check](int cx, int cy) {
+                    for (int ny = cy - 2; ny <= cy + 2; ny++) {
+                        for (int nx = cx - 2; nx <= cx + 2; nx++) {
+                            if (!check->on_button(nx, ny)) {
+                                return false;
+                            }
+                        }
+                    }
+                    return true;
+				};
+				for (int py = r.y; py < r.y + r.h; py++) {
+					for (int px = r.x; px < r.x + r.w; px++) {
+						const int d = std::abs(px - (r.x + r.w / 2)) + std::abs(py - (r.y + r.h / 2));
+						if (on_all(px, py) && (best < 0 || d < best)) {
+							best = d;
+							gx   = px;
+							gy   = py;
+						}
+					}
+				}
+				return best >= 0;
+			}
+		}
+		return false;
+	}
+
 	bool click_game(const Gump* g, int gx, int gy) {
 		float wx;
 		float wy;
@@ -556,6 +591,17 @@ namespace {
 			}
 			return;
 		}
+		if (sub == "open-stats") {
+			// open-stats npc:N: the member's stats window (as its paperdoll's heart opens it).
+			std::string spec;
+			args >> spec;
+			if (Actor* actor = member_of(spec)) {
+				gm->add_gump(actor, game->get_shape("gumps/statsdisplay"));
+			} else {
+				fail("unknown member");
+			}
+			return;
+		}
 		if (sub == "expect-tick") {
 			// expect-tick SPEC yes|no: the open gump closes by a tick (its checkmark,
 			// or the themed skin's tick), not by an X.
@@ -731,6 +777,25 @@ namespace {
 			args >> spec;
 			if (Gump* cg = classic_gump(spec)) {
 				gm->close_gump(cg);
+			}
+			return;
+		}
+		if (sub == "click-close-classic") {
+			// click-close-classic SPEC: a real click on the themed title bar's X of the classic gump,
+			// or on its tick (checkmark) when it has no X.
+			std::string spec;
+			args >> spec;
+			Gump* cg = classic_gump(spec);
+			int   gx = 0;
+			int   gy = 0;
+			gwin->set_all_dirty();    // The X's place is set when the gump paints.
+			gwin->paint();
+			if (!cg) {
+				fail("no such gump");
+			} else if (!cg->close_centre(gx, gy) && !checkmark_centre(cg, gx, gy)) {
+				fail("no X or tick on " + spec);
+			} else if (!click_game(cg, gx, gy)) {
+				fail("unmappable");
 			}
 			return;
 		}

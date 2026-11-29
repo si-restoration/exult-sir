@@ -1,0 +1,30 @@
+# The pad's B (close_or_menu) closes the themed paperdoll in Modern and Enhanced, as Esc does.
+# Run: .agents/tasks/controller/run-pad.sh -e <exult> -s tools/mui/tests/controller_paperdoll.mui
+style ultima
+wait 48000
+inv-gump free-avatar
+pad attach
+wait 600
+style modern
+wait 300
+inv-gump open-classic npc:0
+wait 500
+inv-gump expect-classic npc:0 yes
+pad press B
+wait 120
+pad release B
+wait 800
+inv-gump expect-classic npc:0 no
+style ultima
+wait 300
+inv-gump open-classic npc:0
+wait 500
+inv-gump expect-classic npc:0 yes
+pad press B
+wait 120
+pad release B
+wait 800
+inv-gump expect-classic npc:0 no
+pad detach
+style modern
+quit
