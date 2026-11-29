@@ -993,7 +993,20 @@ bool Gump_manager::handle_kbd_event(void* ev) {
 	return kbd_focus ? kbd_focus->handle_kbd_event(ev) : false;
 }
 Gump* Gump_manager::pad_gump() const {
-	return kbd_focus && kbd_focus->pad_navigable() ? kbd_focus : nullptr;
+	if (kbd_focus) {
+		return kbd_focus->pad_navigable() ? kbd_focus : nullptr;
+	}
+	// The keyboard focus is lost when a modal box over a gump closes: the pad
+	// keeps to the topmost themed gump (the end of the chain is on top).
+	Gump* top = nullptr;
+	for (Gump_list* g = open_gumps; g; g = g->next) {
+		if (g->gump->pad_navigable() && !g->gump->is_modal()) {
+			top = g->gump;
+		} else if (top) {
+			top = nullptr;    // Something else is above it.
+		}
+	}
+	return top;
 }
 bool Gump_manager::send_pad_action(Pad_logic::Win_action a) {
 	Gump* g = pad_gump();

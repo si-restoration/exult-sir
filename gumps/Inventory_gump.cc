@@ -22,6 +22,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 #include "Inventory_gump.h"
 
+#include "Controller.h"
+
 #include "Configuration.h"
 #include "Gump_manager.h"
 #include "Gump_skin.h"
@@ -2011,6 +2013,199 @@ bool Inventory_gump::key_down_event(SDL_Keycode chr, SDL_Keycode unicode) {
 	return false;
 }
 
+/*
+ *  Gamepad (Controller part 2). Same moves as the keyboard, plus pick up and
+ *  put down on X and the action list on Y, so a drag needs no mouse.
+ */
+namespace {
+	// "%1" ... in a message become the pad's button names.
+	std::string fill_glyphs(std::string text, std::initializer_list<Pad_button::Id> buttons) {
+		int n = 1;
+		for (const Pad_button::Id b : buttons) {
+			const std::string key = "%" + std::to_string(n++);
+			const auto        at  = text.find(key);
+			if (at != std::string::npos) {
+				text.replace(at, key.size(), Controller::glyph(b));
+			}
+		}
+		return text;
+	}
+}    // namespace
+std::string Inventory_gump::pad_held_name() const {
+	const auto obj = held_;
+	if (!obj) {
+		return {};
+	}
+	for (const Inv_row& r : model_.rows()) {
+		if (r.obj == obj.get()) {
+			return r.name;
+		}
+	}
+	return "?";
+}
+std::string Inventory_gump::pad_pick_name() const {
+	static const char* const names[] = {"ready", "give", "put_in", "use", "drop", "show"};
+	return pad_pick_ == Action::count_ ? std::string() : names[static_cast<int>(pad_pick_)];
+}
+void Inventory_gump::pad_hold_status() {
+	std::string to;
+	if (held_to_ >= 0 && held_to_ < int(model_.members().size())) {
+		to = member_name(model_.members()[size_t(held_to_)].actor);
+	}
+	std::string text = msg(0xFF3, "Holding %1: choose a place, %2 puts it down");
+	text             = fill_glyphs(text, {Pad_button::X, Pad_button::X});
+	const std::string name = pad_held_name();
+	const auto        at   = text.find(':');
+	if (at != std::string::npos && !name.empty()) {
+		text.insert(at, " " + name);
+	}
+	if (!to.empty()) {
+		text += " > " + to;
+	}
+	set_status(text);
+}
+// X again: put the held item on the chosen party member, or on the selected
+// row (a bag takes it in, an item puts it where that item is).
+void Inventory_gump::pad_put_down() {
+	const Game_object_shared obj = held_;
+	if (!obj) {
+		return;
+	}
+	refresh();
+	Inv_result res{false, Inv_fail::not_found};
+	if (held_to_ >= 0 && held_to_ < int(model_.members().size())) {
+		res = model_.give(obj.get(), model_.members()[size_t(held_to_)].actor, 0);
+	} else if (const Inv_row* row = row_of_selection()) {
+		if (row->obj == obj.get()) {
+			held_.reset();    // Put down where it is.
+			held_to_ = -1;
+			set_status(std::string());
+			gwin->set_all_dirty();
+			return;
+		}
+		if (row->is_bag) {
+			res = model_.put_in(obj.get(), row->obj->as_container(), 0);
+		} else if (row->parent && row->parent->as_actor()) {
+			res = model_.give(obj.get(), row->parent->as_actor(), 0);
+		} else if (row->parent) {
+			res = model_.put_in(obj.get(), row->parent, 0);
+		}
+	}
+	refresh();
+	ensure_visible();
+	if (res.ok) {
+		held_.reset();
+		held_to_ = -1;
+		set_status(std::string());
+	} else {
+		set_status(fail_text(res.reason));    // Still holding it: try another place.
+	}
+	gwin->set_all_dirty();
+}
+bool Inventory_gump::pad_action(Pad_logic::Win_action a) {
+	using Pad_logic::Win_action;
+	const bool lists = popup_open() || group_list_open();
+	switch (a) {
+	case Win_action::up:
+	case Win_action::down:
+	case Win_action::left:
+	case Win_action::right: {
+		const bool horizontal = a == Win_action::left || a == Win_action::right;
+		if (held_ && !lists && !search_focus_) {
+			if (horizontal) {
+				// While holding: Left and Right choose a party member.
+				const int n = int(model_.members().size());
+				held_to_    = std::clamp(held_to_ + (a == Win_action::left ? -1 : 1), -1, n - 1);
+				pad_hold_status();
+				gwin->set_all_dirty();
+				return true;
+			}
+			held_to_ = -1;    // Up and Down choose a row again.
+		}
+		pad_pick_ = Action::count_;
+		const SDL_Keycode k = a == Win_action::up ? SDLK_UP : a == Win_action::down ? SDLK_DOWN : a == Win_action::left ? SDLK_LEFT : SDLK_RIGHT;
+		if (!lists && !held_) {
+			set_status(std::string());
+		}
+		return key_down_event(k, 0);
+	}
+	case Win_action::confirm:
+		if (!lists && !search_focus_ && pad_pick_ != Action::count_ && focus_ == Focus::list) {
+			const Action which = pad_pick_;
+			pad_pick_          = Action::count_;
+			if (which == Action::give || which == Action::put_in) {
+				open_popup(which);    // Then Up and Down choose the place and A takes it.
+			} else {
+				perform(which);
+			}
+			gwin->set_all_dirty();
+			return true;
+		}
+		return key_down_event(SDLK_RETURN, 0);
+	case Win_action::back:
+		if (!lists && !search_focus_ && (held_ || pad_pick_ != Action::count_)) {
+			held_.reset();
+			held_to_  = -1;
+			pad_pick_ = Action::count_;
+			set_status(std::string());
+			gwin->set_all_dirty();
+			return true;
+		}
+		return key_down_event(SDLK_ESCAPE, 0);
+	case Win_action::tab_prev:
+	case Win_action::tab_next:
+		pad_pick_ = Action::count_;
+		move_focus(a == Win_action::tab_prev ? -1 : 1);
+		return true;
+	case Win_action::page_up:
+	case Win_action::scroll_up:
+		return key_down_event(SDLK_PAGEUP, 0);
+	case Win_action::page_down:
+	case Win_action::scroll_down:
+		return key_down_event(SDLK_PAGEDOWN, 0);
+	case Win_action::secondary:
+		if (lists || search_focus_) {
+			return true;
+		}
+		if (held_) {
+			pad_put_down();
+		} else if (const Inv_row* row = row_of_selection()) {
+			held_    = row->obj->shared_from_this();
+			held_to_ = -1;
+			pad_pick_ = Action::count_;
+			pad_hold_status();
+			gwin->set_all_dirty();
+		}
+		return true;
+	case Win_action::tertiary: {
+		if (lists || search_focus_ || held_) {
+			return true;
+		}
+		const Inv_row* row = row_of_selection();
+		if (!row) {
+			return true;
+		}
+		// The next action that works on this row: Ready on, Give, Put in, Use, Drop, Show.
+		const int n     = static_cast<int>(Action::count_);
+		int       start = pad_pick_ == Action::count_ ? -1 : static_cast<int>(pad_pick_);
+		for (int i = 1; i <= n; i++) {
+			const Action which = Action((start + i + n) % n);
+			if (action_enabled(which, *row)) {
+				pad_pick_ = which;
+				break;
+			}
+		}
+		static const unsigned ids[] = {0xE5E, 0xE5F, 0xE60, 0xE61, 0xE62, 0xE63};
+		static const char* const eng[] = {"Ready on", "Give", "Put in", "Use", "Drop", "Show"};
+		const int                w = static_cast<int>(pad_pick_);
+		set_status(msg(ids[w], eng[w]) + " - " + Controller::glyph(Pad_button::A));
+		gwin->set_all_dirty();
+		return true;
+	}
+	default:
+		return false;
+	}
+}
 bool Inventory_gump::handle_kbd_event(void* vev) {
 	if (!vev) {
 		return false;
@@ -2223,7 +2418,7 @@ void Inventory_gump::paint_skin(Gump_skin& skin_ref) {
 			for (int a = 0; a < static_cast<int>(Action::count_); a++) {
 				const Action action = Action(a);
 				const bool   usable = action_enabled(action, row);
-				const bool   open   = popup_ == action;
+				const bool   open   = popup_ == action || pad_pick_ == action;
 				const bool   main   = action == Action::ready && usable;
 				std::string  label;
 				switch (action) {

@@ -877,6 +877,29 @@ namespace {
 			int want = -1;
 			args >> want;
 			report(g->get_member() == want, "inv-gump member " + std::to_string(want), std::to_string(g->get_member()));
+		} else if (sub == "expect-pad") {
+			// expect-pad held NAME|none, to N, pick ACTION|none (what the pad's X and Y hold).
+			std::string what;
+			std::string want;
+			args >> what;
+			std::getline(args, want);
+			const auto b = want.find_first_not_of(' ');
+			want         = b == std::string::npos ? std::string() : want.substr(b);
+			std::string got;
+			if (what == "held") {
+				got = g->pad_held_name();
+				if (got.empty()) {
+					got = "none";
+				}
+			} else if (what == "to") {
+				got = std::to_string(g->pad_held_to());
+			} else if (what == "pick") {
+				got = g->pad_pick_name();
+				if (got.empty()) {
+					got = "none";
+				}
+			}
+			report(got == want, "inv-gump pad " + what + " " + want, got);
 		} else if (sub == "expect-status") {
 			std::string text;
 			std::getline(args, text);
