@@ -1094,7 +1094,10 @@ bool Gump_manager::handle_modal_gump_event(Modal_gump* gump, SDL_Event& event) {
 	SDL_Keycode   keysym_unicode = 0;
 	SDL_Keycode   chr            = 0;
 	SDL_Renderer* renderer       = SDL_GetRenderer(gwin->get_win()->get_screen_window());
-
+	// A key, click or mouse move takes the hints back from the pad.
+	if (event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_MOTION) {
+		Controller::observe(event, false);
+	}
 	switch (event.type) {
 	case SDL_EVENT_FINGER_DOWN: {
 		SDL_ConvertEventToRenderCoordinates(renderer, &event);

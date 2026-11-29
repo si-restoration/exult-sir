@@ -1620,6 +1620,12 @@ bool Mui_grid::on_key(SDL_Keycode key, int unicode) {
 	case SDLK_DOWN:
 		i += cols;
 		break;
+	case SDLK_PAGEUP:    // Four rows (the pad's page buttons).
+		i -= cols * 4;
+		break;
+	case SDLK_PAGEDOWN:
+		i += cols * 4;
+		break;
 	default:
 		return false;
 	}
@@ -2527,4 +2533,7 @@ bool Mui_toggle::pad_leaves(Pad_logic::Dir d) {
 }
 bool Mui_segmented::pad_leaves(Pad_logic::Dir d) {
 	return (d == Pad_logic::Dir::left && index <= 0) || (d == Pad_logic::Dir::right && index >= int(options.size()) - 1);
+}
+bool Mui_dropdown::pad_leaves(Pad_logic::Dir d) {
+	return d == Pad_logic::Dir::left || d == Pad_logic::Dir::right;
 }

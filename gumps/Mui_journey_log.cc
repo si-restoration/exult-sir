@@ -23,6 +23,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_journey_log.h"
 
 #include "Configuration.h"
+#include "Controller.h"
 #include "Mui_font.h"
 #include "Newfile_gump.h"
 #include "actors.h"
@@ -1337,7 +1338,21 @@ void Mui_journey_window::save_selected() {
 }
 
 void Mui_journey_window::new_save() {
-	show_prompt(Strings::NewSavePrompt(), "", [this](bool ok, const std::string& name) {
+	// With a pad in hand there is no keyboard to type a name on: offer the
+	// avatar's name and the time, and A saves it. Keyboard and mouse users see
+	// the empty field as before.
+	std::string initial;
+	if (Controller::last_input_was_pad()) {
+		const std::time_t now = std::time(nullptr);
+		const std::tm*    tm  = std::localtime(&now);
+		Actor*            av  = gwin->get_main_actor();
+		if (tm) {
+			initial = Pad_logic::save_name(
+					av ? av->get_npc_name() : std::string(), tm->tm_year + 1900, tm->tm_mon + 1, tm->tm_mday, tm->tm_hour, tm->tm_min,
+					MAX_SAVEGAME_NAME_LEN);
+		}
+	}
+	show_prompt(Strings::NewSavePrompt(), initial, [this](bool ok, const std::string& name) {
 		if (!ok || name.empty()) {
 			return;
 		}

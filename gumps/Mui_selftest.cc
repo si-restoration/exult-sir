@@ -91,6 +91,7 @@ namespace {
 		std::vector<std::string> lines;
 		size_t                   pc        = 0;
 		uint32                   next_time = 0;
+		int                      saves_noted = 0;    // note-saves
 		int                      pass      = 0;
 		int                      fail      = 0;
 		bool                     log_open  = false;    // Log the next gump seen.
@@ -1872,6 +1873,33 @@ namespace {
 		} else if (cmd == "save-compression") {
 			// 0 = Flex saves, 1-2 = zip (when built with zip support).
 			args >> save_compression;
+		} else if (cmd == "note-saves") {
+			st.saves_noted = count_saves();
+		} else if (cmd == "expect-saves-plus") {
+			// expect-saves-plus N: N more save files than at the last note-saves.
+			int want = 0;
+			args >> want;
+			const int got = count_saves() - st.saves_noted;
+			expect(got == want, "saves plus " + std::to_string(want), std::to_string(got));
+		} else if (cmd == "expect-save-named") {
+			// expect-save-named TEXT: some numbered save has TEXT in its name.
+			bool found = false;
+			for (int num = 0; num < 200 && !found; num++) {
+				char*                       name    = nullptr;
+				SaveGame_Details*           details = nullptr;
+				SaveGame_Party*             party   = nullptr;
+				std::unique_ptr<Shape_file> shot;
+				try {
+					if (gwin->get_saveinfo(num, name, shot, details, party) && name) {
+						found = std::string(name).find(rest) != std::string::npos;
+					}
+				} catch (const exult_exception&) {
+				}
+				delete[] name;
+				delete details;
+				delete[] party;
+			}
+			expect(found, "save named *" + rest + "*", found ? "found" : "none");
 		} else if (cmd == "expect-saves") {
 			int want = 0;
 			args >> want;
@@ -1924,7 +1952,10 @@ namespace {
 			delete[] name;
 			delete details;
 			delete[] party;
-			expect(readable && details != nullptr && got == want, "save " + std::to_string(num) + " name = " + want,
+			// A name ending in "*" is a prefix (a default name carries the time).
+			const bool same = !want.empty() && want.back() == '*' ? got.compare(0, want.size() - 1, want, 0, want.size() - 1) == 0
+																  : got == want;
+			expect(readable && details != nullptr && same, "save " + std::to_string(num) + " name = " + want,
 				   got + (readable ? "" : " (unreadable)"));
 		} else if (cmd == "expect-save-play-time") {
 			// Play time stored in a savegame: none (not recorded) or at least N s.

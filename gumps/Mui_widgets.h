@@ -419,6 +419,8 @@ private:
 class Mui_dropdown : public Mui_widget {
 public:
 	Mui_dropdown(std::string id_, std::vector<std::string> options_, int index_, std::function<void(int)> change = {});
+	// On a pad A opens the list; Left and Right move on to the neighbours.
+	bool pad_leaves(Pad_logic::Dir d) override;
 
 	std::vector<std::string> options;
 	int                      index;
