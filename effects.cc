@@ -26,6 +26,7 @@
 
 #include "Audio.h"
 #include "AudioMixer.h"
+#include "Configuration.h"
 #include "Gump.h"
 #include "Gump_manager.h"
 #include "Zombie.h"
@@ -44,6 +45,7 @@
 #include "shapeinf.h"
 #include "ucmachine.h"
 #include "weaponinf.h"
+#include "weatherdrops.h"
 
 #ifdef __GNUC__
 #	pragma GCC diagnostic push
@@ -58,6 +60,10 @@
 #	pragma GCC diagnostic pop
 #endif    // __GNUC__
 
+#include <algorithm>
+#include <cstdlib>
+#include <iostream>
+#include <string>
 #include <type_traits>
 
 using namespace Pentagram;
@@ -1543,6 +1549,81 @@ using Sparkle   = Basicdrop<21, 27, 0, true>;    // delta is zero as sparkles
 												 // should not fall
 
 /*
+ *  The larger rain and snow settings (config key prefix video/weather_drops), read once and again after
+ *  the Options window applies a change. EXULT_WEATHER_DROPS="size=large,density=150,speed=100,
+ *  wind=100,splashes=1" overrides them, for headless comparison runs.
+ */
+static Weather_drops::Settings drop_settings;
+static bool                    drop_settings_read = false;
+
+static const Weather_drops::Settings& weather_drop_settings() {
+	if (drop_settings_read) {
+		return drop_settings;
+	}
+	drop_settings_read = true;
+	drop_settings      = Weather_drops::Settings();
+	std::string size   = "classic";
+	config->value("config/video/weather_drops/size", size, "classic");
+	if (size == "larger") {
+		drop_settings.size = Weather_drops::Size::larger;
+	} else if (size == "large") {
+		drop_settings.size = Weather_drops::Size::large;
+	}
+	auto number = [](const char* key, int& out, int lo, int hi) {
+		config->value(key, out, out);
+		out = std::clamp(out, lo, hi);
+	};
+	number("config/video/weather_drops/density", drop_settings.density, 25, 300);
+	number("config/video/weather_drops/speed", drop_settings.speed, 25, 300);
+	number("config/video/weather_drops/wind", drop_settings.wind, 0, 200);
+	std::string splashes = "no";
+	config->value("config/video/weather_drops/splashes", splashes, "no");
+	drop_settings.splashes = splashes == "yes";
+	if (const char* env = std::getenv("EXULT_WEATHER_DROPS"); env && *env) {
+		std::string list = env;
+		size_t      pos  = 0;
+		while (pos < list.size()) {
+			size_t end = list.find(',', pos);
+			if (end == std::string::npos) {
+				end = list.size();
+			}
+			const std::string item = list.substr(pos, end - pos);
+			pos                    = end + 1;
+			const size_t eq        = item.find('=');
+			if (eq == std::string::npos) {
+				continue;
+			}
+			const std::string key = item.substr(0, eq);
+			const std::string val = item.substr(eq + 1);
+			const int         num = std::atoi(val.c_str());
+			if (key == "size") {
+				drop_settings.size = val == "large" || num == 2    ? Weather_drops::Size::large
+									 : val == "larger" || num == 1 ? Weather_drops::Size::larger
+																   : Weather_drops::Size::classic;
+			} else if (key == "density") {
+				drop_settings.density = std::clamp(num, 25, 300);
+			} else if (key == "speed") {
+				drop_settings.speed = std::clamp(num, 25, 300);
+			} else if (key == "wind") {
+				drop_settings.wind = std::clamp(num, 0, 200);
+			} else if (key == "splashes") {
+				drop_settings.splashes = num != 0 || val == "yes";
+			}
+		}
+	}
+	if (std::getenv("EXULT_WEATHER_DROPS_LOG")) {
+		std::cout << "WEATHER-DROPS: size " << static_cast<int>(drop_settings.size) << " density " << drop_settings.density
+				  << " speed " << drop_settings.speed << " wind " << drop_settings.wind << " splashes " << drop_settings.splashes
+				  << (drop_settings.is_stock() ? " -> stock drops" : " -> larger drops") << std::endl;
+	}
+	return drop_settings;
+}
+
+void reload_weather_drop_settings() {
+	drop_settings_read = false;
+}
+
+/*
  *  Raining.
  */
 #define MAXDROPS 200
@@ -1554,6 +1635,9 @@ protected:
 	int      num_drops;          // # to actually use.
 	bool     gradual;
 	Functor  do_drop;        // Controls how drops move.
+	// Larger rain and snow (weatherdrops.h), used only when its settings are not stock.
+	Weather_drops::Field field;
+	int                  field_count = 0;    // Drops of the field shown now.
 	int      weatherType;    // check weather type to show sparkle indoors
 
 	void change_ndrops(unsigned long curtime) {
@@ -1600,6 +1684,111 @@ public:
 		}
 	}
 
+	constexpr static Weather_drops::Kind drop_kind
+			= std::is_same_v<Functor, Snowflake> ? Weather_drops::Kind::snow : Weather_drops::Kind::rain;
+
+	// The settings when the larger drops are on for this effect, else null.
+	const Weather_drops::Settings* larger_drops() const {
+		if constexpr (lamp_lit) {
+			const Weather_drops::Settings& set = weather_drop_settings();
+			return set.is_stock() ? nullptr : &set;
+		}
+		return nullptr;
+	}
+
+	// Box around a drop's pixels, relative to the drop. Falling rain uses its streak's box.
+	struct Drop_box {
+		int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+	};
+
+	static Drop_box box_of(const Weather_drops::Stamp* stamps, int n) {
+		Drop_box b;
+		for (int k = 0; k < n; k++) {
+			b.x0 = std::min(b.x0, stamps[k].dx);
+			b.y0 = std::min(b.y0, stamps[k].dy);
+			b.x1 = std::max(b.x1, stamps[k].dx);
+			b.y1 = std::max(b.y1, stamps[k].dy);
+		}
+		return b;
+	}
+
+	// Mark a drop's pixels dirty (one pixel of margin), as the stock drops do on each move.
+	void dirty_drop(int x, int y, const Drop_box& b) const {
+		// Off the window it is empty: adding it would still widen the dirty area.
+		const TileRect r = gwin->clip_to_win(TileRect(x + b.x0 - 1, y + b.y0 - 1, b.x1 - b.x0 + 3, b.y1 - b.y0 + 3));
+		if (r.w > 0 && r.h > 0) {
+			gwin->add_dirty(r);
+		}
+	}
+
+	// Dirty every drop of the field where it is now.
+	void dirty_field(const Weather_drops::Settings& set, int ax, int ay) const {
+		Weather_drops::Stamp stamps[Weather_drops::max_stamps];
+		const Drop_box       streak = box_of(stamps, Weather_drops::Field::stamps(drop_kind, set, Weather_drops::Drop(), stamps));
+		const auto&          all    = field.all();
+		for (int i = 0; i < field_count && i < static_cast<int>(all.size()); i++) {
+			Drop_box b = streak;
+			if (drop_kind == Weather_drops::Kind::snow || all[i].splash >= 0) {
+				b = box_of(stamps, Weather_drops::Field::stamps(drop_kind, set, all[i], stamps));
+			}
+			dirty_drop(all[i].x16 / 16 - ax, all[i].y16 / 16 - ay, b);
+		}
+	}
+
+	// Move the field one tick: the old and the new places are dirty. Painting adds nothing,
+	// so a frame between two ticks repaints only what else changed.
+	void move_field(const Weather_drops::Settings& set, int w, int h, int scrolltx, int scrollty) {
+		const int ax = scrolltx * c_tilesize;
+		const int ay = scrollty * c_tilesize;
+		dirty_field(set, ax, ay);
+		field_count = std::min(Weather_drops::max_drops, num_drops * set.density / 100);
+		Weather_drops::View view;
+		view.w        = w;
+		view.h        = h;
+		view.scroll_x = ax;
+		view.scroll_y = ay;
+		field.step(drop_kind, set, view, field_count);
+		dirty_field(set, ax, ay);
+	}
+	void paint_field(const Weather_drops::Settings& set, int scrolltx, int scrollty, int w, int h) {
+		const int   reach = Weather_drops::Field::reach(drop_kind, set);
+		const int   ax    = scrolltx * c_tilesize;
+		const int   ay    = scrollty * c_tilesize;
+		const auto& all   = field.all();
+		// The sprite frames once per paint, not per pixel.
+		Shape_manager* sman                                      = Shape_manager::get_instance();
+		Shape_frame*   frames[Weather_drops::snow_dim_frame + 3] = {};
+		bool           trans[Weather_drops::snow_dim_frame + 3]  = {};
+		Particle       pixel;
+		for (int f = Weather_drops::rain_dim_frame; f <= Weather_drops::snow_dim_frame + 2; f++) {
+			pixel.set_frame(f);
+			frames[f] = pixel.get_shape();
+			trans[f]  = pixel.is_translucent();
+		}
+		// Every falling rain drop has the same streak.
+		Weather_drops::Stamp streak[Weather_drops::max_stamps];
+		const int            nstreak = Weather_drops::Field::stamps(drop_kind, set, Weather_drops::Drop(), streak);
+		for (int i = 0; i < field_count && i < static_cast<int>(all.size()); i++) {
+			const int x = all[i].x16 / 16 - ax;
+			const int y = all[i].y16 / 16 - ay;
+			if (x + reach < 0 || y + reach < 0 || x - reach >= w || y - reach >= h) {
+				continue;
+			}
+			Weather_drops::Stamp        own[Weather_drops::max_stamps];
+			const Weather_drops::Stamp* stamps = streak;
+			int                         n      = nstreak;
+			if (drop_kind == Weather_drops::Kind::snow || all[i].splash >= 0) {
+				n      = Weather_drops::Field::stamps(drop_kind, set, all[i], own);
+				stamps = own;
+			}
+			for (int k = 0; k < n; k++) {
+				const int f = stamps[k].frame;
+				if (frames[f]) {
+					sman->paint_shape(x + stamps[k].dx, y + stamps[k].dy, frames[f], trans[f]);
+				}
+			}
+		}
+	}
 	// Execute when due.
 	void handle_event(
 			unsigned long curtime,    // Current time of day.
@@ -1617,8 +1806,12 @@ public:
 			const int scrolltx = gwin->get_scrolltx();
 			const int scrollty = gwin->get_scrollty();
 			// Move drops.
-			for (int i = 0; i < num_drops; i++) {
-				do_drop.move(drops[i], scrolltx, scrollty, w, h);
+			if (const Weather_drops::Settings* larger = larger_drops()) {
+				move_field(*larger, w, h, scrolltx, scrollty);
+			} else {
+				for (int i = 0; i < num_drops; i++) {
+					do_drop.move(drops[i], scrolltx, scrollty, w, h);
+				}
 			}
 			gwin->set_painted();
 		}
@@ -1643,8 +1836,12 @@ public:
 		const int      h        = win->get_game_height();
 		Shaded_light&  shaded   = Shaded_light::get();
 		shaded.begin_particles(lamp_lit);
-		for (int i = 0; i < num_drops; i++) {
-			do_drop.paint(drops[i], scrolltx, scrollty, w, h);
+		if (const Weather_drops::Settings* larger = larger_drops()) {
+			paint_field(*larger, scrolltx, scrollty, w, h);
+		} else {
+			for (int i = 0; i < num_drops; i++) {
+				do_drop.paint(drops[i], scrolltx, scrollty, w, h);
+			}
 		}
 		shaded.end_particles();
 		gwin->set_painted();

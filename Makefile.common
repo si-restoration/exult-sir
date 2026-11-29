@@ -42,6 +42,7 @@ MAIN_OBJS:=actions.o \
 	shadedgrid.o \
 	shadedweather.o \
 	cheat_weather.o \
+	weatherdrops.o \
 	shapeid.o \
 	touchui.o \
 	tqueue.o \

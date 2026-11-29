@@ -269,3 +269,9 @@ config/debugging/windows/minidumptype|enum|normal|normal,full|restart|Windows: s
 config/video/ttf/enabled|bool|no||now|Draw the themed menus with run-time TrueType fonts instead of the bundled bitmap fonts. Classic style is not affected.
 config/video/ttf/sans|string|||restart|Path of a TrueType file to use for the regular sans face of the themed menus (empty: the bundled DejaVu Sans, or fonts/ui_sans.ttf in the mod).
 config/video/ttf/serif|string|||restart|Path of a TrueType file to use for the regular serif face of the themed menus (empty: the bundled DejaVu Serif, or fonts/ui_serif.ttf in the mod).
+# --- Video: larger rain and snow -------------------------------------------
+config/video/weather_drops/size|enum|classic|classic,larger,large|now|Rain and snow size: classic is the game's own single pixels, larger and large draw streaks and flakes.
+config/video/weather_drops/density|int|100|25..300|now|Rain and snow: number of drops in per cent of the game's own.
+config/video/weather_drops/speed|int|100|25..300|now|Rain and snow: fall speed in per cent of the game's own.
+config/video/weather_drops/wind|int|100|0..200|now|Rain and snow: sideways slant in per cent of the game's own. 0 falls straight down.
+config/video/weather_drops/splashes|bool|no||now|Rain lands in small splashes (needs size larger or large).

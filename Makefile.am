@@ -44,6 +44,8 @@ EXULTSOURCES =	\
 	cheat_screen_actors.cc \
 	cheat_weather.cc \
 	cheat_weather.h \
+	weatherdrops.cc \
+	weatherdrops.h \
 	gamedoctor.cc \
 	gamedoctor.h \
 	gamedoctor_checkup.cc \
@@ -195,6 +197,11 @@ bin_PROGRAMS =
 endif
 endif
 
+# The larger rain and snow pass is pure logic; the test builds its sources directly.
+check_PROGRAMS = weatherdrops_test
+TESTS = weatherdrops_test
+weatherdrops_test_SOURCES = weatherdrops_test.cc weatherdrops.cc weatherdrops.h
+weatherdrops_test_CPPFLAGS = $(AM_CPPFLAGS)
 EXTRA_DIST = 	\
 	README \
 	FAQ \

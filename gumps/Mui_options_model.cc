@@ -38,6 +38,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Tts.h"
 #include "UIOptions_gump.h"
 #include "VideoOptions_gump.h"
+#include "effects.h"
 #include "gamewin.h"
 #include "ibuf8.h"
 #include "items.h"
@@ -324,6 +325,14 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		rows.push_back(percent("shaded_fog_scatter", 0xE1D, 0xE1E, "config/video/shaded_light/weather/fog_scatter", 0, 200, 10));
 		rows.push_back(on_off("shaded_lightning_shadows", 0xE1F, 0xE20, "config/video/shaded_light/weather/lightning_shadows", Apply::now, "yes"));
 		rows.push_back(on_off("shaded_precipitation", 0xE21, 0xE22, "config/video/shaded_light/weather/precipitation", Apply::now, "yes"));
+		// Larger rain and snow (weatherdrops.h); Classic size and the defaults leave the stock drops.
+		rows.push_back(config_row(
+				"weather_drop_size", 0x1120, 0x1121, "config/video/weather_drops/size", Apply::now,
+				{msg(0x1122), msg(0x1123), msg(0x1124)}, {"classic", "larger", "large"}, "classic"));
+		rows.push_back(percent("weather_drop_density", 0x1125, 0x1126, "config/video/weather_drops/density", 25, 300, 25));
+		rows.push_back(percent("weather_drop_speed", 0x1127, 0x1128, "config/video/weather_drops/speed", 25, 300, 25));
+		rows.push_back(percent("weather_drop_wind", 0x1129, 0x112A, "config/video/weather_drops/wind", 0, 200, 25));
+		rows.push_back(on_off("weather_drop_splashes", 0x112B, 0x112C, "config/video/weather_drops/splashes", Apply::now, "no"));
 		break;
 	}
 	case Tab::input: {
@@ -435,7 +444,9 @@ const std::vector<Mui_options_model::Group>& Mui_options_model::tree() {
 			"display/shaded_sun_softness", "display/shaded_sun_reach"}},
 		{"lighting/weather", 0x1057, "lighting", {"display/shaded_weather", "display/shaded_cloud_shadows",
 			"display/shaded_overcast_soften", "display/shaded_fog", "display/shaded_fog_scatter",
-			"display/shaded_lightning_shadows", "display/shaded_precipitation"}},
+			"display/shaded_lightning_shadows", "display/shaded_precipitation", "display/weather_drop_size",
+			"display/weather_drop_density", "display/weather_drop_speed", "display/weather_drop_wind",
+			"display/weather_drop_splashes"}},
 		{"sound", 0x1049, "", {}},
 		{"sound/output", 0x1058, "sound", {"audio/mixer", "audio/audio", "audio/sample_rate", "audio/speaker"}},
 		{"sound/music", 0x1059, "sound", {"audio/music", "audio/looping", "audio/digital_music", "audio/midi_driver",
@@ -1059,6 +1070,7 @@ void Mui_options_model::apply(int keep_seconds) {
 	}
 	if (shaded) {
 		Shaded_light::get().reload_sliders();
+		reload_weather_drop_settings();
 	}
 	Game_window::get_instance()->set_all_dirty();
 	refresh();
