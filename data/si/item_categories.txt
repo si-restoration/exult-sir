@@ -3,8 +3,9 @@
 #	Tabs: weapons, armour, ammo, food, reagents, keys, valuables, tools,
 #	      books, quest, other.
 #	Items that are not listed here are sorted by the engine's own data:
-#	ammo_info -> ammo, light sources -> tools, weapon_info -> weapons, armor_info or a worn slot ->
-#	armour, spellbooks -> books, everything else -> other.
+#	ammo_info -> ammo, weapon_info -> weapons, armor_info or a worn slot ->
+#	armour, other light sources -> tools, spellbooks -> books, everything
+#	else -> other.
 #	A row here wins over the engine's data, so quest items are listed even
 #	when they could be worn or wielded.
 #
@@ -35,7 +36,10 @@
 :616/16/food
 :616/17/food
 :616/18/food
-# Valuables
+# Valuables (Serpent Isle's coins: filari, monetari, guilders)
+:948/*/valuables
+:951/*/valuables
+:952/*/valuables
 :644/*/valuables
 :645/*/valuables
 :646/*/valuables
@@ -109,5 +113,10 @@
 :662/*/tools
 :627/*/tools
 :650/*/tools
-:675/*/tools
+# Bedroll and the magic compass
+:583/*/tools
+:988/*/tools
+# (shape 675 is a set of small things: only the abacus and the pocket watch are tools)
+:675/11/tools
+:675/21/tools
 %%endsection

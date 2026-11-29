@@ -295,10 +295,6 @@ Inv_tab Inv_categories::from_engine_data(int shape, int frame) {
 	if (inf.has_ammo_info()) {
 		return Inv_tab::ammo;
 	}
-	// A light source (a torch can also be swung) is a tool, not a weapon.
-	if (inf.has_light_info()) {
-		return Inv_tab::tools;
-	}
 	if (inf.has_weapon_info()) {
 		return Inv_tab::weapons;
 	}
@@ -311,6 +307,12 @@ Inv_tab Inv_categories::from_engine_data(int shape, int frame) {
 	}
 	if (is_worn_slot(ready)) {
 		return Inv_tab::armour;
+	}
+	// A light source that is not a weapon or worn is a tool (the torch, which
+	// can be swung, is listed as a tool by the tables; a fire sword stays a
+	// weapon and the Helm of Light armour).
+	if (inf.has_light_info()) {
+		return Inv_tab::tools;
 	}
 	if (inf.get_shape_class() == Shape_info::spellbook) {
 		return Inv_tab::books;

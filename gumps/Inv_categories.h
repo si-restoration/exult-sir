@@ -56,8 +56,9 @@ namespace Inv_categories {
 	/*
 	 *  The tab of an item. Precedence: a row of item_categories.txt (the mod's
 	 *  <PATCH> copy over the game's), then the engine's own data (ammo_info,
-	 *  light sources as tools, weapon_info, armor_info, the slot an item is
-	 *  worn in, spellbooks), then other. A table row with the category `none` removes a shipped row.
+	 *  weapon_info, armor_info, the slot an item is worn in, other light
+	 *  sources as tools, spellbooks), then other. A table row with the
+	 *  category `none` removes a shipped row.
 	 */
 	Inv_tab categorise(int shape, int frame);
 	Inv_tab categorise(Game_object* obj);

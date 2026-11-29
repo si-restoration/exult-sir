@@ -3,8 +3,9 @@
 #	Tabs: weapons, armour, ammo, food, reagents, keys, valuables, tools,
 #	      books, quest, other.
 #	Items that are not listed here are sorted by the engine's own data:
-#	ammo_info -> ammo, light sources -> tools, weapon_info -> weapons, armor_info or a worn slot ->
-#	armour, spellbooks -> books, everything else -> other.
+#	ammo_info -> ammo, weapon_info -> weapons, armor_info or a worn slot ->
+#	armour, other light sources -> tools, spellbooks -> books, everything
+#	else -> other.
 #	A row here wins over the engine's data, so quest items are listed even
 #	when they could be worn or wielded.
 #
@@ -64,6 +65,11 @@
 :662/*/tools
 :627/*/tools
 :650/*/tools
-:675/*/tools
+# Bedroll
+:583/*/tools
+# (shape 675 is a set of small things: only the abacus is a tool)
+:675/11/tools
 :159/*/tools
+# A sword blank glows but is smithing material, not a tool.
+:668/*/other
 %%endsection
