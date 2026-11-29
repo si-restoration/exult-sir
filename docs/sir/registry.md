@@ -41,7 +41,8 @@ Planned (free) blocks. All are above every observed id. Take the whole block whe
 | ui-consistency | 0x1040-0x10BF | Tree widget and standard strings. 0x1040-0x107C used on the C6 rebuild; widened from 0x1040-0x107F to 128 ids. |
 | sound-categories | 0x10E0-0x10FF | 32 ids: five volume category names, five help lines, the "Volume by type" group label. |
 | runtime-ttf | 0x10C0-0x10DF | 32 ids: option label, help line, font choices. |
-| (unassigned) | 0x1100 and above | Next block goes here. |
+| weather-cheat | 0x1100-0x111F | 32 ids: the Weather & time group of the cheat window (0x1100-0x111A used). |
+| (unassigned) | 0x1120 and above | Next block goes here. |
 
 Free blocks below 0xEB0 inside the used area (0xDA7-0xDBF, 0xE9B-0xE9F, 0xEA8-0xEAF) belong to the feature named in the tables above. 0xE98 and 0xE99 are read by `ActionQuestJournal`; they stay with quest-journal.
 
