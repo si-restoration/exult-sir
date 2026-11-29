@@ -30,6 +30,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "Mui_router.h"
 #include "Mui_widgets.h"
 #include "Mui_window.h"
+#include "Valuables_purse.h"
 #include "actors.h"
 #include "cheat.h"
 #include "contain.h"
@@ -121,6 +122,20 @@ namespace {
 		return text && *text && std::strcmp(text, "Missing String") != 0 ? text : fallback;
 	}
 
+	// The text of a row's name cell: the valuables purse reads "Purse (36)", its total.
+	std::string row_label(const Inv_row& row) {
+		if (!row.purse) {
+			return row.name;
+		}
+		std::string text = msg(0x1120, "%s (%d)");
+		if (const auto at = text.find("%s"); at != std::string::npos) {
+			text.replace(at, 2, row.name);
+		}
+		if (const auto at = text.find("%d"); at != std::string::npos) {
+			text.replace(at, 2, std::to_string(row.total));
+		}
+		return text;
+	}
 	std::string weight_text(int tenths) {
 		char buf[32];
 		snprintf(buf, sizeof(buf), "%d.%d", tenths / 10, tenths % 10);
@@ -1738,7 +1753,7 @@ bool Inventory_gump::add(Game_object* obj, int mx, int my, int sx, int sy, bool 
 			Mouse::mouse()->flash_shape(Mouse::outofrange);
 			return false;
 		}
-		const bool done = member->add(obj, dont_check, combine);
+		const bool done = Valuables_purse::store(member, obj, combine) || member->add(obj, dont_check, combine);
 		gwin->set_all_dirty();
 		return done;
 	}
@@ -2435,7 +2450,7 @@ void Inventory_gump::paint_skin(Gump_skin& skin_ref) {
 		}
 		const int indent = row.depth > 0 ? p.px(12) : 0;
 		TileRect  name   = col(L.col_item + indent, L.col_qty - L.col_item - indent);
-		text(name, row.name, Mui_font_role::body, c_text, bg, Mui_align::left);
+		text(name, row_label(row), Mui_font_role::body, c_text, bg, Mui_align::left);
 		text(col(L.col_qty, L.w_qty), std::to_string(row.quantity), Mui_font_role::body, c_text, bg, Mui_align::left);
 		text(col(L.col_wt, L.w_wt), weight_text(row.weight), Mui_font_role::body, c_text, bg, Mui_align::left);
 		text(col(L.col_who, L.w_who), member_name(row.member), Mui_font_role::body, c_text, bg, Mui_align::left);

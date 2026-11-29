@@ -165,12 +165,17 @@ libgumps_la_SOURCES = \
 	DropDown_widget.cc \
 	DropDown_widget.h \
 	Scrollable_widget.cc \
-	Scrollable_widget.h
+	Scrollable_widget.h \
+	Valuables_purse.cc \
+	Valuables_purse.h
 # Unit test of the run-time TrueType rasteriser (make check).
-check_PROGRAMS = mui_ttf_test
-TESTS = mui_ttf_test
+check_PROGRAMS = mui_ttf_test valuables_purse_test
+TESTS = mui_ttf_test valuables_purse_test
 mui_ttf_test_SOURCES = Mui_ttf_test.cc Mui_ttf.cc Mui_ttf.h
 mui_ttf_test_CPPFLAGS = $(AM_CPPFLAGS) -DMUI_TTF_TEST_DIR=\"$(abs_top_srcdir)/data/fonts\"
+# Unit test of the valuables purse's data file and decision rule (make check).
+valuables_purse_test_SOURCES = Valuables_purse_test.cc Valuables_purse.cc Valuables_purse.h
+valuables_purse_test_CPPFLAGS = $(AM_CPPFLAGS) -DVALUABLES_PURSE_TEST
 endif
 
 CLEANFILES = *~

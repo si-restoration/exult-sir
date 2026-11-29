@@ -797,6 +797,9 @@
     <ClCompile Include="..\..\gumps\Inv_test.cc">
       <Filter>gumps</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\gumps\Valuables_purse.cc">
+      <Filter>gumps</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\gumps\Inventory_gump.cc">
       <Filter>gumps</Filter>
     </ClCompile>
@@ -1631,6 +1634,9 @@
       <Filter>gumps</Filter>
     </ClInclude>
     <ClInclude Include="..\..\gumps\Inv_categories.h">
+      <Filter>gumps</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\gumps\Valuables_purse.h">
       <Filter>gumps</Filter>
     </ClInclude>
     <ClInclude Include="..\..\gumps\Inv_model.h">

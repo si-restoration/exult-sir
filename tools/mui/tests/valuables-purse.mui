@@ -1,0 +1,103 @@
+# The valuables purse (feature/valuables-purse, part B). With valuables_purse.txt loaded
+# (the test names shape 802, the bag, as the purse), valuables picked up or given by usecode
+# go into the purse the party holds; the tree shows it as one row with a total; the party's
+# gold count and the shop's remove see the coins inside it. Nothing moves without a purse,
+# a deliberate Put in or Give is kept, and with the file off every item is where stock puts it.
+# Run with tools/mui/tests/run.sh.
+display 1280 800
+wait 2500
+inv-gump free-avatar
+inv-party 1 2
+inv-gather 1 2
+inv-clear 0
+inv-clear 1
+inv-clear 2
+inv-purse-file ${TESTS}/valuables-purse-patch.txt
+set-config config/gameplay/inventory_group_by none
+style modern
+# --- 1. File present, no purse in the party: stock behaviour
+inv-new pack 801 0 1 npc:0
+inv-new gold 644 0 25 world
+inv-pickup gold npc:0
+inv-expect-where gold npc:0
+inv-new gem 760 0 1 world
+inv-pickup gem npc:0
+inv-expect-where gem npc:0
+inv-gump open
+wait 400
+inv-gump tree-click all
+wait 300
+inv-gump expect-rows 3
+inv-gump close
+wait 200
+# --- 2. The Avatar holds the purse in the backpack
+inv-clear 0
+inv-new pack 801 0 1 npc:0
+inv-new purse 802 0 1 bag:pack
+inv-new gold 644 0 25 world
+inv-pickup gold npc:0
+inv-expect-where gold bag:purse
+inv-new gem 760 0 1 world
+inv-pickup gem npc:0
+inv-expect-where gem bag:purse
+inv-new gold2 644 0 10 world
+inv-pickup gold2 npc:0
+inv-expect-quantity gold 35
+inv-expect-total purse 36
+inv-gump open
+wait 400
+inv-gump tree-click all
+wait 300
+inv-gump expect-rows 2
+inv-expect-count all 2
+inv-expect-count all 1 search gem
+inv-expect-count all 1 search coin
+inv-gump group-by item
+wait 300
+inv-gump expect-tree all count 2
+inv-gump group-by container
+wait 300
+inv-gump expect-tree all count 2
+inv-gump group-by companion
+inv-gump close
+wait 200
+inv-gump container-view list
+inv-gump open-classic bag:purse
+wait 600
+inv-gump cv-expect bag:purse rows 2
+inv-gump close-classic bag:purse
+wait 200
+# --- 3. A deliberate choice is kept: Put in a bag, Give to a member
+inv-new sack 801 0 1 npc:0
+inv-new coin 644 0 3 npc:0
+inv-do put coin bag:sack
+inv-expect-where coin bag:sack
+inv-do give coin npc:2
+inv-expect-where coin npc:2
+# --- 4. The carrier changes: Kiro takes the purse; pickups follow it
+inv-do give purse npc:1
+inv-expect-where purse npc:1
+inv-new gold3 644 0 20 world
+inv-pickup gold3 npc:0
+inv-expect-quantity gold 55
+inv-expect-total purse 56
+# --- 5. Usecode gives gold (add_party_items): into the purse
+inv-give-usecode 50 644
+# A stack holds at most 100: the other 5 are a second stack in the same purse.
+inv-expect-quantity gold 100
+inv-expect-total purse 106
+# --- 6. Gold checks see the coins in the purse (the shop's count and pay)
+inv-party-count 644 108
+inv-party-remove 30 644 ok
+inv-party-count 644 78
+inv-party-remove 100 644 fail
+inv-party-count 644 78
+inv-expect-total purse 76
+# --- 7. File off: stock behaviour again, the purse is an ordinary bag
+inv-purse-file off
+inv-new gold4 644 0 5 world
+inv-pickup gold4 npc:0
+inv-expect-where gold4 npc:0
+inv-expect-total purse -1
+inv-purse-file default
+quit

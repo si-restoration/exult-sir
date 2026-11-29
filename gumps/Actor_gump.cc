@@ -22,6 +22,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "Actor_gump.h"
 
+#include "Valuables_purse.h"
 #include "actors.h"
 #include "gamewin.h"
 #include "misc_buttons.h"
@@ -150,7 +151,8 @@ bool Actor_gump::add(
 		return true;
 	}
 
-	if (container->add(obj, dont_check, combine)) {
+	// The party's valuables purse (only with its data file and a purse), then the stock add.
+	if (Valuables_purse::store(container->as_actor(), obj, combine) || container->add(obj, dont_check, combine)) {
 		return true;
 	}
 

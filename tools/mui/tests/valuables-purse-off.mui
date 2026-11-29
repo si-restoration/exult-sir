@@ -1,0 +1,38 @@
+# The valuables purse with no data file (valuables-purse.mui's counterpart): a bag in the
+# backpack is an ordinary bag, valuables stay loose where stock puts them, the tree lists
+# the bag's items as rows and the party's gold count is the same. This is the stock-unchanged
+# check of feature/valuables-purse. Run with tools/mui/tests/run.sh.
+display 1280 800
+wait 2500
+inv-gump free-avatar
+inv-party 1 2
+inv-gather 1 2
+inv-clear 0
+inv-clear 1
+inv-clear 2
+inv-purse-file off
+set-config config/gameplay/inventory_group_by none
+style modern
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new gold 644 0 25 world
+inv-pickup gold npc:0
+inv-expect-where gold npc:0
+inv-new gem 760 0 1 world
+inv-pickup gem npc:0
+inv-expect-where gem npc:0
+inv-give-usecode 10 644
+inv-expect-quantity gold 35
+inv-expect-total bag -1
+inv-party-count 644 35
+inv-party-remove 5 644 ok
+inv-party-count 644 30
+inv-party-remove 100 644 fail
+inv-gump open
+wait 400
+inv-gump tree-click all
+wait 300
+inv-gump expect-rows 4
+inv-gump close
+wait 200
+quit

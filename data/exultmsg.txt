@@ -1910,3 +1910,4 @@
 0xFF1:%1 continue, %2 scroll back
 0xFF2:%1 select, %2 back, %3 %4 tabs and parts
 0xFF3:Holding: choose a place, %1 puts it down, %2 cancels
+0x1120:%s (%d)

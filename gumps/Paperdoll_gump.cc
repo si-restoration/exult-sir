@@ -27,6 +27,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_router.h"
 #include "Mui_widgets.h"
 #include "Mui_window.h"
+#include "Valuables_purse.h"
 #include "actors.h"
 #include "ammoinf.h"
 #include "cheat.h"
@@ -444,7 +445,8 @@ bool Paperdoll_gump::add(
 			break;
 		}
 
-		if (container->add(obj, dont_check, combine)) {
+		// The party's valuables purse (only with its data file and a purse), then the stock add.
+		if (Valuables_purse::store(container->as_actor(), obj, combine) || container->add(obj, dont_check, combine)) {
 			break;
 		}
 

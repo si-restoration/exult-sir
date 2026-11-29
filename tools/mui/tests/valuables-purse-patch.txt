@@ -1,0 +1,5 @@
+# A mod's valuables_purse.txt for valuables-purse.mui: the bag (shape 802) is the purse.
+# Valuables go into the purse when the party holds one; the accept list is the default (valuables).
+%%section purse
+:802/*
+%%endsection

@@ -645,6 +645,7 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClCompile Include="..\..\gumps\AdvancedOptions_gump.cc" />
     <ClCompile Include="..\..\gumps\ConfigSetting_widget.cc" />
     <ClCompile Include="..\..\gumps\Scrollable_widget.cc" />
+    <ClCompile Include="..\..\gumps\Valuables_purse.cc" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\actions.h" />
@@ -948,6 +949,7 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClInclude Include="msvc_include.h" />
     <ClInclude Include="..\..\gumps\ConfigSetting_widget.h" />
     <ClInclude Include="..\..\gumps\Scrollable_widget.h" />
+    <ClInclude Include="..\..\gumps\Valuables_purse.h" />
     <ClInclude Include="..\..\gumps\StringList_widget.h" />
   </ItemGroup>
   <ItemGroup>
