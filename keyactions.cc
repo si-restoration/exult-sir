@@ -23,6 +23,7 @@
 #include "keyactions.h"
 
 #include "Audio.h"
+#include "Custom_bar.h"
 #include "Face_stats.h"
 #include "File_gump.h"
 #include "Gamemenu_gump.h"
@@ -367,6 +368,23 @@ void ActionTarget(const int* params) {
 void ActionInventoryScreen(const int* params) {
 	ignore_unused_variable_warning(params);
 	Game_window::get_instance()->get_gump_man()->toggle_inventory();
+}
+
+//  { ActionQuickSlot, 0xEE0, "Quick slot", normal_keys, NONE },
+// params[0] = slot (0-7). Does nothing unless the custom shortcut bar shows its quick slots.
+void ActionQuickSlot(const int* params) {
+	if (Custom_bar* bar = Custom_bar::get(); bar && Custom_bar::quick_keys_active()) {
+		bar->use_quick(params[0]);
+	}
+}
+
+//  { ActionShortcutBarFocus, 0xEE1, "Shortcut bar focus", normal_keys, NONE },
+// Gives the custom shortcut bar the keyboard (and the pad): arrows move, Enter uses, Esc leaves.
+void ActionShortcutBarFocus(const int* params) {
+	ignore_unused_variable_warning(params);
+	if (Custom_bar* bar = Custom_bar::get(); bar && Custom_bar::visible()) {
+		bar->has_focus() ? bar->leave_focus() : bar->enter_focus();
+	}
 }
 
 //  { ActionInventory, 1, "Show inventory", normal_keys, NONE },

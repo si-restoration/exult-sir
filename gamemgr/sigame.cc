@@ -142,6 +142,7 @@ SI_Game::SI_Game() {
 		add_resource("config/shaded_light", gameflx, EXULT_SI_FLX_SHADED_LIGHT_TXT);
 		add_resource("files/doctor_rules", gameflx, EXULT_SI_FLX_DOCTOR_RULES_TXT);
 		add_resource("files/item_categories", gameflx, EXULT_SI_FLX_ITEM_CATEGORIES_TXT);
+		add_resource("files/shortcut_items", gameflx, EXULT_SI_FLX_SHORTCUT_ITEMS_TXT);
 
 		add_resource("palettes/count", nullptr, 14);
 		add_resource("palettes/0", PALETTES_FLX, 0);
