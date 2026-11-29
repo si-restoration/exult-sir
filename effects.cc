@@ -1696,20 +1696,51 @@ public:
 		return nullptr;
 	}
 
-	// Dirty rectangle around a drop of the field.
-	void dirty_drop(int x, int y, int reach) const {
-		gwin->add_dirty(gwin->clip_to_win(TileRect(x - reach, y - reach, 2 * reach + 1, 2 * reach + 1)));
+	// Box around a drop's pixels, relative to the drop. Falling rain uses its streak's box.
+	struct Drop_box {
+		int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+	};
+
+	static Drop_box box_of(const Weather_drops::Stamp* stamps, int n) {
+		Drop_box b;
+		for (int k = 0; k < n; k++) {
+			b.x0 = std::min(b.x0, stamps[k].dx);
+			b.y0 = std::min(b.y0, stamps[k].dy);
+			b.x1 = std::max(b.x1, stamps[k].dx);
+			b.y1 = std::max(b.y1, stamps[k].dy);
+		}
+		return b;
 	}
 
-	// Move the field one tick.
-	void move_field(const Weather_drops::Settings& set, int w, int h, int scrolltx, int scrollty) {
-		const int   reach = Weather_drops::Field::reach(drop_kind, set);
-		const int   ax    = scrolltx * c_tilesize;
-		const int   ay    = scrollty * c_tilesize;
-		const auto& all   = field.all();
-		for (int i = 0; i < field_count && i < static_cast<int>(all.size()); i++) {
-			dirty_drop(all[i].x16 / 16 - ax, all[i].y16 / 16 - ay, reach);
+	// Mark a drop's pixels dirty (one pixel of margin), as the stock drops do on each move.
+	void dirty_drop(int x, int y, const Drop_box& b) const {
+		// Off the window it is empty: adding it would still widen the dirty area.
+		const TileRect r = gwin->clip_to_win(TileRect(x + b.x0 - 1, y + b.y0 - 1, b.x1 - b.x0 + 3, b.y1 - b.y0 + 3));
+		if (r.w > 0 && r.h > 0) {
+			gwin->add_dirty(r);
 		}
+	}
+
+	// Dirty every drop of the field where it is now.
+	void dirty_field(const Weather_drops::Settings& set, int ax, int ay) const {
+		Weather_drops::Stamp stamps[Weather_drops::max_stamps];
+		const Drop_box       streak = box_of(stamps, Weather_drops::Field::stamps(drop_kind, set, Weather_drops::Drop(), stamps));
+		const auto&          all    = field.all();
+		for (int i = 0; i < field_count && i < static_cast<int>(all.size()); i++) {
+			Drop_box b = streak;
+			if (drop_kind == Weather_drops::Kind::snow || all[i].splash >= 0) {
+				b = box_of(stamps, Weather_drops::Field::stamps(drop_kind, set, all[i], stamps));
+			}
+			dirty_drop(all[i].x16 / 16 - ax, all[i].y16 / 16 - ay, b);
+		}
+	}
+
+	// Move the field one tick: the old and the new places are dirty. Painting adds nothing,
+	// so a frame between two ticks repaints only what else changed.
+	void move_field(const Weather_drops::Settings& set, int w, int h, int scrolltx, int scrollty) {
+		const int ax = scrolltx * c_tilesize;
+		const int ay = scrollty * c_tilesize;
+		dirty_field(set, ax, ay);
 		field_count = std::min(Weather_drops::max_drops, num_drops * set.density / 100);
 		Weather_drops::View view;
 		view.w        = w;
@@ -1717,8 +1748,8 @@ public:
 		view.scroll_x = ax;
 		view.scroll_y = ay;
 		field.step(drop_kind, set, view, field_count);
+		dirty_field(set, ax, ay);
 	}
-
 	void paint_field(const Weather_drops::Settings& set, int scrolltx, int scrollty, int w, int h) {
 		const int   reach = Weather_drops::Field::reach(drop_kind, set);
 		const int   ax    = scrolltx * c_tilesize;
@@ -1756,7 +1787,6 @@ public:
 					sman->paint_shape(x + stamps[k].dx, y + stamps[k].dy, frames[f], trans[f]);
 				}
 			}
-			dirty_drop(x, y, reach);
 		}
 	}
 	// Execute when due.
