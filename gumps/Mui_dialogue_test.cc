@@ -37,6 +37,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <vector>
 
 namespace {
 	// The keys that choose answers 0, 1, 2 ... (Usecode_internal::get_user_choice_num).
@@ -140,8 +141,22 @@ namespace {
 		std::cout << "MUI-TEST info talk " << rest << " returned " << ret << std::endl;
 	}
 
+	// call-usecode lines that arrived while usecode was running (a conversation
+	// waiting for a click or a choice). A nested call_usecode there wipes the
+	// outer conversation's answers and could leave the interpreter without a
+	// frame, so they run from the main loop once usecode has finished.
+	std::vector<std::string>& pending_calls() {
+		static std::vector<std::string> pending;
+		return pending;
+	}
+
 	void call_usecode(const std::string& rest) {
-		Game_window*       gwin = Game_window::get_instance();
+		Game_window* gwin = Game_window::get_instance();
+		if (gwin->get_usecode()->in_usecode()) {
+			pending_calls().push_back(rest);
+			std::cout << "MUI-TEST info call-usecode " << rest << " queued until usecode finishes" << std::endl;
+			return;
+		}
 		std::istringstream args(rest);
 		std::string        fn;
 		std::string        who;
@@ -326,6 +341,18 @@ namespace {
 		return true;
 	}
 }    // namespace
+
+void Mui_dialogue_test::run_pending() {
+	if (pending_calls().empty() || Game_window::get_instance()->get_usecode()->in_usecode()) {
+		return;
+	}
+	std::vector<std::string> calls;
+	calls.swap(pending_calls());
+	for (const auto& rest : calls) {
+		std::cout << "MUI-TEST info running queued call-usecode " << rest << std::endl;
+		call_usecode(rest);
+	}
+}
 
 bool Mui_dialogue_test::run(const std::string& cmd, const std::string& rest) {
 	if (cmd == "talk") {

@@ -30,6 +30,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 namespace Mui_dialogue_test {
 	// Run cmd if it is a conversation command; false if it is not one.
 	bool run(const std::string& cmd, const std::string& rest);
+	// Run the call-usecode lines queued while usecode was running, once it is
+	// not. Called from the main loop (Mui_selftest::tick).
+	void run_pending();
 }    // namespace Mui_dialogue_test
 
 #endif
