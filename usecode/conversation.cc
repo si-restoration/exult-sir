@@ -1193,7 +1193,8 @@ void Conversation::sync_view() {
 		const Game_object_shared spk = finfo->speaker.lock();
 		Actor*                   npc = spk ? spk->as_actor() : nullptr;
 		if (npc) {
-			f.name = npc == gwin->get_main_actor() ? npc->get_npc_name() : npc->get_name();
+			f.name    = npc == gwin->get_main_actor() ? npc->get_npc_name() : npc->get_name();
+			f.npc_num = npc->get_npc_num();
 		}
 	}
 	view->set_faces(faces, last_face_shown);

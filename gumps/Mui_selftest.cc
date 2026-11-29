@@ -28,6 +28,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Gump_button.h"
 #include "Gump_manager.h"
 #include "Inv_test.h"
+#include "Mui_dialogue.h"
 #include "Mui_dialogue_test.h"
 #include "Mui_journey_log.h"
 #include "Mui_keys_model.h"
@@ -642,6 +643,14 @@ namespace {
 			win->force_paint();
 			if (!win->frame_metrics(out)) {
 				why = "not laid out";
+				return false;
+			}
+			return true;
+		}
+		if (spec == "conversation") {
+			Mui_dialogue* v = Mui_dialogue_test::view();
+			if (!v || !v->frame_metrics(out)) {
+				why = "no themed conversation";
 				return false;
 			}
 			return true;

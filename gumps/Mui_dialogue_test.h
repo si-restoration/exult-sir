@@ -21,6 +21,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include <string>
 
+class Mui_dialogue;
+
 /*
  *  Conversation commands for the menu test driver (Mui_selftest): start a
  *  conversation (talk, call-usecode), inspect it (expect-conv-*, conv-log,
@@ -30,6 +32,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 namespace Mui_dialogue_test {
 	// Run cmd if it is a conversation command; false if it is not one.
 	bool run(const std::string& cmd, const std::string& rest);
+	// The themed view of the running conversation (null: none, or Classic).
+	Mui_dialogue* view();
 }    // namespace Mui_dialogue_test
 
 #endif

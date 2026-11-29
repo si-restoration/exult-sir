@@ -33,9 +33,12 @@ class Mui_text_font;
 /*
  *  The themed conversation view. Not a gump: Conversation owns it (null in
  *  the classic style) and pushes copies of its state (faces, answers,
- *  text) into it. It paints into two full-display layers below every gump
- *  (panel, text and answers at z 0; portraits at z 1 with translucency)
- *  and runs its own wait loops for "continue" and for answer choices.
+ *  text) into it. It paints one standard window (the Quest Journal's
+ *  frame, title bar with the speaker's name, X and opacity) into two
+ *  full-display layers below every gump (frame, text and answers at z 0;
+ *  the speaker's portrait at z 1 with translucency), a narrow window down
+ *  one side that the title bar drags. It runs its own wait loops for
+ *  "continue" and for answer choices.
  */
 class Mui_dialogue {
 public:
@@ -46,6 +49,7 @@ public:
 		bool        drawable = false;    // Has a face frame and is not hidden.
 		bool        large    = false;    // Guardian, serpents.
 		std::string name;                // Speaker label, may be empty.
+		int         npc_num = -1;        // The speaking NPC (for placing the window), -1 if none.
 	};
 
 	enum class Wait {
@@ -122,9 +126,45 @@ public:
 
 	// Label of the speaker of the shown text (may be empty).
 	std::string speaker() const;
-	// Layer rectangle of "answer.N", "continue", "text", "face.0", "face.1",
-	// "panel", "history.close", "history.thumb", "history.track".
+
+	// The title bar text: the speaker's label.
+	std::string title_text() const {
+		return speaker();
+	}
+
+	// The focused answer.
+	int focus_index() const {
+		return focus;
+	}
+
+	// The window sits on the right-hand side by default (the left had the
+	// Avatar or the speaker under it).
+	bool on_right() const {
+		return side_right;
+	}
+
+	// The window was placed by the player (dragged or restored from config).
+	bool user_placed() const {
+		return user_pos;
+	}
+
+	// Layer rectangle of "answer.N", "continue", "text", "face.0", "face.1"
+	// (the speaker's portrait, in its slot), "face", "panel", "title",
+	// "close", "answers", "footer", "history.close", "history.thumb",
+	// "history.track".
 	bool part_rect(const std::string& part, TileRect& r);
+	// The window's frame, title bar and X as a Mui_window lays them out.
+	bool frame_metrics(Mui_frame_rects& out);
+	// Layer rectangles of the Avatar and of every NPC shown in a face (the
+	// ones the window must not cover by default); false if none is on screen.
+	std::vector<TileRect> actor_rects() const;
+	// Test support: rectangles that stand in for the actors (empty: the real ones).
+	static std::vector<TileRect>& test_actors();
+	// Move the window as a title bar drag does (clamped on screen); saves it.
+	void move_by(int dx, int dy);
+	// The config key and the position saved for the current display size.
+	std::string position_key() const;
+	bool        saved_position(int& x, int& y) const;
 
 	int get_layer() const {
 		return layer;
@@ -145,27 +185,30 @@ public:
 
 private:
 	struct Layout {
-		TileRect panel;
-		TileRect inner;
-		TileRect cards[2];
-		bool     card_shown[2] = {false, false};
-		TileRect plate;
-		TileRect text;
-		TileRect answers;    // Visible answer area (when choosing).
-		TileRect footer;
-		TileRect cue;
-		TileRect large_face;
-		int      line_h      = 1;
-		int      lines       = 3;
-		int      cols        = 1;
-		int      rows        = 0;
-		int      btn_h       = 1;
-		int      gap         = 1;
-		int      content_h   = 0;    // Height of all answer rows.
-		int      bar_w       = 0;
+		TileRect                              panel;    // The window frame.
+		Mui_frame_rects                       fr;       // Its title bar and X.
+		TileRect                              inner;    // The page inside the frame, less padding.
+		TileRect                              cards[2];
+		bool                                  card_shown[2] = {false, false};    // Only the speaker's slot, when it has a portrait.
+		TileRect                              portrait;                          // The speaker's portrait card (empty: none).
+		TileRect                              text;
+		TileRect                              answers;    // Visible answer area (when choosing), above the footer.
+		TileRect                              footer;
+		TileRect                              cue;
+		int                                   line_h    = 1;
+		int                                   lines     = 3;
+		int                                   rows      = 0;    // One column: one row per answer.
+		int                                   btn_h     = 1;    // The smallest button.
+		int                                   gap       = 1;
+		int                                   content_h = 0;    // Height of all answer buttons.
+		int                                   bar_w     = 0;
+		int                                   top_off   = 0;    // The buttons sit at the bottom of the area when they are few.
+		std::vector<int>                      btn_y;            // Top of each button, from the first.
+		std::vector<int>                      btn_hh;
+		std::vector<std::vector<std::string>> btn_lines;    // Wrapped text of each answer.
 	};
 
-	// History mode: the panel grown to 70 % of the display.
+	// History mode: the page of the window shows the history instead.
 	struct Hist_line {
 		std::string text;
 		int         y      = 0;    // Top, relative to the content.
@@ -174,7 +217,6 @@ private:
 	};
 
 	struct Hist_layout {
-		TileRect               panel;
 		TileRect               header;
 		TileRect               close;
 		TileRect               view;     // Visible entries.
@@ -197,6 +239,19 @@ private:
 	float                      scale      = 1;
 	float                      text_size  = 1;    // Body text size factor.
 	int                        size_percent = 100;    // Conversation size, percent.
+	// The window: a side by default, or where the player put it.
+	bool                       side_decided = false;
+	bool                       side_right   = false;
+	bool                       user_pos     = false;
+	int                        user_x       = 0;
+	int                        user_y       = 0;
+	bool                       drag         = false;
+	bool                       drag_moved   = false;
+	int                        grab_x       = 0;    // Pointer offset into the window.
+	int                        grab_y       = 0;
+	bool                       close_press  = false;
+	int                        pos_w        = 0;    // Layer size the saved position was read for.
+	int                        pos_h        = 0;
 	bool                       shown      = false;
 	bool                       dirty      = true;
 	std::array<Face, 2>        faces;
@@ -229,13 +284,17 @@ private:
 	void                 destroy_layers();
 	const Mui_text_font* body_font() const;
 	void                 layout(Mui_painter& p);
+	void                                  place_window(Layout& L, int margin);
+	void                                  set_window_pos(int x, int y);
+	void                                  load_position();
+	void                                  save_position();
+	void                                  paint_window(Mui_painter& p, Mui_painter* bg);
 	std::vector<std::vector<std::string>> paginate(const std::string& text, const Mui_text_font* font) const;
 	void                                  show_page(const std::vector<std::string>& lines);
 	TileRect                              answer_rect(int i) const;
 	int                                   answer_at(int x, int y) const;
 	void                                  set_focus(int i);
 	void                                  scroll_by(int dy);
-	void                                  paint_frame(Mui_painter& p, const TileRect& panel);
 	void                                  paint_panel(Mui_painter& p, Mui_painter* bg = nullptr);
 	void                                  paint_card(Mui_painter& p, int slot, bool fill, bool label);
 	void                                  paint_answers(Mui_painter& p);
