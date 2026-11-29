@@ -240,7 +240,8 @@ GUMPS_OBJS:= \
 	gumps/AdvancedOptions_gump.o \
 	gumps/ConfigSetting_widget.o \
 	gumps/DropDown_widget.o \
-	gumps/Scrollable_widget.o
+	gumps/Scrollable_widget.o \
+	gumps/Valuables_purse.o
 
 IMAGEWIN_OBJS:=\
 	imagewin/ibuf8.o \
