@@ -1656,7 +1656,7 @@
 0xE45:Reagents
 0xE46:Keys
 0xE47:Valuables
-0xE48:Books
+0xE48:Readables
 0xE49:Quest items
 0xE4A:Other
 # Party inventory screen (gumps/Inventory_gump.cc); 0xE50 is also the INVENTORY_SCREEN key action
