@@ -70,8 +70,31 @@ Strings 0x1120-0x112C (registry block 0x1120-0x113F, `docs/sir/registry.md` on `
 
 ## Timings
 
-See `.agents/tasks/pm/weather-drops-report.md` for the render budget runs (Monitor street, storm and
-snow, night and day, 960x600 and 1146x480, against the installed build).
+Render budget (policy rule 9, render features), 30 s headless runs with all shown frames counted, Monitor
+street (1040, 2580), James's lighting settings, fps 20, interleaved builds, 3 runs per cell, median of
+runs. Mean / p50 / p95 of shown frames in ms. "Installed" is the installed binary (batch 2, 59942160b).
+
+| 960x600, default threads | installed | Classic | Larger | Large + splashes |
+|---|---|---|---|---|
+| storm, night | 8.8 / 7.4 / 18.4 | 8.5 / 8.0 / 16.1 | 9.9 / 10.3 / 19.5 | 8.7 / 6.8 / 16.5 |
+| snow, night | 8.8 / 6.6 / 23.3 | 8.6 / 6.6 / 22.2 | 8.7 / 6.8 / 21.3 | 8.8 / 6.8 / 21.1 |
+| storm, day | 8.5 / 6.9 / 14.5 | 9.0 / 7.7 / 15.0 | 9.4 / 8.2 / 15.5 | 8.3 / 6.1 / 14.3 |
+| snow, day | 7.5 / 5.9 / 16.6 | 7.5 / 5.4 / 15.5 | 7.9 / 5.6 / 17.0 | 8.7 / 6.9 / 17.5 |
+
+1 thread at 960x600 (installed / Large): storm night 21.3 / 23.7 / 37.8 against 18.1 / 14.8 / 35.2; storm
+day 23.6 / 27.6 / 43.4 against 29.7 / 36.6 / 45.1. 1146x480 (installed / Large): storm night 9.1 / 6.6 /
+18.7 against 10.0 / 10.5 / 19.3; storm day 9.4 / 9.4 / 14.4 against 9.1 / 8.2 / 14.6.
+
+- Painting the drops costs about 12 us a paint at Large (timed in the effect's paint).
+- The frame time is set by how much of the screen is relit. Drops whose clipped rectangle was empty still
+  widened the dirty area, which doubled the full repaints; the field now dirties only each drop's own box at
+  its old and new place on each tick.
+- p95 is within 25 ms (1 thread: 50 ms) everywhere. The frame times are two clusters (partial and full
+  repaints), so p50 jumps between them with the number of lightning flashes, which is random per run: the
+  installed build itself is at 9.4 ms p50 at 1146x480 by day. The Larger storm at night is the one cell above
+  8 ms p50 against an installed build at 7.4.
+- Machine load was 3 to 19 during the runs (another workflow's sanitiser build), so the quiet-machine
+  condition was not met; tier (c) at integration measures it again.
 
 ## Limits and next steps
 
