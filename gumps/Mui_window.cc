@@ -23,6 +23,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_window.h"
 
 #include "Configuration.h"
+#include "Controller.h"
 #include "Gump_manager.h"
 #include "Mui_font.h"
 #include "Mui_router.h"
@@ -282,6 +283,12 @@ TileRect Mui_window::get_rect() const {
  */
 
 std::string Mui_window::default_help() const {
+	if (Controller::last_input_was_pad()) {
+		// The pad's buttons instead of the keys (exultmsg 0xFF2).
+		return Controller::with_glyphs(
+				message_or(0xFF2, "%1 select, %2 back, %3 %4 tabs and parts"),
+				{Pad_button::A, Pad_button::B, Pad_button::LB, Pad_button::RB});
+	}
 	return Strings::KeyboardHint();
 }
 

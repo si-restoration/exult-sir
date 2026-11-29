@@ -2016,20 +2016,6 @@ bool Inventory_gump::key_down_event(SDL_Keycode chr, SDL_Keycode unicode) {
  *  Gamepad (Controller part 2). Same moves as the keyboard, plus pick up and
  *  put down on X and the action list on Y, so a drag needs no mouse.
  */
-namespace {
-	// "%1" ... in a message become the pad's button names.
-	std::string fill_glyphs(std::string text, std::initializer_list<Pad_button::Id> buttons) {
-		int n = 1;
-		for (const Pad_button::Id b : buttons) {
-			const std::string key = "%" + std::to_string(n++);
-			const auto        at  = text.find(key);
-			if (at != std::string::npos) {
-				text.replace(at, key.size(), Controller::glyph(b));
-			}
-		}
-		return text;
-	}
-}    // namespace
 
 std::string Inventory_gump::pad_held_name() const {
 	const auto obj = held_;
@@ -2054,8 +2040,8 @@ void Inventory_gump::pad_hold_status() {
 	if (held_to_ >= 0 && held_to_ < int(model_.members().size())) {
 		to = member_name(model_.members()[size_t(held_to_)].actor);
 	}
-	std::string text       = msg(0xFF3, "Holding %1: choose a place, %2 puts it down");
-	text                   = fill_glyphs(text, {Pad_button::X, Pad_button::X});
+	std::string text = Controller::with_glyphs(
+			msg(0xFF3, "Holding: choose a place, %1 puts it down, %2 cancels"), {Pad_button::X, Pad_button::B});
 	const std::string name = pad_held_name();
 	const auto        at   = text.find(':');
 	if (at != std::string::npos && !name.empty()) {

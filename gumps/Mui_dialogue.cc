@@ -782,7 +782,13 @@ void Mui_dialogue::paint_panel(Mui_painter& p, Mui_painter* bg) {
 	}
 	// Footer: hint on the left, continue cue on the right.
 	const bool  cont = wait == Wait::page || wait == Wait::cont;
-	const char* hint = choosing ? Strings::ChooseHint() : Strings::ContinueHint();
+	std::string hint = choosing ? Strings::ChooseHint() : Strings::ContinueHint();
+	if (Controller::last_input_was_pad()) {
+		// The pad's buttons instead of the keys (exultmsg 0xFF0, 0xFF1).
+		hint = choosing ? Controller::with_glyphs(
+								  get_text_msg(0xFF0 - msg_file_start), {Pad_button::A, Pad_button::B, Pad_button::LB})
+						: Controller::with_glyphs(get_text_msg(0xFF1 - msg_file_start), {Pad_button::A, Pad_button::LB});
+	}
 	TileRect    hr   = lay.footer;
 	if (cont) {
 		hr.w = lay.cue.x - hr.x - lay.gap;

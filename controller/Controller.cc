@@ -675,6 +675,18 @@ namespace Controller {
 		}
 	}
 
+	std::string with_glyphs(std::string text, std::initializer_list<Pad_button::Id> buttons) {
+		int n = 1;
+		for (const Pad_button::Id b : buttons) {
+			const std::string key = "%" + std::to_string(n++);
+			const auto        at  = text.find(key);
+			if (at != std::string::npos) {
+				text.replace(at, key.size(), glyph(b));
+			}
+		}
+		return text;
+	}
+
 	void observe(const SDL_Event& ev, bool dragging) {
 		State& s = st();
 		switch (ev.type) {

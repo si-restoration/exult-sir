@@ -23,6 +23,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <initializer_list>
 #include <string>
 
 /*
@@ -91,6 +92,8 @@ namespace Controller {
 	// Name of a button for hints and the Options page: "A", "LB", "Cross",
 	// "L1"... in the style of the pad in use (Xbox when none).
 	std::string glyph(Pad_button::Id button);
+	// A hint text with "%1", "%2"... replaced by the names of these buttons.
+	std::string with_glyphs(std::string text, std::initializer_list<Pad_button::Id> buttons);
 	// Id (address) of the last actor chosen by the target-cycle button, or -1.
 	long last_target();
 	// Key actions (the key table in keys.cc points at these).
