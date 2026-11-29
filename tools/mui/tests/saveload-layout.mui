@@ -1,0 +1,203 @@
+# mod: uic
+# timeout: 600
+# Save / Load list and details proportions ("list and details" variant, 62 : 38): with 8 saves, in
+# the List and Cards views, at 960x600, 1146x480, 1280x800 and an ultrawide 2560x1080, in Enhanced
+# (ultima) and Modern: no row or card has a thumbnail or text outside itself or over another row
+# (expect-rows-clean), and the window keeps the main window's aspect. Shots go to
+# ${SHOTS}/saveload-<style>-<size>-<view>.png. Run with run.sh.
+wait 1500
+pause-world on
+set-config config/gameplay/menu_opacity none
+set-day 24
+play-time 132840
+save-game 1 Kiro the Avatar
+play-time 4200
+save-game 2 Before the Ice Plains
+play-time 90000
+save-game 3 Fawn, night
+play-time 3600
+save-game 4 A very long save name that cannot possibly fit in a row of the list view
+play-time 600
+save-game 5 Monitor
+play-time 7200
+save-game 6 Moonshade
+play-time 20000
+save-game 7 Furthest in game
+play-time 300
+save-game 8 Test
+# ===== ultima 960 600x list
+display 960 600 
+wait 500
+style ultima
+set-config config/gameplay/menu_journey_view list
+open journey
+wait 600
+expect-rows-clean
+shot ${SHOTS}/saveload-ultima-960 600x-list.png
+close
+wait 300
+# ===== ultima 960 600x grid
+display 960 600 
+wait 500
+style ultima
+set-config config/gameplay/menu_journey_view grid
+open journey
+wait 600
+expect-rows-clean
+shot ${SHOTS}/saveload-ultima-960 600x-grid.png
+close
+wait 300
+# ===== ultima 1146 480x list
+display 1146 480 
+wait 500
+style ultima
+set-config config/gameplay/menu_journey_view list
+open journey
+wait 600
+expect-rows-clean
+shot ${SHOTS}/saveload-ultima-1146 480x-list.png
+close
+wait 300
+# ===== ultima 1146 480x grid
+display 1146 480 
+wait 500
+style ultima
+set-config config/gameplay/menu_journey_view grid
+open journey
+wait 600
+expect-rows-clean
+shot ${SHOTS}/saveload-ultima-1146 480x-grid.png
+close
+wait 300
+# ===== ultima 1280 800x list
+display 1280 800 
+wait 500
+style ultima
+set-config config/gameplay/menu_journey_view list
+open journey
+wait 600
+expect-rows-clean
+shot ${SHOTS}/saveload-ultima-1280 800x-list.png
+close
+wait 300
+# ===== ultima 1280 800x grid
+display 1280 800 
+wait 500
+style ultima
+set-config config/gameplay/menu_journey_view grid
+open journey
+wait 600
+expect-rows-clean
+shot ${SHOTS}/saveload-ultima-1280 800x-grid.png
+close
+wait 300
+# ===== ultima 2560 1080x list
+display 2560 1080 
+wait 500
+style ultima
+set-config config/gameplay/menu_journey_view list
+open journey
+wait 600
+expect-rows-clean
+shot ${SHOTS}/saveload-ultima-2560 1080x-list.png
+close
+wait 300
+# ===== ultima 2560 1080x grid
+display 2560 1080 
+wait 500
+style ultima
+set-config config/gameplay/menu_journey_view grid
+open journey
+wait 600
+expect-rows-clean
+shot ${SHOTS}/saveload-ultima-2560 1080x-grid.png
+close
+wait 300
+# ===== modern 960 600x list
+display 960 600 
+wait 500
+style modern
+set-config config/gameplay/menu_journey_view list
+open journey
+wait 600
+expect-rows-clean
+shot ${SHOTS}/saveload-modern-960 600x-list.png
+close
+wait 300
+# ===== modern 960 600x grid
+display 960 600 
+wait 500
+style modern
+set-config config/gameplay/menu_journey_view grid
+open journey
+wait 600
+expect-rows-clean
+shot ${SHOTS}/saveload-modern-960 600x-grid.png
+close
+wait 300
+# ===== modern 1146 480x list
+display 1146 480 
+wait 500
+style modern
+set-config config/gameplay/menu_journey_view list
+open journey
+wait 600
+expect-rows-clean
+shot ${SHOTS}/saveload-modern-1146 480x-list.png
+close
+wait 300
+# ===== modern 1146 480x grid
+display 1146 480 
+wait 500
+style modern
+set-config config/gameplay/menu_journey_view grid
+open journey
+wait 600
+expect-rows-clean
+shot ${SHOTS}/saveload-modern-1146 480x-grid.png
+close
+wait 300
+# ===== modern 1280 800x list
+display 1280 800 
+wait 500
+style modern
+set-config config/gameplay/menu_journey_view list
+open journey
+wait 600
+expect-rows-clean
+shot ${SHOTS}/saveload-modern-1280 800x-list.png
+close
+wait 300
+# ===== modern 1280 800x grid
+display 1280 800 
+wait 500
+style modern
+set-config config/gameplay/menu_journey_view grid
+open journey
+wait 600
+expect-rows-clean
+shot ${SHOTS}/saveload-modern-1280 800x-grid.png
+close
+wait 300
+# ===== modern 2560 1080x list
+display 2560 1080 
+wait 500
+style modern
+set-config config/gameplay/menu_journey_view list
+open journey
+wait 600
+expect-rows-clean
+shot ${SHOTS}/saveload-modern-2560 1080x-list.png
+close
+wait 300
+# ===== modern 2560 1080x grid
+display 2560 1080 
+wait 500
+style modern
+set-config config/gameplay/menu_journey_view grid
+open journey
+wait 600
+expect-rows-clean
+shot ${SHOTS}/saveload-modern-2560 1080x-grid.png
+close
+wait 300

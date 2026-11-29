@@ -2028,6 +2028,22 @@ namespace {
 			auto* log = dynamic_cast<Mui_journey_window*>(win);
 			expect(log && log->visible_count() == want, "journey visible " + std::to_string(want),
 				   log ? std::to_string(log->visible_count()) : "no Journey Log");
+		} else if (cmd == "expect-rows-clean") {
+			// Every row (card) of the open Save / Load kept its thumbnail and text inside itself, none overlapping.
+			auto* log = dynamic_cast<Mui_journey_window*>(win);
+			int   n   = 0;
+			const std::string got = log ? log->check_rows_clean(n) : "no Journey Log";
+			expect(log && got.empty() && n > 0, "journey rows clean", got.empty() ? std::to_string(n) + " rows" : got);
+		} else if (cmd == "expect-journey-columns") {
+			// expect-journey-columns MIN MAX: the saves column's share of (saves + details) is MIN..MAX percent.
+			int min_pct = 0;
+			int max_pct = 100;
+			args >> min_pct >> max_pct;
+			Mui_widget* l = win ? win->find("journey.saves") : nullptr;
+			Mui_widget* d = win ? win->find("journey.details") : nullptr;
+			const int   share = l && d && l->rect.w + d->rect.w > 0 ? l->rect.w * 100 / (l->rect.w + d->rect.w) : -1;
+			expect(share >= min_pct && share <= max_pct, "journey list share " + std::to_string(min_pct) + ".." + std::to_string(max_pct),
+				   std::to_string(share));
 		} else if (cmd == "expect-card-name") {
 			int         index = 0;
 			std::string want;
