@@ -885,6 +885,84 @@ Gump_skin::Art_band Gump_skin::find_band(const ShapeID& sid, int cx, int cy) {
 				mask[size_t(i)] = 1;
 			}
 		}
+		// Pieces of the strip the flood could not reach because the picture's
+		// outline cuts them off (the orange behind an open flap): groups of its
+		// exact colours, in its rows, of more than a speckle.
+		{
+			std::vector<unsigned char> seen(size_t(fw) * size_t(fh), 0);
+			// The strip's colours: exactly those it has, or near their mean (its highlights).
+			const long cn       = std::max<long>(1, long(strip.size()));
+			const int  mr       = int(sum_r / cn);
+			const int  mg       = int(sum_g / cn);
+			const int  mb       = int(sum_b / cn);
+			auto       stripish = [&](int c) {
+                if (c == 255) {
+                    return false;
+                }
+                if (colours[size_t(c)]) {
+                    return true;
+                }
+                int r;
+                int g;
+                int b;
+                rgb(c, r, g, b);
+                return (r - mr) * (r - mr) + (g - mg) * (g - mg) + (b - mb) * (b - mb) < 70 * 70;
+			};
+			for (int y0 = top2; y0 <= bottom2; y0++) {
+				for (int x0 = 0; x0 < fw; x0++) {
+					const auto start = size_t(y0 * fw + x0);
+					if (seen[start] || mask[start] || !stripish(pix(x0, y0))) {
+						continue;
+					}
+					std::vector<std::pair<int, int>> group;
+					std::vector<std::pair<int, int>> todo{
+							{x0, y0}
+                    };
+					seen[start] = 1;
+					while (!todo.empty()) {
+						const auto [cx2, cy2] = todo.back();
+						todo.pop_back();
+						group.emplace_back(cx2, cy2);
+						for (const auto& [dx, dy] : {
+									 std::pair{ 1,  0},
+                                     std::pair{-1,  0},
+                                     std::pair{ 0,  1},
+                                     std::pair{ 0, -1}
+                        }) {
+							const int nx = cx2 + dx;
+							const int ny = cy2 + dy;
+							if (nx < 0 || ny < top2 || nx >= fw || ny > bottom2) {
+								continue;
+							}
+							const auto ni = size_t(ny * fw + nx);
+							if (seen[ni] || mask[ni] || !stripish(pix(nx, ny))) {
+								continue;
+							}
+							seen[ni] = 1;
+							todo.emplace_back(nx, ny);
+						}
+					}
+					// A group of its exact colours goes whatever its size (its last speckles);
+					// one of near colours only when it is more than a speckle.
+					const bool exact_only = std::all_of(group.begin(), group.end(), [&](const std::pair<int, int>& g) {
+						return colours[size_t(pix(g.first, g.second))];
+					});
+					if (group.size() >= 6 || exact_only) {
+						for (const auto& [gx, gy] : group) {
+							mask[size_t(gy * fw + gx)] = 1;
+						}
+					}
+				}
+			}
+			// What is left of its colours in its rows (the tests expect none).
+			for (int y0 = top2; y0 <= bottom2; y0++) {
+				for (int x0 = 0; x0 < fw; x0++) {
+					if (!mask[size_t(y0 * fw + x0)] && pix(x0, y0) != 255 && colours[size_t(pix(x0, y0))]) {
+						band.leftover++;
+					}
+				}
+			}
+		}
 		// The picture's own columns: what is left.
 		int keep_l = fw;
 		int keep_r = 0;

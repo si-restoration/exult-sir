@@ -211,6 +211,7 @@ public:
 	constexpr static float dialog_w_ref = 560;    // Dialogs and the game menu.
 	constexpr static float search_w_ref = 320;    // The search box in the title bar.
 	constexpr static float min_hit_ref  = 32;     // Smallest hit target.
+	constexpr static float panel_w_ref  = 360;    // Side panels (the conversation window): the main height, this wide.
 	constexpr static float margin_ref   = 16;     // Kept free at the display edges.
 	constexpr static float button_w_ref = 160;    // Smallest command button in a settings row.
 
@@ -225,6 +226,18 @@ public:
 	static Frame_rects frame_layout(const Mui_theme& th, float scale, const TileRect& frame, float search_ref);
 	// The size of a main window on a layer of lw x lh.
 	static void main_size(int lw, int lh, float scale, int& w, int& h);
+	// The size of a side panel (the conversation window): the main window's height and panel_w_ref : main_w_ref of its width.
+	static void panel_size(int lw, int lh, float scale, int& w, int& h);
+	/*
+	 *  The column rule of every main window (UI Standard, "Proportions"): a
+	 *  tree takes tree_pct percent of the body, and the list and the detail
+	 *  share what is left after the gaps, list_pct to the rest. With no tree
+	 *  (the Quest Journal) the list and detail share the body less one gap.
+	 *  Widths in layer pixels; tree_w is 0 without a tree, detail_w 0 without detail.
+	 */
+	constexpr static int tree_pct = 22;
+	constexpr static int list_pct = 46;
+	static void          columns(int body_w, int gap, bool with_tree, bool with_detail, int& tree_w, int& list_w, int& detail_w);
 	// The frame border width.
 	static int frame_border(const Mui_theme& th, float scale);
 	// Frame, title bar and the page round `page` as a Mui_window paints

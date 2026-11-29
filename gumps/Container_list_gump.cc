@@ -29,6 +29,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Gump_button.h"
 #include "Gump_manager.h"
 #include "Gump_skin.h"
+#include "Inv_model.h"
 #include "Mui_router.h"
 #include "Mui_widgets.h"
 #include "Mui_window.h"
@@ -59,6 +60,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #endif    // __GNUC__
 
 #include <algorithm>
+#include <cmath>
+#include <cstdint>
 #include <cstdio>
 
 using namespace Container_list_layout;
@@ -103,6 +106,49 @@ namespace {
 	}
 }    // namespace
 
+/*
+ *  Takes the presses on the nesting tree (the themed view's left column):
+ *  Gump::forward_mouse_down() finds it among the elems, and the click is
+ *  worked on the next frame, as the party inventory does.
+ */
+class Container_tree_hit : public Gump_widget {
+public:
+	explicit Container_tree_hit(Container_list_gump* owner) : Gump_widget(owner, -1, 0, 0), gump(owner) {}
+
+	bool mouse_down(int mx, int my, MouseButton button) override {
+		if (button != MouseButton::Left) {
+			return false;
+		}
+		TileRect tree;
+		TileRect list;
+		TileRect detail;
+		int      row_h = 0;
+		if (!gump->column_rects(tree, list, detail, row_h)) {
+			return false;
+		}
+		if (!tree.has_point(mx - gump->get_x(), my - gump->get_y())) {
+			return false;
+		}
+		gump->queue_tree_click(mx, my);
+		return true;
+	}
+
+	bool mouse_up(int mx, int my, MouseButton button) override {
+		ignore_unused_variable_warning(mx, my, button);
+		return true;
+	}
+
+	bool mouse_drag(int mx, int my) override {
+		ignore_unused_variable_warning(mx, my);
+		return true;
+	}
+
+	void paint() override {}
+
+private:
+	Container_list_gump* gump;
+};
+
 // The background's gumps.vga shape: the layout's, else the game's scroll.
 int Container_list_gump::background_shape(const List_layout& L) {
 	return L.bg_shape >= 0 ? L.bg_shape : game->get_shape("gumps/scroll");
@@ -129,25 +175,32 @@ Container_list_gump::Container_list_gump(Container_game_object* cont, int initx,
 	// The rows and their scroll controls, and the selected item enlarged.
 	list = new Dynamic_list_widget(this, layout.list);
 	add_elem(list);
-	Dynamic_shape_def preview;
-	preview.field_id  = -1;
-	preview.pos_x     = layout.preview_x;
-	preview.pos_y     = layout.preview_y;
-	preview.shape_num = 0;    // Nothing when nothing is selected.
-	preview.list_id   = layout.list.field_id;
-	preview.box_w     = layout.preview_w;
-	preview.box_h     = layout.preview_h;
-	add_elem(new Dynamic_shape_widget(this, preview));
+	Dynamic_shape_def preview_def;
+	preview_def.field_id  = -1;
+	preview_def.pos_x     = layout.preview_x;
+	preview_def.pos_y     = layout.preview_y;
+	preview_def.shape_num = 0;    // Nothing when nothing is selected.
+	preview_def.list_id   = layout.list.field_id;
+	preview_def.box_w     = layout.preview_w;
+	preview_def.box_h     = layout.preview_h;
+	preview               = new Dynamic_shape_widget(this, preview_def);
+	add_elem(preview);
 	if (layout.nav_left_x >= 0 && layout.nav_right_x >= 0 && layout.nav_y >= 0) {
-		add_elem(new List_button(
+		auto* prev_button = new List_button(
 				this, &Container_list_gump::prev_container, EXULT_FLX_SCROLL_LEFT_SHP,
 				button_x(EXULT_FLX_SCROLL_LEFT_SHP, layout.nav_left_x), button_y(EXULT_FLX_SCROLL_LEFT_SHP, layout.nav_y),
-				SF_EXULT_FLX));
-		add_elem(new List_button(
+				SF_EXULT_FLX);
+		auto* next_button = new List_button(
 				this, &Container_list_gump::next_container, EXULT_FLX_SCROLL_RIGHT_SHP,
 				button_x(EXULT_FLX_SCROLL_RIGHT_SHP, layout.nav_right_x), button_y(EXULT_FLX_SCROLL_RIGHT_SHP, layout.nav_y),
-				SF_EXULT_FLX));
+				SF_EXULT_FLX);
+		add_elem(prev_button);
+		add_elem(next_button);
+		nav_prev = prev_button;
+		nav_next = next_button;
 	}
+	hit_widget = new Container_tree_hit(this);
+	add_elem(hit_widget);
 	if (cont) {
 		root = cont->weak_from_this();
 	}
@@ -183,20 +236,72 @@ void Container_list_gump::set_picture() {
 	pic_x                    = picture_left(layout, w) + (frame ? frame->get_xleft() : 0);
 	pic_y                    = layout.pic_top + (frame ? frame->get_yabove() : 0);
 	if (themed && frame) {
-		// Themed: the picture (without the strip its checkmark sat on) is
-		// centred under the list window.
-		const TileRect       art    = Gump_skin::art_bounds(background);
-		const Panel_box      pb     = panel_box(layout, art.x, art.y, art.w, art.h);
-		const Gump_skin_band band   = picture_band();
-		const int            body_l = band.top >= 0 ? band.keep_l : 0;
-		const int            body_r = band.top >= 0 ? band.keep_r : w;
-		pic_x                       = pb.x + pb.w / 2 - (body_l + body_r) / 2 + frame->get_xleft();
+		// Themed: the picture (without the strip its checkmark sat on) hangs
+		// outside the window, on its left (else its right when there is no
+		// room), its middle level with the window's middle (A).
+		const Gump_skin_band band = picture_band();
+		pic_body_l                = band.top >= 0 ? band.keep_l : 0;
+		pic_body_r                = band.top >= 0 ? band.keep_r : w;
+		window_size(win_w, win_h);
+		constexpr int gap        = 2;    // Game pixels between the picture and the window.
+		Image_window* iwin       = gwin->get_win();
+		const int     left_edge  = iwin->get_start_x();
+		const int     right_edge = left_edge + iwin->get_full_width();
+		const int     bw         = pic_body_r - pic_body_l;
+		const bool    left_fits  = x - gap - bw >= left_edge;
+		const bool    right_fits = x + win_w + gap + bw <= right_edge;
+		pic_left                 = left_fits || !right_fits;
+		pic_x                    = (pic_left ? -gap - pic_body_r : win_w + gap - pic_body_l) + frame->get_xleft();
+		pic_y                    = (win_h - frame->get_height()) / 2 + frame->get_yabove();
 	}
 	check_dx = checkx;
 	check_dy = checky;
 	area.shift(pic_x, pic_y);
 	object_area = area;
 	check->set_pos(pic_x + checkx, pic_y + checky);
+}
+
+/*
+ *  The themed window's size in game pixels: the main window size of the UI
+ *  Standard (the Quest Journal's, scaled to the display), rounded up to whole
+ *  game pixels, and of the same parity as the picture's height so that the
+ *  picture's middle and the window's middle fall on the same pixel.
+ */
+
+void Container_list_gump::window_size(int& gw, int& gh) const {
+	Image_window* iwin = gwin->get_win();
+	const float   f    = std::max(0.2f, iwin->get_ui_scale_factor(Image_window::UiLayerGumps));
+	const float   s    = Mui_theme::ui_scale(iwin->get_display_width(), iwin->get_display_height(), Mui::menu_scale());
+	int           w    = 0;
+	int           h    = 0;
+	Mui_window::main_size(iwin->get_display_width(), iwin->get_display_height(), s, w, h);
+	// Where the picture and the window cannot both fit the display, the window shrinks
+	// (the same aspect ratio) to leave the picture its room, down to a little over half.
+	{
+		const int   margin = std::max(1, static_cast<int>(std::lround(Mui_window::margin_ref * s)));
+		const float pic_w  = float(std::max(0, pic_body_r - pic_body_l) + 2) * f;
+		const float avail  = float(iwin->get_display_width() - 2 * margin) - pic_w;
+		const float k      = std::clamp(avail / float(std::max(1, w)), 0.55f, 1.0f);
+		w                  = std::max(1, static_cast<int>(std::lround(float(w) * k)));
+		h                  = std::max(1, static_cast<int>(std::lround(float(h) * k)));
+	}
+	gw                       = std::max(1, static_cast<int>(std::ceil(float(w) / f)));
+	gh                       = std::max(1, static_cast<int>(std::ceil(float(h) / f)));
+	const Shape_frame* frame = get_shape();
+	if (frame && ((gh - frame->get_height()) & 1)) {
+		gh++;
+	}
+}
+
+// The picture without its strip, screen pixels (themed).
+TileRect Container_list_gump::picture_body_rect() const {
+	const Shape_frame* frame = get_shape();
+	if (!frame) {
+		return TileRect(0, 0, 0, 0);
+	}
+	return TileRect(
+			x + pic_x - frame->get_xleft() + pic_body_l, y + pic_y - frame->get_yabove(), pic_body_r - pic_body_l,
+			frame->get_height());
 }
 
 // Is a screen point on the picture's art?
@@ -236,8 +341,11 @@ Gump* Container_list_gump::clone(Container_game_object* cont, int initx, int ini
  */
 
 TileRect Container_list_gump::get_rect() const {
-	const int          extra = themed ? title_extra : 0;
-	TileRect           rect(x, y - extra, total_w(layout), layout.bg_height + extra);
+	if (themed && win_w > 0) {
+		// The window and the picture beside it (without its strip).
+		return TileRect(x, y, win_w, win_h).add(picture_body_rect());
+	}
+	TileRect           rect(x, y, total_w(layout), layout.bg_height);
 	const Shape_frame* frame = get_shape();
 	if (frame) {
 		rect = rect.add(
@@ -247,6 +355,17 @@ TileRect Container_list_gump::get_rect() const {
 }
 
 bool Container_list_gump::has_point(int sx, int sy) const {
+	if (themed && win_w > 0) {
+		if (TileRect(x, y, win_w, win_h).has_point(sx, sy) || (picture_body_rect().has_point(sx, sy) && on_picture(sx, sy))) {
+			return true;
+		}
+		for (const auto* w : elems) {
+			if (w && w->on_widget(sx, sy)) {
+				return true;
+			}
+		}
+		return false;
+	}
 	const int lx = sx - x;
 	const int ly = sy - y;
 	if (lx >= 0 && lx < total_w(layout) && ly >= 0 && ly < layout.bg_height) {
@@ -413,6 +532,10 @@ void Container_list_gump::paint() {
 		close_rect = TileRect(0, 0, 0, 0);
 		themed     = false;
 		last_frame.reset();
+		list->set_show_count(true);
+		list->set_hide_hidden(false);
+		list->set_geometry(layout.list.pos_x, layout.list.pos_y, layout.list.width, layout.list.rows, layout.list.row_height);
+		preview->set_box(layout.preview_x, layout.preview_y, layout.preview_w, layout.preview_h);
 		set_picture();
 	}
 	paint_background();
@@ -454,6 +577,32 @@ void Container_list_gump::paint() {
 
 void Container_list_gump::update_gump() {
 	const unsigned changes = gumpman->get_chain_changes();
+	// Clicks on the tree (worked here, not in the press), then the node chosen.
+	if (!tree_clicks.empty()) {
+		const auto clicks = std::move(tree_clicks);
+		tree_clicks.clear();
+		for (const auto& [mx, my] : clicks) {
+			if (tree && skin) {
+				const TileRect r = skin->to_skin(TileRect(mx, my, 1, 1));
+				tree_focus       = true;
+				tree->on_mouse_down(r.x, r.y, 1);
+				tree->on_mouse_up(r.x, r.y, 1, true);
+				tree_state = tree->state.serialise();
+				gwin->set_all_dirty();
+			}
+		}
+	}
+	if (!pending_node.empty()) {
+		const std::string id = std::move(pending_node);
+		pending_node.clear();
+		for (const auto& [nid, weak] : tree_conts) {
+			const auto shared = weak.lock();
+			if (nid == id && shared && shared->as_container() && shared->as_container() != container) {
+				show_container(shared->as_container());
+				break;
+			}
+		}
+	}
 	for (auto* w : elems) {
 		if (w && w->run()) {
 			gwin->set_all_dirty();
@@ -632,45 +781,41 @@ namespace {
 }    // namespace
 
 /*
- *  The skin: the panel over the widened background, then the texts at
- *  the places paint_title() and paint_panel() put them, the rows and the
- *  arrows as themed plates.
+ *  The themed view is a main window of the UI Standard: the standard
+ *  title bar, then the nesting tree, the list and the selected item's
+ *  details in the columns of the column rule (Mui_window::columns), the
+ *  rows as high as a control. Everything is laid out in display pixels from
+ *  the theme, then mapped to the game pixels the list, the preview and the
+ *  picture's objects live in. The container's picture hangs outside the
+ *  window, on its left (A).
  */
 
 void Container_list_gump::paint_skin(Gump_skin& skin) {
 	if (!themed) {
 		themed = true;
-		set_picture();    // Centred under the list window.
 		gwin->set_all_dirty();
 	}
-	// The themed view (title bar, centred picture) may reach past the
-	// display where the picture view fitted: keep it on screen (R11).
-	if (isOffscreen(true)) {
+	// Place the picture and keep the whole on screen (R11); the side the
+	// picture is on depends on where the window is.
+	for (int pass = 0; pass < 2; pass++) {
+		const int ow = win_w;
+		const int oh = win_h;
+		const int ox = pic_x;
+		const int oy = pic_y;
+		set_picture();
+		if (ow != win_w || oh != win_h || ox != pic_x || oy != pic_y) {
+			gwin->set_all_dirty();
+		}
+		if (!isOffscreen(true)) {
+			break;
+		}
 		set_pos();
 		gwin->set_all_dirty();
 	}
-	// The panel covers the art's opaque pixels, not the transparent margin
-	// and roller ends; the standard title bar sits on its top (UI Standard),
-	// the panel growing upwards when the bar would reach the arrows' row.
 	const Mui_theme& th   = skin.theme();
 	Image_window*    iwin = gwin->get_win();
 	const float      s    = Mui_theme::ui_scale(iwin->get_display_width(), iwin->get_display_height(), Mui::menu_scale());
-	const TileRect   art  = Gump_skin::art_bounds(background);
-	const Panel_box  pb   = panel_box(layout, art.x, art.y, art.w, art.h);
-	const TileRect   panel0(x + pb.x, y + pb.y, pb.w, pb.h);
-	{
-		const Mui_frame_rects probe = Mui_window::frame_layout(th, s, skin.to_skin(panel0), 0);
-		const int             limit = skin.to_skin(TileRect(x, y + layout.nav_y - 2, 1, 1)).y;
-		const int             over  = probe.title.y + probe.title.h - limit;
-		const TileRect        one   = skin.to_skin(TileRect(x, y, 1, 1));
-		const int             gpx   = std::max(1, one.h);    // Skin pixels per game pixel.
-		const int             want  = over > 0 ? (over + gpx - 1) / gpx : 0;
-		if (want != title_extra) {
-			title_extra = want;
-			gwin->set_all_dirty();
-		}
-	}
-	const TileRect        panel(panel0.x, panel0.y - title_extra, panel0.w, panel0.h + title_extra);
+	const TileRect        panel(x, y, win_w, win_h);
 	const Mui_frame_rects fr = Mui_window::frame_layout(th, s, skin.to_skin(panel), 0);
 	const TileRect        none(0, 0, 0, 0);
 	if (!skin.base_valid(panel, none, none)) {
@@ -684,6 +829,10 @@ void Container_list_gump::paint_skin(Gump_skin& skin) {
 	last_frame      = std::make_unique<Mui_frame_rects>(fr);
 	skin.role_fonts = true;    // One font scale in the window (R4).
 	Mui_painter p(skin.painter().get_buf(), th, s);
+	auto        px = [s](float ref) {
+        return ref <= 0 ? 0 : std::max(1, static_cast<int>(std::lround(ref * s)));
+	};
+	skin_k = std::max(1, skin.to_skin(TileRect(0, 0, 1, 1)).w);
 	// The title bar: the container's name and the one X (the checkmark's button moves under it).
 	Mui_window::paint_title_text(p, fr, title_text(), Mui_font_role::title);
 	{
@@ -703,30 +852,73 @@ void Container_list_gump::paint_skin(Gump_skin& skin) {
 		close_x.paint(p);
 	}
 
-	// The dotted divider between the columns.
-	const uint8 dark  = skin.theme().colour(Mui_colour::frame_dark);
-	const int   thick = std::max(1, skin.painter().px(1.5f));
-	for (int dy = layout.divider_y0; dy < layout.divider_y1; dy++) {
-		if (dy % 3) {
-			TileRect r = skin.to_skin(TileRect(x + layout.divider_x, y + dy, 1, 1));
-			r.x += (r.w - std::min(r.w, thick)) / 2;
-			r.w = std::min(r.w, thick);
-			skin.painter().fill_rect(r, dark);
+	// The body, inset as the other windows' (their box pads by 4), and its columns.
+	const int      top = fr.title.y + fr.title.h;
+	const TileRect page(fr.inner.x + fr.pad, top + fr.pad, fr.inner.w - 2 * fr.pad, fr.inner.y + fr.inner.h - top - 2 * fr.pad);
+	const TileRect body(page.x + px(4), page.y + px(4), page.w - 2 * px(4), page.h - 2 * px(4));
+	int            tree_w = 0;
+	int            list_w = 0;
+	int            det_w  = 0;
+	Mui_window::columns(body.w, fr.pad, true, true, tree_w, list_w, det_w);
+	const TileRect tree_r(body.x, body.y, tree_w, body.h);
+	const TileRect list_r(tree_r.x + tree_w + fr.pad, body.y, list_w, body.h);
+	const TileRect det_r(list_r.x + list_w + fr.pad, body.y, det_w, body.h);
+	const int      row_px = px(th.metrics.control_h);
+	{
+		const TileRect gt         = skin.to_game(tree_r);
+		const TileRect gl         = skin.to_game(list_r);
+		const TileRect gd         = skin.to_game(det_r);
+		const int      rh         = std::max(1, static_cast<int>(std::lround(float(row_px) / float(skin_k))));
+		constexpr int  controls_w = 15;    // The scroll controls right of the rows.
+		const int      rows       = std::max(1, gl.h / rh);
+		list->set_show_count(false);
+		list->set_hide_hidden(true);
+		list->set_geometry(gl.x - x, gl.y - y, std::max(8, gl.w - controls_w), rows, rh);
+		col_tree   = TileRect(gt.x - x, gt.y - y, gt.w, gt.h);
+		col_list   = TileRect(gl.x - x, gl.y - y, gl.w, gl.h);
+		col_detail = TileRect(gd.x - x, gd.y - y, gd.w, gd.h);
+		col_row_h  = rh;
+	}
+	// The rules between the columns.
+	const uint8 c_line  = th.colour(Mui_colour::frame_dark);
+	const uint8 c_panel = th.colour(Mui_colour::panel);
+	p.vline(tree_r.x + tree_r.w + fr.pad / 2, body.y, body.h, c_line);
+	p.vline(list_r.x + list_r.w + fr.pad / 2, body.y, body.h, c_line);
+
+	// The nesting tree.
+	sync_tree();
+	if (tree) {
+		int tw  = 0;
+		int tht = 0;
+		tree->measure(p, tree_r.w, tw, tht);
+		tree_scroll            = std::clamp(tree_scroll, 0, std::max(0, tht - tree_r.h));
+		tree->rect             = TileRect(tree_r.x, tree_r.y - tree_scroll, tree_r.w, tht);
+		tree->surface_override = c_panel;
+		p.push_clip(tree_r);
+		tree->paint(p);
+		p.pop_clip();
+		if (tree_focus) {
+			p.frame_rect(tree_r, std::max(1, p.px(1.5f)), th.colour(Mui_colour::accent));
 		}
 	}
 
-	// The selected item's name and details.
+	// The selected item: its name, the item enlarged in its box, and its details.
 	Game_object* obj = list->get_object(0);
+	const TileRect gd(x + col_detail.x, y + col_detail.y, col_detail.w, col_detail.h);
+	const int      small_h
+			= std::max(8, static_cast<int>(std::lround(float(p.line_height(Mui_font_role::small)) * 1.35f / float(skin_k))));
+	const int head_h
+			= std::max(10, static_cast<int>(std::lround(float(p.line_height(Mui_font_role::heading)) * 1.2f / float(skin_k))));
+	const int lines_h = 5 * small_h;
+	const int box_h   = std::max(8, std::min(gd.w, gd.h - head_h - lines_h - 6));
+	preview->set_box(gd.x - x, gd.y + head_h + 3 - y, gd.w, box_h);
 	if (obj) {
-		const int      px = x + layout.panel_x;
-		const int      py = y + layout.panel_y;
-		const int      pw = layout.panel_w;
-		const TileRect name_r(px + 1, py - 2, std::max(0, pw - 2), 12);
+		const TileRect name_r(gd.x, gd.y, gd.w, head_h);
 		skin.text(
-				Dynamic_list_widget::display_name(obj), px + pw / 2, py - 2, 2, 0, layout.panel_font, Mui_colour::text,
+				Dynamic_list_widget::display_name(obj), gd.x + gd.w / 2, gd.y, 2, 0, layout.panel_font, Mui_colour::text,
 				Mui_colour::panel, &name_r);
-		if (pw > 16) {
-			skin_rule(skin, px + 8, pw - 16, py + 8, Mui_colour::accent);
+		if (gd.w > 16) {
+			skin_rule(skin, gd.x + 4, gd.w - 8, gd.y + head_h, Mui_colour::accent);
 		}
 		char      quantity[48];
 		char      weight[48];
@@ -734,26 +926,20 @@ void Container_list_gump::paint_skin(Gump_skin& skin) {
 		snprintf(quantity, sizeof(quantity), "%s %d", Strings::Quantity_(), obj->get_quantity());
 		snprintf(weight, sizeof(weight), "%s %d.%d", Strings::Weight_(), wt / 10, wt % 10);
 		const char* lines[] = {quantity, weight, "", Strings::DoubleClickToUse(), Strings::DragToTake()};
-		int         ly      = py + 66;
+		int         ly      = gd.y + head_h + 3 + box_h + 3;
 		for (const char* line : lines) {
 			if (*line) {
-				const TileRect line_r(px, ly, pw, 8);
+				const TileRect line_r(gd.x, ly, gd.w, small_h);
 				skin.text(
-						line, px + pw / 2, ly, 2, 0, layout.panel_small_font, Mui_font_role::small, Mui_colour::text,
+						line, gd.x + gd.w / 2, ly, 2, 0, layout.panel_small_font, Mui_font_role::small, Mui_colour::text,
 						Mui_colour::panel, &line_r);
 			}
-			ly += 8;
+			ly += small_h;
 		}
 	}
 
-	// The rows and their scroll controls, and the arrows.
+	// The rows and their scroll controls.
 	list->paint_skin(skin);
-	for (auto* elem : elems) {
-		if (auto* button = dynamic_cast<List_button*>(elem)) {
-			const bool left = button->get_shapenum() == EXULT_FLX_SCROLL_LEFT_SHP;
-			skin.arrow(button->get_rect(), left ? Mui_icon::arrow_left : Mui_icon::arrow_right, button->is_pushed());
-		}
-	}
 }
 
 Gump_skin_band Container_list_gump::picture_band() const {
@@ -812,14 +998,305 @@ Gump_button* Container_list_gump::on_button(int mx, int my) {
 	if (close_rect.w > 0 && close_rect.has_point(mx, my)) {
 		return check;
 	}
-	return Gump::on_button(mx, my);
+	Gump_button* found = Gump::on_button(mx, my);
+	// The themed view has the tree instead of the arrows that stepped through the containers.
+	if (themed && found && (found == nav_prev || found == nav_next)) {
+		return nullptr;
+	}
+	return found;
+}
+
+Gump_widget* Container_list_gump::forward_mouse_down(int mx, int my, MouseButton button) {
+	Gump_widget* w = Gump::forward_mouse_down(mx, my, button);
+	if (w != hit_widget) {
+		tree_focus = false;    // A press elsewhere takes the keys back to the list.
+	}
+	return w;
+}
+
+/*
+ *  Keys in the themed view: Tab moves the keyboard between the tree and the
+ *  list; with the tree focused the arrows, Home, End, + and - work it.
+ */
+
+bool Container_list_gump::key_down(SDL_Keycode chr, SDL_Keycode unicode) {
+	if (themed && tree) {
+		if (chr == SDLK_TAB) {
+			tree_focus = !tree_focus;
+			gwin->set_all_dirty();
+			return true;
+		}
+		if (tree_focus) {
+			switch (chr) {
+			case SDLK_UP:
+			case SDLK_DOWN:
+			case SDLK_LEFT:
+			case SDLK_RIGHT:
+			case SDLK_HOME:
+			case SDLK_END:
+			case SDLK_PLUS:
+			case SDLK_MINUS:
+			case SDLK_KP_PLUS:
+			case SDLK_KP_MINUS:
+			case SDLK_RETURN:
+			case SDLK_KP_ENTER:
+				tree->on_key(chr, 0);
+				tree_state = tree->state.serialise();
+				gwin->set_all_dirty();
+				return true;
+			default:
+				break;
+			}
+		}
+	}
+	return Gump::key_down(chr, unicode);
+}
+
+void Container_list_gump::queue_tree_click(int mx, int my) {
+	tree_clicks.emplace_back(mx, my);
+}
+
+bool Container_list_gump::column_rects(TileRect& tree_r, TileRect& list_r, TileRect& detail_r, int& row_h) const {
+	if (!themed || col_tree.w <= 0) {
+		return false;
+	}
+	tree_r   = col_tree;
+	list_r   = col_list;
+	detail_r = col_detail;
+	row_h    = col_row_h;
+	return true;
+}
+
+/*
+ *  The tree: the gump's own container and the containers inside it, one
+ *  node each, rebuilt when what they hold changes. The open nodes are kept
+ *  across rebuilds; the node of the shown container is selected, and its
+ *  parents opened when it changes.
+ */
+
+void Container_list_gump::tree_node_fill(Container_game_object* cont, Mui_tree_node& node, std::string& sig, int depth) {
+	char id[40];
+	snprintf(id, sizeof(id), "c%llx", static_cast<unsigned long long>(reinterpret_cast<std::uintptr_t>(cont)));
+	node.id    = id;
+	node.label = Dynamic_list_widget::display_name(cont);
+	int items  = 0;
+	{
+		Object_iterator next(cont->get_objects());
+		Game_object*    obj;
+		while ((obj = next.get_next()) != nullptr) {
+			items += obj->get_shape() && !Inv_model::is_hidden(obj) ? 1 : 0;
+		}
+	}
+	node.count = items;
+	sig += std::string(id) + ":" + std::to_string(depth) + ":" + node.label + ":" + std::to_string(items) + ";";
+	tree_conts.emplace_back(node.id, cont->weak_from_this());
+	Object_iterator next(cont->get_objects());
+	Game_object*    obj;
+	while ((obj = next.get_next()) != nullptr) {
+		if (can_step_into(obj)) {
+			Mui_tree_node child;
+			tree_node_fill(obj->as_container(), child, sig, depth + 1);
+			node.children.push_back(std::move(child));
+		}
+	}
+}
+
+void Container_list_gump::sync_tree() {
+	const auto             locked = root.lock();
+	Container_game_object* top    = locked ? locked->as_container() : container;
+	if (!top) {
+		tree.reset();
+		return;
+	}
+	Mui_tree_node rootnode;
+	std::string   sig;
+	tree_conts.clear();
+	tree_node_fill(top, rootnode, sig, 0);
+	if (!tree || sig != tree_sig) {
+		if (tree) {
+			tree_state = tree->state.serialise();
+		}
+		tree_sig = sig;
+		std::vector<Mui_tree_node> nodes;
+		nodes.push_back(std::move(rootnode));
+		const std::string root_id = nodes.front().id;
+		tree                      = std::make_unique<Mui_tree>("cont.tree", std::move(nodes), [this](const std::string& id) {
+            pending_node = id;
+        });
+		if (!tree_seen) {
+			tree_seen = true;
+			tree->expand_all_under(root_id);    // Every bag shows at first.
+		} else {
+			tree->state.parse(tree_state);
+		}
+		tree->on_toggle = [this] {
+			tree_state = tree->state.serialise();
+		};
+		tree_state = tree->state.serialise();
+		tree_shown.clear();
+	}
+	const std::string shown = tree_node_of(container);
+	if (!shown.empty()) {
+		if (shown != tree_shown) {
+			tree->reveal(shown);    // Its parents open once, when it changes.
+			tree_shown = shown;
+		}
+		tree->state.set_selected(shown);
+	} else if (pending_node.empty()) {
+		pending_node = tree->get_nodes().front().id;    // The shown one is gone: back to the gump's own.
+	}
+}
+
+std::string Container_list_gump::tree_node_of(const Game_object* cont) const {
+	for (const auto& [id, weak] : tree_conts) {
+		const auto shared = weak.lock();
+		if (shared && shared.get() == cont) {
+			return id;
+		}
+	}
+	return std::string();
+}
+
+int Container_list_gump::tree_node_count() const {
+	return static_cast<int>(tree_conts.size());
+}
+
+bool Container_list_gump::tree_is_open(const std::string& id) const {
+	return tree && tree->is_open(id);
+}
+
+std::string Container_list_gump::tree_selected() const {
+	return tree ? tree->state.get_selected() : std::string();
+}
+
+void Container_list_gump::tree_select(const std::string& id) {
+	pending_node = id;
+	if (tree && tree->has_node(id)) {
+		tree->reveal(id);
+		tree_state = tree->state.serialise();
+	}
+}
+
+bool Container_list_gump::tree_centre(const std::string& id, bool box, int& gx, int& gy) const {
+	TileRect r;
+	if (!themed || !tree || !skin || !tree->has_node(id)) {
+		return false;
+	}
+	if (!tree->find_part(tree->id + "." + id + (box ? ".box" : ""), r)) {
+		return false;
+	}
+	const TileRect g = skin->to_game(r);
+	gx               = g.x + g.w / 2;
+	gy               = g.y + g.h / 2;
+	const TileRect area(x + col_tree.x, y + col_tree.y, col_tree.w, col_tree.h);
+	return area.has_point(gx, gy);    // Not scrolled out of the column.
+}
+
+int Container_list_gump::strip_leftover(int gump_shape, bool& has_strip) {
+	const ShapeID      pic(gump_shape, 0, SF_GUMPS_VGA);
+	const Shape_frame* frame = pic.get_shape();
+	if (!frame) {
+		return -1;
+	}
+	TileRect area{};
+	int      cx = 0;
+	int      cy = 0;
+	Container_gump::get_layout(gump_shape, area, cx, cy);
+	read_gump_info(gump_shape, area, cx, cy);
+	int tdx;
+	int tdy;
+	Gump_skin::tick_centre(tdx, tdy);
+	const Gump_skin::Art_band band = Gump_skin::find_band(pic, cx + frame->get_xleft() + tdx, cy + frame->get_yabove() + tdy);
+	has_strip                      = band.top >= 0;
+	return band.leftover;
+}
+
+bool Container_list_gump::proportions_ok(std::string& why) const {
+	if (!themed || col_tree.w <= 0 || !skin) {
+		why = "not themed";
+		return false;
+	}
+	const int   body_w = col_tree.w + col_list.w + col_detail.w;    // Less two gaps.
+	const int   tol    = 2;                                         // Game pixels of rounding.
+	std::string out;
+	// The tree takes tree_pct of the body, the list list_pct of what is left.
+	const int gap_g = std::max(0, col_list.x - (col_tree.x + col_tree.w));
+	const int total = body_w + 2 * gap_g;
+	if (std::abs(col_tree.w * 100 - total * Mui_window::tree_pct) > tol * 100) {
+		out += " tree " + std::to_string(col_tree.w) + " of " + std::to_string(total);
+	}
+	const int rest = col_list.w + col_detail.w;
+	if (std::abs(col_list.w * 100 - rest * Mui_window::list_pct) > tol * 100) {
+		out += " list " + std::to_string(col_list.w) + " of " + std::to_string(rest);
+	}
+	// Rows as high as a control.
+	Image_window* iwin = gwin->get_win();
+	const float   s    = Mui_theme::ui_scale(iwin->get_display_width(), iwin->get_display_height(), Mui::menu_scale());
+	const auto    th   = Gump_theme::current();
+	const int     want = th ? std::max(1, static_cast<int>(std::lround(th->metrics.control_h * s))) : 0;
+	if (th && std::abs(col_row_h * skin_k - want) > skin_k) {
+		out += " row " + std::to_string(col_row_h * skin_k) + " vs control " + std::to_string(want);
+	}
+	why = out.empty() ? "tree " + std::to_string(col_tree.w) + " list " + std::to_string(col_list.w) + " detail "
+								+ std::to_string(col_detail.w) + " row " + std::to_string(col_row_h * skin_k)
+					  : out;
+	return out.empty();
+}
+
+int Container_list_gump::list_count() const {
+	return list->get_count();
+}
+
+bool Container_list_gump::paging_text_shown() const {
+	return list->count_line_shown();
+}
+
+// Does a press where an arrow was reach it (it must not when themed)?
+bool Container_list_gump::arrows_reachable() {
+	for (Gump_widget* w : {nav_prev, nav_next}) {
+		if (w) {
+			const TileRect r = w->get_rect();
+			if (on_button(r.x + r.w / 2, r.y + r.h / 2) == w) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+// Are there more rows than fit, so that the scroll controls have something to scroll?
+bool Container_list_gump::list_scrolls() const {
+	return list->get_count() > list->get_rows();
+}
+
+bool Container_list_gump::picture_centres_y(int& picture_cy, int& window_cy) const {
+	const Shape_frame* frame = get_shape();
+	if (!themed || !frame || win_h <= 0) {
+		return false;
+	}
+	picture_cy = y + pic_y - frame->get_yabove() + frame->get_height() / 2;
+	window_cy  = y + win_h / 2;
+	return true;
+}
+
+bool Container_list_gump::picture_rects(TileRect& body, TileRect& window) const {
+	if (!themed || win_w <= 0) {
+		return false;
+	}
+	body   = picture_body_rect();
+	window = TileRect(x, y, win_w, win_h);
+	return true;
 }
 /*
  *  Scrolling: the wheel anywhere on the gump scrolls the list.
  */
 
 bool Container_list_gump::mousewheel_up(int mx, int my) {
-	ignore_unused_variable_warning(mx, my);
+	if (themed && TileRect(x + col_tree.x, y + col_tree.y, col_tree.w, col_tree.h).has_point(mx, my)) {
+		tree_scroll = std::max(0, tree_scroll - 8 * skin_k);
+		gwin->set_all_dirty();
+		return true;
+	}
 	if (SDL_GetModState() & SDL_KMOD_ALT) {
 		list->page_up();
 	} else {
@@ -829,7 +1306,11 @@ bool Container_list_gump::mousewheel_up(int mx, int my) {
 }
 
 bool Container_list_gump::mousewheel_down(int mx, int my) {
-	ignore_unused_variable_warning(mx, my);
+	if (themed && TileRect(x + col_tree.x, y + col_tree.y, col_tree.w, col_tree.h).has_point(mx, my)) {
+		tree_scroll += 8 * skin_k;    // Clamped when painted.
+		gwin->set_all_dirty();
+		return true;
+	}
 	if (SDL_GetModState() & SDL_KMOD_ALT) {
 		list->page_down();
 	} else {

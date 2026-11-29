@@ -157,10 +157,23 @@ const char* Inv_names::fail_name(Inv_fail f) {
 	return "?";
 }
 
+bool Inv_model::is_hidden(const Game_object* obj) {
+	if (!obj) {
+		return false;
+	}
+	if (obj->get_info().get_ready_type() == ucont) {
+		return true;
+	}
+	return !obj->as_actor() && obj->get_flag(Obj_flags::invisible);
+}
+
 void Inv_model::collect_from(Actor* member, Container_game_object* cont, int depth, bool nearby) {
 	Object_iterator next(cont->get_objects());
 	Game_object*    obj;
 	while ((obj = next.get_next()) != nullptr) {
+		if (is_hidden(obj)) {
+			continue;
+		}
 		Inv_row row;
 		row.obj      = obj;
 		row.member   = member;

@@ -580,9 +580,10 @@ namespace {
 							  : "drawn as an X");
 			return;
 		}
-		if (sub == "expect-picture-centred" || sub == "expect-list-title") {
-			// expect-picture-centred bag:LABEL: the themed list view's picture is centred under
-			// its window (1 pixel). expect-list-title bag:LABEL TEXT: its title bar text.
+		if (sub == "expect-picture-centred" || sub == "expect-list-title" || sub == "expect-picture-side") {
+			// expect-picture-centred bag:LABEL: the themed list view's picture is level with the
+			// middle of its window (1 pixel), beside it and clear of it. expect-picture-side
+			// bag:LABEL left|right: which side. expect-list-title bag:LABEL TEXT: its title bar text.
 			std::string spec;
 			args >> spec;
 			auto* lg = dynamic_cast<Container_list_gump*>(Inv_test::gump_of(spec));
@@ -600,14 +601,129 @@ namespace {
 				report(lg->title_text() == text, "inv-gump list title " + text, lg->title_text());
 				return;
 			}
+			if (sub == "expect-picture-side") {
+				std::string want;
+				args >> want;
+				report(lg->picture_side_left() == (want == "left"), "inv-gump picture side " + want,
+					   lg->picture_side_left() ? "left" : "right");
+				return;
+			}
 			int pc = 0;
 			int wc = 0;
-			if (!lg->picture_centres(pc, wc)) {
+			TileRect body;
+			TileRect window;
+			if (!lg->picture_centres_y(pc, wc) || !lg->picture_rects(body, window)) {
 				fail("not themed");
 				return;
 			}
-			report(std::abs(pc - wc) <= 1, "inv-gump picture centred " + spec,
-				   "picture " + std::to_string(pc) + " window " + std::to_string(wc));
+			const bool clear = body.x + body.w <= window.x || body.x >= window.x + window.w;
+			report(std::abs(pc - wc) <= 1 && clear, "inv-gump picture centred " + spec,
+				   "centre " + std::to_string(pc) + " window " + std::to_string(wc) + ", picture x " + std::to_string(body.x) + "+"
+						   + std::to_string(body.w) + " window x " + std::to_string(window.x) + "+" + std::to_string(window.w));
+			return;
+		}
+		if (sub == "cv-tree-click" || sub == "cv-tree-toggle" || sub == "cv-expect") {
+			// cv-tree-click LIST NODE: a real click on the node's row in the list view's tree
+			// (cv-tree-toggle: on its +/- box); NODE is bag:LABEL or "top". cv-expect LIST
+			// what ...: nodes N | open NODE yes|no | selected NODE | shows NODE | rows N | no-arrows
+			// | no-paging | scrolls yes|no | has-box NODE yes|no.
+			std::string spec;
+			args >> spec;
+			auto* lg = dynamic_cast<Container_list_gump*>(Inv_test::gump_of(spec));
+			if (!lg) {
+				fail("no list view " + spec);
+				return;
+			}
+			gwin->set_all_dirty();
+			gwin->paint();
+			auto node_id = [&](const std::string& what) {
+				Container_game_object* bag = bag_of(what);
+				return bag ? lg->tree_node_of(bag) : std::string();
+			};
+			if (sub != "cv-expect") {
+				std::string what;
+				args >> what;
+				const std::string id = node_id(what);
+				int               gx = 0;
+				int               gy = 0;
+				if (id.empty() || !lg->tree_centre(id, sub == "cv-tree-toggle", gx, gy) || !click_game(lg, gx, gy)) {
+					fail("node not shown: " + what);
+				}
+				return;
+			}
+			std::string what;
+			args >> what;
+			if (what == "nodes") {
+				int want = 0;
+				args >> want;
+				report(lg->tree_node_count() == want, "cv nodes " + std::to_string(want), std::to_string(lg->tree_node_count()));
+			} else if (what == "open" || what == "has-box") {
+				std::string node;
+				std::string yes;
+				args >> node >> yes;
+				const std::string id  = node_id(node);
+				int               gx  = 0;
+				int               gy  = 0;
+				const bool        got = what == "open" ? lg->tree_is_open(id) : lg->tree_centre(id, true, gx, gy);
+				report(!id.empty() && got == (yes == "yes"), "cv " + what + " " + node + " " + yes, got ? "yes" : "no");
+			} else if (what == "selected" || what == "shows") {
+				std::string node;
+				args >> node;
+				Container_game_object* bag = bag_of(node);
+				const std::string      id  = node_id(node);
+				const bool             ok  = what == "selected" ? (!id.empty() && lg->tree_selected() == id)
+																: (bag != nullptr && lg->get_container() == bag);
+				report(ok, "cv " + what + " " + node,
+					   what == "selected" ? lg->tree_selected() : (lg->get_container() ? lg->get_container()->get_name() : "none"));
+			} else if (what == "rows") {
+				int want = 0;
+				args >> want;
+				report(lg->list_count() == want, "cv rows " + std::to_string(want), std::to_string(lg->list_count()));
+			} else if (what == "proportions") {
+				std::string why;
+				const bool  ok = lg->proportions_ok(why);
+				report(ok, "cv proportions (column rule, control-height rows)", why);
+			} else if (what == "no-arrows") {
+				report(!lg->arrows_reachable(), "cv no page arrows", lg->arrows_reachable() ? "arrow reachable" : "none");
+			} else if (what == "no-paging") {
+				report(!lg->paging_text_shown(), "cv no paging text", lg->paging_text_shown() ? "shown" : "none");
+			} else if (what == "scrolls") {
+				std::string yes;
+				args >> yes;
+				report(lg->list_scrolls() == (yes == "yes"), "cv list scrolls " + yes, lg->list_scrolls() ? "yes" : "no");
+			} else {
+				fail("unknown cv-expect " + what);
+			}
+			return;
+		}
+		if (sub == "expect-no-strip") {
+			// expect-no-strip: every container gump picture of the game (its checkmark's strip cleared
+			// as the themed views clear it) has no pixel of the strip's colours left in the strip's rows.
+			std::set<int>      seen;
+			std::ostringstream bad;
+			int                checked    = 0;
+			int                with_strip = 0;
+			for (int sh = 0; sh < 1400; sh++) {
+				const ShapeID base(sh, 0, SF_SHAPES_VGA);
+				const int     gump = base.get_info().get_gump_shape();
+				if (gump < 0 || !seen.insert(gump).second) {
+					continue;
+				}
+				bool      has  = false;
+				const int left = Container_list_gump::strip_leftover(gump, has);
+				if (left < 0) {
+					continue;
+				}
+				checked++;
+				with_strip += has ? 1 : 0;
+				if (left > 0) {
+					bad << " gump " << gump << " (shape " << sh << "): " << left << ";";
+				}
+			}
+			report(checked > 0 && bad.str().empty(),
+				   "inv-gump no strip pixels left in " + std::to_string(checked) + " container pictures ("
+						   + std::to_string(with_strip) + " with a strip)",
+				   bad.str());
 			return;
 		}
 		if (sub == "close-classic") {

@@ -1,0 +1,102 @@
+# mod: uicq
+# Before/after dumps (brief-container-view-r3, C and its Save / Load addendum): Save / Load and the
+# container list view (a backpack with nested bags) at the three sizes in Enhanced and Modern,
+# to ${SHOTS}/after/ba-<style>-<size>-<what>.png. Screenshots only; run once per build with run.sh.
+wait 1500
+inv-gump free-avatar
+pause-world on
+inv-party 1 2
+inv-gather 1 2
+inv-clear 0
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new pouch 802 0 1 bag:bag
+inv-new dagger 594 0 3 bag:pack
+set-config config/gameplay/menu_opacity none
+inv-gump container-view list
+display 960 600
+wait 600
+style ultima
+wait 300
+open journey
+wait 600
+shot ${SHOTS}/after/ba-enhanced-960x600-saveload.png
+close
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+shot ${SHOTS}/after/ba-enhanced-960x600-backpack.png
+inv-gump close-classic bag:pack
+wait 300
+display 960 600
+wait 600
+style modern
+wait 300
+open journey
+wait 600
+shot ${SHOTS}/after/ba-modern-960x600-saveload.png
+close
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+shot ${SHOTS}/after/ba-modern-960x600-backpack.png
+inv-gump close-classic bag:pack
+wait 300
+display 1146 480
+wait 600
+style ultima
+wait 300
+open journey
+wait 600
+shot ${SHOTS}/after/ba-enhanced-1146x480-saveload.png
+close
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+shot ${SHOTS}/after/ba-enhanced-1146x480-backpack.png
+inv-gump close-classic bag:pack
+wait 300
+display 1146 480
+wait 600
+style modern
+wait 300
+open journey
+wait 600
+shot ${SHOTS}/after/ba-modern-1146x480-saveload.png
+close
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+shot ${SHOTS}/after/ba-modern-1146x480-backpack.png
+inv-gump close-classic bag:pack
+wait 300
+display 1280 800
+wait 600
+style ultima
+wait 300
+open journey
+wait 600
+shot ${SHOTS}/after/ba-enhanced-1280x800-saveload.png
+close
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+shot ${SHOTS}/after/ba-enhanced-1280x800-backpack.png
+inv-gump close-classic bag:pack
+wait 300
+display 1280 800
+wait 600
+style modern
+wait 300
+open journey
+wait 600
+shot ${SHOTS}/after/ba-modern-1280x800-saveload.png
+close
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+shot ${SHOTS}/after/ba-modern-1280x800-backpack.png
+inv-gump close-classic bag:pack
+wait 300
+inv-gump container-view picture
+quit

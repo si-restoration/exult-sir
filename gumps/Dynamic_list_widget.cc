@@ -26,6 +26,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Dynamic_slider.h"
 #include "Gump.h"
 #include "Gump_skin.h"
+#include "Inv_model.h"
 #include "contain.h"
 #include "exult_flx.h"
 #include "gamewin.h"
@@ -116,6 +117,10 @@ Dynamic_list_widget::Dynamic_list_widget(Gump* par, const Dynamic_list_def& d)
 	if (def.source != 1) {
 		def.source = 0;
 	}
+	make_slider();
+}
+
+void Dynamic_list_widget::make_slider() {
 	// The scroll controls: a vertical Dynamic_slider to the right of the
 	// rows, its arrows at the top and bottom of the rows' column.
 	Dynamic_slider_def sd;
@@ -158,6 +163,25 @@ Dynamic_list_widget::Dynamic_list_widget(Gump* par, const Dynamic_list_def& d)
 	});
 }
 
+/*
+ *  Move and resize the rows (a host that lays the list out itself, e.g.
+ *  the themed container view); the scroll controls follow.
+ */
+
+void Dynamic_list_widget::set_geometry(int px, int py, int width, int rows_, int row_h) {
+	if (px == x && py == y && width == def.width && rows_ == def.rows && row_h == def.row_height) {
+		return;
+	}
+	def.pos_x      = px;
+	def.pos_y      = py;
+	def.width      = width;
+	def.rows       = std::max(1, rows_);
+	def.row_height = std::max(1, row_h);
+	set_pos(px, py);
+	make_slider();
+	update_slider();
+}
+
 Dynamic_list_widget::~Dynamic_list_widget() = default;
 
 Gump_widget* Dynamic_list_widget::clone(Gump* par) {
@@ -170,7 +194,7 @@ Gump_widget* Dynamic_list_widget::clone(Gump* par) {
 
 TileRect Dynamic_list_widget::get_rect() const {
 	int h = def.rows * def.row_height;
-	if (def.flags & DYNLIST_COUNT_LINE) {
+	if ((def.flags & DYNLIST_COUNT_LINE) && show_count) {
 		h += 2 + sman->get_text_height(count_font);
 	}
 	TileRect r(0, 0, def.width + 15, h);
@@ -202,7 +226,7 @@ void Dynamic_list_widget::sync_rows() {
 		Object_iterator next(cont->get_objects());
 		Game_object*    obj;
 		while ((obj = next.get_next()) != nullptr) {
-			if (obj->get_shape()) {
+			if (obj->get_shape() && !(hide_hidden && Inv_model::is_hidden(obj))) {
 				sig.push_back(Row_sig{obj, obj->get_shapenum(), obj->get_framenum(), obj->get_quantity()});
 			}
 		}
@@ -950,7 +974,7 @@ void Dynamic_list_widget::paint_skin(Gump_skin& skin) {
 			const TileRect name_r(sx + name_x, ry, std::max(0, name_w), def.row_height);
 			skin.text(row.text, sx + name_x, cy, 0, 2, font, fg, bg, &name_r);
 		}
-		if (def.flags & DYNLIST_COUNT_LINE) {
+		if ((def.flags & DYNLIST_COUNT_LINE) && show_count) {
 			char buf[64];
 			snprintf(buf, sizeof(buf), "%d-%d %s %d", first + 1, std::min(first + def.rows, count), Strings::of(), count);
 			skin.text(

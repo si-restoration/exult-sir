@@ -1535,6 +1535,9 @@ void Mui_grid::measure(Mui_painter& p, int avail_w, int& w, int& h) {
 	ch             = p.px(card_h);
 	gapx           = p.px(metrics(p).gap * 2);
 	cols           = std::max(1, (avail_w + gapx) / std::max(1, cw + gapx));
+	if (fill_width) {
+		cw = std::max(cw, (avail_w + gapx) / cols - gapx);
+	}
 	const int rows = (count + cols - 1) / cols;
 	w              = avail_w;
 	h              = rows > 0 ? rows * (ch + gapx) - gapx : 0;

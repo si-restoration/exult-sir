@@ -527,6 +527,7 @@ public:
 	int                                                           count;
 	float                                                         card_w, card_h;    // Reference px.
 	int                                                           selected = -1;
+	bool fill_width = false;    // Widen the cards so the columns fill the width (no empty strip at the right).
 	std::function<void(Mui_painter&, int, const TileRect&, bool)> paint_card;
 	std::function<void(int)>                                      on_select;
 	std::function<void(int)>                                      on_activate;

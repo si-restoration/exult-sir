@@ -135,6 +135,12 @@ class Inv_model {
 	void collect_nearby();
 
 public:
+	// Things the player never sees: the usecode container (the engine's own bookkeeping
+	// container, found the way Container_game_object::add_quantity finds it, by the ready
+	// type of its shape) and any item marked invisible. The model leaves them, and what
+	// they hold, out of every view and count.
+	static bool is_hidden(const Game_object* obj);
+
 	Inv_model()                            = default;
 	Inv_model(const Inv_model&)            = delete;
 	Inv_model& operator=(const Inv_model&) = delete;

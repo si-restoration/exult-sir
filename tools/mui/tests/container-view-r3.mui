@@ -1,0 +1,673 @@
+# mod: uicq
+# timeout: 600
+# Container list view, round 3 (A, B, C, D of brief-container-view-r3): at 960x600, 1146x480 and
+# 1280x800, in Enhanced (ultima) and Modern, a backpack with nested bags, a chest and a crate.
+#  A  the picture is outside the window, on its left, its middle level with the window's (1 game
+#     pixel), clear of the window; on the right where the left has no room.
+#  B  no page arrows and no "N-M of T" line; the left column is a +/- tree of the container and the
+#     containers in it; clicking a node shows its items; the +/- box opens and closes it; the list
+#     scrolls when it holds more than fits.
+#  C  the window has the Quest Journal's aspect ratio and title bar, the column rule (tree 22%, list
+#     46% of the rest) and rows as high as a control (inv-gump cv-expect proportions).
+#  D  no pixel of the checkmark strip's colours is left in any container picture of the game.
+# Dumps: ${SHOTS}/after/cv3-<style>-<size>-<what>.png. Run with run.sh.
+wait 1500
+inv-gump free-avatar
+pause-world on
+inv-party 1 2
+inv-gather 1 2
+inv-clear 0
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new pouch 802 0 1 bag:bag
+inv-new bag2 802 0 1 bag:pack
+inv-new sword 599 0 1 bag:bag
+inv-new dagger 594 0 3 bag:pack
+inv-new chest 800 0 1 world
+inv-new crate 804 0 1 world
+inv-new barrel 819 0 1 world
+inv-new drawers 416 0 1 world
+inv-new k1 594 0 1 bag:chest
+inv-new k2 594 0 1 bag:chest
+inv-new k3 594 0 1 bag:chest
+inv-new k4 594 0 1 bag:chest
+inv-new k5 594 0 1 bag:chest
+inv-new k6 594 0 1 bag:chest
+inv-new k7 594 0 1 bag:chest
+inv-new k8 594 0 1 bag:chest
+inv-new k9 594 0 1 bag:chest
+inv-new k10 594 0 1 bag:chest
+inv-new k11 594 0 1 bag:chest
+inv-new k12 594 0 1 bag:chest
+inv-new k13 594 0 1 bag:chest
+inv-new k14 594 0 1 bag:chest
+inv-new k15 594 0 1 bag:chest
+inv-new k16 594 0 1 bag:chest
+inv-new k17 594 0 1 bag:chest
+inv-new k18 594 0 1 bag:chest
+inv-new k19 594 0 1 bag:chest
+inv-new k20 594 0 1 bag:chest
+inv-new k21 594 0 1 bag:chest
+inv-new k22 594 0 1 bag:chest
+inv-new k23 594 0 1 bag:chest
+inv-new k24 594 0 1 bag:chest
+inv-new k25 594 0 1 bag:chest
+inv-new k26 594 0 1 bag:chest
+inv-new k27 594 0 1 bag:chest
+inv-new k28 594 0 1 bag:chest
+inv-new k29 594 0 1 bag:chest
+inv-new k30 594 0 1 bag:chest
+inv-new rope 810 0 1 bag:crate
+inv-new key 641 0 1 bag:crate
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/inventory_group_by none
+inv-gump container-view list
+inv-gump expect-no-strip
+# ===== Enhanced 960x600
+display 960 600
+wait 600
+style ultima
+wait 300
+open quests
+wait 500
+expect-frame-metrics search
+frame-metrics-store journal
+close
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+expect-frame-metrics bag:pack nosearch
+frame-metrics-same journal bag:pack
+expect-aspect-near journal 4 bag:pack
+inv-gump expect-picture-centred bag:pack
+inv-gump expect-picture-side bag:pack left
+inv-gump expect-list-title bag:pack Newbie: Backpack
+inv-gump cv-expect bag:pack nodes 4
+inv-gump cv-expect bag:pack no-arrows
+inv-gump cv-expect bag:pack no-paging
+inv-gump cv-expect bag:pack proportions
+inv-gump cv-expect bag:pack rows 3
+inv-gump cv-expect bag:pack shows bag:pack
+inv-gump cv-expect bag:pack selected bag:pack
+inv-gump cv-expect bag:pack open bag:pack yes
+inv-gump cv-expect bag:pack open bag:bag yes
+shot ${SHOTS}/after/cv3-enhanced-960x600-backpack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag shows bag:bag
+inv-gump cv-expect bag:bag selected bag:bag
+inv-gump cv-expect bag:bag rows 2
+inv-gump cv-expect bag:bag open bag:bag no
+inv-gump cv-expect bag:bag has-box bag:pouch no
+inv-gump expect-picture-centred bag:bag
+inv-gump expect-list-title bag:bag Newbie: Bag
+shot ${SHOTS}/after/cv3-enhanced-960x600-bag-collapsed.png
+inv-gump cv-tree-toggle bag:bag bag:bag
+wait 300
+inv-gump cv-expect bag:bag open bag:bag yes
+inv-gump cv-expect bag:bag has-box bag:pouch yes
+inv-gump cv-tree-click bag:bag bag:pouch
+wait 400
+inv-gump cv-expect bag:pouch shows bag:pouch
+inv-gump cv-expect bag:pouch selected bag:pouch
+inv-gump cv-expect bag:pouch rows 0
+shot ${SHOTS}/after/cv3-enhanced-960x600-pouch.png
+inv-gump cv-tree-click bag:pouch bag:pack
+wait 400
+inv-gump cv-expect bag:pack shows bag:pack
+inv-gump cv-expect bag:pack open bag:pack no
+inv-gump cv-tree-toggle bag:pack bag:pack
+wait 300
+inv-gump cv-expect bag:pack open bag:pack yes
+inv-gump cv-expect bag:pack rows 3
+inv-gump close-classic bag:pack
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+expect-frame-metrics bag:chest nosearch
+frame-metrics-same journal bag:chest
+expect-aspect-near journal 4 bag:chest
+inv-gump expect-picture-centred bag:chest
+inv-gump expect-picture-side bag:chest left
+inv-gump cv-expect bag:chest nodes 1
+inv-gump cv-expect bag:chest no-arrows
+inv-gump cv-expect bag:chest no-paging
+inv-gump cv-expect bag:chest proportions
+inv-gump cv-expect bag:chest rows 30
+inv-gump cv-expect bag:chest scrolls yes
+shot ${SHOTS}/after/cv3-enhanced-960x600-chest.png
+inv-gump close-classic bag:chest
+wait 300
+inv-gump open-classic bag:crate
+wait 700
+expect-frame-metrics bag:crate nosearch
+frame-metrics-same journal bag:crate
+expect-aspect-near journal 4 bag:crate
+inv-gump expect-picture-centred bag:crate
+inv-gump cv-expect bag:crate nodes 1
+inv-gump cv-expect bag:crate no-arrows
+inv-gump cv-expect bag:crate proportions
+inv-gump cv-expect bag:crate rows 2
+inv-gump cv-expect bag:crate scrolls no
+shot ${SHOTS}/after/cv3-enhanced-960x600-crate.png
+inv-gump close-classic bag:crate
+wait 300
+inv-gump open-classic bag:barrel
+wait 500
+inv-gump expect-picture-centred bag:barrel
+shot ${SHOTS}/after/cv3-enhanced-960x600-barrel.png
+inv-gump close-classic bag:barrel
+wait 300
+inv-gump open-classic bag:drawers
+wait 500
+inv-gump expect-picture-centred bag:drawers
+shot ${SHOTS}/after/cv3-enhanced-960x600-drawers.png
+inv-gump close-classic bag:drawers
+wait 300
+# ===== Modern 960x600
+display 960 600
+wait 600
+style modern
+wait 300
+open quests
+wait 500
+expect-frame-metrics search
+frame-metrics-store journal
+close
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+expect-frame-metrics bag:pack nosearch
+frame-metrics-same journal bag:pack
+expect-aspect-near journal 4 bag:pack
+inv-gump expect-picture-centred bag:pack
+inv-gump expect-picture-side bag:pack left
+inv-gump expect-list-title bag:pack Newbie: Backpack
+inv-gump cv-expect bag:pack nodes 4
+inv-gump cv-expect bag:pack no-arrows
+inv-gump cv-expect bag:pack no-paging
+inv-gump cv-expect bag:pack proportions
+inv-gump cv-expect bag:pack rows 3
+inv-gump cv-expect bag:pack shows bag:pack
+inv-gump cv-expect bag:pack selected bag:pack
+inv-gump cv-expect bag:pack open bag:pack yes
+inv-gump cv-expect bag:pack open bag:bag yes
+shot ${SHOTS}/after/cv3-modern-960x600-backpack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag shows bag:bag
+inv-gump cv-expect bag:bag selected bag:bag
+inv-gump cv-expect bag:bag rows 2
+inv-gump cv-expect bag:bag open bag:bag no
+inv-gump cv-expect bag:bag has-box bag:pouch no
+inv-gump expect-picture-centred bag:bag
+inv-gump expect-list-title bag:bag Newbie: Bag
+shot ${SHOTS}/after/cv3-modern-960x600-bag-collapsed.png
+inv-gump cv-tree-toggle bag:bag bag:bag
+wait 300
+inv-gump cv-expect bag:bag open bag:bag yes
+inv-gump cv-expect bag:bag has-box bag:pouch yes
+inv-gump cv-tree-click bag:bag bag:pouch
+wait 400
+inv-gump cv-expect bag:pouch shows bag:pouch
+inv-gump cv-expect bag:pouch selected bag:pouch
+inv-gump cv-expect bag:pouch rows 0
+shot ${SHOTS}/after/cv3-modern-960x600-pouch.png
+inv-gump cv-tree-click bag:pouch bag:pack
+wait 400
+inv-gump cv-expect bag:pack shows bag:pack
+inv-gump cv-expect bag:pack open bag:pack no
+inv-gump cv-tree-toggle bag:pack bag:pack
+wait 300
+inv-gump cv-expect bag:pack open bag:pack yes
+inv-gump cv-expect bag:pack rows 3
+inv-gump close-classic bag:pack
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+expect-frame-metrics bag:chest nosearch
+frame-metrics-same journal bag:chest
+expect-aspect-near journal 4 bag:chest
+inv-gump expect-picture-centred bag:chest
+inv-gump expect-picture-side bag:chest left
+inv-gump cv-expect bag:chest nodes 1
+inv-gump cv-expect bag:chest no-arrows
+inv-gump cv-expect bag:chest no-paging
+inv-gump cv-expect bag:chest proportions
+inv-gump cv-expect bag:chest rows 30
+inv-gump cv-expect bag:chest scrolls yes
+shot ${SHOTS}/after/cv3-modern-960x600-chest.png
+inv-gump close-classic bag:chest
+wait 300
+inv-gump open-classic bag:crate
+wait 700
+expect-frame-metrics bag:crate nosearch
+frame-metrics-same journal bag:crate
+expect-aspect-near journal 4 bag:crate
+inv-gump expect-picture-centred bag:crate
+inv-gump cv-expect bag:crate nodes 1
+inv-gump cv-expect bag:crate no-arrows
+inv-gump cv-expect bag:crate proportions
+inv-gump cv-expect bag:crate rows 2
+inv-gump cv-expect bag:crate scrolls no
+shot ${SHOTS}/after/cv3-modern-960x600-crate.png
+inv-gump close-classic bag:crate
+wait 300
+inv-gump open-classic bag:barrel
+wait 500
+inv-gump expect-picture-centred bag:barrel
+shot ${SHOTS}/after/cv3-modern-960x600-barrel.png
+inv-gump close-classic bag:barrel
+wait 300
+inv-gump open-classic bag:drawers
+wait 500
+inv-gump expect-picture-centred bag:drawers
+shot ${SHOTS}/after/cv3-modern-960x600-drawers.png
+inv-gump close-classic bag:drawers
+wait 300
+# ===== Enhanced 1146x480
+display 1146 480
+wait 600
+style ultima
+wait 300
+open quests
+wait 500
+expect-frame-metrics search
+frame-metrics-store journal
+close
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+expect-frame-metrics bag:pack nosearch
+frame-metrics-same journal bag:pack
+expect-aspect-near journal 4 bag:pack
+inv-gump expect-picture-centred bag:pack
+inv-gump expect-picture-side bag:pack left
+inv-gump expect-list-title bag:pack Newbie: Backpack
+inv-gump cv-expect bag:pack nodes 4
+inv-gump cv-expect bag:pack no-arrows
+inv-gump cv-expect bag:pack no-paging
+inv-gump cv-expect bag:pack proportions
+inv-gump cv-expect bag:pack rows 3
+inv-gump cv-expect bag:pack shows bag:pack
+inv-gump cv-expect bag:pack selected bag:pack
+inv-gump cv-expect bag:pack open bag:pack yes
+inv-gump cv-expect bag:pack open bag:bag yes
+shot ${SHOTS}/after/cv3-enhanced-1146x480-backpack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag shows bag:bag
+inv-gump cv-expect bag:bag selected bag:bag
+inv-gump cv-expect bag:bag rows 2
+inv-gump cv-expect bag:bag open bag:bag no
+inv-gump cv-expect bag:bag has-box bag:pouch no
+inv-gump expect-picture-centred bag:bag
+inv-gump expect-list-title bag:bag Newbie: Bag
+shot ${SHOTS}/after/cv3-enhanced-1146x480-bag-collapsed.png
+inv-gump cv-tree-toggle bag:bag bag:bag
+wait 300
+inv-gump cv-expect bag:bag open bag:bag yes
+inv-gump cv-expect bag:bag has-box bag:pouch yes
+inv-gump cv-tree-click bag:bag bag:pouch
+wait 400
+inv-gump cv-expect bag:pouch shows bag:pouch
+inv-gump cv-expect bag:pouch selected bag:pouch
+inv-gump cv-expect bag:pouch rows 0
+shot ${SHOTS}/after/cv3-enhanced-1146x480-pouch.png
+inv-gump cv-tree-click bag:pouch bag:pack
+wait 400
+inv-gump cv-expect bag:pack shows bag:pack
+inv-gump cv-expect bag:pack open bag:pack no
+inv-gump cv-tree-toggle bag:pack bag:pack
+wait 300
+inv-gump cv-expect bag:pack open bag:pack yes
+inv-gump cv-expect bag:pack rows 3
+inv-gump close-classic bag:pack
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+expect-frame-metrics bag:chest nosearch
+frame-metrics-same journal bag:chest
+expect-aspect-near journal 4 bag:chest
+inv-gump expect-picture-centred bag:chest
+inv-gump expect-picture-side bag:chest left
+inv-gump cv-expect bag:chest nodes 1
+inv-gump cv-expect bag:chest no-arrows
+inv-gump cv-expect bag:chest no-paging
+inv-gump cv-expect bag:chest proportions
+inv-gump cv-expect bag:chest rows 30
+inv-gump cv-expect bag:chest scrolls yes
+shot ${SHOTS}/after/cv3-enhanced-1146x480-chest.png
+inv-gump close-classic bag:chest
+wait 300
+inv-gump open-classic bag:crate
+wait 700
+expect-frame-metrics bag:crate nosearch
+frame-metrics-same journal bag:crate
+expect-aspect-near journal 4 bag:crate
+inv-gump expect-picture-centred bag:crate
+inv-gump cv-expect bag:crate nodes 1
+inv-gump cv-expect bag:crate no-arrows
+inv-gump cv-expect bag:crate proportions
+inv-gump cv-expect bag:crate rows 2
+inv-gump cv-expect bag:crate scrolls no
+shot ${SHOTS}/after/cv3-enhanced-1146x480-crate.png
+inv-gump close-classic bag:crate
+wait 300
+inv-gump open-classic bag:barrel
+wait 500
+inv-gump expect-picture-centred bag:barrel
+shot ${SHOTS}/after/cv3-enhanced-1146x480-barrel.png
+inv-gump close-classic bag:barrel
+wait 300
+inv-gump open-classic bag:drawers
+wait 500
+inv-gump expect-picture-centred bag:drawers
+shot ${SHOTS}/after/cv3-enhanced-1146x480-drawers.png
+inv-gump close-classic bag:drawers
+wait 300
+# ===== Modern 1146x480
+display 1146 480
+wait 600
+style modern
+wait 300
+open quests
+wait 500
+expect-frame-metrics search
+frame-metrics-store journal
+close
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+expect-frame-metrics bag:pack nosearch
+frame-metrics-same journal bag:pack
+expect-aspect-near journal 4 bag:pack
+inv-gump expect-picture-centred bag:pack
+inv-gump expect-picture-side bag:pack left
+inv-gump expect-list-title bag:pack Newbie: Backpack
+inv-gump cv-expect bag:pack nodes 4
+inv-gump cv-expect bag:pack no-arrows
+inv-gump cv-expect bag:pack no-paging
+inv-gump cv-expect bag:pack proportions
+inv-gump cv-expect bag:pack rows 3
+inv-gump cv-expect bag:pack shows bag:pack
+inv-gump cv-expect bag:pack selected bag:pack
+inv-gump cv-expect bag:pack open bag:pack yes
+inv-gump cv-expect bag:pack open bag:bag yes
+shot ${SHOTS}/after/cv3-modern-1146x480-backpack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag shows bag:bag
+inv-gump cv-expect bag:bag selected bag:bag
+inv-gump cv-expect bag:bag rows 2
+inv-gump cv-expect bag:bag open bag:bag no
+inv-gump cv-expect bag:bag has-box bag:pouch no
+inv-gump expect-picture-centred bag:bag
+inv-gump expect-list-title bag:bag Newbie: Bag
+shot ${SHOTS}/after/cv3-modern-1146x480-bag-collapsed.png
+inv-gump cv-tree-toggle bag:bag bag:bag
+wait 300
+inv-gump cv-expect bag:bag open bag:bag yes
+inv-gump cv-expect bag:bag has-box bag:pouch yes
+inv-gump cv-tree-click bag:bag bag:pouch
+wait 400
+inv-gump cv-expect bag:pouch shows bag:pouch
+inv-gump cv-expect bag:pouch selected bag:pouch
+inv-gump cv-expect bag:pouch rows 0
+shot ${SHOTS}/after/cv3-modern-1146x480-pouch.png
+inv-gump cv-tree-click bag:pouch bag:pack
+wait 400
+inv-gump cv-expect bag:pack shows bag:pack
+inv-gump cv-expect bag:pack open bag:pack no
+inv-gump cv-tree-toggle bag:pack bag:pack
+wait 300
+inv-gump cv-expect bag:pack open bag:pack yes
+inv-gump cv-expect bag:pack rows 3
+inv-gump close-classic bag:pack
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+expect-frame-metrics bag:chest nosearch
+frame-metrics-same journal bag:chest
+expect-aspect-near journal 4 bag:chest
+inv-gump expect-picture-centred bag:chest
+inv-gump expect-picture-side bag:chest left
+inv-gump cv-expect bag:chest nodes 1
+inv-gump cv-expect bag:chest no-arrows
+inv-gump cv-expect bag:chest no-paging
+inv-gump cv-expect bag:chest proportions
+inv-gump cv-expect bag:chest rows 30
+inv-gump cv-expect bag:chest scrolls yes
+shot ${SHOTS}/after/cv3-modern-1146x480-chest.png
+inv-gump close-classic bag:chest
+wait 300
+inv-gump open-classic bag:crate
+wait 700
+expect-frame-metrics bag:crate nosearch
+frame-metrics-same journal bag:crate
+expect-aspect-near journal 4 bag:crate
+inv-gump expect-picture-centred bag:crate
+inv-gump cv-expect bag:crate nodes 1
+inv-gump cv-expect bag:crate no-arrows
+inv-gump cv-expect bag:crate proportions
+inv-gump cv-expect bag:crate rows 2
+inv-gump cv-expect bag:crate scrolls no
+shot ${SHOTS}/after/cv3-modern-1146x480-crate.png
+inv-gump close-classic bag:crate
+wait 300
+inv-gump open-classic bag:barrel
+wait 500
+inv-gump expect-picture-centred bag:barrel
+shot ${SHOTS}/after/cv3-modern-1146x480-barrel.png
+inv-gump close-classic bag:barrel
+wait 300
+inv-gump open-classic bag:drawers
+wait 500
+inv-gump expect-picture-centred bag:drawers
+shot ${SHOTS}/after/cv3-modern-1146x480-drawers.png
+inv-gump close-classic bag:drawers
+wait 300
+# ===== Enhanced 1280x800
+display 1280 800
+wait 600
+style ultima
+wait 300
+open quests
+wait 500
+expect-frame-metrics search
+frame-metrics-store journal
+close
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+expect-frame-metrics bag:pack nosearch
+frame-metrics-same journal bag:pack
+expect-aspect-near journal 4 bag:pack
+inv-gump expect-picture-centred bag:pack
+inv-gump expect-picture-side bag:pack left
+inv-gump expect-list-title bag:pack Newbie: Backpack
+inv-gump cv-expect bag:pack nodes 4
+inv-gump cv-expect bag:pack no-arrows
+inv-gump cv-expect bag:pack no-paging
+inv-gump cv-expect bag:pack proportions
+inv-gump cv-expect bag:pack rows 3
+inv-gump cv-expect bag:pack shows bag:pack
+inv-gump cv-expect bag:pack selected bag:pack
+inv-gump cv-expect bag:pack open bag:pack yes
+inv-gump cv-expect bag:pack open bag:bag yes
+shot ${SHOTS}/after/cv3-enhanced-1280x800-backpack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag shows bag:bag
+inv-gump cv-expect bag:bag selected bag:bag
+inv-gump cv-expect bag:bag rows 2
+inv-gump cv-expect bag:bag open bag:bag no
+inv-gump cv-expect bag:bag has-box bag:pouch no
+inv-gump expect-picture-centred bag:bag
+inv-gump expect-list-title bag:bag Newbie: Bag
+shot ${SHOTS}/after/cv3-enhanced-1280x800-bag-collapsed.png
+inv-gump cv-tree-toggle bag:bag bag:bag
+wait 300
+inv-gump cv-expect bag:bag open bag:bag yes
+inv-gump cv-expect bag:bag has-box bag:pouch yes
+inv-gump cv-tree-click bag:bag bag:pouch
+wait 400
+inv-gump cv-expect bag:pouch shows bag:pouch
+inv-gump cv-expect bag:pouch selected bag:pouch
+inv-gump cv-expect bag:pouch rows 0
+shot ${SHOTS}/after/cv3-enhanced-1280x800-pouch.png
+inv-gump cv-tree-click bag:pouch bag:pack
+wait 400
+inv-gump cv-expect bag:pack shows bag:pack
+inv-gump cv-expect bag:pack open bag:pack no
+inv-gump cv-tree-toggle bag:pack bag:pack
+wait 300
+inv-gump cv-expect bag:pack open bag:pack yes
+inv-gump cv-expect bag:pack rows 3
+inv-gump close-classic bag:pack
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+expect-frame-metrics bag:chest nosearch
+frame-metrics-same journal bag:chest
+expect-aspect-near journal 4 bag:chest
+inv-gump expect-picture-centred bag:chest
+inv-gump expect-picture-side bag:chest left
+inv-gump cv-expect bag:chest nodes 1
+inv-gump cv-expect bag:chest no-arrows
+inv-gump cv-expect bag:chest no-paging
+inv-gump cv-expect bag:chest proportions
+inv-gump cv-expect bag:chest rows 30
+inv-gump cv-expect bag:chest scrolls yes
+shot ${SHOTS}/after/cv3-enhanced-1280x800-chest.png
+inv-gump close-classic bag:chest
+wait 300
+inv-gump open-classic bag:crate
+wait 700
+expect-frame-metrics bag:crate nosearch
+frame-metrics-same journal bag:crate
+expect-aspect-near journal 4 bag:crate
+inv-gump expect-picture-centred bag:crate
+inv-gump cv-expect bag:crate nodes 1
+inv-gump cv-expect bag:crate no-arrows
+inv-gump cv-expect bag:crate proportions
+inv-gump cv-expect bag:crate rows 2
+inv-gump cv-expect bag:crate scrolls no
+shot ${SHOTS}/after/cv3-enhanced-1280x800-crate.png
+inv-gump close-classic bag:crate
+wait 300
+inv-gump open-classic bag:barrel
+wait 500
+inv-gump expect-picture-centred bag:barrel
+shot ${SHOTS}/after/cv3-enhanced-1280x800-barrel.png
+inv-gump close-classic bag:barrel
+wait 300
+inv-gump open-classic bag:drawers
+wait 500
+inv-gump expect-picture-centred bag:drawers
+shot ${SHOTS}/after/cv3-enhanced-1280x800-drawers.png
+inv-gump close-classic bag:drawers
+wait 300
+# ===== Modern 1280x800
+display 1280 800
+wait 600
+style modern
+wait 300
+open quests
+wait 500
+expect-frame-metrics search
+frame-metrics-store journal
+close
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+expect-frame-metrics bag:pack nosearch
+frame-metrics-same journal bag:pack
+expect-aspect-near journal 4 bag:pack
+inv-gump expect-picture-centred bag:pack
+inv-gump expect-picture-side bag:pack left
+inv-gump expect-list-title bag:pack Newbie: Backpack
+inv-gump cv-expect bag:pack nodes 4
+inv-gump cv-expect bag:pack no-arrows
+inv-gump cv-expect bag:pack no-paging
+inv-gump cv-expect bag:pack proportions
+inv-gump cv-expect bag:pack rows 3
+inv-gump cv-expect bag:pack shows bag:pack
+inv-gump cv-expect bag:pack selected bag:pack
+inv-gump cv-expect bag:pack open bag:pack yes
+inv-gump cv-expect bag:pack open bag:bag yes
+shot ${SHOTS}/after/cv3-modern-1280x800-backpack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag shows bag:bag
+inv-gump cv-expect bag:bag selected bag:bag
+inv-gump cv-expect bag:bag rows 2
+inv-gump cv-expect bag:bag open bag:bag no
+inv-gump cv-expect bag:bag has-box bag:pouch no
+inv-gump expect-picture-centred bag:bag
+inv-gump expect-list-title bag:bag Newbie: Bag
+shot ${SHOTS}/after/cv3-modern-1280x800-bag-collapsed.png
+inv-gump cv-tree-toggle bag:bag bag:bag
+wait 300
+inv-gump cv-expect bag:bag open bag:bag yes
+inv-gump cv-expect bag:bag has-box bag:pouch yes
+inv-gump cv-tree-click bag:bag bag:pouch
+wait 400
+inv-gump cv-expect bag:pouch shows bag:pouch
+inv-gump cv-expect bag:pouch selected bag:pouch
+inv-gump cv-expect bag:pouch rows 0
+shot ${SHOTS}/after/cv3-modern-1280x800-pouch.png
+inv-gump cv-tree-click bag:pouch bag:pack
+wait 400
+inv-gump cv-expect bag:pack shows bag:pack
+inv-gump cv-expect bag:pack open bag:pack no
+inv-gump cv-tree-toggle bag:pack bag:pack
+wait 300
+inv-gump cv-expect bag:pack open bag:pack yes
+inv-gump cv-expect bag:pack rows 3
+inv-gump close-classic bag:pack
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+expect-frame-metrics bag:chest nosearch
+frame-metrics-same journal bag:chest
+expect-aspect-near journal 4 bag:chest
+inv-gump expect-picture-centred bag:chest
+inv-gump expect-picture-side bag:chest left
+inv-gump cv-expect bag:chest nodes 1
+inv-gump cv-expect bag:chest no-arrows
+inv-gump cv-expect bag:chest no-paging
+inv-gump cv-expect bag:chest proportions
+inv-gump cv-expect bag:chest rows 30
+inv-gump cv-expect bag:chest scrolls yes
+shot ${SHOTS}/after/cv3-modern-1280x800-chest.png
+inv-gump close-classic bag:chest
+wait 300
+inv-gump open-classic bag:crate
+wait 700
+expect-frame-metrics bag:crate nosearch
+frame-metrics-same journal bag:crate
+expect-aspect-near journal 4 bag:crate
+inv-gump expect-picture-centred bag:crate
+inv-gump cv-expect bag:crate nodes 1
+inv-gump cv-expect bag:crate no-arrows
+inv-gump cv-expect bag:crate proportions
+inv-gump cv-expect bag:crate rows 2
+inv-gump cv-expect bag:crate scrolls no
+shot ${SHOTS}/after/cv3-modern-1280x800-crate.png
+inv-gump close-classic bag:crate
+wait 300
+inv-gump open-classic bag:barrel
+wait 500
+inv-gump expect-picture-centred bag:barrel
+shot ${SHOTS}/after/cv3-modern-1280x800-barrel.png
+inv-gump close-classic bag:barrel
+wait 300
+inv-gump open-classic bag:drawers
+wait 500
+inv-gump expect-picture-centred bag:drawers
+shot ${SHOTS}/after/cv3-modern-1280x800-drawers.png
+inv-gump close-classic bag:drawers
+wait 300
+inv-gump container-view picture
+quit
