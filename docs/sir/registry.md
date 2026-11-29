@@ -215,3 +215,15 @@ Gamepad support, part 1 (world play and map). Branch `feature/controller`, cut f
 | Save files | none | |
 | `flx.in` entries | none | |
 | Patch-folder data files | `controller_map.txt` (optional) | Missing file means the bundled map. |
+---
+## 12. weather-drops block (30 Nov 2026, Systems stream)
+Larger, better rain and snow. Branch `feature/weather-drops`, cut from `sir-integration` with `feature/weather-cheat` merged (it uses the cheat window's weather buttons to take its comparison shots). It follows `shaded-light` (the drops keep being lit through `Shaded_light::begin_particles`).
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x1120-0x113F | 32 ids, taken from the unassigned range after `weather-cheat` (0x1100-0x111F). 0x1120-0x112C used: size, density, fall speed, wind, splashes rows with help, and Classic, Larger, Large. |
+| Key actions | none | |
+| Config prefix | `config/video/weather_drops/*` | Keys: `size` (classic, larger, large), `density`, `speed`, `wind`, `splashes`. Defaults leave the game's own drops. Each key is in `data/mui_config_keys.txt`. |
+| Usecode intrinsics | none | |
+| Save files | none | |
+| `flx.in` entries | none | |
+| Patch-folder data files | none | |
