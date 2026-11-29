@@ -258,3 +258,4 @@ Branch `feature/valuables-purse`. The purse row in the inventory tree reads `Pur
 |---|---|---|
 | exultmsg ids | 0x1160-0x116F | 16 ids; 0x1160 used. |
 | Key actions, config keys, usecode intrinsics, save files, `flx.in` entries | none | |
+Signatures as built on `feature/tools-bar` (replace the two lines above): `Quick_slots::view(int npc, Quick_world&)` and `Quick_slots::use(int npc, int slot, Quick_world&)` take the NPC number; the bar's own `std::vector<Slot_view> quick_view()`, `int selected_npc() const`, `void next_member()`, `focus_move(int)` and `activate_focus()` work on the selected character. Exultmsg ids used: 0xEC0-0xEC7, 0xEE0-0xEE5.
