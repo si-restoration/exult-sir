@@ -672,7 +672,7 @@ namespace {
 			// cv-tree-click LIST NODE: a real click on the node's row in the list view's tree
 			// (cv-tree-toggle: on its +/- box); NODE is bag:LABEL or "top". cv-expect LIST
 			// what ...: nodes N | open NODE yes|no | selected NODE | shows NODE | rows N | no-arrows
-			// | no-paging | scrolls yes|no | has-box NODE yes|no.
+			// | no-paging | inside | scrolls yes|no | has-box NODE yes|no.
 			std::string spec;
 			args >> spec;
 			auto* lg = dynamic_cast<Container_list_gump*>(Inv_test::gump_of(spec));
@@ -729,6 +729,10 @@ namespace {
 				std::string why;
 				const bool  ok = lg->proportions_ok(why);
 				report(ok, "cv proportions (column rule, control-height rows)", why);
+			} else if (what == "inside") {
+				std::string why;
+				const bool  ok = lg->layout_inside(why);
+				report(ok, "cv title, tree, list and detail inside the window, picture clear of it", why);
 			} else if (what == "no-arrows") {
 				report(!lg->arrows_reachable(), "cv no page arrows", lg->arrows_reachable() ? "arrow reachable" : "none");
 			} else if (what == "no-paging") {

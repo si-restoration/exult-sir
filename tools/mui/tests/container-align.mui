@@ -1,0 +1,611 @@
+# mod: uic
+# timeout: 600
+# Container list view alignment (James's playtest of batch 3, 30 Nov): in Enhanced (ultima) and Modern, at
+# 960x600, 1024x576, 1146x480, 1280x800, 1920x1080 and an ultrawide display, at Menu size 100 opaque and at
+# James's 75 with 80% opacity, the painted frame is the window, the title bar, close box, tree, list and
+# detail panel are inside it, and the picture does not meet it. Dumps: ${SHOTS}/after/cva-*.png.
+wait 1500
+inv-gump free-avatar
+pause-world on
+inv-party 1 2
+inv-gather 1 2
+inv-clear 0
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new pouch 802 0 1 bag:bag
+inv-new sword 599 0 1 bag:bag
+inv-new dagger 594 0 3 bag:pack
+inv-new chest 800 0 1 world
+inv-new k1 594 0 1 bag:chest
+inv-new k2 594 0 1 bag:chest
+inv-new k3 594 0 1 bag:chest
+inv-new k4 594 0 1 bag:chest
+inv-new k5 594 0 1 bag:chest
+inv-new k6 594 0 1 bag:chest
+inv-new k7 594 0 1 bag:chest
+inv-new k8 594 0 1 bag:chest
+inv-new k9 594 0 1 bag:chest
+inv-new k10 594 0 1 bag:chest
+inv-new k11 594 0 1 bag:chest
+inv-new k12 594 0 1 bag:chest
+inv-new k13 594 0 1 bag:chest
+inv-new k14 594 0 1 bag:chest
+inv-new k15 594 0 1 bag:chest
+inv-new k16 594 0 1 bag:chest
+inv-new k17 594 0 1 bag:chest
+inv-new k18 594 0 1 bag:chest
+inv-new k19 594 0 1 bag:chest
+inv-new k20 594 0 1 bag:chest
+inv-new k21 594 0 1 bag:chest
+inv-new k22 594 0 1 bag:chest
+inv-new k23 594 0 1 bag:chest
+inv-new k24 594 0 1 bag:chest
+inv-new k25 594 0 1 bag:chest
+inv-new k26 594 0 1 bag:chest
+inv-new k27 594 0 1 bag:chest
+inv-new k28 594 0 1 bag:chest
+inv-new k29 594 0 1 bag:chest
+inv-new k30 594 0 1 bag:chest
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/inventory_group_by none
+inv-gump container-view list
+set-config config/gameplay/menu_scale 100
+set-config config/gameplay/menu_opacity none
+# ===== enhanced 960x600 menu size 100
+display 960 600
+wait 600
+style ultima
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+inv-gump cv-expect bag:pack inside
+inv-gump expect-picture-centred bag:pack
+shot ${SHOTS}/after/cva-enhanced-960x600-100-pack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag inside
+inv-gump expect-picture-centred bag:bag
+inv-gump close-classic bag:bag
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+inv-gump cv-expect bag:chest inside
+inv-gump expect-picture-centred bag:chest
+shot ${SHOTS}/after/cva-enhanced-960x600-100-chest.png
+inv-gump close-classic bag:chest
+wait 300
+# ===== enhanced 1024x576 menu size 100
+display 1024 576
+wait 600
+style ultima
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+inv-gump cv-expect bag:pack inside
+inv-gump expect-picture-centred bag:pack
+shot ${SHOTS}/after/cva-enhanced-1024x576-100-pack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag inside
+inv-gump expect-picture-centred bag:bag
+inv-gump close-classic bag:bag
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+inv-gump cv-expect bag:chest inside
+inv-gump expect-picture-centred bag:chest
+shot ${SHOTS}/after/cva-enhanced-1024x576-100-chest.png
+inv-gump close-classic bag:chest
+wait 300
+# ===== enhanced 1146x480 menu size 100
+display 1146 480
+wait 600
+style ultima
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+inv-gump cv-expect bag:pack inside
+inv-gump expect-picture-centred bag:pack
+shot ${SHOTS}/after/cva-enhanced-1146x480-100-pack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag inside
+inv-gump expect-picture-centred bag:bag
+inv-gump close-classic bag:bag
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+inv-gump cv-expect bag:chest inside
+inv-gump expect-picture-centred bag:chest
+shot ${SHOTS}/after/cva-enhanced-1146x480-100-chest.png
+inv-gump close-classic bag:chest
+wait 300
+# ===== enhanced 1280x800 menu size 100
+display 1280 800
+wait 600
+style ultima
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+inv-gump cv-expect bag:pack inside
+inv-gump expect-picture-centred bag:pack
+shot ${SHOTS}/after/cva-enhanced-1280x800-100-pack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag inside
+inv-gump expect-picture-centred bag:bag
+inv-gump close-classic bag:bag
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+inv-gump cv-expect bag:chest inside
+inv-gump expect-picture-centred bag:chest
+shot ${SHOTS}/after/cva-enhanced-1280x800-100-chest.png
+inv-gump close-classic bag:chest
+wait 300
+# ===== enhanced 1920x1080 menu size 100
+display 1920 1080
+wait 600
+style ultima
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+inv-gump cv-expect bag:pack inside
+inv-gump expect-picture-centred bag:pack
+shot ${SHOTS}/after/cva-enhanced-1920x1080-100-pack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag inside
+inv-gump expect-picture-centred bag:bag
+inv-gump close-classic bag:bag
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+inv-gump cv-expect bag:chest inside
+inv-gump expect-picture-centred bag:chest
+shot ${SHOTS}/after/cva-enhanced-1920x1080-100-chest.png
+inv-gump close-classic bag:chest
+wait 300
+# ===== enhanced 3440x1080 menu size 100
+display 3440 1080
+wait 600
+style ultima
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+inv-gump cv-expect bag:pack inside
+inv-gump expect-picture-centred bag:pack
+shot ${SHOTS}/after/cva-enhanced-3440x1080-100-pack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag inside
+inv-gump expect-picture-centred bag:bag
+inv-gump close-classic bag:bag
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+inv-gump cv-expect bag:chest inside
+inv-gump expect-picture-centred bag:chest
+shot ${SHOTS}/after/cva-enhanced-3440x1080-100-chest.png
+inv-gump close-classic bag:chest
+wait 300
+# ===== modern 960x600 menu size 100
+display 960 600
+wait 600
+style modern
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+inv-gump cv-expect bag:pack inside
+inv-gump expect-picture-centred bag:pack
+shot ${SHOTS}/after/cva-modern-960x600-100-pack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag inside
+inv-gump expect-picture-centred bag:bag
+inv-gump close-classic bag:bag
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+inv-gump cv-expect bag:chest inside
+inv-gump expect-picture-centred bag:chest
+shot ${SHOTS}/after/cva-modern-960x600-100-chest.png
+inv-gump close-classic bag:chest
+wait 300
+# ===== modern 1024x576 menu size 100
+display 1024 576
+wait 600
+style modern
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+inv-gump cv-expect bag:pack inside
+inv-gump expect-picture-centred bag:pack
+shot ${SHOTS}/after/cva-modern-1024x576-100-pack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag inside
+inv-gump expect-picture-centred bag:bag
+inv-gump close-classic bag:bag
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+inv-gump cv-expect bag:chest inside
+inv-gump expect-picture-centred bag:chest
+shot ${SHOTS}/after/cva-modern-1024x576-100-chest.png
+inv-gump close-classic bag:chest
+wait 300
+# ===== modern 1146x480 menu size 100
+display 1146 480
+wait 600
+style modern
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+inv-gump cv-expect bag:pack inside
+inv-gump expect-picture-centred bag:pack
+shot ${SHOTS}/after/cva-modern-1146x480-100-pack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag inside
+inv-gump expect-picture-centred bag:bag
+inv-gump close-classic bag:bag
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+inv-gump cv-expect bag:chest inside
+inv-gump expect-picture-centred bag:chest
+shot ${SHOTS}/after/cva-modern-1146x480-100-chest.png
+inv-gump close-classic bag:chest
+wait 300
+# ===== modern 1280x800 menu size 100
+display 1280 800
+wait 600
+style modern
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+inv-gump cv-expect bag:pack inside
+inv-gump expect-picture-centred bag:pack
+shot ${SHOTS}/after/cva-modern-1280x800-100-pack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag inside
+inv-gump expect-picture-centred bag:bag
+inv-gump close-classic bag:bag
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+inv-gump cv-expect bag:chest inside
+inv-gump expect-picture-centred bag:chest
+shot ${SHOTS}/after/cva-modern-1280x800-100-chest.png
+inv-gump close-classic bag:chest
+wait 300
+# ===== modern 1920x1080 menu size 100
+display 1920 1080
+wait 600
+style modern
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+inv-gump cv-expect bag:pack inside
+inv-gump expect-picture-centred bag:pack
+shot ${SHOTS}/after/cva-modern-1920x1080-100-pack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag inside
+inv-gump expect-picture-centred bag:bag
+inv-gump close-classic bag:bag
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+inv-gump cv-expect bag:chest inside
+inv-gump expect-picture-centred bag:chest
+shot ${SHOTS}/after/cva-modern-1920x1080-100-chest.png
+inv-gump close-classic bag:chest
+wait 300
+# ===== modern 3440x1080 menu size 100
+display 3440 1080
+wait 600
+style modern
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+inv-gump cv-expect bag:pack inside
+inv-gump expect-picture-centred bag:pack
+shot ${SHOTS}/after/cva-modern-3440x1080-100-pack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag inside
+inv-gump expect-picture-centred bag:bag
+inv-gump close-classic bag:bag
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+inv-gump cv-expect bag:chest inside
+inv-gump expect-picture-centred bag:chest
+shot ${SHOTS}/after/cva-modern-3440x1080-100-chest.png
+inv-gump close-classic bag:chest
+wait 300
+set-config config/gameplay/menu_scale 75
+set-config config/gameplay/menu_opacity 80
+# ===== enhanced 960x600 menu size 75
+display 960 600
+wait 600
+style ultima
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+inv-gump cv-expect bag:pack inside
+inv-gump expect-picture-centred bag:pack
+shot ${SHOTS}/after/cva-enhanced-960x600-75-pack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag inside
+inv-gump expect-picture-centred bag:bag
+inv-gump close-classic bag:bag
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+inv-gump cv-expect bag:chest inside
+inv-gump expect-picture-centred bag:chest
+shot ${SHOTS}/after/cva-enhanced-960x600-75-chest.png
+inv-gump close-classic bag:chest
+wait 300
+# ===== enhanced 1024x576 menu size 75
+display 1024 576
+wait 600
+style ultima
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+inv-gump cv-expect bag:pack inside
+inv-gump expect-picture-centred bag:pack
+shot ${SHOTS}/after/cva-enhanced-1024x576-75-pack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag inside
+inv-gump expect-picture-centred bag:bag
+inv-gump close-classic bag:bag
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+inv-gump cv-expect bag:chest inside
+inv-gump expect-picture-centred bag:chest
+shot ${SHOTS}/after/cva-enhanced-1024x576-75-chest.png
+inv-gump close-classic bag:chest
+wait 300
+# ===== enhanced 1146x480 menu size 75
+display 1146 480
+wait 600
+style ultima
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+inv-gump cv-expect bag:pack inside
+inv-gump expect-picture-centred bag:pack
+shot ${SHOTS}/after/cva-enhanced-1146x480-75-pack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag inside
+inv-gump expect-picture-centred bag:bag
+inv-gump close-classic bag:bag
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+inv-gump cv-expect bag:chest inside
+inv-gump expect-picture-centred bag:chest
+shot ${SHOTS}/after/cva-enhanced-1146x480-75-chest.png
+inv-gump close-classic bag:chest
+wait 300
+# ===== enhanced 1280x800 menu size 75
+display 1280 800
+wait 600
+style ultima
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+inv-gump cv-expect bag:pack inside
+inv-gump expect-picture-centred bag:pack
+shot ${SHOTS}/after/cva-enhanced-1280x800-75-pack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag inside
+inv-gump expect-picture-centred bag:bag
+inv-gump close-classic bag:bag
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+inv-gump cv-expect bag:chest inside
+inv-gump expect-picture-centred bag:chest
+shot ${SHOTS}/after/cva-enhanced-1280x800-75-chest.png
+inv-gump close-classic bag:chest
+wait 300
+# ===== enhanced 1920x1080 menu size 75
+display 1920 1080
+wait 600
+style ultima
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+inv-gump cv-expect bag:pack inside
+inv-gump expect-picture-centred bag:pack
+shot ${SHOTS}/after/cva-enhanced-1920x1080-75-pack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag inside
+inv-gump expect-picture-centred bag:bag
+inv-gump close-classic bag:bag
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+inv-gump cv-expect bag:chest inside
+inv-gump expect-picture-centred bag:chest
+shot ${SHOTS}/after/cva-enhanced-1920x1080-75-chest.png
+inv-gump close-classic bag:chest
+wait 300
+# ===== enhanced 3440x1080 menu size 75
+display 3440 1080
+wait 600
+style ultima
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+inv-gump cv-expect bag:pack inside
+inv-gump expect-picture-centred bag:pack
+shot ${SHOTS}/after/cva-enhanced-3440x1080-75-pack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag inside
+inv-gump expect-picture-centred bag:bag
+inv-gump close-classic bag:bag
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+inv-gump cv-expect bag:chest inside
+inv-gump expect-picture-centred bag:chest
+shot ${SHOTS}/after/cva-enhanced-3440x1080-75-chest.png
+inv-gump close-classic bag:chest
+wait 300
+# ===== modern 960x600 menu size 75
+display 960 600
+wait 600
+style modern
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+inv-gump cv-expect bag:pack inside
+inv-gump expect-picture-centred bag:pack
+shot ${SHOTS}/after/cva-modern-960x600-75-pack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag inside
+inv-gump expect-picture-centred bag:bag
+inv-gump close-classic bag:bag
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+inv-gump cv-expect bag:chest inside
+inv-gump expect-picture-centred bag:chest
+shot ${SHOTS}/after/cva-modern-960x600-75-chest.png
+inv-gump close-classic bag:chest
+wait 300
+# ===== modern 1024x576 menu size 75
+display 1024 576
+wait 600
+style modern
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+inv-gump cv-expect bag:pack inside
+inv-gump expect-picture-centred bag:pack
+shot ${SHOTS}/after/cva-modern-1024x576-75-pack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag inside
+inv-gump expect-picture-centred bag:bag
+inv-gump close-classic bag:bag
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+inv-gump cv-expect bag:chest inside
+inv-gump expect-picture-centred bag:chest
+shot ${SHOTS}/after/cva-modern-1024x576-75-chest.png
+inv-gump close-classic bag:chest
+wait 300
+# ===== modern 1146x480 menu size 75
+display 1146 480
+wait 600
+style modern
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+inv-gump cv-expect bag:pack inside
+inv-gump expect-picture-centred bag:pack
+shot ${SHOTS}/after/cva-modern-1146x480-75-pack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag inside
+inv-gump expect-picture-centred bag:bag
+inv-gump close-classic bag:bag
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+inv-gump cv-expect bag:chest inside
+inv-gump expect-picture-centred bag:chest
+shot ${SHOTS}/after/cva-modern-1146x480-75-chest.png
+inv-gump close-classic bag:chest
+wait 300
+# ===== modern 1280x800 menu size 75
+display 1280 800
+wait 600
+style modern
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+inv-gump cv-expect bag:pack inside
+inv-gump expect-picture-centred bag:pack
+shot ${SHOTS}/after/cva-modern-1280x800-75-pack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag inside
+inv-gump expect-picture-centred bag:bag
+inv-gump close-classic bag:bag
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+inv-gump cv-expect bag:chest inside
+inv-gump expect-picture-centred bag:chest
+shot ${SHOTS}/after/cva-modern-1280x800-75-chest.png
+inv-gump close-classic bag:chest
+wait 300
+# ===== modern 1920x1080 menu size 75
+display 1920 1080
+wait 600
+style modern
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+inv-gump cv-expect bag:pack inside
+inv-gump expect-picture-centred bag:pack
+shot ${SHOTS}/after/cva-modern-1920x1080-75-pack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag inside
+inv-gump expect-picture-centred bag:bag
+inv-gump close-classic bag:bag
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+inv-gump cv-expect bag:chest inside
+inv-gump expect-picture-centred bag:chest
+shot ${SHOTS}/after/cva-modern-1920x1080-75-chest.png
+inv-gump close-classic bag:chest
+wait 300
+# ===== modern 3440x1080 menu size 75
+display 3440 1080
+wait 600
+style modern
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+inv-gump cv-expect bag:pack inside
+inv-gump expect-picture-centred bag:pack
+shot ${SHOTS}/after/cva-modern-3440x1080-75-pack.png
+inv-gump cv-tree-click bag:pack bag:bag
+wait 400
+inv-gump cv-expect bag:bag inside
+inv-gump expect-picture-centred bag:bag
+inv-gump close-classic bag:bag
+wait 300
+inv-gump open-classic bag:chest
+wait 700
+inv-gump cv-expect bag:chest inside
+inv-gump expect-picture-centred bag:chest
+shot ${SHOTS}/after/cva-modern-3440x1080-75-chest.png
+inv-gump close-classic bag:chest
+wait 300
+set-config config/gameplay/menu_scale 100
+set-config config/gameplay/menu_opacity none
+inv-gump container-view picture
+quit

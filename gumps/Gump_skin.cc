@@ -132,6 +132,12 @@ bool Gump_skin::begin(const Mui_theme& th, const TileRect& b, int dx, int dy, in
 		if (layer >= 0) {
 			gwin->destroy_layer(layer);
 		}
+		// The panel layer has the same size: make it again below.
+		if (bg_layer >= 0) {
+			gwin->destroy_layer(bg_layer);
+			bg_layer = -1;
+			bg_buf   = nullptr;
+		}
 		layer    = gwin->create_layer("gump skin", dw, dh, 255, 0, z);
 		has_base = false;
 		if (layer < 0) {
@@ -292,6 +298,17 @@ TileRect Gump_skin::to_game(const TileRect& r) const {
 	const int   x1 = ox + static_cast<int>(std::ceil(static_cast<float>(r.x + r.w) / fx));
 	const int   y1 = oy + static_cast<int>(std::ceil(static_cast<float>(r.y + r.h) / fy));
 	return TileRect(x0, y0, std::max(1, x1 - x0), std::max(1, y1 - y0));
+}
+
+bool Gump_skin::layers_match() const {
+	Game_window* gwin = Game_window::get_instance();
+	if (bg_layer < 0 || !gwin) {
+		return true;
+	}
+	Image_buffer8* fb = gwin->get_layer_ibuf(layer);
+	Image_buffer8* bb = gwin->get_layer_ibuf(bg_layer);
+	return fb && bb && fb->get_width() == bb->get_width() && fb->get_height() == bb->get_height()
+		   && static_cast<int>(bb->get_width()) == w && static_cast<int>(bb->get_height()) == h;
 }
 
 int Gump_skin::pixel(bool background, int x, int y) const {
