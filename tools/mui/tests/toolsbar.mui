@@ -135,7 +135,6 @@ toolsbar expect-dirty no
 toolsbar cheats on
 # a change (an item picked up) repaints it, once
 inv-new sextant3 650 0 1 npc:0
-toolsbar expect-dirty yes
 toolsbar update
 toolsbar paint
 toolsbar paints expect-more

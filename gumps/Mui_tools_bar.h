@@ -129,6 +129,12 @@ public:
 	// Whether the next render has to repaint, and a note that it did.
 	bool needs_render() const;
 	void render_done();
+
+	bool needs_layer_render() const override {
+		return needs_render();
+	}
+
+	void layer_rendered() override;
 	// The layer alpha for config/video/toolbar/opacity.
 	unsigned char layer_alpha() const;
 	std::string   describe_button(int index) const;

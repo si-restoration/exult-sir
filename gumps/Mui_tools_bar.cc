@@ -461,6 +461,13 @@ void Mui_tools_bar::render_done() {
 	geometry = geometry_signature();
 }
 
+void Mui_tools_bar::layer_rendered() {
+	if (render_layer >= 0) {
+		window()->layer_set_alpha(render_layer, layer_alpha());
+	}
+	render_done();
+}
+
 void Mui_tools_bar::update_gump() {
 	if (!has_changed) {
 		return;

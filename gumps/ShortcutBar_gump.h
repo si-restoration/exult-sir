@@ -111,6 +111,13 @@ public:
 
 	// The game clock moved to a new minute (gameclk.cc). The stock bar ignores it.
 	virtual void on_clock_minute() {}
+
+	// Whether the layer renderer has to draw the bar this frame (the stock bar: always), and a note that it did.
+	virtual bool needs_layer_render() const {
+		return true;
+	}
+
+	virtual void layer_rendered() {}
 	// True when the bar is drawn in the translucent style (config + on-screen).
 	// Used by the layer renderer to composite the whole bar semi-transparently.
 	bool        wants_translucent() const;
