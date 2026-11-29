@@ -484,4 +484,6 @@ public:
 	void handle_event(unsigned long curtime, uintptr udata) override;
 };
 
+// Read the larger rain and snow settings again (after the Options window applies a change).
+void reload_weather_drop_settings();
 #endif
