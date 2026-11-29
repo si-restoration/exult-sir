@@ -873,6 +873,27 @@ namespace {
 			report((px >= 0 && px != 255) == (want == "opaque"), "inv-gump skin layer " + rest, std::to_string(px));
 			return;
 		}
+		if (sub == "expect-skin-sizes") {
+			// expect-skin-sizes SPEC|inventory: a themed gump's panel layer (below 100% opacity) is as big
+			// as its main skin layer, and both are as big as the skin says.
+			std::string spec;
+			args >> spec;
+			Gump* target = spec == "inventory" ? static_cast<Gump*>(g) : classic_gump(spec);
+			if (!target || !target->skin) {
+				fail("no themed gump " + spec);
+				return;
+			}
+			Gump_skin&     sk = *target->skin;
+			Game_window*   gw = Game_window::get_instance();
+			Image_buffer8* fg = gw->get_layer_ibuf(sk.get_layer());
+			Image_buffer8* bg = sk.get_bg_layer() >= 0 ? gw->get_layer_ibuf(sk.get_bg_layer()) : nullptr;
+			const bool     ok = fg && (sk.get_bg_layer() < 0 || (bg && bg->get_width() == fg->get_width() && bg->get_height() == fg->get_height()));
+			report(ok, "inv-gump skin sizes " + spec,
+				   fg ? (std::to_string(fg->get_width()) + "x" + std::to_string(fg->get_height()) + " vs "
+						 + (bg ? std::to_string(bg->get_width()) + "x" + std::to_string(bg->get_height()) : std::string("no panel layer")))
+					  : "no layer");
+			return;
+		}
 		if (sub == "expect-filter") {
 			// expect-filter SPEC|none: the bag the screen is filtered to.
 			std::string spec;
