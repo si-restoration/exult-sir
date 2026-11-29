@@ -105,6 +105,11 @@ namespace {
 	// display wide, floored at these.
 	constexpr float win_min_ref  = 360;
 	constexpr float card_ref     = 136;
+	// The conversation text is one font step above the Quest Journal's body text (16 px -> 20 px at the
+	// reference size); dialogue_text_size small/normal/large scales from there.
+	constexpr float base_text_size = 1.25f;
+	// The window is at least this fraction of the display wide (a 3.5th), so the larger text keeps lines of a readable length.
+	constexpr float floor_div    = 3.5f;
 	constexpr float card_pad_ref = 6;
 
 	Image_window* iwin() {
@@ -226,7 +231,7 @@ bool Mui_dialogue::resolve_style(std::string& theme_out) {
 Mui_dialogue::Mui_dialogue(std::shared_ptr<Mui_theme> theme_) : theme(std::move(theme_)) {
 	std::string size;
 	config->value("config/gameplay/dialogue_text_size", size, "normal");
-	text_size = size == "small" ? 0.85f : size == "large" ? 1.3f : 1.0f;
+	text_size = base_text_size * (size == "small" ? 0.85f : size == "large" ? 1.3f : 1.0f);
 	config->value("config/gameplay/conversation_scale", size_percent, 100);
 	std::string advance;
 	config->value("config/gameplay/dialogue_auto_advance", advance, "off");
@@ -529,9 +534,11 @@ void Mui_dialogue::layout(Mui_painter& p) {
 	int pw      = 0;
 	int panel_h = 0;
 	Mui_window::panel_size(layer_w, layer_h, scale, pw, panel_h);
-	const int floor_w = std::max(p.px(win_min_ref), int(std::lround(float(layer_w) / 4.5f)));
+	// The height is the display's less its margins (D-R3).
+	panel_h           = layer_h;
+	const int floor_w = std::max(p.px(win_min_ref), int(std::lround(float(layer_w) / floor_div)));
 	const int w       = std::max(1, std::min(layer_w - 2 * margin, std::max(pw, floor_w)));
-	const int h = std::max(1, std::min(panel_h, layer_h - 2 * margin));
+	const int h       = std::max(1, layer_h - 2 * margin);
 	L.panel          = TileRect(0, 0, w, h);
 	place_window(L, margin);
 	L.fr          = Mui_window::frame_layout(*theme, scale, L.panel, 0);
@@ -542,32 +549,63 @@ void Mui_dialogue::layout(Mui_painter& p) {
 	const int       small_h  = p.line_height(Mui_font_role::small);
 	const int footer_h = std::max(small_h, p.px(20));
 	L.footer                 = TileRect(C.x, C.y + C.h - footer_h, C.w, footer_h);
-	// Room for the speaker's portrait when anyone but the Avatar has a face.
+	// The speaker's portrait, top left, when anyone but the Avatar has a face. It is drawn at twice the
+	// integer scale the old centred card used (a sharp scale), so the face art stays crisp; the text flows
+	// to its right and continues full width below it. The large faces (Guardian, serpents) keep a square card.
 	bool any_face = false;
 	for (const Face& f : faces) {
 		any_face = any_face || (f.used && f.drawable && f.npc_num != 0);
 	}
-	const int ph = any_face ? std::max(0, std::min({p.px(card_ref), C.w, C.h / 4})) : 0;
-	int       y  = C.y;
-	if (ph > 0) {
-		L.portrait = TileRect(C.x + (C.w - ph) / 2, C.y, ph, ph);
-		y += ph + L.gap;
-		const int spk = text_slot >= 0 ? text_slot : active;
-		if (spk >= 0 && spk <= 1 && faces[size_t(spk)].used && faces[size_t(spk)].drawable && faces[size_t(spk)].npc_num != 0) {
-			L.card_shown[spk] = true;
-			L.cards[spk]      = L.portrait;
+	const int pad     = p.px(card_pad_ref);
+	int       pw_card = 0;
+	int       ph_card = 0;
+	const int spk     = text_slot >= 0 ? text_slot : active;
+	if (any_face && spk >= 0 && spk <= 1 && faces[size_t(spk)].used && faces[size_t(spk)].drawable
+		&& faces[size_t(spk)].npc_num != 0) {
+		const int old_side = std::max(0, std::min({p.px(card_ref), C.w, C.h / 4}));
+		int       fw       = 0;
+		int       fh       = 0;
+		ShapeID   sid(faces[size_t(spk)].shape, faces[size_t(spk)].frame, SF_FACES_VGA);
+		if (Shape_frame* fr = sid.get_shape()) {
+			fw = fr->get_width();
+			fh = fr->get_height();
 		}
+		const int old_s = fw > 0 && fh > 0 ? std::min((old_side - 2 * pad) / fw, (old_side - 2 * pad) / fh) : 0;
+		if (old_s >= 1) {
+			// Twice the old scale, kept to half the width and a third of the height.
+			int s = 2 * old_s;
+			while (s > old_s && (fw * s + 2 * pad > C.w / 2 || fh * s + 2 * pad > C.h / 3)) {
+				s--;
+			}
+			pw_card = fw * s + 2 * pad;
+			ph_card = fh * s + 2 * pad;
+		} else {
+			pw_card = ph_card = std::max(0, std::min({p.px(card_ref * 1.6f), C.w / 2, C.h / 3}));
+		}
+	}
+	int y = C.y;
+	if (pw_card > 0) {
+		L.portrait        = TileRect(C.x, C.y, pw_card, ph_card);
+		L.card_shown[spk] = true;
+		L.cards[spk]      = L.portrait;
+		L.indent          = pw_card + L.gap * 2;
+		L.narrow_lines    = (ph_card + L.line_h - 1) / L.line_h;
 	}
 	L.btn_h         = p.px(m.control_h);
 	const int avail = L.footer.y - L.gap - y;    // For the text and the answers.
-	const int lines = std::min((avail * 11 / 20) / L.line_h, (avail - L.btn_h - L.gap) / L.line_h);
-	L.lines         = std::max(3, lines);
-	L.text          = TileRect(C.x, y, C.w, L.lines * L.line_h);
-	const int ay    = L.text.y + L.text.h + L.gap;
-	L.answers       = TileRect(C.x, ay, C.w, std::max(0, L.footer.y - L.gap - ay));
+	// The page length does not depend on the answers (a page keeps its lines when they appear): up to
+	// 60% of the room, and at least the portrait's height and 3 lines.
+	const int lines = std::min((avail * 3 / 5) / L.line_h, (avail - L.btn_h - L.gap) / L.line_h);
+	L.lines         = std::max({3, lines, L.narrow_lines});
+	// The text area holds the lines being shown; the answers take the rest, at the bottom, growing upwards.
+	const int shown_lines = std::max({3, int(page_lines.size()), L.narrow_lines});
+	const int text_h      = choosing ? shown_lines * L.line_h : L.lines * L.line_h;
+	L.text                = TileRect(C.x, y, C.w, text_h);
+	const int ay          = std::max(L.text.y + L.text.h + L.gap, L.text.y);
+	L.answers             = TileRect(C.x, ay, C.w, std::max(0, L.footer.y - L.gap - ay));
 	if (choosing && !answers.empty()) {
 		const int            n    = int(answers.size());
-		const Mui_text_font* bf   = p.font(Mui_font_role::body);
+		const Mui_text_font* bf   = body_font();
 		const int            lh   = bf ? std::max(1, bf->height()) : L.line_h;
 		const int            vpad = std::max(2, p.px(6));
 		const int            bs   = L.btn_h - 2 * std::max(2, p.px(5));
@@ -636,8 +674,25 @@ std::vector<std::vector<std::string>> Mui_dialogue::paginate(const std::string& 
 	std::vector<std::vector<std::string>> pages;
 	const size_t                          per   = size_t(std::max(3, lay.lines));
 	const int                             max_w = std::max(1, lay.text.w);
+	// The first narrow_lines lines sit beside the portrait (narrower); the rest run the full width.
 	auto wrap = [&](const std::string& s) {
-		return font ? font->wrap(s, max_w) : std::vector<std::string>{s};
+		if (!font) {
+			return std::vector<std::string>{s};
+		}
+		const int narrow_w = std::max(1, max_w - lay.indent);
+		if (lay.narrow_lines <= 0 || narrow_w >= max_w) {
+			return font->wrap(s, max_w);
+		}
+		std::vector<std::string> lines = font->wrap(s, narrow_w);
+		if (int(lines.size()) <= lay.narrow_lines) {
+			return lines;
+		}
+		const std::string rest = join_lines(std::vector<std::string>(lines.begin() + lay.narrow_lines, lines.end()), " ");
+		lines.resize(size_t(lay.narrow_lines));
+		for (std::string& l : font->wrap(rest, max_w)) {
+			lines.push_back(std::move(l));
+		}
+		return lines;
 	};
 	// Move whole pages from the front of lines to pages.
 	auto take_full = [&](std::vector<std::string>& lines) {
@@ -812,7 +867,7 @@ void Mui_dialogue::paint_answers(Mui_painter& p) {
 	const uint8 surf = th.colour(Mui_colour::panel);
 	const int   rad  = p.px(th.metrics.radius);
 	const int   bord = std::max(1, p.px(th.metrics.border));
-	const auto* bf   = p.font(Mui_font_role::body);
+	const Mui_text_font* bf   = body_font();
 	const int   lh   = bf ? std::max(1, bf->height()) : lay.line_h;
 	// Room for the focus ring around the edge buttons.
 	TileRect clip = lay.answers;
@@ -863,7 +918,11 @@ void Mui_dialogue::paint_answers(Mui_painter& p) {
 		const auto& tl = lay.btn_lines[size_t(i)];
 		int         ty = r.y + (r.h - int(tl.size()) * lh) / 2;
 		for (const std::string& line : tl) {
-			p.text_in_idx(line, TileRect(tx, ty, r.x + r.w - tx - p.px(8), lh), Mui_font_role::body, ink, fill, Mui_align::left);
+			if (bf) {
+				p.push_clip(r);
+				bf->draw(p.get_buf(), line, tx, ty, ink, fill);
+				p.pop_clip();
+			}
 			ty += lh;
 		}
 		if (i == focus) {
@@ -921,7 +980,8 @@ void Mui_dialogue::paint_panel(Mui_painter& p, Mui_painter* bg) {
 		const uint8 ink = th.colour(text_large ? Mui_colour::danger : Mui_colour::text);
 		p.push_clip(lay.text);
 		for (size_t i = 0; i < page_lines.size(); i++) {
-			body->draw(p.get_buf(), page_lines[i], lay.text.x, lay.text.y + int(i) * lay.line_h, ink, surf);
+			const int x = lay.text.x + (int(i) < lay.narrow_lines ? lay.indent : 0);
+			body->draw(p.get_buf(), page_lines[i], x, lay.text.y + int(i) * lay.line_h, ink, surf);
 		}
 		p.pop_clip();
 	}

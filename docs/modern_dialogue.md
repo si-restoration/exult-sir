@@ -40,7 +40,7 @@ The keys are listed in Options → Advanced (and its search), like every other e
 | Key | Values | Default |
 |---|---|---|
 | `config/gameplay/dialogue_style` | `follow`, `classic`, `ultima` (alias `classic_enhanced`), `modern`, or a theme name | `follow` |
-| `config/gameplay/dialogue_text_size` | `small`, `normal`, `large` (body text × 0.85, 1.0, 1.3) | `normal` |
+| `config/gameplay/dialogue_text_size` | `small`, `normal`, `large` (body text × 0.85, 1.0, 1.3, applied to the conversation base size, which is the Quest Journal's body text × 1.25, one font step larger) | `normal` |
 | `config/gameplay/dialogue_auto_advance` | `off`, `slow`, `normal`, `fast` | `off` |
 
 All three are read when a conversation starts. Auto-advance turns text pages by itself after max(1.5 s, characters × 60, 40 or 25 ms). Answer choices always wait for the player, and the reading time starts again when the history is closed. Text size scales only the conversation text and the history text, not the headings, answers or footer.
@@ -142,3 +142,9 @@ Classic conversations wait inside the static `Get_click` in exult.cc. A new iner
 - Unmet NPCs in Serpent Isle are labelled with their shape description in lower case (for example "noble"), as Exult's click text shows them.
 - No new rows on the native Options tabs; the keys are set in Options → Advanced.
 - Gumps opened by a script during a conversation (shops, number prompts) are the classic or themed gumps they always were; only the conversation itself is themed.
+
+## Readable window (fix/dialogue-window-readable, 30 Nov)
+- Speech text and answer buttons use the conversation text size: the theme's body size × 1.25 by default (16 px to 20 px at scale 1), never below the Quest Journal's body text. The text-size option scales from that default. The help line uses the theme's small role.
+- The speaker's portrait sits at the top left of the body at twice the integer scale the old centred card used. The text flows to its right and continues at full width below it. The large faces (Guardian, serpents) keep a square card, shrunk to fit.
+- The window runs the full height of the game area less the standard margins (D-R3). The answers sit at the bottom and grow upwards; a scrollbar shows only when they do not fit.
+- Width: the C rule's floor is now display width / 3.5 (was / 4.5), because the larger text makes lines too short in a narrower window. Recorded 30 Nov.
