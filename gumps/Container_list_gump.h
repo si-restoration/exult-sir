@@ -135,6 +135,9 @@ public:
 	void queue_tree_click(int mx, int my);
 	// Tests: do the columns follow the column rule and the rows the control height (within a game pixel)? why says how not.
 	bool proportions_ok(std::string& why) const;
+	// Tests: the painted frame is the window, and the title bar, close box, tree, list and detail panel lie inside it
+	// while the picture does not touch it (game pixels). why names what is out.
+	bool layout_inside(std::string& why) const;
 	// Tests: the pixels of the checkmark's strip colours left in a container gump picture after its strip is cleared
 	// (-1: no such picture); has_strip tells whether it has one.
 	static int strip_leftover(int gump_shape, bool& has_strip);
