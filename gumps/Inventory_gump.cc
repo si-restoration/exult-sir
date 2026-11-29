@@ -840,8 +840,8 @@ void Inventory_gump::rebuild_tree() {
 	Inv_filter base;
 	base.search                       = search_;
 	const std::vector<Inv_node> nodes = model_.tree(
-			group_, base, msg(0x1079, "Everything"), msg(0x107A, "Carried, not in a bag"), msg(0x107D, "Nearby"),
-			msg(0x107E, "%s (%d tiles)"));
+			group_, base, msg(0x1079, "Everything"), msg(0x107A, "Carried, not in a bag"), msg(0x1080, "Nearby"),
+			msg(0x1081, "%s (%d tiles)"));
 	std::string                 sig   = std::to_string(static_cast<int>(group_)) + '|';
 	signature(nodes, sig);
 	if (tree_ && sig == tree_sig_) {

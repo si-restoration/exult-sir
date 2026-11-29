@@ -1798,8 +1798,8 @@
 0x1078:Group by:
 0x1079:Everything
 0x107A:Carried, not in a bag
-0x107D:Nearby
-0x107E:%s (%d tiles)
+0x1080:Nearby
+0x1081:%s (%d tiles)
 0x107B:Main quest
 0x107C:Side quests
 0x107D:Space: continue   PgUp: earlier
