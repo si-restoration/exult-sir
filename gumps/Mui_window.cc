@@ -438,7 +438,7 @@ void Mui_window::layout_all() {
 	const bool left_tabs = (tabs && theme_ptr->tabs_left) || sidebar;
 	const int  tabs_h    = tabs && !left_tabs ? p.px(m.tab_h) : 0;
 	const int  side_w    = left_tabs ? p.px(sidebar ? sidebar_width() : theme_ptr->sidebar_width) : 0;
-	int w = std::min(p.px(wref), layer_w - 2 * margin);
+	int        w         = std::min(p.px(wref), layer_w - 2 * margin);
 	ignore_unused_variable_warning(stone);
 	int h;
 	if (href > 0) {
@@ -516,10 +516,10 @@ void Mui_window::layout_all() {
 	}
 	close_button->surface_override = chrome_bg;
 	close_button->flat_ink         = stone ? Mui_colour::title_text : Mui_colour::text;
-	footer->surface_override        = stone ? page_bg : chrome_bg;
-	help_line->surface_override     = stone ? page_bg : chrome_bg;
-	body->surface_override          = page_bg;
-	close_button->rect              = frame_rects.close;
+	footer->surface_override       = stone ? page_bg : chrome_bg;
+	help_line->surface_override    = stone ? page_bg : chrome_bg;
+	body->surface_override         = page_bg;
+	close_button->rect             = frame_rects.close;
 	if (title_bar) {
 		title_bar->surface_override = chrome_bg;
 		title_bar->rect             = frame_rects.search;

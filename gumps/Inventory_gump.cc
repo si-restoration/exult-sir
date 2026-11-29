@@ -2290,8 +2290,8 @@ void Inventory_gump::paint_skin(Gump_skin& skin_ref) {
 			if (on) {
 				p.rounded_frame(pr, radius, std::max(1, p.px(2)), c_accent);
 			}
-			const float full = float(std::max(1, m.max_weight * 10));
-			const float frac = std::clamp(float(m.weight) / full, 0.0f, 1.0f);
+			const float       full  = float(std::max(1, m.max_weight * 10));
+			const float       frac  = std::clamp(float(m.weight) / full, 0.0f, 1.0f);
 			const uint8       bar   = frac < 0.7f   ? th.colour(Mui_colour::success)
 									  : frac < 0.9f ? th.colour(Mui_colour::warning)
 													: th.colour(Mui_colour::danger);

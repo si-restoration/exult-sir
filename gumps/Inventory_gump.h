@@ -323,9 +323,9 @@ private:
 
 	struct Vis_row {
 		const Inv_row* row;
-		TileRect       rect;      // The row, skin pixels.
-		TileRect       strip;     // The action strip under it (w == 0: none).
-		int            index;     // In view_.
+		TileRect       rect;     // The row, skin pixels.
+		TileRect       strip;    // The action strip under it (w == 0: none).
+		int            index;    // In view_.
 	};
 
 	Inv_model                                  model_;
@@ -370,9 +370,9 @@ private:
 	Game_object_weak origin_parent_;
 	int              origin_slot_ = -1;
 
-	void  refresh();
-	void  keep_on_screen();
-	bool  display_offset(int& dx, int& dy) const;
+	void refresh();
+	void keep_on_screen();
+	bool display_offset(int& dx, int& dy) const;
 	// The layout now; false before the first paint (no skin yet). All
 	// rectangles of the layout are skin (display) pixels.
 	bool lay(Lay& out) const;
