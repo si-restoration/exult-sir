@@ -13,7 +13,7 @@ With no `sound_map.txt` nothing changes. Every sound plays the number the engine
 3. [Keys](#keys)
 4. [Which rule wins](#which-rule-wins)
 5. [Volume categories](#volume-categories)
-6. [usecode_call](#usecode_call)
+6. [usecode_call](#usecode_call), [usecode_click](#usecode_click), [item_say](#item_say)
 7. [Examples](#examples)
 8. [Black Gate and Serpent Isle](#black-gate-and-serpent-isle)
 9. [Choosing original or mod sounds](#choosing-original-or-mod-sounds)
@@ -32,9 +32,9 @@ One statement per line. A `#` starts a comment, either on its own line or after 
 | `define wclass <name> <shape>...` | A named list of weapon shapes. |
 | `define armour <name> <shape>...` | A named list of armour shapes. |
 | `define surface <name> <shape>...` | A named list of target shapes (monsters or NPCs), for example everything made of flesh. |
-| `rule <key>=<value>... -> <target> [volume=<percent>] [category=<name>]` | A rule. |
+| `rule <key>=<value>... -> <target> [volume=<percent>] [gap=<seconds>] [category=<name>]` | A rule. |
 
-A rule needs an `event=` key. `<target>` is a sound number, or `none` to play nothing. `volume` is a percentage of the volume the engine would have used (1 to 400, default 100, never above the mixer maximum). `category` puts the sound in one of the [volume categories](#volume-categories) instead of the default for its event.
+A rule needs an `event=` key. `<target>` is a sound number, a list of sound numbers separated by commas with no spaces (one is picked at random each time, never the same one twice in a row), or `none` to play nothing. `gap=<seconds>` (1 to 3600) lets the rule play at most once in that time, however often it matches; a match inside the gap plays nothing, not even the stock sound. `volume` is a percentage of the volume the engine would have used (1 to 400, default 100, never above the mixer maximum). `category` puts the sound in one of the [volume categories](#volume-categories) instead of the default for its event.
 
 A sound number is the number in the running game. Serpent Isle numbers are used in Serpent Isle and Black Gate numbers in Black Gate.
 
@@ -55,6 +55,8 @@ A target number must have a loose `sfx/NNN.wav` file or exist in the stock sound
 | `gump_close` | A window closes. Stock plays nothing, except for the checkmark button. |
 | `page_turn` | A page of a spell book or a book is turned. Stock plays nothing. |
 | `engine` | Other numbered sounds the engine chooses itself (drag and drop, schedules such as forging and weaving, thunder, earthquakes, ambient sounds, monster spells). |
+| `usecode_click` | A usecode function asked the player to click on something (`click_on_item`) and the click returned an object. See [usecode_click](#usecode_click). |
+| `item_say` | A text bubble is shown over an object, by the `item_say` intrinsic or the script `say` opcode (a bark, a meow). Plays no sound by itself. See [item_say](#item_say). |
 | `usecode_call` | The engine enters usecode function `fn`. Plays no sound by itself; a rule gives it one. See [usecode_call](#usecode_call). |
 | `any` | Matches every event. The least specific rule. |
 
@@ -128,6 +130,22 @@ Sound calls that do not go through the sound map (speech, music, and a few direc
 rule event=usecode_call fn=0x889 shape=810 -> 30
 ```
 With no `usecode_call` rule loaded the cost is one boolean test for each function entry. To find which function runs at the moment you want, add a `usecode_call` rule for any function and run with `EXULT_SFX_TRACE=1`: every function entry then prints a `SFX-MAP event=usecode_call` line with its number and the caller's shape.
+## usecode_click
+`event=usecode_click` fires when a usecode function calls `click_on_item` and gets an object back, that is, when the player has chosen a target (or a script has set one). It needs `fn=`, the function that asked. `shape` and `frame` are those of the `itemref` (the bucket), and `target` (or `surface`) is the shape of the object chosen. A click on bare ground (no object) does not fire it. Use it when the sound belongs to the moment of choosing, which `usecode_call` cannot know because it fires on entry to the function, before the click.
+```
+# A bucket used on a well: retail fn 0x889 asks for the target first, then fills the bucket.
+define surface wells 471 617 958
+rule event=usecode_click fn=0x889 surface=wells -> 30
+```
+With no `usecode_click` rule loaded the cost is one boolean test for each `click_on_item`. `EXULT_SFX_TRACE=1` prints a `SFX-MAP event=usecode_click` line with `fn`, the caller's `shape` and the `target` for every click, once any `usecode_click` rule is loaded.
+## item_say
+`event=item_say` fires when a text bubble is shown over an object, whether usecode called `item_say` or a script used the `say` opcode. `shape` and `frame` are those of the object the bubble is over. `fn` is the usecode function that is running, or -1 when a script shows the bubble. The sound is heard from the object (louder near the avatar). In the Exult categories it is `ambience`. It lets a bark or a meow, which retail shows only as text, make a noise without changing any usecode.
+```
+# Dogs (shape 496) and cats (shape 495) in Serpent Isle show @Bark!@ and @Meow!@ with no sound.
+rule event=item_say shape=496 -> 2440,2441,2442 gap=6
+rule event=item_say shape=495 -> 2443,2444 gap=10
+```
+A rule keyed on the shape matches every bubble over that shape, so use `gap=` when the bubbles are frequent. With no `item_say` rule loaded the cost is one boolean test for each bubble.
 ## Examples
 ```
 # sound_map.txt

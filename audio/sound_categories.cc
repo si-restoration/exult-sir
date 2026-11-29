@@ -46,6 +46,8 @@ namespace {
 			Sfx_category::Interface,    // Page_turn
 			Sfx_category::Ambience,     // Engine with no site (ambient engine sounds, weather)
 			Sfx_category::World,        // Usecode_call
+			Sfx_category::World,        // Usecode_click
+			Sfx_category::Ambience,     // Item_say (barks and meows are ambient)
 	};
 	// Default category of an Engine sound by site. Order of Sfx_site.
 	constexpr Sfx_category site_table[static_cast<int>(Sfx_site::Count_)] = {

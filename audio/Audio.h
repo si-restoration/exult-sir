@@ -144,6 +144,8 @@ public:
 	// Plays whatever the Sound_map gives for ctx; nothing if no rule matches
 	// and ctx.sfx is -1 (events stock plays no sound for).
 	int play_mapped_sfx(const Sfx_ctx& ctx, int volume = AUDIO_MAX_VOLUME);
+	// The same, heard from obj (null: not positional).
+	int play_mapped_sfx_at(const Sfx_ctx& ctx, const Game_object* obj, int volume = AUDIO_MAX_VOLUME);
 	// site (an Sfx_site, or -1) tells the Sound_map which engine call made the request.
 	// category (an Sfx_category, or -1) overrides the table default in sound_categories.cc.
 	int play_engine_sfx(

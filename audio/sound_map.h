@@ -45,6 +45,8 @@ enum class Sfx_event {
 	Page_turn,
 	Engine,          // other numbered engine sounds
 	Usecode_call,    // the engine enters usecode function fn (no sound call needed); see docs/sound_map.md
+	Usecode_click,    // click_on_item returns a chosen target to usecode function fn; target is its shape
+	Item_say,         // a text bubble is shown over an object (usecode item_say, or the script say opcode); shape = the speaker
 	Count_
 };
 // Volume categories: one player volume each (see sound_categories.h). The names are the config keys
@@ -149,11 +151,26 @@ public:
 	static bool has_call_rules() {
 		return call_rules;
 	}
+
+	// True when at least one event=usecode_click rule is loaded. One inline test per click_on_item.
+	static bool has_click_rules() {
+		return click_rules;
+	}
+
+	// True when at least one event=item_say rule is loaded. One inline test per text bubble.
+	static bool has_say_rules() {
+		return say_rules;
+	}
+
+	// Test hook: when >= 0, the clock (in milliseconds) that gap= uses instead of the real one.
+	static void               set_test_clock(long ms);
 	static const char* event_name(Sfx_event e);
 	static const char*        site_name(Sfx_site s);
 
 private:
-	static inline bool call_rules = false;
+	static inline bool call_rules  = false;
+	static inline bool click_rules = false;
+	static inline bool say_rules   = false;
 };
 
 #endif
