@@ -23,6 +23,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_keys_model.h"
 
 #include "Configuration.h"
+#include "Mui_tools_bar.h"
 #include "exult.h"
 #include "game.h"
 #include "gamewin.h"
@@ -280,6 +281,14 @@ void Mui_keys_model::load() {
 	}
 	for (auto& r : rows_) {
 		r.label = label_for(r);
+		// With the Tools bar on, the built-in digit keys of "inventory N" use quick slot N+1 instead; a key
+		// the player bound wins. The row says so, so the clash is visible here.
+		if (r.action == "inventory" && r.nparams >= 1 && r.params[0] >= 0 && r.params[0] < quick_slot_count
+			&& Mui_tools_bar::wanted()) {
+			const std::string note = text(0xEE5);
+			r.label += " - " + (note.empty() ? std::string("Tools bar: built-in key uses quick slot") : note) + " "
+					   + std::to_string(r.params[0] + 1);
+		}
 	}
 }
 

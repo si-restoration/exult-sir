@@ -23,8 +23,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_selftest.h"
 
 #include "Configuration.h"
-#include "GameDisplayOptions_gump.h"
 #include "Controller.h"
+#include "GameDisplayOptions_gump.h"
 #include "Gamemenu_gump.h"
 #include "Gump_button.h"
 #include "Gump_manager.h"
@@ -37,6 +37,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_painter.h"
 #include "Mui_quest_journal.h"
 #include "Mui_router.h"
+#include "Mui_tools_bar.h"
 #include "Mui_window.h"
 #include "Newfile_gump.h"
 #include "Yesno_gump.h"
@@ -838,6 +839,7 @@ namespace {
 		Game_window* gwin = Game_window::get_instance();
 		if (Mui_dialogue_test::run(cmd, rest)) {
 		} else if (Inv_test::run(cmd, rest)) {
+		} else if (Mui_tools_bar::run_command(cmd, rest)) {
 		} else if (Ui_frame_timing::run_command(cmd, rest)) {
 		} else if (cmd == "wait") {
 			int ms = 0;
@@ -850,6 +852,7 @@ namespace {
 				win->switch_theme(rest);
 			} else {
 				config->set("config/gameplay/menu_style", rest, true);
+				Mui_tools_bar::sync();
 			}
 		} else if (cmd == "display") {
 			int w = 0;
@@ -1198,6 +1201,9 @@ namespace {
 				config->remove(key, true);
 			} else {
 				config->set(key, value, true);
+			}
+			if (key.compare(0, 20, "config/video/toolbar") == 0) {
+				Mui_tools_bar::sync();
 			}
 		} else if (cmd == "expect-options-coverage") {
 			// expect-options-coverage [ROWS]: every row of the six Options tables is in the tree

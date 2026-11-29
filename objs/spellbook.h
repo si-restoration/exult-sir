@@ -71,6 +71,8 @@ public:
 		return bookmark >= 0 ? can_do_spell(act, bookmark) : false;
 	}
 
+	// How many times the reagents this character carries allow the spell (a ring of reagents: 99).
+	int casts_possible(Actor* act, int spell);
 	// Do the spell.
 	bool do_spell(Actor* act, int spell, bool can_do = false, bool in_combat = false);
 

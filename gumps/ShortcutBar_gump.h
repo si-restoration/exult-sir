@@ -59,7 +59,7 @@ class ShortcutBar_gump : public Gump {
 public:
 	ShortcutBar_gump(int placex = 0, int placey = 0);
 	~ShortcutBar_gump() override;
-	int      handle_event(SDL_Event* event);
+	virtual int handle_event(SDL_Event* event);
 	void     paint() override;
 	TileRect get_rect() const override;
 	bool     has_point(int x, int y) const override;
@@ -106,13 +106,20 @@ public:
 		has_changed = true;
 	}
 
-	void check_for_updates(int shnum);
+	// An item of this shape entered or left a pack (contain.cc).
+	virtual void check_for_updates(int shnum);
+
+	// The game clock moved to a new minute (gameclk.cc). The stock bar ignores it.
+	virtual void on_clock_minute() {}
 	// True when the bar is drawn in the translucent style (config + on-screen).
 	// Used by the layer renderer to composite the whole bar semi-transparently.
 	bool        wants_translucent() const;
 	static void HideGump();
 	static void ShowGump();
 	static bool Visible();
+
+protected:
+	bool has_changed;
 
 private:
 	ShortcutBarButtonItem buttonItems[MAX_SHORTCUT_BAR_ITEMS];
@@ -123,7 +130,6 @@ private:
 	void                  onItemClicked(int index, bool doubleClicked);
 	void                  sdl_mouse_down(SDL_Event* event, int mx, int my);
 	void                  sdl_mouse_up(SDL_Event* event, int mx, int my);
-	bool                  has_changed;
 
 	int locx;
 	int locy;

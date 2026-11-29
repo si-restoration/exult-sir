@@ -29,6 +29,7 @@
 #include "Gump.h"
 #include "Gump_button.h"
 #include "Gump_manager.h"
+#include "Mui_tools_bar.h"
 #include "actors.h"
 #include "barge.h"
 #include "cheat.h"
@@ -730,6 +731,16 @@ bool Dragging_info::drop(
 	// Being liberal about taking stuff:
 	const bool okay_to_move = to_drop->get_flag(Obj_flags::okay_to_take);
 	const int  old_top      = old_pos.tz + obj->get_info().get_3d_height();
+	// Dropped on a quick slot of the Tools bar: the slot remembers the item, which goes back where it was.
+	if (Mui_tools_bar* tools_bar = Mui_tools_bar::get()) {
+		int bx = x;
+		int by = y;
+		gumpman->map_game_to_gump(tools_bar, x, y, bx, by);
+		const int slot = tools_bar->slot_at(bx, by);
+		if (slot >= 0 && tools_bar->assign_item(slot, obj->get_shapenum(), obj->get_framenum())) {
+			return false;    // put_back(): the item is never moved or used up.
+		}
+	}
 	// First see if it's a gump.
 	Gump* on_gump = gumpman->find_gump(x, y);
 	// Don't prompt if within same gump

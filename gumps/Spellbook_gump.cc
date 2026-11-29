@@ -36,6 +36,7 @@
 #include "Audio.h"
 #include "Gump_button.h"
 #include "Gump_manager.h"
+#include "Mui_tools_bar.h"
 #include "Spellbook_gump.h"
 #include "actors.h"
 #include "cheat.h"
@@ -325,10 +326,28 @@ Spellbook_gump::~Spellbook_gump() {
 }
 
 /*
+ *  The art of a spell, as its spellbook button shows it.
+ */
+ShapeID Spellbook_gump::spell_icon(int spell) {
+	return ShapeID(SPELLS + spell % 8, spell / 8, SF_GUMPS_VGA);
+}
+
+/*
  *  Perform a spell.
  */
-
 void Spellbook_gump::do_spell(int spell) {
+	// Ctrl-click with the Tools bar on screen puts the spell in the first free quick slot instead of casting it.
+	if (Mui_tools_bar* tools_bar = Mui_tools_bar::get(); tools_bar && (SDL_GetModState() & SDL_KMOD_CTRL) != 0) {
+		const auto view = tools_bar->quick_view();
+		for (int i = 0; i < static_cast<int>(view.size()); ++i) {
+			if (view[i].ref.kind == Quick_ref::empty) {
+				tools_bar->assign_spell(i, spell);
+				return;
+			}
+		}
+		Mouse::mouse()->flash_shape(Mouse::redx);
+		return;
+	}
 #ifdef USE_EXULTSTUDIO
 	if (cheat.in_map_editor()) {
 		if (book->has_spell(spell)) {
