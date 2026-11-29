@@ -130,6 +130,9 @@ struct Shaded_weather_out {
 	uint8_t* sky   = nullptr;    // 0 = covered, else 1 + 254 * sky factor.
 	uint8_t* fog   = nullptr;
 	uint8_t* flash = nullptr;
+	// The fog's amount and light on it, 0..255 (null: only the codes).
+	uint8_t* fog_amt = nullptr;
+	uint8_t* fog_lit = nullptr;
 };
 
 /*

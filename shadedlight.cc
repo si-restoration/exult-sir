@@ -1825,6 +1825,8 @@ void Shaded_cpu::light_rows(
 	const float facing    = params.facing_min;
 	uint8_t*    sky_out   = weather && wout ? wout->sky : nullptr;
 	uint8_t*    fog_out   = weather && wout ? wout->fog : nullptr;      // Codes 0 without fog.
+	uint8_t*    fog_amt   = fog_out ? wout->fog_amt : nullptr;          // Amount 0..255, for the colour pass.
+	uint8_t*    fog_lit   = fog_out ? wout->fog_lit : nullptr;          // Light on it 0..255.
 	uint8_t*    flash_out = weather && wout ? wout->flash : nullptr;    // Levels 0 without a flash.
 	// A lightning flash: its shadow map and unit direction in tiles.
 	const Shaded_shadow_map* flash_map = weather && params.flash > 0.0f && weather->flash_map >= 0
@@ -1860,6 +1862,31 @@ void Shaded_cpu::light_rows(
 	auto quantise7 = [&](float v, int x, int y) {
 		const float threshold = params.dither ? Shaded_bayer4(x + params.scroll_px, y + params.scroll_py) : 0.5f;
 		return std::clamp(static_cast<int>(std::floor(v + threshold)), 0, 7);
+	};
+	// The fog's 8-bit codes are dithered with interleaved gradient noise
+	// (Jimenez), not the 4x4 Bayer matrix: no regular pattern for the scaler
+	// to magnify.  It is fixed to world pixels, so it does not crawl.
+	auto quantise7_noise = [&](float v, int x, int y) {
+		const float u         = static_cast<float>(x + params.scroll_px);
+		const float w         = static_cast<float>(y + params.scroll_py);
+		const float f         = 0.06711056f * u + 0.00583715f * w;
+		const float g         = 52.9829189f * (f - std::floor(f));
+		const float threshold = params.dither ? g - std::floor(g) : 0.5f;
+		return std::clamp(static_cast<int>(std::floor(v + threshold)), 0, 7);
+	};
+	// Height under the fog at pixel (x, y), smoothed over a few pixels so the
+	// fog thins with height as a soft ramp, not a step along every object's edge.
+	auto fog_height_at = [&](int x, int y) {
+		constexpr int d     = 4;
+		const int     xs[3] = {std::max(x - d, 0), x, std::min(x + d, buf.width - 1)};
+		const int     ys[3] = {std::max(y - d, 0), y, std::min(y + d, buf.height - 1)};
+		float         sum   = 0.0f;
+		for (const int yy : ys) {
+			for (const int xx : xs) {
+				sum += static_cast<float>(buf.height_map[buf.index(xx, yy)]);
+			}
+		}
+		return sum * (1.0f / 9.0f) * inv_units;
 	};
 	// The light of bin's lights at a point, as the fog scatters it: point
 	// lights by 3D distance, area lights over their band, the light's own
@@ -1919,6 +1946,10 @@ void Shaded_cpu::light_rows(
 				}
 				if (fog_out) {
 					fog_out[idx] = 0;
+					if (fog_amt && fog_lit) {
+						fog_amt[idx] = 0;
+						fog_lit[idx] = 0;
+					}
 				}
 				if (flash_out) {
 					flash_out[idx] = 0;
@@ -2085,22 +2116,36 @@ void Shaded_cpu::light_rows(
 			}
 			if (fog_out) {
 				// Fog in front of the pixel, lit by the sky and by the lamps
-				// whose light it scatters (no facing, no shadows).
-				float   m    = params.fog ? Shaded_fog_factor(params, Shaded_point{px, py, wz}, o) : 0.0f;
+				// whose light it scatters (no facing, no shadows).  The fog is
+				// a layer over the ground: its patches and distance are read at
+				// the pixel's ground position, and its thinning with height at
+				// the smoothed height, so no edge of any object shows in it.
+				float   m    = 0.0f;
+				float   lit  = 0.0f;
 				uint8_t code = 0;
+				if (params.fog) {
+					const float gx = px - wz * lift_tile;
+					const float gy = py - wz * lift_tile;
+					m              = Shaded_fog_factor(params, Shaded_point{gx, gy, fog_height_at(x, y)}, o);
+				}
 				if (m > 0.0f) {
 					const float scatter = scatter_sum(bin, id, px, py, wz);
 					const float glow    = 1.0f - std::exp(-scatter * params.brightness * params.fog_scatter * inv_soft);
-					// A lamp lights the fog round it and makes it read thicker
-					// there: a halo in the fog, not a hole through it.
-					m            = std::min(m * (1.0f + params.fog_halo * glow), 7.0f / 8.0f);
-					const int fk = quantise7(m * 8.0f, x + 2, y + 1);
+					// A lamp lights the fog round it and makes it read a little
+					// thicker there.  The light on the fog eases in (glow squared)
+					// and tops out well short of white: a soft glow, not a disc.
+					m            = std::min(m * (1.0f + params.fog_halo * glow * glow), 7.0f / 8.0f);
+					lit          = ambient_p + (1.0f - ambient_p) * 0.6f * glow * glow;
+					const int fk = quantise7_noise(m * 8.0f, x + 2, y + 1);
 					if (fk > 0) {
-						const float lit = ambient_p + (1.0f - ambient_p) * glow;
-						code            = static_cast<uint8_t>(fk + 8 * quantise7(lit * 7.0f, x + 1, y + 3));
+						code = static_cast<uint8_t>(fk + 8 * quantise7_noise(lit * 7.0f, x + 1, y + 3));
 					}
 				}
 				fog_out[idx] = code;
+				if (fog_amt && fog_lit) {
+					fog_amt[idx] = static_cast<uint8_t>(std::lround(std::clamp(m, 0.0f, 1.0f) * 255.0f));
+					fog_lit[idx] = static_cast<uint8_t>(std::lround(std::clamp(lit, 0.0f, 1.0f) * 255.0f));
+				}
 			}
 			if (shadow_out) {
 				shadow_out[idx]
@@ -2648,7 +2693,8 @@ void Shaded_cpu::build_colour_ramp(
 void Shaded_cpu::colour_rows(
 		const Shaded_scene_buffers& buf, const Shaded_rect& r, int y0, int y1, const uint8_t* levels, const unsigned char* frame,
 		const uint32_t* mul_tab, const uint32_t* add_tab, const uint32_t* tint, int amb_q, const uint8_t* day768,
-		const uint8_t* fog_codes, const int* fog_rgb, int gw, uint32_t* out_mul, uint32_t* out_add, uint8_t* world) {
+		const uint8_t* fog_codes, const uint8_t* fog_amt, const uint8_t* fog_lit, const int* fog_rgb, int gw, uint32_t* out_mul,
+		uint32_t* out_add, uint8_t* world) {
 	// What a texel pair gives over DAY's colour c (0..255) of one channel.
 	auto shown = [](uint32_t m, uint32_t a, int sh, int c) {
 		return std::min(255, (2 * c * static_cast<int>((m >> sh) & 0xff) + 127) / 255 + static_cast<int>((a >> sh) & 0xff));
@@ -2695,11 +2741,15 @@ void Shaded_cpu::colour_rows(
 				m = nm;
 				a = na;
 			}
-			const int fc = fog_codes && Shaded_relit_index(pix) ? fog_codes[i] : 0;
+			// The fine amount and light (0..255) where there are some; else the
+			// 3-bit codes.
+			const bool fine = fog_amt && fog_lit;
+			const int  fc   = fog_codes && Shaded_relit_index(pix) ? (fine ? fog_amt[i] : fog_codes[i]) : 0;
 			if (fc) {
 				// Fog in front: lit * (1 - amount) + fog colour * light * amount.
-				const int fk = fc & 7;
-				const int fl = fc >> 3;
+				const int fk = fine ? fc : fc & 7;
+				const int fl = fine ? fog_lit[i] : fc >> 3;
+				const int fd = fine ? 255 : 8;    // The amount's full scale.
 				uint32_t  nm = 0xff000000u, na = 0xff000000u;
 				// Lamp light in the fog takes the lamps' colour, as far as the
 				// lamps make up the light there.
@@ -2713,7 +2763,7 @@ void Shaded_cpu::colour_rows(
 				}
 				for (int k = 0; k < 3; k++) {
 					const int sh   = 16 - 8 * k;
-					const int mk   = static_cast<int>((m >> sh) & 0xff) * (8 - fk) / 8;
+					const int mk   = static_cast<int>((m >> sh) & 0xff) * (fd - fk) / fd;
 					int       veil = fog_rgb[k];
 					if (lamp) {
 						const int gain = static_cast<int>((tint[i] >> sh) & 0xff) * 256 / top;    // 0..256
@@ -2721,7 +2771,8 @@ void Shaded_cpu::colour_rows(
 								= gain * (gain + 256) / 512;    // The lamp's hue, a little sharpened: fog reads warm round a flame.
 						veil = veil * (256 - share * (256 - warm) / 256) / 256;
 					}
-					const int ak = static_cast<int>((a >> sh) & 0xff) * (8 - fk) / 8 + veil * fl * fk / (7 * 8);
+					const int ak = static_cast<int>((a >> sh) & 0xff) * (fd - fk) / fd
+								   + (fine ? veil * fl * fk / (255 * 255) : veil * fl * fk / (7 * 8));
 					nm |= static_cast<uint32_t>(mk) << sh;
 					na |= static_cast<uint32_t>(std::min(ak, 255)) << sh;
 				}
@@ -3053,7 +3104,7 @@ void Shaded_light::read_sliders() {
 	params.fog_scatter     = percent("weather/fog_scatter", 100);
 	params.fog_variation   = std::min(percent("weather/fog_variation", 25), 1.0f);
 	params.fog_depth       = std::min(percent("weather/fog_depth", 35), 1.0f);
-	params.fog_halo        = std::min(percent("weather/fog_halo", 60), 2.0f);
+	params.fog_halo        = std::min(percent("weather/fog_halo", 40), 2.0f);
 	params.fog_near        = std::min(percent("weather/fog_near", 30), 1.0f);
 	params.night_cap       = std::min(percent("night_cap", 100), 1.0f);
 	fog_drift_speed        = std::min(percent("weather/fog_drift", 100), 4.0f) * 0.2f;
@@ -3804,10 +3855,10 @@ bool Shaded_light::prepare_weather() {
 		if (const char* fixed = std::getenv("EXULT_SHADED_FOG_TIME"); fixed && *fixed) {
 			secs = std::atof(fixed);
 		}
-		const int step     = static_cast<int>(std::floor(secs * static_cast<double>(fog_drift_speed) / 0.25));
+		const int step     = static_cast<int>(std::floor(secs * static_cast<double>(fog_drift_speed) / 0.125));
 		fog_track[5]       = step;
-		params.fog_drift_x = static_cast<float>(step) * 0.25f * 0.92f;
-		params.fog_drift_y = static_cast<float>(step) * 0.25f * 0.39f;
+		params.fog_drift_x = static_cast<float>(step) * 0.125f * 0.92f;
+		params.fog_drift_y = static_cast<float>(step) * 0.125f * 0.39f;
 	}
 	// The fog follows the Avatar: a step or a scroll changes every pixel,
 	// as does the fog setting in or lifting.
@@ -4378,6 +4429,8 @@ bool Shaded_light::setup_buffers(Image_window8& win) {
 		buffers.shadow_levels.assign(count, 255);
 		buffers.sky_levels.assign(count, 255);
 		buffers.fog_codes.assign(count, 0);
+		buffers.fog_amount.assign(count, 0);
+		buffers.fog_light.assign(count, 0);
 		buffers.flash_levels.assign(count, 0);
 		buffers.particle_mask.assign(count, 0);
 		buffers.normal_map.assign(count, 0);
@@ -4536,8 +4589,11 @@ void Shaded_light::shift(int dx, int dy) {
 	const int src_x = area.x + std::max(dx, 0);
 	const int dst_x = area.x + std::max(-dx, 0);
 	// The weather outputs and the drop mask move like the light levels.
-	std::vector<uint8_t>* const weather_buffers[4]
-			= {&buffers.sky_levels, &buffers.fog_codes, &buffers.flash_levels, &buffers.particle_mask};
+	// clang-format off
+	std::vector<uint8_t>* const weather_buffers[6]
+			= {&buffers.sky_levels,    &buffers.fog_codes,  &buffers.flash_levels,
+			   &buffers.particle_mask, &buffers.fog_amount, &buffers.fog_light};
+	// clang-format on
 	auto move_row = [&](int src_y, int dst_y) {
 		const int from = buffers.index(src_x, src_y);
 		const int to   = buffers.index(dst_x, dst_y);
@@ -4709,7 +4765,9 @@ int Shaded_light::light_pass(
                 Shaded_cpu::colour_rows(
                         buffers, cr, std::max(y0, cr.y), std::min(y1, cr.y + cr.h), levels, ct->frame, colour_mul_tab.data(),
                         colour_add_tab.data(), buffers.light_tint.data(), colour_amb_q, ref_pals[0].data(),
-                        ct->fog && wout ? wout->fog : nullptr, ct->fog_rgb, ov_w, ov_mul.data(), ov_add.data(), ov_world.data());
+                        ct->fog && wout ? wout->fog : nullptr, ct->fog && wout ? wout->fog_amt : nullptr,
+                        ct->fog && wout ? wout->fog_lit : nullptr, ct->fog_rgb, ov_w, ov_mul.data(), ov_add.data(),
+                        ov_world.data());
             }
         }
 	};
@@ -5808,6 +5866,8 @@ void Shaded_light::verify_paint() {
 				buffers, all, all.y, all.y + all.h, levels.data(), frame, colour_mul_tab.data(), colour_add_tab.data(),
 				fresh_tint.data(), colour_amb_q, ref_pals[0].data(),
 				params.fog && fog_table.size() == shaded_fog_table_size && weather_set_on ? buffers.fog_codes.data() : nullptr,
+				params.fog && fog_table.size() == shaded_fog_table_size && weather_set_on ? buffers.fog_amount.data() : nullptr,
+				params.fog && fog_table.size() == shaded_fog_table_size && weather_set_on ? buffers.fog_light.data() : nullptr,
 				fog_rgb, ov_w, fresh_mul.data(), fresh_add.data(), fresh_world.data());
 		for (int y = all.y; y < all.y + all.h; y++) {
 			const int idx = buffers.index(all.x, y);
@@ -5874,7 +5934,9 @@ void Shaded_light::finish_paint(Image_window8& win, bool full) {
 	int bands      = 0;
 	shadow_set_on  = false;
 	weather_set_on = false;
-	const Shaded_weather_out wout{buffers.sky_levels.data(), buffers.fog_codes.data(), buffers.flash_levels.data()};
+	const Shaded_weather_out wout{
+			buffers.sky_levels.data(), buffers.fog_codes.data(), buffers.flash_levels.data(), buffers.fog_amount.data(),
+			buffers.fog_light.data()};
 	if (pass) {
 		// The lights' own objects, as recorded in this frame (0 = not painted).
 		for (size_t i = 0; i < lights.size(); i++) {
@@ -5911,6 +5973,8 @@ void Shaded_light::finish_paint(Image_window8& win, bool full) {
 					const int idx = buffers.index(clip.x, y);
 					std::fill_n(buffers.sky_levels.begin() + idx, clip.w, 255);
 					std::fill_n(buffers.fog_codes.begin() + idx, clip.w, 0);
+					std::fill_n(buffers.fog_amount.begin() + idx, clip.w, 0);
+					std::fill_n(buffers.fog_light.begin() + idx, clip.w, 0);
 					std::fill_n(buffers.flash_levels.begin() + idx, clip.w, 0);
 				}
 			}
@@ -6009,8 +6073,11 @@ void Shaded_light::finish_paint(Image_window8& win, bool full) {
 			std::vector<uint8_t>     single(buffers.light_levels);
 			std::vector<uint8_t>     single_sky(buffers.sky_levels);
 			std::vector<uint8_t>     single_fog(buffers.fog_codes);
+			std::vector<uint8_t>     single_amt(buffers.fog_amount);
+			std::vector<uint8_t>     single_lit(buffers.fog_light);
 			std::vector<uint8_t>     single_flash(buffers.flash_levels);
-			const Shaded_weather_out single_out{single_sky.data(), single_fog.data(), single_flash.data()};
+			const Shaded_weather_out single_out{
+					single_sky.data(), single_fog.data(), single_flash.data(), single_amt.data(), single_lit.data()};
 			light_pass(
 					clip, single.data(), false, nullptr, shadow_set_on ? &shadow_set : nullptr, nullptr,
 					weather_set_on ? weather_set.get() : nullptr, weather_set_on ? &single_out : nullptr);
@@ -6020,6 +6087,8 @@ void Shaded_light::finish_paint(Image_window8& win, bool full) {
 				same          = std::equal(single.begin() + idx, single.begin() + idx + clip.w, buffers.light_levels.begin() + idx)
 					   && std::equal(single_sky.begin() + idx, single_sky.begin() + idx + clip.w, buffers.sky_levels.begin() + idx)
 					   && std::equal(single_fog.begin() + idx, single_fog.begin() + idx + clip.w, buffers.fog_codes.begin() + idx)
+					   && std::equal(single_amt.begin() + idx, single_amt.begin() + idx + clip.w, buffers.fog_amount.begin() + idx)
+					   && std::equal(single_lit.begin() + idx, single_lit.begin() + idx + clip.w, buffers.fog_light.begin() + idx)
 					   && std::equal(
 							   single_flash.begin() + idx, single_flash.begin() + idx + clip.w, buffers.flash_levels.begin() + idx);
 			}

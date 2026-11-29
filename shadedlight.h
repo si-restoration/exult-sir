@@ -198,7 +198,7 @@ struct alignas(16) Shaded_light_params {
 	float   fog_scatter       = 1.0f;
 	float   fog_variation     = 0.25f;    // Patchiness: density varies by this share with slow, large patches.
 	float   fog_depth         = 0.35f;    // Share of the fog that thins with height (the rest is the same for ground and objects).
-	float   fog_halo          = 0.6f;     // How much lamps thicken (and light) the fog round them.
+	float   fog_halo          = 0.4f;     // How much lamps thicken (and light) the fog round them.
 	float   fog_near          = 0.3f;     // Share of the fog left at the Avatar's own tile (it never clears fully).
 	float   fog_drift_x       = 0.0f;     // Where the patches are now, tiles (set per drift step).
 	float   fog_drift_y       = 0.0f;
@@ -434,6 +434,10 @@ struct Shaded_scene_buffers {
 	// or snow drop was painted.
 	std::vector<uint8_t> sky_levels;
 	std::vector<uint8_t> fog_codes;
+	// The fog's amount and the light on it, 0..255, for the colour pass (the
+	// codes above are the 3-bit forms of the 8-bit path).
+	std::vector<uint8_t> fog_amount;
+	std::vector<uint8_t> fog_light;
 	std::vector<uint8_t> flash_levels;
 	std::vector<uint8_t> particle_mask;
 	// Octahedral unit normal (Shaded_encode_normal), where facing is
@@ -1124,8 +1128,8 @@ namespace Shaded_cpu {
 	void colour_rows(
 			const Shaded_scene_buffers& buf, const Shaded_rect& r, int y0, int y1, const uint8_t* levels,
 			const unsigned char* frame, const uint32_t* mul_tab, const uint32_t* add_tab, const uint32_t* tint, int amb_q,
-			const uint8_t* day768, const uint8_t* fog_codes, const int* fog_rgb, int gw, uint32_t* out_mul, uint32_t* out_add,
-			uint8_t* world);
+			const uint8_t* day768, const uint8_t* fog_codes, const uint8_t* fog_amt, const uint8_t* fog_lit, const int* fog_rgb,
+			int gw, uint32_t* out_mul, uint32_t* out_add, uint8_t* world);
 }    // namespace Shaded_cpu
 
 // Which parts of the shadows are traced (EXULT_SHADED_SHADOW_PARTS).
