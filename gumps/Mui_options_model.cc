@@ -34,6 +34,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_font.h"
 #include "Mui_router.h"
 #include "Mui_theme.h"
+#include "Tts.h"
 #include "UIOptions_gump.h"
 #include "VideoOptions_gump.h"
 #include "gamewin.h"
@@ -180,7 +181,12 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 				row("sfx_pack", G::id_sfx_pack, 0x61C, 0xC53, "config/disk/game/*/waves config/audio/effects/convert"),
 				row("speech", G::id_speech_enabled, 0x61D, 0xC54,
 					"config/audio/speech/enabled config/audio/speech/with_subs"),
+                row("read_aloud", -1, 0x1002, 0x1003, "config/audio/tts/enabled"),
+                row("narrator_voice", -1, 0x1006, 0x1007, "config/audio/tts/voice"),
 		};
+		rows[rows.size() - 2].native_key = rows[rows.size() - 2].keys;
+		rows.back().native_key           = rows.back().keys;
+		rows.back().indent               = true;
 		// The two action rows belong to the rows above them.
 		rows[8].indent = true;
 		// Original sounds or the mod's, only if a mod provides sound effects.
@@ -360,7 +366,7 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 					   Kind::action, true),
                 row("layer_text_effects", G::id_layer_text_effect, 0xB0F, 0xC7C, "config/video/ui/text_effects", Apply::now,
 					   Kind::action, true),
-        };
+		};
 		rows[0].native_key = rows[0].keys;
 		rows[1].native_key = rows[1].keys;
 		rows[2].native_key = rows[2].keys;
@@ -434,7 +440,7 @@ const std::vector<Mui_options_model::Group>& Mui_options_model::tree() {
 		{"sound/effects", 0x105A, "sound", {"audio/sfx", "audio/sfx_pack", "audio/mod_sounds"}},
 		{"sound/effects/volumes", 0x10E0, "sound/effects", {"audio/cat_combat", "audio/cat_interface",
 			"audio/cat_ambience", "audio/cat_world", "audio/cat_magic"}},
-		{"sound/speech", 0x105B, "sound", {"audio/speech"}},
+		{"sound/speech", 0x105B, "sound", {"audio/speech", "audio/read_aloud", "audio/narrator_voice"}},
 		{"controls", 0x104A, "", {}},
 		{"controls/mouse", 0x105C, "controls", {"input/doubleclick", "input/rightclick_close", "input/right_pathfind",
 			"input/scroll_mouse", "input/mouse3rd", "input/fastmouse"}},
@@ -606,6 +612,48 @@ void Mui_options_model::load_native() {
 			cur             = Mui_fonts::get().ttf_enabled() ? "yes" : "no";
 			r.native_values = {"no", "yes"};
 			r.choices       = {msg(0x10D2), msg(0x10D3)};
+		} else if (r.id == "read_aloud") {
+			std::string on;
+			config->value(r.native_key, on, "off");
+			cur             = on == "on" || on == "yes" ? "on" : "off";
+			r.native_values = {"off", "on"};
+			r.choices       = {msg(0x1004), msg(0x1005)};
+		} else if (r.id == "narrator_voice") {
+			// The system's voices are listed only while read-aloud is on, so
+			// with it off nothing is loaded or created.
+			config->value(r.native_key, cur, "");
+			std::string on;
+			config->value("config/audio/tts/enabled", on, "off");
+			r.native_values = {""};
+			r.choices       = {msg(0x1008)};
+			if (on == "on" || on == "yes") {
+				std::vector<Speech_voice> voices = Tts::get().voices();
+				// Best first, then by name.
+				std::sort(voices.begin(), voices.end(), [](const Speech_voice& a, const Speech_voice& b) {
+					return a.quality != b.quality ? a.quality > b.quality : a.name < b.name;
+				});
+				const std::string lang = Tts::game_language();
+				int               best = -1;    // Best quality for the game's language.
+				for (const auto& v : voices) {
+					if (v.novelty) {
+						continue;
+					}
+					r.native_values.push_back(v.id);
+					std::string label = v.name;
+					if (!v.language.empty()) {
+						label += " (" + v.language + ", " + Speech_quality_name(v.quality) + ")";
+					}
+					r.choices.push_back(label);
+					if (v.language.compare(0, lang.size(), lang) == 0) {
+						best = std::max(best, v.quality);
+					}
+				}
+				if (voices.empty()) {
+					r.choices[0] = msg(0x1009);
+				}
+				// Only standard voices on macOS: say how to add a better one.
+				r.help = best == 0 && std::string(Tts::get().backend_name()) == "avspeech" ? 0x100A : 0x1007;
+			}
 		} else if (r.id == "menu_scale") {
 			cur = std::to_string(Mui::menu_scale());
 			std::vector<int> pcts = {75, 90, 100, 110, 125, 150};
@@ -975,6 +1023,7 @@ void Mui_options_model::apply(int keep_seconds) {
 			refresh();
 			return;
 		}
+		save_native();    // Read aloud and the narrator voice.
 		break;
 	}
 	case Tab::engine:

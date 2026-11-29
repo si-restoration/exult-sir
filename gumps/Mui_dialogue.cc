@@ -27,6 +27,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_painter.h"
 #include "Mui_router.h"
 #include "Mui_selftest.h"
+#include "Tts.h"
 #include "exult.h"
 #include "game.h"
 #include "gamewin.h"
@@ -216,6 +217,7 @@ Mui_dialogue::Mui_dialogue(std::shared_ptr<Mui_theme> theme_) : theme(std::move(
 	std::string advance;
 	config->value("config/gameplay/dialogue_auto_advance", advance, "off");
 	advance_ms = advance == "slow" ? 60 : advance == "normal" ? 40 : advance == "fast" ? 25 : 0;
+	Tts::get().configure();    // Read-aloud, off unless config/audio/tts/enabled says so.
 }
 
 Mui_dialogue::~Mui_dialogue() {
@@ -315,6 +317,7 @@ void Mui_dialogue::hide() {
 		w->layer_set_visible(bg_layer, false);
 	}
 	shown = false;
+	Tts::get().end_session();
 	Game_window::get_instance()->set_all_dirty();
 }
 
@@ -506,6 +509,9 @@ void Mui_dialogue::show_page(const std::vector<std::string>& lines) {
 	}
 	dirty = true;
 	paint();
+	if (Tts::get().enabled()) {
+		Tts::get().say(page_text, Speech_kind::conversation, speaker());
+	}
 }
 
 void Mui_dialogue::say(const std::string& raw, bool large) {
@@ -555,6 +561,14 @@ void Mui_dialogue::wait_continue() {
 int Mui_dialogue::choose() {
 	if (answers.empty()) {
 		return -2;
+	}
+	if (Tts::get().enabled() && Tts::get().speak_choices()) {
+		std::string spoken;
+		for (const auto& a : answers) {
+			spoken += a;
+			spoken += a.empty() || std::strchr(".?!", a.back()) ? " " : ". ";
+		}
+		Tts::get().say(spoken, Speech_kind::choice);
 	}
 	return wait_input(Wait::choice);
 }
@@ -1154,6 +1168,9 @@ int Mui_dialogue::wait_input(Wait mode) {
 		Delay();
 		const uint32 bench_b0 = gwin->blits;
 		Ui_frame_timing::frame_begin();
+		if (Tts::get().enabled()) {
+			Tts::get().pump();    // Lets the platform voice deliver its audio.
+		}
 		const uint32 ticks = SDL_GetTicks();
 		Game::set_ticks(ticks);
 		Mui_selftest::on_dialogue_frame();
@@ -1410,6 +1427,9 @@ int Mui_dialogue::wait_input(Wait mode) {
 		Ui_frame_timing::frame_end(true, gwin->blits != bench_b0);
 	}
 	g_waiting_for_click = false;
+	if (Tts::get().enabled()) {    // The page was advanced, an answer chosen, or Escape pressed.
+		Tts::get().stop(result == -2 ? "escape" : mode == Wait::choice ? "answered" : "advance");
+	}
 	gwin->get_tqueue()->resume(Game::get_ticks());
 	Mouse::mouse()->set_shape(saveshape);
 	wait  = Wait::none;
