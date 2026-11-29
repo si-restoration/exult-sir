@@ -25,12 +25,15 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_selftest.h"
 #include "actors.h"
 #include "cheat.h"
+#include "cheat_weather.h"
+#include "effects.h"
 #include "exult_constants.h"
 #include "game.h"
 #include "gameclk.h"
 #include "gamemap.h"
 #include "gamewin.h"
 #include "items.h"
+#include "shadedweather.h"
 #include "shapeid.h"
 #include "ucmachine.h"
 #include "version.h"
@@ -58,6 +61,9 @@ namespace {
 
 		static auto Section(int i) {
 			// The game doctor sections' labels follow at 0xD40.
+			if (i == 12) {
+				return Msg(0x1100);    // Weather & time.
+			}
 			return i < 7 ? Msg(0xCC6 + unsigned(i)) : Msg(0xD40 + unsigned(i - 7));
 		}
 
@@ -164,8 +170,8 @@ namespace {
 	};
 
 	const char* const section_keys[]
-			= {"player",       "world",       "npcs",        "teleport",       "flags",        "usecode", "mapedit",
-			   "doctor_flags", "doctor_npcs", "doctor_items", "doctor_checkup", "doctor_safety"};
+			= {"player",       "world",       "npcs",         "teleport",       "flags",         "usecode", "mapedit",
+			   "doctor_flags", "doctor_npcs", "doctor_items", "doctor_checkup", "doctor_safety", "weather"};
 	constexpr int num_sections = int(std::size(section_keys));
 
 	// The tree: groups by purpose, each holding sections (indexes into
@@ -176,13 +182,13 @@ namespace {
 		int         count;
 	};
 
-	// Sections by group: player, npcs, teleport | world, mapedit | flags, usecode | the five doctor sections.
-	constexpr int         group_sections[] = {0, 2, 3, 1, 6, 4, 5, 7, 8, 9, 10, 11};
+	// Sections by group: player, npcs, teleport | world, weather, mapedit | flags, usecode | the five doctor sections.
+	constexpr int         group_sections[] = {0, 2, 3, 1, 12, 6, 4, 5, 7, 8, 9, 10, 11};
 	constexpr Cheat_group groups[]         = {
             {          "group_party", 0, 3},
-            {          "group_world", 3, 2},
-            {        "group_scripts", 5, 2},
-            {"group_troubleshooting", 7, 5}
+            {          "group_world", 3, 3},
+            {        "group_scripts", 6, 2},
+            {"group_troubleshooting", 8, 5}
     };
 	constexpr int num_groups = int(std::size(groups));
 
@@ -340,6 +346,7 @@ void Mui_cheat_window::read_world() {
 		tele_z             = t.tz;
 	}
 	tele_map = gwin->get_map()->get_num();
+	tod_hour = hour;
 }
 
 void Mui_cheat_window::build_footer(Mui_box& footer) {
@@ -403,6 +410,9 @@ void Mui_cheat_window::build(Mui_box& body) {
 		break;
 	case 11:
 		build_doctor_safety(body);
+		break;
+	case 12:
+		build_weather(body);
 		break;
 	default:
 		build_player(body);
@@ -601,6 +611,142 @@ void Mui_cheat_window::build_world(Mui_box& body) {
 			= "cheats.game";
 	body.add<Mui_label>(
 			std::string("Exult Version " VERSION " Rev: ") + std::string(VersionGetGitRevision(true)), Mui_font_role::small, Mui_colour::text_dim);
+}
+
+/*
+ *  Weather & time of day: Exult's own weather effects on demand, and the clock
+ *  to a time of day (Cheat_weather). Only this window can reach them, and it
+ *  opens only with cheats on.
+ */
+namespace {
+	// The weather buttons, in two rows (the last place of the second row is Stop weather).
+	constexpr Cheat_weather::Kind weather_rows[2][4] = {
+			{Cheat_weather::Kind::clear, Cheat_weather::Kind::cloudy, Cheat_weather::Kind::overcast,   Cheat_weather::Kind::fog},
+			{ Cheat_weather::Kind::rain,  Cheat_weather::Kind::storm,     Cheat_weather::Kind::snow, Cheat_weather::Kind::clear}
+    };
+	// Real minutes of each duration choice; 0 is until changed.
+	constexpr int weather_minutes[] = {5, 15, 0};
+
+	std::string kind_label(Cheat_weather::Kind kind) {
+		return Strings::Msg(0x1103 + unsigned(kind));
+	}
+
+	// The weather now: the numbered weather the effects hold (a fog or storm counts as soon as
+	// it is started, before the game loop has run it), else what the lighting is told.
+	std::string weather_now_text() {
+		using Kind                   = Cheat_weather::Kind;
+		Effects_manager*     effects = Game_window::get_instance()->get_effects();
+		Shaded_weather_input in;
+		effects->get_shaded_weather(in);
+		std::string text;
+		switch (effects->get_weather()) {
+		case 1:
+			text = kind_label(Kind::snow);
+			break;
+		case 2:
+			text = kind_label(Kind::storm);
+			break;
+		case 4:
+			text = kind_label(Kind::fog);
+			break;
+		case 5:
+			text = kind_label(Kind::overcast);
+			break;
+		case 6:
+			text = kind_label(Kind::cloudy);
+			break;
+		default:
+			if (in.rain) {
+				text = kind_label(Kind::rain);
+			} else if (in.clouds_effect) {
+				text = kind_label(Kind::cloudy);
+			}
+			break;
+		}
+		return std::string(Strings::Msg(0x110F)) + ": " + (text.empty() ? kind_label(Kind::clear) : text);
+	}
+}    // namespace
+
+void Mui_cheat_window::build_weather(Mui_box& body) {
+	Game_clock* clk = gwin->get_clock();
+	body.add<Mui_section_header>(Strings::Msg(0x1101));
+	body.add<Help_text>(Strings::Msg(0x1102));
+	body.add<Mui_label>(weather_now_text(), Mui_font_role::heading)->id = "cheats.weather.now";
+	// How long it lasts.
+	Mui_box* row = control_row(body, Strings::Msg(0x110B), std::string());
+	auto*    dur = row->add<Mui_segmented>(
+            "cheats.weather.duration", std::vector<std::string>{Strings::Msg(0x110C), Strings::Msg(0x110D), Strings::Msg(0x110E)},
+            std::clamp(weather_duration, 0, 2), [this](int i) {
+                weather_duration = i;
+            });
+	dur->keys = {"five", "fifteen", "until_changed"};
+	dur->help = Strings::Msg(0x1102);
+	// One button per kind, then Stop weather.
+	for (int r = 0; r < 2; r++) {
+		auto* buttons = body.add<Mui_box>(Mui_box::Dir::horizontal);
+		for (int c = 0; c < 4; c++) {
+			if (r == 1 && c == 3) {
+				auto* stop
+						= buttons->add<Mui_button>("cheats.weather.stop", Strings::Msg(0x110A), Mui_button::Style::primary, [this] {
+							  post([this] {
+								  Cheat_weather::stop();
+								  message = Strings::Msg(0x1118);
+								  rebuild("cheats.weather.stop");
+							  });
+						  });
+				stop->help = Strings::Msg(0x1102);
+				continue;
+			}
+			const Cheat_weather::Kind kind = weather_rows[r][c];
+			const std::string         id   = std::string("cheats.weather.") + Cheat_weather::key(kind);
+			auto* b = buttons->add<Mui_button>(id, kind_label(kind), Mui_button::Style::secondary, [this, kind, id] {
+				post([this, kind, id] {
+					Cheat_weather::start(kind, weather_minutes[std::clamp(weather_duration, 0, 2)]);
+					message = std::string(Strings::Msg(0x1119)) + ": " + kind_label(kind);
+					rebuild(id);
+				});
+			});
+			b->help = Strings::Msg(0x1102);
+		}
+	}
+	// Time of day.
+	body.add<Mui_section_header>(Strings::Msg(0x1110));
+	body.add<Mui_label>(format_time(clk), Mui_font_role::heading)->id = "cheats.tod.now";
+	auto* quick                                                       = body.add<Mui_box>(Mui_box::Dir::horizontal);
+	for (int i = 0; i < Cheat_weather::time_of_day_count; i++) {
+		const auto        tod = Cheat_weather::Time_of_day(i);
+		const std::string id  = std::string("cheats.tod.") + Cheat_weather::key(tod);
+		auto* b = quick->add<Mui_button>(id, Strings::Msg(0x1111 + unsigned(i)), Mui_button::Style::secondary, [this, tod, id] {
+			post([this, tod, id] {
+				Cheat_weather::set_time(Cheat_weather::hour_of(tod), 0);
+				read_world();
+				message = std::string(Strings::Msg(0x111A)) + " " + std::to_string(Cheat_weather::hour_of(tod)) + ":00";
+				rebuild(id);
+			});
+		});
+		b->help = Strings::Msg(0x1117);
+	}
+	auto* fields = body.add<Mui_box>(Mui_box::Dir::horizontal);
+	fields->gap  = 12;
+	auto* col    = fields->add<Mui_box>(Mui_box::Dir::vertical);
+	col->gap     = 2;
+	col->add<Mui_label>(Strings::Msg(0x1115), Mui_font_role::small, Mui_colour::text_dim);
+	auto* f      = col->add<Mui_number_field>("cheats.tod.hour", 0, 23, 1, std::clamp(tod_hour, 0, 23), [this](int v) {
+        tod_hour = v;
+    });
+	f->help      = Strings::Msg(0x1117);
+	auto* setcol = fields->add<Mui_box>(Mui_box::Dir::vertical);
+	setcol->gap  = 2;
+	setcol->add<Mui_label>(" ", Mui_font_role::small);
+	auto* set = setcol->add<Mui_button>("cheats.tod.sethour", Strings::Msg(0x1116), Mui_button::Style::primary, [this] {
+		post([this] {
+			Cheat_weather::set_time(tod_hour, 0);
+			message = std::string(Strings::Msg(0x111A)) + " " + std::to_string(tod_hour) + ":00";
+			rebuild("cheats.tod.sethour");
+		});
+	});
+	set->help = Strings::Msg(0x1117);
+	body.add<Help_text>(Strings::Msg(0x1117));
 }
 
 /*

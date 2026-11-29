@@ -41,7 +41,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Yesno_gump.h"
 #include "actors.h"
 #include "cheat.h"
+#include "cheat_weather.h"
 #include "conversation.h"
+#include "effects.h"
 #include "exult.h"
 #include "fnames.h"
 #include "game.h"
@@ -54,6 +56,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "listfiles.h"
 #include "mouse.h"
 #include "questlog.h"
+#include "shadedlight.h"
+#include "shadedweather.h"
 #include "touchui.h"
 #include "tqueue.h"
 #include "ucmachine.h"
@@ -1680,6 +1684,63 @@ namespace {
 			const std::string got = std::to_string(clk->get_day()) + " " + std::to_string(clk->get_hour()) + " "
 									+ std::to_string(clk->get_minute());
 			expect(clk->get_day() == d && clk->get_hour() == h && clk->get_minute() == m, "time " + rest, got);
+		} else if (cmd == "expect-weather") {
+			// What the lighting is told (Effects_manager::get_shaded_weather), per kind: clear, cloudy,
+			// overcast, fog, rain, storm, snow. With shaded light on, the fog it paints is checked too.
+			Cheat_weather::Kind kind = Cheat_weather::Kind::clear;
+			if (!Cheat_weather::from_key(rest, kind)) {
+				expect(false, "weather " + rest, "unknown kind");
+			} else {
+				Shaded_weather_input in;
+				gwin->get_effects()->get_shaded_weather(in);
+				const int           num = gwin->get_effects()->get_weather();
+				const Shaded_light& sl  = Shaded_light::get();
+				bool                ok  = false;
+				switch (kind) {
+				case Cheat_weather::Kind::clear:
+					ok = !in.fog && !in.rain && !in.snow && !in.clouds_effect && num == 0;
+					break;
+				case Cheat_weather::Kind::cloudy:
+					ok = in.clouds_effect && !in.fog && !in.rain && !in.snow && num == 6;
+					break;
+				case Cheat_weather::Kind::overcast:
+					ok = in.clouds_effect && !in.fog && !in.rain && !in.snow && num == 5;
+					break;
+				case Cheat_weather::Kind::fog:
+					ok = in.fog && !in.rain && !in.snow && num == 4 && sl.get_params().fog_density > 0.0f
+						 && (!sl.weather_wanted() || sl.get_params().fog != 0);
+					break;
+				case Cheat_weather::Kind::rain:
+					ok = in.rain && in.clouds_effect && !in.snow && !in.fog && num == 0;
+					break;
+				case Cheat_weather::Kind::storm:
+					ok = in.rain && in.clouds_effect && !in.snow && !in.fog && num == 2;
+					break;
+				case Cheat_weather::Kind::snow:
+					ok = in.snow && in.clouds_effect && !in.rain && !in.fog && num == 1;
+					break;
+				}
+				const std::string got = std::string("clouds ") + (in.clouds_effect ? "1" : "0") + " fog " + (in.fog ? "1" : "0")
+										+ " rain " + (in.rain ? "1" : "0") + " snow " + (in.snow ? "1" : "0") + " number "
+										+ std::to_string(num) + " fog_density " + std::to_string(sl.get_params().fog_density)
+										+ " lit_fog " + std::to_string(sl.get_params().fog);
+				expect(ok, "weather " + rest, got);
+			}
+		} else if (cmd == "expect-weather-refused") {
+			// With cheats off, the cheat weather and time do nothing: they return false and change nothing.
+			// (The throwaway config of the run is written, as for any cheat switch.)
+			cheat.set_enabled(false);
+			const bool  weather = Cheat_weather::start(Cheat_weather::Kind::fog, 1);
+			const bool  stopped = Cheat_weather::stop();
+			Game_clock* clk     = gwin->get_clock();
+			const int   hour    = clk->get_hour();
+			const bool  timed   = Cheat_weather::set_time((hour + 5) % 24, 0);
+			const bool  same    = clk->get_hour() == hour;
+			cheat.set_enabled(true);
+			Shaded_weather_input in;
+			gwin->get_effects()->get_shaded_weather(in);
+			expect(!weather && !stopped && !timed && same && !in.fog, "cheats off: no weather, no time change",
+				   std::string(weather ? "weather " : "") + (timed ? "time " : "") + (in.fog ? "fog" : ""));
 		} else if (cmd == "expect-flag") {
 			int         num = 0;
 			std::string onoff;

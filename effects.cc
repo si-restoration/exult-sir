@@ -1736,6 +1736,16 @@ void Storm_effect::handle_event(
 }
 
 /**
+ *  Rain without the storm's lightning: the same clouds and rain a Storm_effect adds.
+ *  @param  duration    In game minutes.
+ */
+
+void Effects_manager::start_rain(int duration) {
+	add_effect(std::make_unique<Clouds_effect>(duration + 1, 0));
+	add_effect(std::make_unique<Rain_effect<Raindrop>>(duration + 2, 20 + rand() % 1000, 0));
+}
+
+/**
  *  Start a snowstorm.
  */
 

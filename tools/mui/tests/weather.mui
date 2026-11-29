@@ -1,0 +1,143 @@
+# timeout: 300
+# Weather and time of day in the cheat window (Weather & time, under World): each weather kind is set
+# from its button and the lighting's weather state follows (Effects_manager::get_shaded_weather, the
+# input of shaded light, plus the fog it paints when lighting is on); Stop weather returns to clear;
+# the time-of-day buttons and Set hour set the clock and leave the weather alone; with cheats off
+# nothing happens; Tab reaches every control (R11). Run with tools/mui/tests/run.sh.
+display 1280 800
+wait 1500
+style modern
+open cheats
+wait 400
+tab weather
+wait 300
+expect-open Mui_cheat_window
+expect-tree cheats.tree group_world open
+expect-tree cheats.tree weather selected
+expect-has cheats.weather.clear
+expect-has cheats.weather.cloudy
+expect-has cheats.weather.overcast
+expect-has cheats.weather.fog
+expect-has cheats.weather.rain
+expect-has cheats.weather.storm
+expect-has cheats.weather.snow
+expect-has cheats.weather.stop
+expect-has cheats.weather.duration
+expect-has cheats.tod.dawn
+expect-has cheats.tod.noon
+expect-has cheats.tod.dusk
+expect-has cheats.tod.night
+expect-has cheats.tod.hour
+expect-has cheats.tod.sethour
+expect-standard
+expect-focus-walk
+expect-min-hit-size
+# --- starts clear
+expect-weather clear
+# --- every kind, for as long as it is changed
+select cheats.weather.duration 2
+wait 200
+click cheats.weather.fog
+wait 400
+expect-widget cheats.weather.now Now: Fog
+# The game loop starts a fog only while the window is closed (it holds the world still).
+close
+wait 800
+expect-weather fog
+open cheats
+wait 300
+click cheats.weather.rain
+wait 800
+expect-weather rain
+click cheats.weather.storm
+wait 800
+expect-weather storm
+click cheats.weather.snow
+wait 800
+expect-weather snow
+click cheats.weather.overcast
+wait 800
+expect-weather overcast
+click cheats.weather.cloudy
+wait 800
+expect-weather cloudy
+# --- Fog again, then Clear and Stop weather both return to clear
+click cheats.weather.fog
+wait 300
+close
+wait 800
+expect-weather fog
+open cheats
+wait 300
+click cheats.weather.clear
+wait 800
+expect-weather clear
+click cheats.weather.storm
+wait 800
+expect-weather storm
+click cheats.weather.stop
+wait 800
+expect-weather clear
+shot ${SHOTS}/weather-modern.png
+# --- a timed weather (5 minutes) also starts
+select cheats.weather.duration 0
+wait 200
+click cheats.weather.fog
+wait 300
+close
+wait 800
+expect-weather fog
+open cheats
+wait 300
+click cheats.weather.stop
+wait 500
+expect-weather clear
+# --- time of day: dawn 5, noon 12, dusk 20, night 23; a set hour; the weather stays
+set-day 3
+click cheats.weather.fog
+wait 300
+click cheats.tod.dawn
+wait 400
+expect-time 3 5 0
+click cheats.tod.noon
+wait 400
+expect-time 3 12 0
+click cheats.tod.dusk
+wait 400
+expect-time 3 20 0
+click cheats.tod.night
+wait 400
+expect-time 3 23 0
+close
+wait 800
+expect-weather fog
+open cheats
+wait 300
+click cheats.weather.stop
+wait 400
+# --- the world's own Set time is still there
+tab world
+wait 300
+expect-has cheats.settime
+tab weather
+wait 300
+# --- Enhanced style: the same window and controls
+style ultima
+wait 300
+expect-has cheats.weather.fog
+expect-standard
+expect-focus-walk
+click cheats.weather.snow
+wait 800
+expect-weather snow
+click cheats.weather.stop
+wait 400
+expect-weather clear
+shot ${SHOTS}/weather-ultima.png
+close
+wait 300
+expect-window none
+# --- cheats off: nothing starts, the clock is not touched
+expect-weather-refused
+expect-weather clear
+quit
