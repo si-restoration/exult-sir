@@ -1800,6 +1800,9 @@
 0x107A:Carried, not in a bag
 0x107B:Main quest
 0x107C:Side quests
+0x107D:Space: continue   PgUp: earlier
+0x107E:1-9: answer   Esc: bye   PgUp: earlier
+0x107F:Wheel, PgUp/PgDn: scroll   Esc: back
 0x10C0:Tools
 0x10C1:Group by
 0x10C2:Sort

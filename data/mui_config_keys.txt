@@ -197,6 +197,7 @@ config/gameplay/dialogue_style|enum|follow|follow,classic,ultima,modern|now|Look
 config/gameplay/quest_journal_show_all|bool|no||now|List every quest in the Quest Journal, also those the Avatar has not heard of (spoilers). Needs a quests.txt in the mod or game data.
 config/gameplay/dialogue_text_size|enum|normal|small,normal,large|now|Text size on the themed conversation screen.
 config/gameplay/dialogue_auto_advance|enum|off|off,slow,normal,fast|now|Turn the pages of the themed conversation screen by themselves after a reading time; answers always wait for you.
+config/gameplay/dialogue_panel_pos_*|string|||now|Where the themed conversation window sits on one display size (the name ends in the size, for example dialogue_panel_pos_1280x800), as "x,y" in pixels from the top left. Written when you drag the window by its title bar; delete it to put the window back at its side.
 config/gameplay/cheat|bool|no||now|Allow cheats (cheat keys and the cheat screen).
 config/gameplay/feeding|enum|manual|manual,automatic,disabled|now|How the party eats when cheats are on: manual, automatic, or not at all (disabled).
 config/gameplay/skip_splash|bool|no||restart|Skip the Origin and Exult splash screens and go straight to the menu.
