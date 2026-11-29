@@ -707,6 +707,10 @@ public:
 	// Add to NPC 'readied' spot.
 	bool add_readied(Game_object* obj, int index, bool dont_check = false, bool force_pos = false, bool noset = false) override;
 	int  find_readied(Game_object* obj) override;
+	// Valuables go into the party's purse first (Valuables_purse), then the stock path.
+	int add_quantity(
+			int delta, int shapenum, int qual = c_any_qual, int framenum = c_any_framenum, bool dontcreate = false,
+			bool temporary = false) override;
 	Game_object* get_readied(int index) const override;
 	void         call_readied_usecode(int index, Game_object* obj, int eventid) override;
 	int          get_max_weight() const override;    // Get max. weight allowed.

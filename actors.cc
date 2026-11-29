@@ -30,6 +30,7 @@
 #include "Face_stats.h"
 #include "Gump_manager.h"
 #include "Paperdoll_gump.h"
+#include "Valuables_purse.h"
 #include "Zombie.h"
 #include "actions.h"
 #include "ammoinf.h"
@@ -2487,6 +2488,14 @@ int Actor::inventory_shapenum() {
 }
 
 /*
+ *  Add a quantity: valuables go into the party's purse first, if there is one.
+ */
+int Actor::add_quantity(int delta, int shapenum, int qual, int framenum, bool dontcreate, bool temporary) {
+	delta = Valuables_purse::add_quantity(this, delta, shapenum, qual, framenum, dontcreate, temporary);
+	return Container_game_object::add_quantity(delta, shapenum, qual, framenum, dontcreate, temporary);
+}
+
+/*
  *  Drop another onto this.
  *
  *  Output: false to reject, true to accept.
@@ -2495,7 +2504,8 @@ int Actor::inventory_shapenum() {
 bool Actor::drop(Game_object* obj    // MAY be deleted (if combined).
 ) {
 	if (is_in_party()) {                           // In party?
-		const bool res = add(obj, false, true);    // We'll take it, and combine.
+		// The party's valuables purse first (only with its data file and a purse); else the stock add.
+		const bool res = Valuables_purse::store(this, obj, true) || add(obj, false, true);    // We'll take it, and combine.
 		const int  ind = find_readied(obj);
 		if (ind >= 0) {
 			call_readied_usecode(ind, obj, Usecode_machine::readied);

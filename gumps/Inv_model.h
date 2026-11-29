@@ -45,6 +45,9 @@ struct Inv_row {
 	int                    weight   = 0;    // Of the whole stack, in the engine's units (tenths of a stone).
 	bool                   is_bag   = false;
 	bool                   nearby   = false;    // In a container on the ground near the party: listed, never acted on.
+	bool                   purse    = false;    // The valuables purse: one row, its contents are not listed.
+	int                    total    = 0;        // Purse: how many pieces it holds (not a value).
+	std::string            contents;            // Purse: lower case names of what it holds, for the search.
 	Inv_tab                tab      = Inv_tab::other;
 	std::string            subgroup;    // Key within the tab (see Inv_categories::subgroup_of), "" if the tab has none.
 	std::string            name;

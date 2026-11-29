@@ -32,6 +32,7 @@
 #include "Scroll_gump.h"
 #include "ShortcutBar_gump.h"
 #include "Sign_gump.h"
+#include "Valuables_purse.h"
 #include "actions.h"
 #include "animate.h"
 #include "barge.h"
@@ -1170,7 +1171,8 @@ USECODE_INTRINSIC(give_last_created) {
 		// Might not have been removed from world yet.
 		if (!obj->get_owner() && obj->is_pos_invalid()) {
 			// Don't check vol.  Causes failures.
-			ret = cont->add(obj, true);
+			// A party member's valuables go into the party's purse, if it has one.
+			ret = Valuables_purse::store(cont->as_actor(), obj, false) || cont->add(obj, true);
 		}
 		if (ret) {    // Pop only if added.  Fixes chest/
 			//   tooth bug in SI.

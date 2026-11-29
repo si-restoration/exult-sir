@@ -25,6 +25,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Face_button.h"
 #include "Gump_manager.h"
 #include "Paperdoll_gump.h"
+#include "Valuables_purse.h"
 #include "actors.h"
 #include "cheat.h"
 #include "combat_opts.h"
@@ -618,7 +619,7 @@ bool Face_stats::add(
 
 	for (auto* act : party) {
 		if (act && act->on_button(mx, my)) {
-			return act->get_actor()->add(obj, dont_check, combine);
+			return Valuables_purse::store(act->get_actor(), obj, combine) || act->get_actor()->add(obj, dont_check, combine);
 		}
 	}
 

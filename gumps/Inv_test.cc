@@ -32,6 +32,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "Inventory_gump.h"
 #include "Mui_selftest.h"
 #include "Mui_widgets.h"
+#include "Valuables_purse.h"
 #include "actors.h"
 #include "chunks.h"
 #include "contain.h"
@@ -45,6 +46,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "shapeinf.h"
 #include "shapevga.h"
 #include "tqueue.h"
+#include "ucinternal.h"
+#include "ucmachine.h"
 
 #include <cmath>
 #include <cstdio>
@@ -56,6 +59,26 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include <sstream>
 #include <string>
 #include <vector>
+
+// The one door into Usecode_internal's party functions (a friend of it).
+class Inv_test_usecode {
+public:
+	static Usecode_internal* machine() {
+		return static_cast<Usecode_internal*>(Game_window::get_instance()->get_usecode());
+	}
+
+	static Usecode_value count(Usecode_value& o, Usecode_value& s, Usecode_value& q, Usecode_value& f) {
+		return machine()->count_objects(o, s, q, f);
+	}
+
+	static Usecode_value remove(Usecode_value& n, Usecode_value& s, Usecode_value& q, Usecode_value& f) {
+		return machine()->remove_party_items(n, s, q, f);
+	}
+
+	static Usecode_value add(Usecode_value& n, Usecode_value& s, Usecode_value& q, Usecode_value& f, Usecode_value& t) {
+		return machine()->add_party_items(n, s, q, f, t);
+	}
+};
 
 namespace {
 	Inv_model model;
@@ -1431,6 +1454,73 @@ bool Inv_test::run(const std::string& cmd, const std::string& rest) {
 		// inv-expect-result ok | REASON
 		const std::string got = last_result.ok ? "ok" : Inv_names::fail_name(last_result.reason);
 		report(got == rest, "inv result " + rest, got);
+	} else if (cmd == "inv-pickup") {
+		// inv-pickup LABEL npc:N: drop the item on a party member, the path of dragging it onto them.
+		std::string label;
+		std::string who;
+		args >> label >> who;
+		Game_object*       obj    = labelled(label);
+		Actor*             member = member_of(who);
+		Game_object_shared keep;
+		if (obj && member && obj->get_owner() == nullptr) {
+			obj->remove_this(&keep);    // Lifted off the ground, as the drag does.
+		}
+		const bool ok = obj && member && member->drop(obj);
+		report(ok, "inv-pickup " + rest, ok ? "taken" : "refused");
+		model.collect();
+	} else if (cmd == "inv-purse-file") {
+		// inv-purse-file PATH | off | default: the file read as <PATCH>/valuables_purse.txt.
+		if (rest == "default") {
+			Valuables_purse::set_patch_override(nullptr);
+		} else {
+			Valuables_purse::set_patch_override(rest == "off" ? "" : rest.c_str());
+		}
+		model.collect();
+	} else if (cmd == "inv-expect-total") {
+		// inv-expect-total LABEL N: the row of this item is the purse with N pieces; N -1: it is not a purse row.
+		std::string label;
+		int         want = 0;
+		args >> label >> want;
+		model.collect();
+		const Inv_row* row = model.find(labelled(label));
+		const int      got = row && row->purse ? row->total : -1;
+		report(got == want, "inv purse total of " + label + " is " + std::to_string(want), std::to_string(got));
+	} else if (cmd == "inv-party-count") {
+		// inv-party-count SHAPE N: the party's count of a shape, as a shop's usecode asks (count_objects -357).
+		int shape = 0;
+		int want  = 0;
+		args >> shape >> want;
+		Usecode_value all(-357);
+		Usecode_value sv(shape);
+		Usecode_value qv(c_any_qual);
+		Usecode_value fv(c_any_framenum);
+		const int     got = Inv_test_usecode::count(all, sv, qv, fv).get_int_value();
+		report(got == want, "inv party count of " + std::to_string(shape) + " is " + std::to_string(want), std::to_string(got));
+	} else if (cmd == "inv-party-remove") {
+		// inv-party-remove QTY SHAPE ok|fail: remove_party_items, as a shop's usecode pays.
+		int         qty   = 0;
+		int         shape = 0;
+		std::string want;
+		args >> qty >> shape >> want;
+		Usecode_value qv(qty);
+		Usecode_value sv(shape);
+		Usecode_value ql(c_any_qual);
+		Usecode_value fv(c_any_framenum);
+		const bool    got = Inv_test_usecode::remove(qv, sv, ql, fv).get_int_value() != 0;
+		report(got == (want == "ok"), "inv party remove " + rest, got ? "ok" : "fail");
+		model.collect();
+	} else if (cmd == "inv-give-usecode") {
+		// inv-give-usecode QTY SHAPE: add_party_items, as usecode pays gold or hands out gems.
+		int qty   = 0;
+		int shape = 0;
+		args >> qty >> shape;
+		Usecode_value qv(qty);
+		Usecode_value sv(shape);
+		Usecode_value ql(c_any_qual);
+		Usecode_value fv(c_any_framenum);
+		Usecode_value tv(0);
+		Inv_test_usecode::add(qv, sv, ql, fv, tv);
+		model.collect();
 	} else if (cmd == "inv-expect-where") {
 		// inv-expect-where LABEL TEXT, TEXT as printed by where_is, e.g. "npc:2 loose", "bag:pack", "npc:1 slot:8".
 		std::string label;

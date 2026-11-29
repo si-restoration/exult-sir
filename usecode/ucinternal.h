@@ -507,6 +507,7 @@ private:
 
 public:
 	friend class Usecode_script;
+	friend class Inv_test_usecode;    // The inventory self-test calls the party count, remove and add functions.
 	Usecode_internal();
 	~Usecode_internal() override;
 	// Read in usecode functions.

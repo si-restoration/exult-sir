@@ -23,6 +23,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "Inv_model.h"
 
 #include "Audio.h"
+#include "Valuables_purse.h"
 #include "actors.h"
 #include "cheat.h"
 #include "chunks.h"
@@ -196,6 +197,18 @@ void Inv_model::collect_from(Actor* member, Container_game_object* cont, int dep
 				row.name.erase(0, digits + 1);
 			}
 		}
+		if (Valuables_purse::is_purse(obj) && inner) {
+			// One entry with a total; what is inside is not listed (Show opens it).
+			row.purse  = true;
+			row.is_bag = false;
+			row.total  = Valuables_purse::total_in(inner);
+			Object_iterator held(inner->get_objects());
+			while (Game_object* item = held.get_next()) {
+				row.contents += lower(item->get_name()) + '\n';
+			}
+			rows_.push_back(row);
+			continue;
+		}
 		rows_.push_back(row);
 		if (row.is_bag) {
 			collect_from(member, inner, depth + 1, nearby);
@@ -309,7 +322,8 @@ std::vector<const Inv_row*> Inv_model::view(const Inv_filter& filter, Inv_sort s
 				continue;
 			}
 		}
-		if (!needle.empty() && lower(row.name).find(needle) == std::string::npos) {
+		if (!needle.empty() && lower(row.name).find(needle) == std::string::npos
+			&& row.contents.find(needle) == std::string::npos) {
 			continue;
 		}
 		out.push_back(&row);
