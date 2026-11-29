@@ -307,11 +307,12 @@ namespace {
 		if (cmd != "expect-conv-speaker" && cmd != "expect-conv-page-log" && cmd != "expect-conv-pages-atleast"
 			&& cmd != "conv-click" && cmd.compare(0, 19, "expect-conv-history") != 0 && cmd != "conv-wheel"
 			&& cmd != "expect-conv-opacity" && cmd != "expect-conv-layer" && cmd != "expect-conv-title" && cmd != "expect-conv-side"
-			&& cmd != "expect-conv-width-pct" && cmd != "expect-conv-onscreen" && cmd != "expect-conv-clear-of-actors"
-			&& cmd != "conv-drag" && cmd != "conv-pos-store" && cmd != "expect-conv-pos-delta" && cmd != "expect-conv-at-edge"
-			&& cmd != "expect-conv-saved" && cmd != "expect-conv-saved-none" && cmd != "expect-conv-saved-here"
-			&& cmd != "expect-conv-placed" && cmd != "expect-conv-focus" && cmd != "expect-conv-portrait"
-			&& cmd != "expect-conv-part" && cmd != "expect-conv-text-fits") {
+			&& cmd != "expect-conv-width-pct" && cmd != "expect-conv-height-pct" && cmd != "expect-conv-onscreen"
+			&& cmd != "expect-conv-clear-of-actors" && cmd != "conv-drag" && cmd != "conv-pos-store"
+			&& cmd != "expect-conv-pos-delta" && cmd != "expect-conv-at-edge" && cmd != "expect-conv-saved"
+			&& cmd != "expect-conv-saved-none" && cmd != "expect-conv-saved-here" && cmd != "expect-conv-placed"
+			&& cmd != "expect-conv-focus" && cmd != "expect-conv-portrait" && cmd != "expect-conv-part"
+			&& cmd != "expect-conv-text-fits") {
 			return false;
 		}
 		if (!view) {
@@ -399,6 +400,19 @@ namespace {
 			Mui_selftest::report(
 					pct >= lo && pct <= hi, "conv width % " + rest,
 					std::to_string(pct) + "% (" + std::to_string(r.w) + " of " + std::to_string(lw) + ")");
+		} else if (cmd == "expect-conv-height-pct") {
+			// expect-conv-height-pct LO HI: the window's height as a percentage of the display's (full height less margins).
+			std::istringstream args(rest);
+			int                lo = 0;
+			int                hi = 100;
+			args >> lo >> hi;
+			TileRect r;
+			view->part_rect("panel", r);
+			const int lh  = Game_window::get_instance()->get_win()->get_display_height();
+			const int pct = r.h * 100 / std::max(1, lh);
+			Mui_selftest::report(
+					pct >= lo && pct <= hi, "conv height % " + rest,
+					std::to_string(pct) + "% (" + std::to_string(r.h) + " of " + std::to_string(lh) + ")");
 		} else if (cmd == "expect-conv-onscreen") {
 			TileRect r;
 			view->part_rect("panel", r);

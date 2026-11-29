@@ -197,6 +197,8 @@ private:
 		TileRect                              cue;
 		int                                   line_h    = 1;
 		int                                   lines     = 3;
+		int indent       = 0;    // The first narrow_lines lines of the text start this far in (beside the portrait).
+		int narrow_lines = 0;
 		int                                   rows      = 0;    // One column: one row per answer.
 		int                                   btn_h     = 1;    // The smallest button.
 		int                                   gap       = 1;
