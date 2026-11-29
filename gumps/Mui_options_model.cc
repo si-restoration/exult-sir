@@ -25,6 +25,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Audio.h"
 #include "AudioOptions_gump.h"
 #include "Configuration.h"
+#include "Controller.h"
 #include "Enabled_button.h"
 #include "GameDisplayOptions_gump.h"
 #include "GameEngineOptions_gump.h"
@@ -337,7 +338,9 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 				row("item_menu", G::id_item_menu, 0x64D, 0xC73, "config/touch/item_menu"),
 				row("dpad", G::id_dpad_location, 0x64E, 0xC74, "config/touch/dpad_location"),
 				row("touch_pathfind", G::id_touch_pathfind, 0x64F, 0xC75, "config/touch/touch_pathfind"),
+				row("controller", -1, 0xFD8, 0xFD9, "config/input/controller/enabled"),
 		};
+		rows.back().native_key = rows.back().keys;
 		break;
 	}
 	case Tab::ui: {
@@ -444,6 +447,7 @@ const std::vector<Mui_options_model::Group>& Mui_options_model::tree() {
 		{"controls", 0x104A, "", {}},
 		{"controls/mouse", 0x105C, "controls", {"input/doubleclick", "input/rightclick_close", "input/right_pathfind",
 			"input/scroll_mouse", "input/mouse3rd", "input/fastmouse"}},
+		{"controls/gamepad", 0xFD8, "controls", {"input/controller"}},
 		{"controls/touch", 0x105D, "controls", {"input/item_menu", "input/dpad", "input/touch_pathfind"}},
 		{"controls/keys", 0x105E, "controls", {}},
 		{"gameplay", 0x104B, "", {}},
@@ -654,6 +658,13 @@ void Mui_options_model::load_native() {
 				// Only standard voices on macOS: say how to add a better one.
 				r.help = best == 0 && std::string(Tts::get().backend_name()) == "avspeech" ? 0x100A : 0x1007;
 			}
+		} else if (r.id == "controller") {
+			// Gamepad buttons and right stick (docs/controller.md).
+			std::string v;
+			config->value(r.native_key.c_str(), v, "yes");
+			cur             = v == "no" ? "no" : "yes";
+			r.native_values = {"yes", "no"};
+			r.choices       = {GumpStrings::Enabled(), GumpStrings::Disabled()};
 		} else if (r.id == "menu_scale") {
 			cur = std::to_string(Mui::menu_scale());
 			std::vector<int> pcts = {75, 90, 100, 110, 125, 150};
@@ -703,6 +714,9 @@ void Mui_options_model::save_native() {
 		config->set(r.native_key, r.native_values[size_t(r.value)], true);
 		if (r.id == "ttf") {
 			Mui_fonts::get().set_ttf_enabled(r.native_values[size_t(r.value)] == "yes");
+		}
+		if (r.id == "controller") {
+			Controller::reload();
 		}
 	}
 }

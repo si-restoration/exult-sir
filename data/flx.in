@@ -40,3 +40,4 @@ shortcutbar.vga
 ./fonts/ui_sans_bold.ttf
 ./fonts/ui_serif.ttf
 ./fonts/ui_serif_bold.ttf
+./controller_map.txt

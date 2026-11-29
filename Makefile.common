@@ -128,6 +128,10 @@ QUEST_OBJS:=\
 	quests/quest_defs.o \
 	quests/quest_expr.o \
 	quests/quest_state.o
+CONTROLLER_OBJS:=\
+	controller/Controller.o \
+	controller/Controller_map.o \
+	controller/Pad_logic.o
 FLIC_OBJS:=\
 	flic/playfli.o
 
@@ -333,7 +337,7 @@ USECODE_OBJS:= \
 	usecode/ucsymtbl.o \
 	usecode/useval.o
 
-OBJS:=$(MAIN_OBJS) $(PATH_OBJS) $(CONF_OBJS) $(AUDIO_OBJS) $(QUEST_OBJS) $(FLIC_OBJS) $(FILE_OBJS) $(SDLRWOPS_OBJS) $(GAMEMGR_OBJS) $(GUMPS_OBJS) $(OBJS_OBJS) $(SHAPES_OBJS) $(IMAGEWIN_OBJS) $(USECODE_OBJS) $(ZIP_OBJS) $(SERVER_OBJS) $(ICON_OBJS) $(IOS_OBJS) $(ANDROID_OBJS) $(WIN32_OBJS)
+OBJS:=$(MAIN_OBJS) $(PATH_OBJS) $(CONF_OBJS) $(AUDIO_OBJS) $(QUEST_OBJS) $(CONTROLLER_OBJS) $(FLIC_OBJS) $(FILE_OBJS) $(SDLRWOPS_OBJS) $(GAMEMGR_OBJS) $(GUMPS_OBJS) $(OBJS_OBJS) $(SHAPES_OBJS) $(IMAGEWIN_OBJS) $(USECODE_OBJS) $(ZIP_OBJS) $(SERVER_OBJS) $(ICON_OBJS) $(IOS_OBJS) $(ANDROID_OBJS) $(WIN32_OBJS)
 
 EXULT_FLX := data/exult.flx data/exult_flx.h
 EXULT_FLX_OBJECTS := \
@@ -375,7 +379,8 @@ EXULT_FLX_OBJECTS := \
 	data/fonts/ui_sans.ttf \
 	data/fonts/ui_sans_bold.ttf \
 	data/fonts/ui_serif.ttf \
-	data/fonts/ui_serif_bold.ttf
+	data/fonts/ui_serif_bold.ttf \
+	data/controller_map.txt
 
 EXULT_FONTS_ORIGINAL_VGA := data/fonts_original.vga data/fonts_original_vga.h
 EXULT_FONTS_ORIGINAL_VGA_OBJECTS := \
