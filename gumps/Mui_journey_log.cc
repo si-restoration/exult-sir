@@ -1231,8 +1231,8 @@ void Mui_journey_window::build_footer(Mui_box& footer) {
 	load_button = nullptr;
 	if (mode != Mode::load_only) {
 		save_button = footer.add<Mui_button>(
-				"journey.save", Strings::SaveHere(), mode == Mode::save_only ? Mui_button::Style::primary : Mui_button::Style::secondary,
-				[this] {
+				"journey.save", Strings::SaveHere(),
+				mode == Mode::save_only ? Mui_button::Style::primary : Mui_button::Style::secondary, [this] {
 					post([this] {
 						save_selected();
 					});
@@ -1240,11 +1240,11 @@ void Mui_journey_window::build_footer(Mui_box& footer) {
 		save_button->help = Strings::SaveHelp();
 	}
 	if (mode != Mode::save_only) {
-		load_button = footer.add<Mui_button>("journey.load", Strings::Load(), Mui_button::Style::primary, [this] {
-			post([this] {
-				load_selected();
-			});
-		});
+		load_button       = footer.add<Mui_button>("journey.load", Strings::Load(), Mui_button::Style::primary, [this] {
+            post([this] {
+                load_selected();
+            });
+        });
 		load_button->help = Strings::LoadHelp();
 	}
 	update_buttons();

@@ -630,7 +630,6 @@ namespace {
 		}
 	}
 
-
 	// The frame of the window a frame-metrics command names: the themed
 	// window on top (no target), else a gump (Inv_test::gump_of).
 	bool target_frame(Mui_window* win, const std::string& spec, Mui_frame_rects& out, std::string& why) {
@@ -666,8 +665,8 @@ namespace {
 		const TileRect& w = f.frame;
 		std::string     s = "size " + std::to_string(w.w) + "x" + std::to_string(w.h) + " title_h " + std::to_string(f.title.h)
 						+ " title_top " + std::to_string(f.title.y - w.y) + " x " + std::to_string(f.close.w) + "x"
-						+ std::to_string(f.close.h) + " x_right " + std::to_string(w.x + w.w - (f.close.x + f.close.w))
-						+ " x_top " + std::to_string(f.close.y - w.y);
+						+ std::to_string(f.close.h) + " x_right " + std::to_string(w.x + w.w - (f.close.x + f.close.w)) + " x_top "
+						+ std::to_string(f.close.y - w.y);
 		if (f.search.w > 0) {
 			s += " search " + std::to_string(f.search.w) + "x" + std::to_string(f.search.h) + " search_gap "
 				 + std::to_string(f.close.x - (f.search.x + f.search.w)) + " search_top " + std::to_string(f.search.y - w.y);
@@ -933,7 +932,7 @@ namespace {
 				std::cout << "MUI-TEST info select-other " << rest << ": " << before << " -> " << w->value_text() << std::endl;
 			}
 		} else if (cmd == "note-widget") {
-			Mui_widget* w = win ? win->find(rest) : nullptr;
+			Mui_widget* w  = win ? win->find(rest) : nullptr;
 			st.noted[rest] = w ? w->value_text() : std::string("<missing>");
 			std::cout << "MUI-TEST info noted " << rest << " = " << st.noted[rest] << std::endl;
 		} else if (cmd == "expect-widget-noted" || cmd == "expect-widget-not-noted") {
@@ -1203,9 +1202,9 @@ namespace {
 				expect(false, "control-metrics", "no themed window");
 			} else {
 				win->force_paint();
-				const float s      = win->get_scale();
-				const int   ch     = std::max(1, int(std::lround(win->theme().metrics.control_h * s)));
-				const int   bw     = std::max(1, int(std::lround(Mui_window::button_w_ref * s)));
+				const float s        = win->get_scale();
+				const int   ch       = std::max(1, int(std::lround(win->theme().metrics.control_h * s)));
+				const int   bw       = std::max(1, int(std::lround(Mui_window::button_w_ref * s)));
 				int         toggle_w = -1;
 				int         n        = 0;
 				std::string bad;
@@ -1292,7 +1291,8 @@ namespace {
 					out << "| " << name << " | " << Mui::menu_style() << " | " << iw->get_display_width() << "x"
 						<< iw->get_display_height() << " | " << sizes << " | " << (bad.empty() ? "pass" : "FAIL" + bad) << " |\n";
 				}
-				expect(bad.empty() && !uses.empty(), "fonts " + (name.empty() ? (spec.empty() ? std::string("window") : spec) : name) + " in role sizes",
+				expect(bad.empty() && !uses.empty(),
+					   "fonts " + (name.empty() ? (spec.empty() ? std::string("window") : spec) : name) + " in role sizes",
 					   uses.empty() ? std::string("no text") : bad);
 			}
 		} else if (cmd == "expect-focus-walk") {
@@ -1369,15 +1369,15 @@ namespace {
 				win->force_paint();
 				const int row  = std::max(1, int(std::lround(win->theme().metrics.control_h * win->get_scale())));
 				const int want = Mui_tree::box_size(row);
-				expect(t->get_box_px() == want && want >= int(std::lround(20 * win->get_scale())), "tree-box " + rest + " " + std::to_string(want),
-					   std::to_string(t->get_box_px()));
+				expect(t->get_box_px() == want && want >= int(std::lround(20 * win->get_scale())),
+					   "tree-box " + rest + " " + std::to_string(want), std::to_string(t->get_box_px()));
 			}
 		} else if (cmd == "expect-frame-metrics") {
 			// expect-frame-metrics [TARGET] [search|nosearch]: the window's title bar, X and
 			// search box are where Mui_window::frame_layout puts them for its size, the X
 			// is at least the minimum hit target, and the search box is there or not.
-			std::string     spec;
-			std::string     want_search;
+			std::string spec;
+			std::string want_search;
 			args >> spec >> want_search;
 			if (spec == "search" || spec == "nosearch") {
 				want_search = spec;
@@ -1388,9 +1388,10 @@ namespace {
 			if (!target_frame(win, spec, f, why)) {
 				expect(false, "frame-metrics " + rest, why);
 			} else {
-				std::cout << "MUI-TEST info frame-metrics " << (spec.empty() ? "window" : spec) << ": " << frame_text(f) << std::endl;
-				const Mui_frame_rects ref = Mui_window::frame_layout(
-						*f.theme, f.scale, f.frame, f.search.w > 0 ? Mui_window::search_w_ref : 0);
+				std::cout << "MUI-TEST info frame-metrics " << (spec.empty() ? "window" : spec) << ": " << frame_text(f)
+						  << std::endl;
+				const Mui_frame_rects ref
+						= Mui_window::frame_layout(*f.theme, f.scale, f.frame, f.search.w > 0 ? Mui_window::search_w_ref : 0);
 				std::string d = frame_diff(f, ref, false);
 				if (f.close.w < int(std::lround(Mui_window::min_hit_ref * f.scale))) {
 					d += " X below the minimum hit size";
@@ -1404,8 +1405,8 @@ namespace {
 			}
 		} else if (cmd == "frame-metrics-store") {
 			// frame-metrics-store NAME [TARGET]: keep a window's frame (the reference).
-			std::string     name;
-			std::string     spec;
+			std::string name;
+			std::string spec;
 			args >> name >> spec;
 			Mui_frame_rects f;
 			std::string     why;
@@ -1419,8 +1420,8 @@ namespace {
 			// frame-metrics-same NAME [TARGET]: same title bar height and top, X size and
 			// place, title text inset, search box size and place (when both have one), and
 			// the first filter's place (when both have filters) as the stored frame.
-			std::string     name;
-			std::string     spec;
+			std::string name;
+			std::string spec;
 			args >> name >> spec;
 			Mui_frame_rects f;
 			std::string     why;
@@ -1430,16 +1431,17 @@ namespace {
 			} else if (!target_frame(win, spec, f, why)) {
 				expect(false, "frame-metrics-same " + rest, why);
 			} else {
-				std::cout << "MUI-TEST info frame-metrics " << (spec.empty() ? "window" : spec) << ": " << frame_text(f) << std::endl;
+				std::cout << "MUI-TEST info frame-metrics " << (spec.empty() ? "window" : spec) << ": " << frame_text(f)
+						  << std::endl;
 				const std::string d = frame_diff(f, it->second, true);
 				expect(d.empty(), "frame-metrics " + (spec.empty() ? std::string("window") : spec) + " same as " + name, d);
 			}
 		} else if (cmd == "expect-window-size-near") {
 			// expect-window-size-near NAME PCT [TARGET]: width and height within PCT percent of
 			// the stored frame's.
-			std::string     name;
-			int             pct = 5;
-			std::string     spec;
+			std::string name;
+			int         pct = 5;
+			std::string spec;
 			args >> name >> pct >> spec;
 			Mui_frame_rects f;
 			std::string     why;
@@ -1454,7 +1456,9 @@ namespace {
 				const int       dw = std::abs(a.w - b.w) * 100;
 				const int       dh = std::abs(a.h - b.h) * 100;
 				const bool      ok = dw <= pct * b.w && dh <= pct * b.h;
-				expect(ok, "window size " + (spec.empty() ? std::string("window") : spec) + " within " + std::to_string(pct) + "% of " + name,
+				expect(ok,
+					   "window size " + (spec.empty() ? std::string("window") : spec) + " within " + std::to_string(pct) + "% of "
+							   + name,
 					   std::to_string(a.w) + "x" + std::to_string(a.h) + " vs " + std::to_string(b.w) + "x" + std::to_string(b.h));
 			}
 		} else if (cmd == "expect-standard") {

@@ -590,7 +590,8 @@ bool Mui_options_window::group_changed(const std::string& id) const {
 			if (tab == tab_key(t)) {
 				// Changed since the window opened (the rows apply as they change).
 				const Row* r  = models[size_t(t)]->find(rid);
-				const auto it = size_t(t) < open_values.size() ? open_values[size_t(t)].find(rid) : std::map<std::string, int>::const_iterator();
+				const auto it = size_t(t) < open_values.size() ? open_values[size_t(t)].find(rid)
+															   : std::map<std::string, int>::const_iterator();
 				if (r && size_t(t) < open_values.size() && it != open_values[size_t(t)].end() && it->second != r->value) {
 					return true;
 				}
@@ -633,7 +634,8 @@ void Mui_options_window::build(Mui_box& body) {
 	} else if (is_keys_node(sel)) {
 		// One purpose of the key bindings. They apply when the window closes (D1).
 		body.gap = 6;
-		body.add<Mui_label>(message_or(0x10C8, "Applies when you close this window."), Mui_font_role::small, Mui_colour::text_dim)->id
+		body.add<Mui_label>(message_or(0x10C8, "Applies when you close this window."), Mui_font_role::small, Mui_colour::text_dim)
+				->id
 				= "options.applies-on-close";
 		keys->build(body, sel.substr(std::string(keys_prefix).size()));
 	} else {

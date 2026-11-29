@@ -66,6 +66,7 @@ public:
 	// Test hook (font audit, R4): while set, every text drawn records its
 	// role and size here. Null (no cost) otherwise.
 	static std::vector<Mui_font_use>* font_audit;
+
 	// Record a text of this role at this size (when the audit runs).
 	static void note_font(Mui_font_role role, int px) {
 		if (font_audit) {

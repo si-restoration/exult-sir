@@ -22,13 +22,10 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "Gump_skin.h"
 
-#include "game.h"
-
-#include <functional>
-
 #include "Mui_font.h"
 #include "Mui_router.h"
 #include "font.h"
+#include "game.h"
 #include "gamewin.h"
 #include "gumpinf.h"
 #include "ibuf8.h"
@@ -39,6 +36,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <array>
 #include <cmath>
 #include <cstring>
+#include <functional>
 #include <map>
 #include <tuple>
 
@@ -468,8 +466,8 @@ int Gump_skin::text(
 	int                  px = 0;
 	if (!s.empty() && role_fonts) {
 		Game_window* gw = Game_window::get_instance();
-		const float  us = Mui_theme::ui_scale(
-                gw->get_win()->get_display_width(), gw->get_win()->get_display_height(), Mui::menu_scale());
+		const float  us
+				= Mui_theme::ui_scale(gw->get_win()->get_display_width(), gw->get_win()->get_display_height(), Mui::menu_scale());
 		px = std::max(1, static_cast<int>(std::lround(static_cast<float>(theme_ptr->font(role).px) * us)));
 		f  = Mui_fonts::get().pick(theme_ptr->font(role).face, px);
 	} else if (!s.empty()) {
@@ -695,7 +693,12 @@ Gump_skin::Art_band Gump_skin::find_band(const ShapeID& sid, int cx, int cy) {
 			const auto [x, y] = todo.back();
 			todo.pop_back();
 			const int here = pix(x, y);
-			for (const auto& [nx, ny] : {std::pair{x + 1, y}, std::pair{x - 1, y}, std::pair{x, y + 1}, std::pair{x, y - 1}}) {
+			for (const auto& [nx, ny] : {
+						 std::pair{x + 1,     y},
+                         std::pair{x - 1,     y},
+                         std::pair{    x, y + 1},
+                         std::pair{    x, y - 1}
+            }) {
 				if (ny < top || ny > bottom || !light(nx, ny) || mask[size_t(ny * fw + nx)] || !joins(pix(nx, ny), here)) {
 					continue;
 				}
@@ -738,7 +741,11 @@ Gump_skin::Art_band Gump_skin::find_band(const ShapeID& sid, int cx, int cy) {
 		}
 	}
 	if (sx >= 0) {
-		flood({{sx, sy}}, 0, fh - 1);
+		flood(
+				{
+						{sx, sy}
+        },
+				0, fh - 1);
 		int top    = fh;
 		int bottom = -1;
 		for (int y = 0; y < fh; y++) {
@@ -775,13 +782,13 @@ Gump_skin::Art_band Gump_skin::find_band(const ShapeID& sid, int cx, int cy) {
 		}
 		flood(far, top, bottom);
 		// The strip's own colours (exactly), joined to it, a row past its edges.
-		const auto strip = masked();
+		const auto        strip = masked();
 		std::vector<bool> colours(256, false);
 		long              sum_r = 0;
 		long              sum_g = 0;
 		long              sum_b = 0;
 		for (const auto& [mx, my] : strip) {
-			const int c       = pix(mx, my);
+			const int c        = pix(mx, my);
 			colours[size_t(c)] = true;
 			int r;
 			int g;
@@ -830,7 +837,12 @@ Gump_skin::Art_band Gump_skin::find_band(const ShapeID& sid, int cx, int cy) {
 					if (!mask[size_t(y * fw + x)]) {
 						continue;
 					}
-					for (const auto& [dx, dy] : {std::pair{1, 0}, std::pair{-1, 0}, std::pair{0, 1}, std::pair{0, -1}}) {
+					for (const auto& [dx, dy] : {
+								 std::pair{ 1,  0},
+                                 std::pair{-1,  0},
+                                 std::pair{ 0,  1},
+                                 std::pair{ 0, -1}
+                    }) {
 						const int px = x + dx;
 						const int py = y + dy;
 						const int c  = pix(px, py);
@@ -861,10 +873,9 @@ Gump_skin::Art_band Gump_skin::find_band(const ShapeID& sid, int cx, int cy) {
 					if (gone(x, y)) {
 						continue;
 					}
-					const bool across = (gone(x, y - 1) && (gone(x, y + 1) || gone(x, y + 2)))
-										|| (gone(x, y + 1) && gone(x, y - 2));
-					const bool along  = (gone(x - 1, y) && (gone(x + 1, y) || gone(x + 2, y)))
-									   || (gone(x + 1, y) && gone(x - 2, y));
+					const bool across
+							= (gone(x, y - 1) && (gone(x, y + 1) || gone(x, y + 2))) || (gone(x, y + 1) && gone(x, y - 2));
+					const bool along = (gone(x - 1, y) && (gone(x + 1, y) || gone(x + 2, y))) || (gone(x + 1, y) && gone(x - 2, y));
 					if (across || along) {
 						add.push_back(y * fw + x);
 					}
@@ -909,8 +920,8 @@ Gump_skin::Art_band Gump_skin::find_band(const ShapeID& sid, int cx, int cy) {
 }
 
 void Gump_skin::tick_centre(int& dx, int& dy) {
-	dx               = 0;
-	dy               = 0;
+	dx                = 0;
+	dy                = 0;
 	Shape_frame* tick = game ? ShapeID(game->get_shape("gumps/check"), 0, SF_GUMPS_VGA).get_shape() : nullptr;
 	if (tick) {
 		dx = tick->get_width() / 2 - tick->get_xleft();
@@ -924,8 +935,8 @@ void Gump_skin::erase_band(Image_buffer8* ib, const ShapeID& sid, int hx, int hy
 	if (!ib || !frame || band.top < 0 || !band.mask) {
 		return;
 	}
-	const int x0 = hx - frame->get_xleft();
-	const int y0 = hy - frame->get_yabove();
+	const int x0   = hx - frame->get_xleft();
+	const int y0   = hy - frame->get_yabove();
 	const int rows = int(band.mask->size()) / std::max(1, band.w);
 	for (int y = 0; y < rows; y++) {
 		for (int x = 0; x < band.w; x++) {

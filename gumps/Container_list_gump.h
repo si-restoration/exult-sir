@@ -127,11 +127,11 @@ private:
 	int               pic_y = 0;
 	Checkmark_button* check = nullptr;    // On the picture.
 	TileRect          close_rect{0, 0, 0, 0};    // The themed X (screen), empty when not themed.
-	bool              themed      = false;        // Laid out for the skin (picture centred, title bar).
-	int               check_dx    = 0;            // The checkmark's place on the picture, from its hotspot.
-	int               check_dy    = 0;
-	int               title_extra = 0;            // Game pixels the title bar adds above the panel.
-	std::unique_ptr<Mui_frame_rects> last_frame;   // The frame last painted (themed).
+	bool                             themed      = false;       // Laid out for the skin (picture centred, title bar).
+	int                              check_dx    = 0;           // The checkmark's place on the picture, from its hotspot.
+	int                              check_dy    = 0;
+	int                              title_extra = 0;    // Game pixels the title bar adds above the panel.
+	std::unique_ptr<Mui_frame_rects> last_frame;         // The frame last painted (themed).
 	// Object last found in the picture by find_object(), or null.
 	Game_object* picture_hit = nullptr;
 	// The container the gump was opened for; the arrows step through the

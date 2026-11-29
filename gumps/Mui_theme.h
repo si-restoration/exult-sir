@@ -154,16 +154,16 @@ private:
  *  window's frame, title bar, X and search box, layer (display) pixels.
  */
 struct Mui_frame_rects {
-	TileRect frame{0, 0, 0, 0};     // The whole window.
-	TileRect inner{0, 0, 0, 0};     // Inside the frame border.
-	TileRect title{0, 0, 0, 0};     // The title bar.
-	TileRect close{0, 0, 0, 0};     // The X.
-	TileRect search{0, 0, 0, 0};    // The search box (w == 0: none).
-	TileRect text{0, 0, 0, 0};      // Where the title text goes.
-	TileRect filters{0, 0, 0, 0};   // The first filter control below the title bar (w == 0: none).
-	int      fb  = 0;                // Frame border.
-	int      pad = 0;                // Body padding (two gaps).
-	float    scale = 1;
+	TileRect         frame{0, 0, 0, 0};      // The whole window.
+	TileRect         inner{0, 0, 0, 0};      // Inside the frame border.
+	TileRect         title{0, 0, 0, 0};      // The title bar.
+	TileRect         close{0, 0, 0, 0};      // The X.
+	TileRect         search{0, 0, 0, 0};     // The search box (w == 0: none).
+	TileRect         text{0, 0, 0, 0};       // Where the title text goes.
+	TileRect         filters{0, 0, 0, 0};    // The first filter control below the title bar (w == 0: none).
+	int              fb    = 0;              // Frame border.
+	int              pad   = 0;              // Body padding (two gaps).
+	float            scale = 1;
 	const Mui_theme* theme = nullptr;
 };
 

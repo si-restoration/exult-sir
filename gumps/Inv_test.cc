@@ -556,7 +556,9 @@ namespace {
 			}
 			const bool tick = has_check && (!cg->skin || cg->skin->drew_tick());
 			report(tick == (want == "yes"), "inv-gump tick " + spec + " " + want,
-				   !has_check ? "no checkmark" : tick ? "tick" : "drawn as an X");
+				   !has_check ? "no checkmark"
+				   : tick     ? "tick"
+							  : "drawn as an X");
 			return;
 		}
 		if (sub == "expect-picture-centred" || sub == "expect-list-title") {
@@ -872,7 +874,8 @@ namespace {
 			gwin->paint();
 			const int row  = std::max(1, int(std::lround(32 * g->ui_scale())));
 			const int want = Mui_tree::box_size(row);
-			report(t && t->get_box_px() == want, "inv-gump tree-box " + std::to_string(want), t ? std::to_string(t->get_box_px()) : "no tree");
+			report(t && t->get_box_px() == want, "inv-gump tree-box " + std::to_string(want),
+				   t ? std::to_string(t->get_box_px()) : "no tree");
 		} else if (sub == "expect-focus-walk") {
 			// Tab alone reaches search, Group by, Sort, the tree, the list and the X, and comes round.
 			std::set<std::string> seen;
@@ -890,14 +893,20 @@ namespace {
 					missing += std::string(" ") + want;
 				}
 			}
-			report(missing.empty() && g->get_focus() == start, "inv-gump focus-walk", missing.empty() ? "did not come round" : missing);
+			report(missing.empty() && g->get_focus() == start, "inv-gump focus-walk",
+				   missing.empty() ? "did not come round" : missing);
 		} else if (sub == "key") {
 			// key NAME: a key to the screen as it would get it (tab, return, escape, up, down, left, right, space).
 			std::string name;
 			args >> name;
-			const SDL_Keycode k = name == "tab" ? SDLK_TAB : name == "return" ? SDLK_RETURN : name == "escape" ? SDLK_ESCAPE
-								: name == "up" ? SDLK_UP : name == "down" ? SDLK_DOWN : name == "left" ? SDLK_LEFT
-								: name == "right" ? SDLK_RIGHT : SDLK_SPACE;
+			const SDL_Keycode k = name == "tab"      ? SDLK_TAB
+								  : name == "return" ? SDLK_RETURN
+								  : name == "escape" ? SDLK_ESCAPE
+								  : name == "up"     ? SDLK_UP
+								  : name == "down"   ? SDLK_DOWN
+								  : name == "left"   ? SDLK_LEFT
+								  : name == "right"  ? SDLK_RIGHT
+													 : SDLK_SPACE;
 			g->key_for_test(k);
 		} else if (sub == "expect-min-hit-size") {
 			// Every control is at least the minimum hit target (32 reference pixels, 24 display pixels).
@@ -923,13 +932,17 @@ namespace {
 			std::string dir;
 			args >> key >> dir;
 			const Inv_sort s   = g->get_sort();
-			const char*    got = s == Inv_sort::name ? "name" : s == Inv_sort::weight ? "weight" : s == Inv_sort::who ? "who" : "quantity";
+			const char*    got = s == Inv_sort::name     ? "name"
+								 : s == Inv_sort::weight ? "weight"
+								 : s == Inv_sort::who    ? "who"
+														 : "quantity";
 			const bool     ok  = key == got && (dir == "desc") == g->is_descending();
 			report(ok, "inv-gump sort " + key + " " + dir, std::string(got) + (g->is_descending() ? " desc" : " asc"));
 		} else if (sub == "expect-focus") {
 			std::string want;
 			args >> want;
-			report(want == Inventory_gump::focus_name(g->get_focus()), "inv-gump focus " + want, Inventory_gump::focus_name(g->get_focus()));
+			report(want == Inventory_gump::focus_name(g->get_focus()), "inv-gump focus " + want,
+				   Inventory_gump::focus_name(g->get_focus()));
 		} else if (sub == "expect-popup") {
 			int want = 0;
 			args >> want;

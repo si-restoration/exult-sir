@@ -89,8 +89,8 @@ public:
 		portrait,      // arg: index in the party strip
 		tree,          // A row of the sidebar tree (the point is queued with it).
 		group,         // The Group by button.
-		group_entry,   // arg: Inv_group
-		sort_entry     // arg: index in the Sort list
+		group_entry,    // arg: Inv_group
+		sort_entry      // arg: index in the Sort list
 	};
 
 	enum class Action : int {
@@ -245,10 +245,12 @@ public:
 	}
 
 	static const char* focus_name(Focus f);
+
 	// A key as the screen gets it from the keyboard (tests: no modifiers).
 	bool key_for_test(SDL_Keycode key) {
 		return key_down_event(key, 0);
 	}
+
 	// Every focusable control's rectangle in display pixels (for the hit-size tests).
 	std::vector<std::pair<std::string, TileRect>> focus_rects() const;
 
@@ -305,18 +307,18 @@ private:
 		TileRect        rows{0, 0, 0, 0};
 		TileRect        party{0, 0, 0, 0};
 		TileRect        page{0, 0, 0, 0};    // The body page.
-		int             row_h    = 0;
-		int             strip_h  = 0;
-		int             col_icon = 0;
-		int             col_item = 0;
-		int             col_qty  = 0;
-		int             col_wt   = 0;
-		int             col_who  = 0;
+		int             row_h     = 0;
+		int             strip_h   = 0;
+		int             col_icon  = 0;
+		int             col_item  = 0;
+		int             col_qty   = 0;
+		int             col_wt    = 0;
+		int             col_who   = 0;
 		int             col_where = 0;
-		int             w_qty    = 0;
-		int             w_wt     = 0;
-		int             w_who    = 0;
-		int             w_where  = 0;
+		int             w_qty     = 0;
+		int             w_wt      = 0;
+		int             w_who     = 0;
+		int             w_where   = 0;
 	};
 
 	struct Vis_row {
@@ -373,7 +375,7 @@ private:
 	bool  display_offset(int& dx, int& dy) const;
 	// The layout now; false before the first paint (no skin yet). All
 	// rectangles of the layout are skin (display) pixels.
-	bool     lay(Lay& out) const;
+	bool lay(Lay& out) const;
 	// A game point in skin pixels, and a skin rectangle in game coordinates.
 	bool     to_skin_pt(int mx, int my, int& sx, int& sy) const;
 	TileRect to_game(const TileRect& r) const;

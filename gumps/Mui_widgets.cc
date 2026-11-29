@@ -29,8 +29,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <SDL3/SDL_timer.h>
 
 #include <algorithm>
-#include <cmath>
 #include <cctype>
+#include <cmath>
 #include <cstdlib>
 #include <functional>
 #include <sstream>
@@ -1397,7 +1397,8 @@ void Mui_text_field::paint(Mui_painter& p) {
 	}
 	p.push_clip(tr);
 	if (!text.empty()) {
-		Mui_painter::note_font(Mui_font_role::body, int(std::lround(float(p.get_theme().font(Mui_font_role::body).px) * p.get_scale())));
+		Mui_painter::note_font(
+				Mui_font_role::body, int(std::lround(float(p.get_theme().font(Mui_font_role::body).px) * p.get_scale())));
 		f->draw(p.get_buf(), text, tr.x - offset, tr.y + (tr.h - f->height()) / 2, p.col(Mui_colour::text), fill);
 	}
 	if (foc && (SDL_GetTicks() / 500) % 2 == 0) {

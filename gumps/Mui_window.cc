@@ -476,9 +476,9 @@ void Mui_window::layout_all() {
 			tick_rect       = TileRect(frame_rect.x + fb - tab_w, frame_rect.y + frame_rect.h - fb - tab_h, tab_w, tab_h);
 		}
 	}
-	frame_rects = frame_layout(*theme_ptr, scale, frame_rect, title_bar ? title_bar_width() : 0);
+	frame_rects       = frame_layout(*theme_ptr, scale, frame_rect, title_bar ? title_bar_width() : 0);
 	const TileRect in = frame_rects.inner;
-	title_rect  = frame_rects.title;
+	title_rect        = frame_rects.title;
 	footer_rect = TileRect(in.x, in.y + in.h - foot_h, in.w, foot_h);
 	help_rect   = TileRect(in.x, footer_rect.y - help_h, in.w, help_h);
 	int top     = title_rect.y + title_h;
@@ -519,7 +519,7 @@ void Mui_window::layout_all() {
 	footer->surface_override        = stone ? page_bg : chrome_bg;
 	help_line->surface_override     = stone ? page_bg : chrome_bg;
 	body->surface_override          = page_bg;
-	close_button->rect                = frame_rects.close;
+	close_button->rect              = frame_rects.close;
 	if (title_bar) {
 		title_bar->surface_override = chrome_bg;
 		title_bar->rect             = frame_rects.search;
@@ -645,8 +645,8 @@ void Mui_window::paint_title(Mui_painter& p) {
  */
 
 int Mui_window::frame_border(const Mui_theme& th, float scale) {
-	const auto& m  = th.metrics;
-	const float r  = th.bevelled() ? m.unit * 1.5f : m.border;
+	const auto& m = th.metrics;
+	const float r = th.bevelled() ? m.unit * 1.5f : m.border;
 	return r <= 0 ? 0 : std::max(1, int(std::lround(r * scale)));
 }
 
@@ -656,14 +656,14 @@ Mui_window::Frame_rects Mui_window::frame_layout(const Mui_theme& th, float scal
 	};
 	const auto& m = th.metrics;
 	Frame_rects r;
-	r.theme         = &th;
-	r.scale         = scale;
-	r.frame         = frame;
-	r.fb            = frame_border(th, scale);
-	r.pad           = px(m.gap * 2);
-	const int fb    = r.fb;
-	const int pad   = r.pad;
-	r.inner         = TileRect(frame.x + fb, frame.y + fb, frame.w - 2 * fb, frame.h - 2 * fb);
+	r.theme           = &th;
+	r.scale           = scale;
+	r.frame           = frame;
+	r.fb              = frame_border(th, scale);
+	r.pad             = px(m.gap * 2);
+	const int fb      = r.fb;
+	const int pad     = r.pad;
+	r.inner           = TileRect(frame.x + fb, frame.y + fb, frame.w - 2 * fb, frame.h - 2 * fb);
 	const int title_h = px(m.title_h);
 	r.title           = TileRect(r.inner.x, r.inner.y, r.inner.w, title_h);
 	const int cb      = px(m.control_h);
@@ -674,8 +674,8 @@ Mui_window::Frame_rects Mui_window::frame_layout(const Mui_theme& th, float scal
 		r.search     = TileRect(r.close.x - pad / 2 - tw, r.title.y + (title_h - cb) / 2, tw, cb);
 	}
 	r.text = TileRect(
-			r.title.x + px(m.gap * 2), r.title.y, r.title.w - px(m.gap * 4) - r.close.w - (r.search.w > 0 ? r.search.w + px(m.gap * 2) : 0),
-			r.title.h);
+			r.title.x + px(m.gap * 2), r.title.y,
+			r.title.w - px(m.gap * 4) - r.close.w - (r.search.w > 0 ? r.search.w + px(m.gap * 2) : 0), r.title.h);
 	return r;
 }
 
@@ -706,15 +706,15 @@ void Mui_window::paint_title_text(Mui_painter& p, const Frame_rects& fr, const s
 }
 
 void Mui_window::paint_chrome(Mui_painter& p, const Frame_rects& fr, const TileRect& page_body, bool with_page) {
-	const Mui_theme& th = *fr.theme;
-	const auto&      m  = th.metrics;
+	const Mui_theme& th         = *fr.theme;
+	const auto&      m          = th.metrics;
 	const TileRect&  frame_rect = fr.frame;
 	if (th.bevelled()) {
 		const TileRect& in = fr.inner;
 		if (th.frame_stone) {
 			p.texture_stone(
-					frame_rect, th.colour(Mui_colour::frame), th.colour(Mui_colour::frame_light),
-					th.colour(Mui_colour::frame_dark), th.colour(Mui_colour::window));
+					frame_rect, th.colour(Mui_colour::frame), th.colour(Mui_colour::frame_light), th.colour(Mui_colour::frame_dark),
+					th.colour(Mui_colour::window));
 			p.bevel(frame_rect, std::max(1, p.px(2)), th.colour(Mui_colour::frame_light), th.colour(Mui_colour::frame_dark));
 			TileRect rule = in;
 			rule.enlarge(std::max(1, p.px(2)));
@@ -728,8 +728,7 @@ void Mui_window::paint_chrome(Mui_painter& p, const Frame_rects& fr, const TileR
 			return;
 		}
 		if (th.panel_parchment) {
-			p.texture_parchment(
-					page, th.colour(Mui_colour::panel), th.colour(Mui_colour::panel), th.colour(Mui_colour::panel_alt));
+			p.texture_parchment(page, th.colour(Mui_colour::panel), th.colour(Mui_colour::panel), th.colour(Mui_colour::panel_alt));
 		} else {
 			p.fill_rect(page, th.colour(Mui_colour::panel));
 		}
@@ -1558,11 +1557,12 @@ void Mui_window::add_standard_buttons(Mui_box& footer, Footer_kind kind, bool de
 			});
 		});
 		footer.insert_widget(0, std::unique_ptr<Mui_widget>(reset));
-		auto* revert    = footer.add<Mui_button>("mui.btn.revert", message_or(0x10C4, "Revert changes"), Mui_button::Style::secondary, [this] {
-			post([this] {
-				on_revert();
-			});
-		});
+		auto* revert = footer.add<Mui_button>(
+				"mui.btn.revert", message_or(0x10C4, "Revert changes"), Mui_button::Style::secondary, [this] {
+					post([this] {
+						on_revert();
+					});
+				});
 		revert->help    = message_or(0x10C5, "Puts back every setting you changed since this window opened.");
 		revert->enabled = can_revert();
 		break;

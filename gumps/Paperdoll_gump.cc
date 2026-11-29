@@ -338,21 +338,21 @@ void Paperdoll_gump::paint_skin(Gump_skin& skin) {
 	int                     tdx;
 	int                     tdy;
 	Gump_skin::tick_centre(tdx, tdy);
-	const Gump_skin::Art_band band  = check ? Gump_skin::find_band(*this, check->get_x() + art->get_xleft() + tdx,
-																	 check->get_y() + art->get_yabove() + tdy)
-											: Gump_skin::Art_band();
-	const int      left  = x - art->get_xleft();
-	const int      top   = y - art->get_yabove();
-	const int      bl    = band.top >= 0 ? band.keep_l : 0;
-	const int      br    = band.top >= 0 ? band.keep_r : art->get_width();
-	const TileRect doll  = skin.to_skin(TileRect(left + bl, top, br - bl, 1));
-	const int      fb    = Mui_window::frame_border(th, s);
-	const int      bar_h = std::max(1, int(std::lround(th.metrics.title_h * s))) + 2 * fb;
-	const TileRect frame(doll.x, doll.y - bar_h, doll.w, bar_h);
+	const Gump_skin::Art_band band
+			= check ? Gump_skin::find_band(*this, check->get_x() + art->get_xleft() + tdx, check->get_y() + art->get_yabove() + tdy)
+					: Gump_skin::Art_band();
+	const int             left  = x - art->get_xleft();
+	const int             top   = y - art->get_yabove();
+	const int             bl    = band.top >= 0 ? band.keep_l : 0;
+	const int             br    = band.top >= 0 ? band.keep_r : art->get_width();
+	const TileRect        doll  = skin.to_skin(TileRect(left + bl, top, br - bl, 1));
+	const int             fb    = Mui_window::frame_border(th, s);
+	const int             bar_h = std::max(1, int(std::lround(th.metrics.title_h * s))) + 2 * fb;
+	const TileRect        frame(doll.x, doll.y - bar_h, doll.w, bar_h);
 	const Mui_frame_rects fr = Mui_window::frame_layout(th, s, frame, 0);
 	// Room for the bar above the art, in game pixels.
-	const TileRect one = skin.to_skin(TileRect(left, top, 1, 1));
-	const int      gpx = std::max(1, one.h);
+	const TileRect one  = skin.to_skin(TileRect(left, top, 1, 1));
+	const int      gpx  = std::max(1, one.h);
 	const int      want = (bar_h + gpx - 1) / gpx;
 	if (want != title_h) {
 		title_h = want;
@@ -501,7 +501,8 @@ void Paperdoll_gump::paint() {
 			int          tdy;
 			Gump_skin::tick_centre(tdx, tdy);
 			Gump_skin::erase_band(
-					gwin->get_win()->get_ib8(), *this, x, y, check->get_x() + f->get_xleft() + tdx, check->get_y() + f->get_yabove() + tdy);
+					gwin->get_win()->get_ib8(), *this, x, y, check->get_x() + f->get_xleft() + tdx,
+					check->get_y() + f->get_yabove() + tdy);
 		}
 		for (auto* elem : elems) {
 			if (elem && !dynamic_cast<Checkmark_button*>(elem)) {

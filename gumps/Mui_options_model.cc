@@ -41,9 +41,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "shadedlight.h"
 
 #include <algorithm>
-#include <cstring>
 #include <cctype>
 #include <cstdlib>
+#include <cstring>
 #include <map>
 #include <set>
 #include <sstream>
@@ -915,8 +915,8 @@ void Mui_options_model::apply(int keep_seconds) {
 		auto* video          = static_cast<VideoOptions_gump*>(g);
 		video->keep_timeout  = keep_seconds;
 		const char* question = get_text_msg(0x10C6 - msg_file_start);
-		video->keep_question = question && *question && std::strcmp(question, "Missing String") != 0 ? question
-																									  : "Keep these settings?";
+		video->keep_question
+				= question && *question && std::strcmp(question, "Missing String") != 0 ? question : "Keep these settings?";
 		video->save_settings();
 		// The settings may have been kept or rolled back by the countdown:
 		// start again from what is now in effect.

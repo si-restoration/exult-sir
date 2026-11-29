@@ -149,6 +149,7 @@ public:
 
 	// Test driver access.
 	Mui_widget* find(const std::string& id);
+
 	const std::string& get_title_text() const {
 		return title;
 	}
@@ -201,13 +202,13 @@ public:
 	 *  Mui_window or a skinned gump (Inventory, list view, paperdoll), in
 	 *  layer (display) pixels. Sizes are the Quest Journal's.
 	 */
-	static constexpr float main_w_ref   = 900;    // Main windows (the Quest Journal).
-	static constexpr float main_h_ref   = 660;
-	static constexpr float dialog_w_ref = 560;    // Dialogs and the game menu.
-	static constexpr float search_w_ref = 320;    // The search box in the title bar.
-	static constexpr float min_hit_ref  = 32;     // Smallest hit target.
-	static constexpr float margin_ref   = 16;     // Kept free at the display edges.
-	static constexpr float button_w_ref = 160;    // Smallest command button in a settings row.
+	constexpr static float main_w_ref   = 900;    // Main windows (the Quest Journal).
+	constexpr static float main_h_ref   = 660;
+	constexpr static float dialog_w_ref = 560;    // Dialogs and the game menu.
+	constexpr static float search_w_ref = 320;    // The search box in the title bar.
+	constexpr static float min_hit_ref  = 32;     // Smallest hit target.
+	constexpr static float margin_ref   = 16;     // Kept free at the display edges.
+	constexpr static float button_w_ref = 160;    // Smallest command button in a settings row.
 
 	// Give every command button (secondary, primary, destructive, with text)
 	// under root the standard smallest width, so the buttons of a page line up.
@@ -340,6 +341,7 @@ protected:
 		return false;
 	}
 	void add_standard_buttons(Mui_box& footer, Footer_kind kind, bool destructive = false);
+
 	// Preferred window size in reference pixels; height 0 = fit content.
 	// Main windows: the Quest Journal's size (UI Standard).
 	virtual void preferred_size(float& w, float& h) const {
@@ -406,7 +408,7 @@ private:
 	Mui_widget*                      tip_owner      = nullptr;
 	bool                             pos_loaded     = false;
 	TileRect                   frame_rect{0, 0, 0, 0};    // Whole window.
-	Frame_rects                frame_rects;               // Its title bar, X and search box.
+	Frame_rects                      frame_rects;               // Its title bar, X and search box.
 	TileRect                   title_rect{0, 0, 0, 0};
 	TileRect                   tabs_rect{0, 0, 0, 0};
 	TileRect                   body_rect{0, 0, 0, 0};
@@ -452,7 +454,7 @@ private:
 	std::string         tooltip_for(const Mui_widget* w) const;
 	void                reset_position();
 	void paint_gump_box(Mui_painter& p, const TileRect& r);
-	static void paint_gump_box_on(Mui_painter& p, const Mui_theme& th, const TileRect& r);
+	static void         paint_gump_box_on(Mui_painter& p, const Mui_theme& th, const TileRect& r);
 	void paint_tick_tab(Mui_painter& p);
 	static Shape_frame* tick_tab_shape();
 	void paint_overlay(Mui_painter& p, Overlay& o);

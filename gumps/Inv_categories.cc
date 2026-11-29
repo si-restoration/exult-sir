@@ -52,20 +52,22 @@ namespace {
 	};
 
 	// In Inv_tab order.
-	constexpr std::array<Tab_name, Inv_categories::tab_count> tab_names{{
-			{"all", "Everything", 0xE40},
-			{"weapons", "Weapons", 0xE41},
-			{"armour", "Armour", 0xE42},
-			{"ammo", "Ammo", 0xE43},
-			{"food", "Food", 0xE44},
-			{"reagents", "Reagents", 0xE45},
-			{"keys", "Keys", 0xE46},
-			{"valuables", "Valuables", 0xE47},
-			{"tools", "Tools", 0x10C0},
-			{"books", "Books", 0xE48},
-			{"quest", "Quest items", 0xE49},
-			{"other", "Other", 0xE4A},
-	}};
+	constexpr std::array<Tab_name, Inv_categories::tab_count> tab_names{
+			{
+             {"all", "Everything", 0xE40},
+             {"weapons", "Weapons", 0xE41},
+             {"armour", "Armour", 0xE42},
+             {"ammo", "Ammo", 0xE43},
+             {"food", "Food", 0xE44},
+             {"reagents", "Reagents", 0xE45},
+             {"keys", "Keys", 0xE46},
+             {"valuables", "Valuables", 0xE47},
+             {"tools", "Tools", 0x10C0},
+             {"books", "Books", 0xE48},
+             {"quest", "Quest items", 0xE49},
+             {"other", "Other", 0xE4A},
+			 }
+    };
 
 	// frame -1 stands for every frame of the shape.
 	using Row_key = std::pair<int, int>;

@@ -185,12 +185,12 @@ void Container_list_gump::set_picture() {
 	if (themed && frame) {
 		// Themed: the picture (without the strip its checkmark sat on) is
 		// centred under the list window.
-		const TileRect            art  = Gump_skin::art_bounds(background);
-		const Panel_box           pb   = panel_box(layout, art.x, art.y, art.w, art.h);
+		const TileRect       art    = Gump_skin::art_bounds(background);
+		const Panel_box      pb     = panel_box(layout, art.x, art.y, art.w, art.h);
 		const Gump_skin_band band   = picture_band();
-		const int body_l = band.top >= 0 ? band.keep_l : 0;
-		const int body_r = band.top >= 0 ? band.keep_r : w;
-		pic_x            = pb.x + pb.w / 2 - (body_l + body_r) / 2 + frame->get_xleft();
+		const int            body_l = band.top >= 0 ? band.keep_l : 0;
+		const int            body_r = band.top >= 0 ? band.keep_r : w;
+		pic_x                       = pb.x + pb.w / 2 - (body_l + body_r) / 2 + frame->get_xleft();
 	}
 	check_dx = checkx;
 	check_dy = checky;
@@ -589,7 +589,8 @@ void Container_list_gump::paint_art() {
 		int                tdy;
 		Gump_skin::tick_centre(tdx, tdy);
 		Gump_skin::erase_band(
-				gwin->get_win()->get_ib8(), *this, x + pic_x, y + pic_y, check_dx + f->get_xleft() + tdx, check_dy + f->get_yabove() + tdy);
+				gwin->get_win()->get_ib8(), *this, x + pic_x, y + pic_y, check_dx + f->get_xleft() + tdx,
+				check_dy + f->get_yabove() + tdy);
 	}
 	gwin->set_painted();
 	list->sync_rows();
@@ -651,11 +652,11 @@ void Container_list_gump::paint_skin(Gump_skin& skin) {
 	// The panel covers the art's opaque pixels, not the transparent margin
 	// and roller ends; the standard title bar sits on its top (UI Standard),
 	// the panel growing upwards when the bar would reach the arrows' row.
-	const Mui_theme& th    = skin.theme();
-	Image_window*    iwin  = gwin->get_win();
-	const float      s     = Mui_theme::ui_scale(iwin->get_display_width(), iwin->get_display_height(), Mui::menu_scale());
-	const TileRect   art   = Gump_skin::art_bounds(background);
-	const Panel_box  pb    = panel_box(layout, art.x, art.y, art.w, art.h);
+	const Mui_theme& th   = skin.theme();
+	Image_window*    iwin = gwin->get_win();
+	const float      s    = Mui_theme::ui_scale(iwin->get_display_width(), iwin->get_display_height(), Mui::menu_scale());
+	const TileRect   art  = Gump_skin::art_bounds(background);
+	const Panel_box  pb   = panel_box(layout, art.x, art.y, art.w, art.h);
 	const TileRect   panel0(x + pb.x, y + pb.y, pb.w, pb.h);
 	{
 		const Mui_frame_rects probe = Mui_window::frame_layout(th, s, skin.to_skin(panel0), 0);
@@ -670,16 +671,17 @@ void Container_list_gump::paint_skin(Gump_skin& skin) {
 		}
 	}
 	const TileRect        panel(panel0.x, panel0.y - title_extra, panel0.w, panel0.h + title_extra);
-	const Mui_frame_rects fr  = Mui_window::frame_layout(th, s, skin.to_skin(panel), 0);
+	const Mui_frame_rects fr = Mui_window::frame_layout(th, s, skin.to_skin(panel), 0);
 	const TileRect        none(0, 0, 0, 0);
 	if (!skin.base_valid(panel, none, none)) {
 		Mui_painter bp(skin.base_buffer(), th, s);
 		const int   top = fr.title.y + fr.title.h;
 		Mui_window::paint_chrome(
-				bp, fr, TileRect(fr.inner.x + fr.pad, top + fr.pad, fr.inner.w - 2 * fr.pad, fr.inner.y + fr.inner.h - top - 2 * fr.pad));
+				bp, fr,
+				TileRect(fr.inner.x + fr.pad, top + fr.pad, fr.inner.w - 2 * fr.pad, fr.inner.y + fr.inner.h - top - 2 * fr.pad));
 		skin.store_base();
 	}
-	last_frame = std::make_unique<Mui_frame_rects>(fr);
+	last_frame      = std::make_unique<Mui_frame_rects>(fr);
 	skin.role_fonts = true;    // One font scale in the window (R4).
 	Mui_painter p(skin.painter().get_buf(), th, s);
 	// The title bar: the container's name and the one X (the checkmark's button moves under it).
@@ -797,12 +799,12 @@ bool Container_list_gump::picture_centres(int& picture_cx, int& window_cx) const
 		return false;
 	}
 	const Gump_skin_band band   = picture_band();
-	const int                 body_l = band.top >= 0 ? band.keep_l : 0;
-	const int                 body_r = band.top >= 0 ? band.keep_r : frame->get_width();
-	const int                 left   = x + pic_x - frame->get_xleft();
-	const TileRect            body   = skin->to_skin(TileRect(left + body_l, y + pic_y, body_r - body_l, 1));
-	picture_cx                       = body.x + body.w / 2;
-	window_cx                        = last_frame->frame.x + last_frame->frame.w / 2;
+	const int            body_l = band.top >= 0 ? band.keep_l : 0;
+	const int            body_r = band.top >= 0 ? band.keep_r : frame->get_width();
+	const int            left   = x + pic_x - frame->get_xleft();
+	const TileRect       body   = skin->to_skin(TileRect(left + body_l, y + pic_y, body_r - body_l, 1));
+	picture_cx                  = body.x + body.w / 2;
+	window_cx                   = last_frame->frame.x + last_frame->frame.w / 2;
 	return true;
 }
 

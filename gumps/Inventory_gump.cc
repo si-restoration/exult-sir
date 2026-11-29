@@ -353,19 +353,19 @@ bool Inventory_gump::lay(Lay& out) const {
 		const Mui_text_font* f = Mui_fonts::get().pick(th.font(role).face, int(std::lround(float(th.font(role).px) * s)));
 		return f ? f->height() : px(16);
 	};
-	Lay& L   = out;
-	L.s      = s;
+	Lay& L = out;
+	L.s    = s;
 	// The window at the main window size, exactly (the game rectangle is rounded up to game pixels).
-	int            dw;
-	int            dh;
+	int dw;
+	int dh;
 	display_size(dw, dh);
 	const TileRect at = skin->to_skin(get_rect());
-	L.fr              = Mui_window::frame_layout(th, s, TileRect(at.x, at.y, std::min(dw, at.w), std::min(dh, at.h)), Mui_window::search_w_ref);
-	L.gap    = px(m.gap);
-	L.ch     = px(m.control_h);
-	L.lab_h  = line(Mui_font_role::small);
-	L.row_h  = px(m.control_h);
-	L.strip_h = L.ch + 2 * L.gap;
+	L.fr  = Mui_window::frame_layout(th, s, TileRect(at.x, at.y, std::min(dw, at.w), std::min(dh, at.h)), Mui_window::search_w_ref);
+	L.gap = px(m.gap);
+	L.ch  = px(m.control_h);
+	L.lab_h                    = line(Mui_font_role::small);
+	L.row_h                    = px(m.control_h);
+	L.strip_h                  = L.ch + 2 * L.gap;
 	const Mui_frame_rects& fr  = L.fr;
 	const int              pad = fr.pad;
 	// The body below the title bar, inset as a Mui_window's body (its box pads by 4).
@@ -373,11 +373,11 @@ bool Inventory_gump::lay(Lay& out) const {
 	L.page        = TileRect(fr.inner.x + pad, top + pad, fr.inner.w - 2 * pad, fr.inner.y + fr.inner.h - top - 2 * pad);
 	const TileRect body(L.page.x + px(4), L.page.y + px(4), L.page.w - 2 * px(4), L.page.h - 2 * px(4));
 	// The filter row: a small label over each dropdown, as the Journal's Region and Sort.
-	L.group_label = TileRect(body.x, body.y, px(220), L.lab_h);
-	L.group       = TileRect(body.x, body.y + L.lab_h + px(2), px(220), L.ch);
-	L.sort_label  = TileRect(L.group.x + L.group.w + px(12), body.y, px(180), L.lab_h);
-	L.sort        = TileRect(L.sort_label.x, L.group.y, px(180), L.ch);
-	L.fr.filters  = TileRect(body.x, body.y, L.sort.x + L.sort.w - body.x, L.group.y + L.group.h - body.y);
+	L.group_label     = TileRect(body.x, body.y, px(220), L.lab_h);
+	L.group           = TileRect(body.x, body.y + L.lab_h + px(2), px(220), L.ch);
+	L.sort_label      = TileRect(L.group.x + L.group.w + px(12), body.y, px(180), L.lab_h);
+	L.sort            = TileRect(L.sort_label.x, L.group.y, px(180), L.ch);
+	L.fr.filters      = TileRect(body.x, body.y, L.sort.x + L.sort.w - body.x, L.group.y + L.group.h - body.y);
 	const int content = L.group.y + L.group.h + px(10);
 	// The party strip at the bottom.
 	const int party_h = px(56);
@@ -532,7 +532,7 @@ TileRect Inventory_gump::action_rect(Action action, const TileRect& strip) const
 	if (!lay(L)) {
 		return TileRect(0, 0, 0, 0);
 	}
-	static constexpr float widths[] = {100, 76, 84, 56, 60, 68};
+	constexpr static float widths[] = {100, 76, 84, 56, 60, 68};
 	const int              n        = static_cast<int>(action);
 	int                    cx       = L.col_item;
 	for (int i = 0; i < n; i++) {
@@ -560,9 +560,9 @@ std::vector<TileRect> Inventory_gump::portrait_rects() const {
 }
 
 int Inventory_gump::member_at(int mx, int my) const {
-	int sx;
-	int sy;
-	Lay L;
+	int       sx;
+	int       sy;
+	Lay       L;
 	const int n = int(model_.members().size());
 	if (n <= 0 || !to_skin_pt(mx, my, sx, sy) || !lay(L)) {
 		return -1;
@@ -1056,7 +1056,8 @@ bool Inventory_gump::labels_fit(std::string& why) const {
 		const int need  = body->width(group_label(Inv_group(g)));
 		const int avail = L.group.w - 2 * dpad - L.group.h / 2;
 		if (need > avail) {
-			why = "Group by value \"" + group_label(Inv_group(g)) + "\" needs " + std::to_string(need) + " of " + std::to_string(avail);
+			why = "Group by value \"" + group_label(Inv_group(g)) + "\" needs " + std::to_string(need) + " of "
+				  + std::to_string(avail);
 			return false;
 		}
 	}
@@ -1427,7 +1428,7 @@ void Inventory_gump::apply(Hit hit) {
 		break;
 	case Kind::sort_entry: {
 		// The same key again reverses it.
-		static constexpr Inv_sort keys[] = {Inv_sort::name, Inv_sort::weight, Inv_sort::who, Inv_sort::quantity};
+		constexpr static Inv_sort keys[] = {Inv_sort::name, Inv_sort::weight, Inv_sort::who, Inv_sort::quantity};
 		const Inv_sort            key    = keys[std::clamp(hit.arg, 0, 3)];
 		sort_open_                       = false;
 		set_sort(key, key == sort_ ? !descending_ : false);
@@ -1789,7 +1790,7 @@ std::vector<std::pair<std::string, TileRect>> Inventory_gump::focus_rects() cons
 
 // Tab order: the search box, Group by, Sort, the tree, the list, the X (as a Mui_window's title bar then body).
 void Inventory_gump::move_focus(int dir) {
-	static constexpr Focus order[] = {Focus::search, Focus::group, Focus::sort, Focus::tree, Focus::list, Focus::close};
+	constexpr static Focus order[] = {Focus::search, Focus::group, Focus::sort, Focus::tree, Focus::list, Focus::close};
 	constexpr int          n       = int(std::size(order));
 	int                    at      = 0;
 	for (int i = 0; i < n; i++) {
@@ -1881,7 +1882,7 @@ bool Inventory_gump::key_down_event(SDL_Keycode chr, SDL_Keycode unicode) {
 	}
 	// An open list: Up and Down choose, Enter picks, Esc closes it.
 	if (group_open_ || sort_open_ || popup_open()) {
-		const int n = group_open_ ? 3 : sort_open_ ? 4 : int(popup_entries_.size());
+		const int n  = group_open_ ? 3 : sort_open_ ? 4 : int(popup_entries_.size());
 		int&      at = popup_open() && !group_open_ && !sort_open_ ? popup_sel_ : list_sel_;
 		switch (chr) {
 		case SDLK_UP:
@@ -2034,7 +2035,7 @@ void Inventory_gump::paint_skin(Gump_skin& skin_ref) {
 	refresh();
 	const Mui_theme& th   = skin_ref.theme();
 	Image_window*    iwin = gwin->get_win();
-	last_ks_ = Mui_theme::ui_scale(iwin->get_display_width(), iwin->get_display_height(), Mui::menu_scale());
+	last_ks_              = Mui_theme::ui_scale(iwin->get_display_width(), iwin->get_display_height(), Mui::menu_scale());
 	Lay L;
 	if (!lay(L)) {
 		return;
@@ -2105,8 +2106,9 @@ void Inventory_gump::paint_skin(Gump_skin& skin_ref) {
 	{
 		text(L.group_label, msg(0x10C1, "Group by"), Mui_font_role::small, c_dim, c_panel, Mui_align::left);
 		text(L.sort_label, msg(0x10C2, "Sort"), Mui_font_role::small, c_dim, c_panel, Mui_align::left);
-		Mui_dropdown group_dd("inv.group", {group_label(Inv_group::companion), group_label(Inv_group::item), group_label(Inv_group::container)},
-							  std::clamp(static_cast<int>(group_), 0, 2));
+		Mui_dropdown group_dd(
+				"inv.group", {group_label(Inv_group::companion), group_label(Inv_group::item), group_label(Inv_group::container)},
+				std::clamp(static_cast<int>(group_), 0, 2));
 		group_dd.surface_override = c_panel;
 		group_dd.rect             = L.group;
 		group_dd.paint(p);
@@ -2151,12 +2153,14 @@ void Inventory_gump::paint_skin(Gump_skin& skin_ref) {
 			unsigned    id;
 			const char* en;
 		};
+
 		const Col cols[] = {
-				{L.col_item, L.col_qty - L.col_item, 0xE53, "ITEM"},
-				{L.col_qty, L.w_qty, 0xE54, "QTY"},
-				{L.col_wt, L.w_wt, 0xE55, "WT"},
-				{L.col_who, L.w_who, 0xE56, "WHO"},
-				{L.col_where, L.w_where, 0xE57, "WHERE"}};
+				{ L.col_item, L.col_qty - L.col_item, 0xE53,  "ITEM"},
+				{  L.col_qty,                L.w_qty, 0xE54,   "QTY"},
+				{   L.col_wt,                 L.w_wt, 0xE55,    "WT"},
+				{  L.col_who,                L.w_who, 0xE56,   "WHO"},
+				{L.col_where,              L.w_where, 0xE57, "WHERE"}
+        };
 		for (const Col& c : cols) {
 			std::string label = msg(c.id, c.en);
 			std::transform(label.begin(), label.end(), label.begin(), [](unsigned char ch) {
@@ -2288,15 +2292,15 @@ void Inventory_gump::paint_skin(Gump_skin& skin_ref) {
 			}
 			const float full = float(std::max(1, m.max_weight * 10));
 			const float frac = std::clamp(float(m.weight) / full, 0.0f, 1.0f);
-			const uint8 bar  = frac < 0.7f   ? th.colour(Mui_colour::success)
-							   : frac < 0.9f ? th.colour(Mui_colour::warning)
-											 : th.colour(Mui_colour::danger);
+			const uint8       bar   = frac < 0.7f   ? th.colour(Mui_colour::success)
+									  : frac < 0.9f ? th.colour(Mui_colour::warning)
+													: th.colour(Mui_colour::danger);
 			const std::string wtext = std::to_string(m.weight / 10) + "/" + std::to_string(m.max_weight);
 			if (n <= 4) {
-				const int      cx = pr.x + pr.w + L.gap;
-				const int      cw = L.party.x + slot * (i + 1) - cx - L.gap;
-				const int      bh = p.line_height(Mui_font_role::body);
-				const int      sh = p.line_height(Mui_font_role::small);
+				const int cx = pr.x + pr.w + L.gap;
+				const int cw = L.party.x + slot * (i + 1) - cx - L.gap;
+				const int bh = p.line_height(Mui_font_role::body);
+				const int sh = p.line_height(Mui_font_role::small);
 				text(TileRect(cx, pr.y, cw, bh), member_name(m.actor), Mui_font_role::body, c_text, c_panel, Mui_align::left);
 				const TileRect tr(cx, pr.y + bh + p.px(3), std::max(4, cw * 3 / 4), p.px(6));
 				p.rounded_fill(tr, tr.h / 2, c_alt);
@@ -2336,17 +2340,29 @@ void Inventory_gump::paint_skin(Gump_skin& skin_ref) {
 		}
 	};
 	if (group_open_) {
-		list_box(group_entry_rect(0), 3, [](int i) { return group_label(Inv_group(i)); }, static_cast<int>(group_),
-				 focus_ == Focus::group ? list_sel_ : -1);
+		list_box(
+				group_entry_rect(0), 3,
+				[](int i) {
+					return group_label(Inv_group(i));
+				},
+				static_cast<int>(group_), focus_ == Focus::group ? list_sel_ : -1);
 	}
 	if (sort_open_) {
-		list_box(sort_entry_rect(0), 4, [&](int i) { return sort_names[size_t(i)]; }, sort_index,
-				 focus_ == Focus::sort ? list_sel_ : -1);
+		list_box(
+				sort_entry_rect(0), 4,
+				[&](int i) {
+					return sort_names[size_t(i)];
+				},
+				sort_index, focus_ == Focus::sort ? list_sel_ : -1);
 	}
 	if (popup_open()) {
 		const int first = popup_top_;
 		const int shown = std::min(popup_visible(), int(popup_entries_.size()) - first);
-		list_box(popup_entry_rect(first), shown, [&](int i) { return popup_entries_[size_t(first + i)].label; }, -1,
-				 popup_sel_ - first);
+		list_box(
+				popup_entry_rect(first), shown,
+				[&](int i) {
+					return popup_entries_[size_t(first + i)].label;
+				},
+				-1, popup_sel_ - first);
 	}
 }
