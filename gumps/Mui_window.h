@@ -237,7 +237,7 @@ public:
 	 */
 	constexpr static int tree_pct = 22;
 	constexpr static int list_pct = 46;
-	static void          columns(int body_w, int gap, bool with_tree, bool with_detail, int& tree_w, int& list_w, int& detail_w);
+	static void          columns(int body_w, int gap, bool with_tree, bool with_detail, int& tree_w, int& list_w, int& detail_w, int list_share = list_pct);
 	// The frame border width.
 	static int frame_border(const Mui_theme& th, float scale);
 	// Frame, title bar and the page round `page` as a Mui_window paints

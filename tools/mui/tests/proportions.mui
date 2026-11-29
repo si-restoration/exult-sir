@@ -7,7 +7,9 @@
 # title bar, X and search box (frame-metrics-same), a size within 5% of the Journal's (the
 # container view shrinks, keeping its aspect, to leave its picture room), and the container view
 # the column rule and control-height rows. The conversation panel's size follows the panel rule
-# (the main window's height, 360/900 of its width). Run with run.sh.
+# (the main window's height, 360/900 of its width). Save / Load uses the "list and details" column
+# variant (30 Nov): the saves list takes 60-65% of the list + details width (62 : 38), and no row or
+# card has a thumbnail or text outside itself or over another. Run with run.sh.
 wait 1500
 inv-gump free-avatar
 pause-world on
@@ -42,6 +44,8 @@ close
 wait 300
 open journey
 wait 500
+expect-journey-columns 60 65
+expect-rows-clean
 expect-frame-metrics search
 frame-metrics-same journal
 expect-aspect-near journal 3
@@ -100,6 +104,8 @@ close
 wait 300
 open journey
 wait 500
+expect-journey-columns 60 65
+expect-rows-clean
 expect-frame-metrics search
 frame-metrics-same journal
 expect-aspect-near journal 3
@@ -158,6 +164,8 @@ close
 wait 300
 open journey
 wait 500
+expect-journey-columns 60 65
+expect-rows-clean
 expect-frame-metrics search
 frame-metrics-same journal
 expect-aspect-near journal 3
@@ -216,6 +224,8 @@ close
 wait 300
 open journey
 wait 500
+expect-journey-columns 60 65
+expect-rows-clean
 expect-frame-metrics search
 frame-metrics-same journal
 expect-aspect-near journal 3
@@ -274,6 +284,8 @@ close
 wait 300
 open journey
 wait 500
+expect-journey-columns 60 65
+expect-rows-clean
 expect-frame-metrics search
 frame-metrics-same journal
 expect-aspect-near journal 3
@@ -332,6 +344,8 @@ close
 wait 300
 open journey
 wait 500
+expect-journey-columns 60 65
+expect-rows-clean
 expect-frame-metrics search
 frame-metrics-same journal
 expect-aspect-near journal 3

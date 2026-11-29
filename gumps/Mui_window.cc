@@ -700,7 +700,7 @@ void Mui_window::main_size(int lw, int lh, float scale, int& w, int& h) {
 	h                = std::min(px(main_h_ref), lh - 2 * margin);
 }
 
-void Mui_window::columns(int body_w, int gap, bool with_tree, bool with_detail, int& tree_w, int& list_w, int& detail_w) {
+void Mui_window::columns(int body_w, int gap, bool with_tree, bool with_detail, int& tree_w, int& list_w, int& detail_w, int list_share) {
 	tree_w   = with_tree ? body_w * tree_pct / 100 : 0;
 	int rest = body_w - tree_w - (with_tree ? gap : 0);
 	if (!with_detail) {
@@ -709,7 +709,7 @@ void Mui_window::columns(int body_w, int gap, bool with_tree, bool with_detail, 
 		return;
 	}
 	rest -= gap;
-	list_w   = std::max(1, rest * list_pct / 100);
+	list_w   = std::max(1, rest * list_share / 100);
 	detail_w = std::max(1, rest - list_w);
 }
 

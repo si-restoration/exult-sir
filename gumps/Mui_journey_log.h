@@ -21,6 +21,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "Mui_window.h"
 
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -73,6 +74,10 @@ public:
 	int card_count() const {
 		return int(cards.size());
 	}
+	// Test driver: what the row or card painters laid out on their last paint. Entry 0 is the row (card)
+	// rectangle, the rest its thumbnail (with its frame) and text rectangles.
+	std::string check_rows_clean(int& rows_checked) const;
+	void        probe(int index, const TileRect& row, const TileRect& item) const;
 
 protected:
 	void        build(Mui_box& body) override;
@@ -94,6 +99,7 @@ private:
 	std::unique_ptr<Save>              current;    // The game being played.
 	std::unique_ptr<Save>              quick;      // Gamedat, if it has details.
 	std::vector<Save*>                 cards;      // Shown, in order.
+	mutable std::map<int, std::vector<TileRect>> row_probe;
 	int                                first_free = 0;
 	int                                sel_slot   = -3;    // -2 current, -1 quick, else slot number.
 	std::string                        search;

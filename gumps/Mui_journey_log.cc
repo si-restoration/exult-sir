@@ -277,6 +277,9 @@ namespace {
 	constexpr float card_w_ref    = 216;
 	constexpr float card_h_ref    = 212;
 	constexpr float thumb_h_ref   = 124;
+	constexpr float detail_thumb_h_ref = 96;     // The details panel's screenshot (compact).
+	constexpr float list_row_ref       = 60;     // List row: thumbnail plus two text lines, with padding.
+	constexpr int   list_view_pct      = 62;     // "List and details" column variant: list share of the body.
 
 	std::string lower(std::string s) {
 		for (auto& c : s) {
@@ -431,22 +434,29 @@ namespace {
 	}
 
 	// Thumbnail at the largest whole scale that fits r, with a 1-px frame.
-	TileRect thumb_rect(Shape_file* shot, const TileRect& r, int max_scale = 4) {
+	TileRect thumb_rect(Shape_file* shot, const TileRect& r, int max_scale = 4, bool exact = false) {
 		int fw = 96;
 		int fh = 60;
 		if (shot && shot->get_frame(0)) {
 			fw = std::max(1, shot->get_frame(0)->get_width());
 			fh = std::max(1, shot->get_frame(0)->get_height());
 		}
-		const int s = std::clamp(std::min((r.w - 2) / fw, (r.h - 2) / fh), 1, max_scale);
-		const int w = fw * s;
-		const int h = fh * s;
+		const int s = std::min((r.w - 2) / fw, (r.h - 2) / fh);
+		int       w = fw * std::clamp(s, 1, max_scale);
+		int       h = fh * std::clamp(s, 1, max_scale);
+		if (exact || s < 1) {
+			// Does not fit at a whole scale (or an exact fit is wanted): scale to fit r, never past it.
+			const float f = std::min(float(r.w - 2) / fw, float(r.h - 2) / fh);
+			w             = std::max(1, int(fw * f));
+			h             = std::max(1, int(fh * f));
+		}
 		return TileRect(r.x + (r.w - w) / 2, r.y + (r.h - h) / 2, w, h);
 	}
 
-	void paint_thumb(Mui_painter& p, const Save* s, const TileRect& r, int max_scale = 4) {
+	void paint_thumb(Mui_painter& p, const Save* s, const TileRect& r, int max_scale = 4, bool exact = false) {
 		Shape_file*    shot = s ? s->shot.get() : nullptr;
-		const TileRect t    = thumb_rect(shot, r, max_scale);
+		const TileRect t    = thumb_rect(shot, r, max_scale, exact);
+		p.push_clip(r);    // Never spills over the row or card it belongs to.
 		TileRect       f    = t;
 		f.enlarge(1);
 		p.frame_rect(f, 1, p.col(Mui_colour::frame_dark));
@@ -464,6 +474,7 @@ namespace {
 			i.enlarge(-d / 5);
 			p.icon(Mui_icon::plus, i, p.col(Mui_colour::text_on_accent));
 		}
+		p.pop_clip();
 	}
 
 	// A dash for values that were not recorded.
@@ -544,9 +555,9 @@ namespace {
 
 	private:
 		void widths(Mui_painter& p, int avail_w, int& lw, int& rw) const {
-			// The column rule of the main windows (Mui_window::columns): list and details 46 : 54.
+			// The column rule of the main windows (Mui_window::columns): list and details variant 62 : 38.
 			int tree_w = 0;
-			Mui_window::columns(avail_w, gap_px(p), false, true, tree_w, lw, rw);
+			Mui_window::columns(avail_w, gap_px(p), false, true, tree_w, lw, rw, list_view_pct);
 		}
 	};
 
@@ -593,7 +604,7 @@ namespace {
 		// Lay out (and paint when out is set); returns the height.
 		int run(Mui_painter& p, Mui_painter* out, int width) {
 			const Save* s   = owner.selected_save();
-			const int   pad = p.px(12);
+			const int   pad = p.px(10);
 			const int   x   = rect.x + pad;
 			const int   w   = std::max(1, width - 2 * pad);
 			int         y   = (out ? rect.y : 0) + pad;
@@ -603,7 +614,7 @@ namespace {
 			const int   sm  = p.line_height(Mui_font_role::small);
 			const int   bd  = p.line_height(Mui_font_role::body);
 			const int   hd  = p.line_height(Mui_font_role::heading);
-			const int   gap = p.px(6);
+			const int   gap = p.px(4);
 			if (!s) {
 				if (out) {
 					out->text_in_idx(Strings::NoMatches(), TileRect(x, y, w, bd), Mui_font_role::body, dim, bg, Mui_align::left);
@@ -611,10 +622,10 @@ namespace {
 				return 2 * pad + bd;
 			}
 			// Screenshot.
-			const TileRect tr(x, y, w, p.px(thumb_h_ref));
-			const TileRect t = thumb_rect(s->shot.get(), tr, 3);
+			const TileRect tr(x, y, w, p.px(detail_thumb_h_ref));
+			const TileRect t = thumb_rect(s->shot.get(), tr, 3, true);
 			if (out) {
-				paint_thumb(*out, s, tr, 3);
+				paint_thumb(*out, s, tr, 3, true);
 			}
 			y = t.y + t.h + 2 + gap;
 			// Name, and a badge for unreadable saves.
@@ -629,13 +640,13 @@ namespace {
 				y += sm + p.px(8);
 			}
 			y += gap;
-			const int lw  = std::min(w / 2, std::max(p.px(110), w * 2 / 5));
+			const int lw  = std::min(w / 2, std::max(p.px(96), w * 2 / 5));
 			auto      row = [&](const std::string& label, const std::string& value) {
                 if (out) {
                     out->text_in_idx(label, TileRect(x, y, lw, bd), Mui_font_role::small, dim, bg, Mui_align::left);
                     paint_value(*out, value, TileRect(x + lw, y, w - lw, bd), Mui_font_role::body, ink, bg);
                 }
-                y += bd + p.px(2);
+                y += bd + p.px(1);
 			};
 			const SaveGame_Details* d = s->details.get();
 			if (s->kind == Save::Kind::current) {
@@ -660,18 +671,32 @@ namespace {
 					out->divider(x, y + hd, w);
 				}
 				y += hd + p.px(4);
+				// Two columns when every "name  level / health" fits in half the width, else one.
+				auto stats_of = [&](int i) {
+					const SaveGame_Party& m = s->party[i];
+					return std::string(Strings::Level()) + " " + std::to_string(1 + Log2(m.exp / 50)) + "  " + Strings::Health() + " "
+						   + std::to_string(m.health);
+				};
+				int need = 0;
 				for (int i = 0; i < n; i++) {
-					const SaveGame_Party& m     = s->party[i];
-					const std::string     stats = std::string(Strings::Level()) + " " + std::to_string(1 + Log2(m.exp / 50)) + "   "
-											  + Strings::Health() + " " + std::to_string(m.health);
+					need = std::max(
+							need, p.text_width(s->member_name(i), Mui_font_role::body) + p.text_width(stats_of(i), Mui_font_role::small)
+										  + p.px(8));
+				}
+				const int cols = n > 1 && need <= (w - p.px(10)) / 2 ? 2 : 1;
+				const int cw   = cols == 2 ? (w - p.px(10)) / 2 : w;
+				for (int i = 0; i < n; i++) {
+					const int cx = x + (i % cols) * (cw + p.px(10));
 					if (out) {
-						const int sw = out->text_width(stats, Mui_font_role::small);
+						const std::string stats = stats_of(i);
+						const int         sw    = out->text_width(stats, Mui_font_role::small);
 						out->text_in_idx(
-								s->member_name(i), TileRect(x, y, w - sw - p.px(8), bd), Mui_font_role::body, ink, bg,
-								Mui_align::left);
-						out->text_in_idx(stats, TileRect(x + w - sw, y, sw, bd), Mui_font_role::small, dim, bg, Mui_align::left);
+								s->member_name(i), TileRect(cx, y, cw - sw - p.px(8), bd), Mui_font_role::body, ink, bg, Mui_align::left);
+						out->text_in_idx(stats, TileRect(cx + cw - sw, y, sw, bd), Mui_font_role::small, dim, bg, Mui_align::left);
 					}
-					y += bd;
+					if (i % cols == cols - 1 || i == n - 1) {
+						y += bd;
+					}
 				}
 			}
 			// What is running now (saves do not record the build that wrote them).
@@ -681,11 +706,11 @@ namespace {
 					out->text_in_idx(label, TileRect(x, y, w, sm), Mui_font_role::small, dim, bg, Mui_align::left);
 					out->text_in_idx(value, TileRect(x, y + sm, w, bd), Mui_font_role::body, ink, bg, Mui_align::left);
 				}
-				y += sm + bd + p.px(2);
+				y += sm + bd + p.px(1);
 			};
-			block(Strings::Game(), game_name());
+			row(Strings::Game(), game_name());
 			if (!Game::get_modtitle().empty()) {
-				block(Strings::Mod(), one_line(Game::get_modtitle()));
+				row(Strings::Mod(), one_line(Game::get_modtitle()));
 			}
 			block(Strings::RunningBuild(), running_build());
 			y += pad;
@@ -1045,8 +1070,43 @@ void Mui_journey_window::build_title(Mui_box& bar) {
 	}
 }
 
+void Mui_journey_window::probe(int index, const TileRect& row, const TileRect& item) const {
+	auto& v = row_probe[index];
+	if (v.empty() || !(v[0] == row)) {
+		v.assign(1, row);
+	}
+	v.push_back(item);
+}
+std::string Mui_journey_window::check_rows_clean(int& rows_checked) const {
+	rows_checked = 0;
+	auto meets   = [](const TileRect& a, const TileRect& b) {
+        return a.w > 0 && a.h > 0 && b.w > 0 && b.h > 0 && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+	};
+	for (auto i = row_probe.begin(); i != row_probe.end(); ++i) {
+		const auto& v = i->second;
+		rows_checked++;
+		for (size_t a = 1; a < v.size(); a++) {
+			const TileRect& e = v[a];
+			if (e.x < v[0].x || e.y < v[0].y || e.x + e.w > v[0].x + v[0].w || e.y + e.h > v[0].y + v[0].h) {
+				return "row " + std::to_string(i->first) + " item " + std::to_string(a) + " leaves its row";
+			}
+			for (size_t b = a + 1; b < v.size(); b++) {
+				if (meets(e, v[b])) {
+					return "row " + std::to_string(i->first) + " items " + std::to_string(a) + " and " + std::to_string(b) + " overlap";
+				}
+			}
+		}
+		for (auto j = std::next(i); j != row_probe.end(); ++j) {
+			if (meets(v[0], j->second[0])) {
+				return "rows " + std::to_string(i->first) + " and " + std::to_string(j->first) + " overlap";
+			}
+		}
+	}
+	return "";
+}
 void Mui_journey_window::build(Mui_box& body) {
 	body.gap = 10;
+	row_probe.clear();
 	// Header: count, sort order and view.
 	auto*     head  = body.add<Mui_box>(Mui_box::Dir::horizontal, "journey.head");
 	const int n     = visible_count();
@@ -1105,7 +1165,7 @@ void Mui_journey_window::build(Mui_box& body) {
 			rows.push_back(card_title(c));
 		}
 		auto* list         = left->add<Mui_list>("journey.list", rows, sel);
-		list->row_ref      = 0;    // The theme's row height, as every list.
+		list->row_ref      = list_row_ref;    // Thumbnail plus two text lines, with padding.
 		list->visible_rows = std::max(1, int(rows.size()));
 		list->on_select    = on_select;
 		list->on_activate  = on_activate;
@@ -1117,33 +1177,66 @@ void Mui_journey_window::build(Mui_box& body) {
             const uint8 bg  = is_sel ? p.col(Mui_colour::accent) : list->surface(p);
             const uint8 ink = p.col(is_sel ? Mui_colour::text_on_accent : Mui_colour::text);
             const uint8 dim = is_sel ? ink : p.col(Mui_colour::text_dim);
-            const int   pad = p.px(6);
-			TileRect    tr(r.x + pad, r.y + pad, (r.h - 2 * pad) * 8 / 5, r.h - 2 * pad);
-			paint_thumb(p, s, tr, 2);
+            const int   pad = p.px(5);
+            p.push_clip(r);    // Nothing of a row is painted outside it.
+            TileRect tr(r.x + pad, r.y + pad, (r.h - 2 * pad) * 8 / 5, r.h - 2 * pad);
+            paint_thumb(p, s, tr, 2);
+            auto put = [&](const std::string& text, const TileRect& q, Mui_font_role role, uint8 fg) {
+                probe(i, r, q);
+                p.text_in_idx(text, q, role, fg, bg, Mui_align::left);
+            };
+            {
+                TileRect tf = thumb_rect(s->shot.get(), tr, 2);
+                tf.enlarge(1);
+                probe(i, r, tf);
+            }
             const int x   = tr.x + tr.w + p.px(12);
             const int w   = r.x + r.w - pad - x;
             const int bd  = p.line_height(Mui_font_role::body);
             const int sm  = p.line_height(Mui_font_role::small);
             const int top = r.y + (r.h - bd - sm) / 2;
-            const int c1  = w * 45 / 100;
-            const int c2  = w * 30 / 100;
-            p.text_in_idx(card_title(s), TileRect(x, top, c1 - pad, bd), Mui_font_role::body, ink, bg, Mui_align::left);
+            const int gap = p.px(10);
+            // First line: the name, then the date and the play time at the right.
+            // Second line: the in-game day and time, then the file name (dim) at the right.
+            std::string right1;
+            std::string right2;
             if (s->kind == Save::Kind::current) {
-                p.text_in_idx(Strings::NewSaveHint(), TileRect(x, top + bd, w, sm), Mui_font_role::small, dim, bg, Mui_align::left);
+                right2 = "";
             } else {
-                p.text_in_idx(s->file_base(), TileRect(x, top + bd, c1 - pad, sm), Mui_font_role::small, dim, bg, Mui_align::left);
+                right2 = s->file_base();
             }
+            if (s->readable && s->kind != Save::Kind::current) {
+                const SaveGame_Details* d = s->details.get();
+                const std::string       pt = play_time(d);
+                right1                    = saved_at(d);
+                if (!pt.empty()) {
+                    right1 += (right1.empty() ? "" : "   ") + pt;
+                }
+            }
+            const int w1 = right1.empty() ? 0 : p.text_width(right1, Mui_font_role::small);
+            const int w2 = right2.empty() ? 0 : p.text_width(right2, Mui_font_role::small);
             if (!s->readable) {
-                paint_badge(p, Strings::Unreadable(), x + c1, top + (bd + sm - p.line_height(Mui_font_role::small)) / 2);
-                return;
+                const int bw = p.text_width(Strings::Unreadable(), Mui_font_role::small) + p.px(12);
+                paint_badge(p, Strings::Unreadable(), x + w - bw, top);
+                put(card_title(s), TileRect(x, top, std::max(1, w - bw - gap), bd), Mui_font_role::body, ink);
+            } else {
+                put(card_title(s), TileRect(x, top, std::max(1, w - w1 - (w1 ? gap : 0)), bd), Mui_font_role::body, ink);
+                if (w1 > 0) {
+                    put(right1, TileRect(x + w - w1, top + (bd - sm) / 2, w1, sm), Mui_font_role::small, dim);
+                }
             }
-            const SaveGame_Details* d = s->details.get();
-            p.text_in_idx(day_time(d), TileRect(x + c1, top, c2 - pad, bd), Mui_font_role::body, ink, bg, Mui_align::left);
-            paint_value(p, play_time(d), TileRect(x + c1, top + bd, c2 - pad, sm), Mui_font_role::small, dim, bg);
-            if (s->kind != Save::Kind::current) {
-                p.text_in_idx(
-                        saved_at(d), TileRect(x + c1 + c2, top, w - c1 - c2, bd), Mui_font_role::small, dim, bg, Mui_align::left);
+            const int y2 = top + bd;
+            if (s->kind == Save::Kind::current) {
+                put(Strings::NewSaveHint(), TileRect(x, y2, w, sm), Mui_font_role::small, dim);
+            } else {
+                if (w2 > 0) {
+                    put(right2, TileRect(x + w - w2, y2, w2, sm), Mui_font_role::small, dim);
+                }
+                if (s->readable) {
+                    put(day_time(s->details.get()), TileRect(x, y2, std::max(1, w - w2 - gap), sm), Mui_font_role::small, dim);
+                }
             }
+            p.pop_clip();
 		};
 	} else {
 		auto* grid        = left->add<Mui_grid>("journey.grid", int(cards.size()), card_w_ref, card_h_ref);
@@ -1179,15 +1272,23 @@ void Mui_journey_window::build(Mui_box& body) {
             const int   pad = p.px(8);
             TileRect    tr(r.x + pad, r.y + pad, r.w - 2 * pad, p.px(thumb_h_ref));
             paint_thumb(p, s, tr);
+            {
+                TileRect tf = thumb_rect(s->shot.get(), tr);
+                tf.enlarge(1);
+                probe(i, r, tf);
+            }
+            auto put = [&](const std::string& text, const TileRect& q, Mui_font_role role, uint8 fg) {
+                probe(i, r, q);
+                p.text_in_idx(text, q, role, fg, fill, Mui_align::left);
+            };
             int       y  = tr.y + tr.h + p.px(6);
             const int w  = r.w - 2 * pad;
             const int bd = p.line_height(Mui_font_role::body);
             const int sm = p.line_height(Mui_font_role::small);
-            p.text_in_idx(card_title(s), TileRect(r.x + pad, y, w, bd), Mui_font_role::body, ink, fill, Mui_align::left);
+            put(card_title(s), TileRect(r.x + pad, y, w, bd), Mui_font_role::body, ink);
             y += bd;
             if (s->kind == Save::Kind::current) {
-                p.text_in_idx(
-                        Strings::NewSaveHint(), TileRect(r.x + pad, y, w, sm), Mui_font_role::small, dim, fill, Mui_align::left);
+                put(Strings::NewSaveHint(), TileRect(r.x + pad, y, w, sm), Mui_font_role::small, dim);
                 return;
             }
             if (!s->readable) {
@@ -1195,11 +1296,12 @@ void Mui_journey_window::build(Mui_box& body) {
                 return;
             }
             const SaveGame_Details* d = s->details.get();
-            p.text_in_idx(day_time(d), TileRect(r.x + pad, y, w, sm), Mui_font_role::small, dim, fill, Mui_align::left);
+            put(day_time(d), TileRect(r.x + pad, y, w, sm), Mui_font_role::small, dim);
             y += sm;
             const std::string label = std::string(Strings::PlayTime()) + " ";
             const int         lw    = p.text_width(label, Mui_font_role::small);
-            p.text_in_idx(label, TileRect(r.x + pad, y, lw, sm), Mui_font_role::small, dim, fill, Mui_align::left);
+            put(label, TileRect(r.x + pad, y, lw, sm), Mui_font_role::small, dim);
+            probe(i, r, TileRect(r.x + pad + lw, y, w - lw, sm));
             paint_value(p, play_time(d), TileRect(r.x + pad + lw, y, w - lw, sm), Mui_font_role::small, dim, fill);
 		};
 	}
