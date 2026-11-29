@@ -42,6 +42,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "paths.h"
 #include "shapeid.h"
 #include "shapeinf.h"
+#include "ucmachine.h"
 #include "weaponinf.h"
 
 #ifdef __GNUC__
@@ -185,6 +186,9 @@ namespace {
 
 	// A row's line in the Where column.
 	std::string where_text(const Inv_row& row) {
+		if (row.nearby) {
+			return row.parent ? row.parent->get_name() : std::string();
+		}
 		if (row.slot >= 0) {
 			return msg(0xE64, "readied");
 		}
@@ -258,6 +262,11 @@ Inventory_gump::Inventory_gump(int initx, int inity) : Gump(nullptr, initx, init
 	std::string group;
 	config->value("config/gameplay/inventory_group_by", group, "companion");
 	group_ = Inv_groups::from_key(group);
+	// config/gameplay/inventory_nearby_radius: tiles around a member where containers on the ground are listed
+	// under Container > Nearby; 0 turns the list off.
+	int radius = 6;
+	config->value("config/gameplay/inventory_nearby_radius", radius, 6);
+	model_.set_nearby_radius(std::clamp(radius, 0, 20));
 	refresh();
 	const std::string sel = g_tree_state[static_cast<int>(group_)].get_selected();
 	apply_node(sel.empty() ? std::string("all") : sel);
@@ -797,6 +806,8 @@ void Inventory_gump::refresh() {
 	filter.tab        = tab_;
 	filter.search     = search_;
 	filter.carried_only = carried_only_;
+	filter.subgroup     = subgroup_;
+	filter.nearby       = nearby_only_;
 	if (const auto bag = bag_filter_.lock()) {
 		filter.bag = bag->as_container();
 	}
@@ -828,7 +839,9 @@ void Inventory_gump::refresh() {
 void Inventory_gump::rebuild_tree() {
 	Inv_filter base;
 	base.search                       = search_;
-	const std::vector<Inv_node> nodes = model_.tree(group_, base, msg(0x1079, "Everything"), msg(0x107A, "Carried, not in a bag"));
+	const std::vector<Inv_node> nodes = model_.tree(
+			group_, base, msg(0x1079, "Everything"), msg(0x107A, "Carried, not in a bag"), msg(0x107D, "Nearby"),
+			msg(0x107E, "%s (%d tiles)"));
 	std::string                 sig   = std::to_string(static_cast<int>(group_)) + '|';
 	signature(nodes, sig);
 	if (tree_ && sig == tree_sig_) {
@@ -892,6 +905,8 @@ void Inventory_gump::apply_node(const std::string& id) {
 	node_         = id;
 	member_npc_   = f.member_npc;
 	tab_          = f.tab;
+	subgroup_     = f.subgroup;
+	nearby_only_  = f.nearby;
 	carried_only_ = f.carried_only;
 	if (f.bag) {
 		bag_filter_ = f.bag->weak_from_this();
@@ -1124,7 +1139,8 @@ void Inventory_gump::move_selection(int delta) {
 }
 
 // The node that shows exactly the filter now, or none.
-static std::string node_for(int member, const Game_object* bag, Inv_tab tab, bool carried) {
+static std::string node_for(
+		int member, const Game_object* bag, Inv_tab tab, bool carried, const std::string& subgroup = std::string()) {
 	const int set = (member >= 0) + (bag != nullptr) + (tab != Inv_tab::all) + carried;
 	if (set == 0) {
 		return "all";
@@ -1141,15 +1157,17 @@ static std::string node_for(int member, const Game_object* bag, Inv_tab tab, boo
 	if (carried) {
 		return "carried";
 	}
-	return std::string("t") + Inv_categories::key(tab);
+	return Inv_model::subgroup_node_id(tab, subgroup);
 }
 
 void Inventory_gump::set_tab(Inv_tab tab) {
 	tab_ = tab;
+	subgroup_.clear();
+	nearby_only_ = false;
 	top_ = 0;
 	close_popup();
 	refresh();
-	sync_tree(node_for(member_npc_, get_bag_filter(), tab_, carried_only_));
+	sync_tree(node_for(member_npc_, get_bag_filter(), tab_, carried_only_, subgroup_));
 	gwin->set_all_dirty();
 }
 
@@ -1158,7 +1176,7 @@ void Inventory_gump::set_member(int npc) {
 	top_        = 0;
 	close_popup();
 	refresh();
-	sync_tree(node_for(member_npc_, get_bag_filter(), tab_, carried_only_));
+	sync_tree(node_for(member_npc_, get_bag_filter(), tab_, carried_only_, subgroup_));
 	gwin->set_all_dirty();
 }
 
@@ -1184,7 +1202,7 @@ void Inventory_gump::set_bag_filter(Container_game_object* bag) {
 	}
 	top_ = 0;
 	refresh();
-	sync_tree(node_for(member_npc_, get_bag_filter(), tab_, carried_only_));
+	sync_tree(node_for(member_npc_, get_bag_filter(), tab_, carried_only_, subgroup_));
 	gwin->set_all_dirty();
 }
 
@@ -1199,6 +1217,10 @@ void Inventory_gump::set_status(const std::string& text) {
  */
 
 bool Inventory_gump::action_enabled(Action action, const Inv_row& row) const {
+	if (row.nearby) {
+		// Items in a container on the ground are only listed; Show opens that container the way the game does.
+		return action == Action::show;
+	}
 	switch (action) {
 	case Action::ready:
 		// Tools held in the hand (a torch, a fishing rod) are readied as weapons are.
@@ -1217,7 +1239,7 @@ bool Inventory_gump::action_enabled(Action action, const Inv_row& row) const {
 
 // What the Enter key does for a row: ready equipment, else use it.
 bool Inventory_gump::main_action(const Inv_row& row, Action& which) const {
-	which = action_enabled(Action::ready, row) ? Action::ready : Action::use;
+	which = row.nearby ? Action::show : action_enabled(Action::ready, row) ? Action::ready : Action::use;
 	return true;
 }
 
@@ -1266,7 +1288,7 @@ std::vector<Inventory_gump::Popup_entry> Inventory_gump::targets_for(Action acti
 		};
 		for (int pass = 0; pass < 2; pass++) {
 			for (const Inv_row& b : model_.rows()) {
-				if (usable(b) && (b.member == row->member) == (pass == 0)) {
+				if (!b.nearby && usable(b) && (b.member == row->member) == (pass == 0)) {
 					Popup_entry e;
 					e.bag   = b.obj->as_container();
 					e.label = b.name + " (" + member_name(b.member) + ")";
@@ -1305,12 +1327,25 @@ Inv_result Inventory_gump::run_action(Action action, const Popup_entry* entry, i
 	if (!row) {
 		return Inv_result{false, Inv_fail::not_found};
 	}
+	if (row->nearby && action != Action::show) {
+		return Inv_result{false, Inv_fail::not_allowed};
+	}
 	Game_object*             obj    = row->obj;
 	const Game_object_shared keep   = obj->shared_from_this();
 	const int                have   = row->quantity;
 	Actor*                   holder = row->member;
 	Container_game_object*   parent = row->parent;
 	if (action == Action::show) {
+		if (row->nearby) {
+			// The container on the ground, through its own activation (its usecode: locks, ownership).
+			Game_object* top = parent ? parent->get_outermost() : nullptr;
+			if (!top || !top->as_container() || !gwin->main_actor_can_act()) {
+				return Inv_result{false, Inv_fail::cannot_act};
+			}
+			gwin->get_usecode()->init_conversation();
+			top->activate(1);
+			return Inv_result{true, Inv_fail::none};
+		}
 		if (parent && parent->as_actor()) {
 			parent->as_actor()->show_inventory();
 		} else if (parent) {
@@ -1578,7 +1613,8 @@ Game_object* Inventory_gump::find_object(int mx, int my) {
 		return nullptr;
 	}
 	const Inv_row* row = row_at(mx, my);
-	if (!row) {
+	if (!row || row->nearby) {
+		// Nothing is taken out of a container on the ground by dragging it from here.
 		return nullptr;
 	}
 	owner_member_ = row->member;
@@ -1602,7 +1638,7 @@ Container_game_object* Inventory_gump::find_actor(int mx, int my) {
 	if (m >= 0 && m < int(model_.members().size())) {
 		return model_.members()[size_t(m)].actor;
 	}
-	if (const Inv_row* row = row_at(mx, my)) {
+	if (const Inv_row* row = row_at(mx, my); row && row->member) {
 		return row->member;
 	}
 	// Never null: the engine asks for the owner of any point of a drop.
@@ -1697,7 +1733,7 @@ bool Inventory_gump::add(Game_object* obj, int mx, int my, int sx, int sy, bool 
 	}
 	if (const Inv_row* row = row_at(mx, my)) {
 		Game_object* onto = row->obj;
-		if (onto && onto != obj && reachable(row->member)) {
+		if (onto && onto != obj && !row->nearby && reachable(row->member)) {
 			const bool done = onto->drop(obj);
 			gwin->set_all_dirty();
 			return done;

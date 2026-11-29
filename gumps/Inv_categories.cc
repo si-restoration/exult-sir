@@ -73,11 +73,31 @@ namespace {
 	using Row_key = std::pair<int, int>;
 	using Table   = std::map<Row_key, std::optional<Inv_tab>>;    // empty: row removed (`none`)
 
+	// The subgroups of one file: definitions in file order, and the rows placing items in them.
+	struct Sub_def {
+		Inv_tab     tab = Inv_tab::other;
+		std::string key;
+		std::string label;    // Empty: removed (`none`).
+	};
+
+	using Sub_rows = std::map<Row_key, std::optional<std::string>>;    // empty: row removed
+
+	struct Sub_data {
+		std::vector<Sub_def> defs;
+		Sub_rows             rows;
+
+		void clear() {
+			defs.clear();
+			rows.clear();
+		}
+	};
 	struct State {
 		bool                       loaded = false;
 		std::string                key;    // Game and mod the tables were read for.
 		Table                      shipped;
 		Table                      patch;
+		Sub_data                   shipped_sub;
+		Sub_data                   patch_sub;
 		std::optional<std::string> patch_override;
 		bool                       has_override = false;
 	};
@@ -95,6 +115,13 @@ namespace {
 		return s.substr(b, s.find_last_not_of(" \t\r\n") - b + 1);
 	}
 
+	std::string lower_trim(const std::string& s) {
+		std::string out = trim(s);
+		std::transform(out.begin(), out.end(), out.begin(), [](unsigned char c) {
+			return char(std::tolower(c));
+		});
+		return out;
+	}
 	bool parse_int(const std::string& text, int& out) {
 		if (text.empty()) {
 			return false;
@@ -115,7 +142,7 @@ namespace {
 	 *  number or `*` for every frame. Later rows replace earlier ones for the
 	 *  same shape and frame. Unknown lines are ignored.
 	 */
-	void parse_table(const std::string& text, Table& table) {
+	void parse_table(const std::string& text, Table& table, Sub_data& sub) {
 		std::istringstream in(text);
 		std::string        line;
 		std::string        section;
@@ -132,7 +159,57 @@ namespace {
 				section.clear();
 				continue;
 			}
-			if (section != "items" || line[0] != ':') {
+			if (line[0] != ':' || (section != "items" && section != "subgroups" && section != "subitems")) {
+				continue;
+			}
+			if (section == "subgroups") {
+				// :tab/key/Label
+				std::istringstream def(line.substr(1));
+				std::string        f_tab;
+				std::string        f_key;
+				std::string        f_label;
+				std::getline(def, f_tab, '/');
+				std::getline(def, f_key, '/');
+				std::getline(def, f_label);
+				f_tab       = lower_trim(f_tab);
+				f_key       = lower_trim(f_key);
+				f_label     = trim(f_label);
+				Inv_tab tab = Inv_tab::other;
+				if (f_key.empty() || f_key == Inv_categories::other_subgroup || !Inv_categories::from_key(f_tab, tab)
+					|| tab == Inv_tab::all) {
+					continue;
+				}
+				Sub_def d;
+				d.tab   = tab;
+				d.key   = f_key;
+				d.label = f_label == "none" ? std::string() : f_label;
+				sub.defs.push_back(d);
+				continue;
+			}
+			if (section == "subitems") {
+				// :shape/frame/key
+				std::istringstream row(line.substr(1));
+				std::string        f_shape;
+				std::string        f_frame;
+				std::string        f_key;
+				std::getline(row, f_shape, '/');
+				std::getline(row, f_frame, '/');
+				std::getline(row, f_key, '/');
+				if (const auto hash = f_key.find('#'); hash != std::string::npos) {
+					f_key.erase(hash);
+				}
+				f_key     = lower_trim(f_key);
+				int shape = 0;
+				int frame = -1;
+				f_frame   = trim(f_frame);
+				if (f_key.empty() || !parse_int(trim(f_shape), shape) || (f_frame != "*" && !parse_int(f_frame, frame))) {
+					continue;
+				}
+				if (f_key == "none") {
+					sub.rows[{shape, frame}] = std::nullopt;
+				} else {
+					sub.rows[{shape, frame}] = f_key;
+				}
 				continue;
 			}
 			std::istringstream row(line.substr(1));
@@ -176,6 +253,8 @@ namespace {
 		State& st = state();
 		st.shipped.clear();
 		st.patch.clear();
+		st.shipped_sub.clear();
+		st.patch_sub.clear();
 		st.key    = game_key();
 		st.loaded = true;
 		if (game) {
@@ -185,7 +264,7 @@ namespace {
 				if (in.good()) {
 					std::string text;
 					in.read(text, in.getAvail());
-					parse_table(text, st.shipped);
+					parse_table(text, st.shipped, st.shipped_sub);
 				}
 			}
 		}
@@ -200,7 +279,7 @@ namespace {
 			if (in.good()) {
 				std::string text;
 				in.read(text, in.getAvail());
-				parse_table(text, st.patch);
+				parse_table(text, st.patch, st.patch_sub);
 			}
 		}
 	}
@@ -242,7 +321,75 @@ namespace {
 			return false;
 		}
 	}
+
+	// The subgroup definitions of a tab: shipped, then the patch's (same key replaces in place).
+	std::vector<Sub_def> merged_defs(Inv_tab tab) {
+		const State&         st = state();
+		std::vector<Sub_def> out;
+		for (const Sub_data* data : {&st.shipped_sub, &st.patch_sub}) {
+			for (const Sub_def& d : data->defs) {
+				auto same = std::find_if(out.begin(), out.end(), [&](const Sub_def& o) {
+					return o.key == d.key;
+				});
+				if (same != out.end()) {
+					*same = d;
+				} else {
+					out.push_back(d);
+				}
+			}
+		}
+		out.erase(
+				std::remove_if(
+						out.begin(), out.end(),
+						[&](const Sub_def& d) {
+							return d.label.empty() || d.tab != tab;
+						}),
+				out.end());
+		return out;
+	}
+
+	// The subgroup key a row of either file gives an item (false: none, or the row removes it).
+	bool find_sub_row(int shape, int frame, std::string& key) {
+		const State& st = state();
+		for (const Sub_rows* rows : {&st.patch_sub.rows, &st.shipped_sub.rows}) {
+			auto it = rows->find({shape, frame});
+			if (it == rows->end()) {
+				it = rows->find({shape, -1});
+			}
+			if (it != rows->end()) {
+				key = it->second.value_or(std::string());
+				return !key.empty();
+			}
+		}
+		return false;
+	}
 }    // namespace
+
+const char* const Inv_categories::other_subgroup = "other";
+
+std::vector<Inv_subgroup> Inv_categories::subgroups(Inv_tab tab) {
+	ensure_loaded();
+	std::vector<Inv_subgroup> out;
+	for (const Sub_def& d : merged_defs(tab)) {
+		out.push_back({d.key, d.label});
+	}
+	return out;
+}
+
+std::string Inv_categories::subgroup_of(int shape, int frame, Inv_tab tab) {
+	ensure_loaded();
+	const std::vector<Sub_def> defs = merged_defs(tab);
+	if (defs.empty()) {
+		return std::string();
+	}
+	std::string key;
+	if (find_sub_row(shape, frame, key) && std::any_of(defs.begin(), defs.end(), [&](const Sub_def& d) {
+			return d.key == key;
+		})) {
+		return key;
+	}
+	return other_subgroup;
+}
 
 const char* Inv_categories::key(Inv_tab tab) {
 	const int i = static_cast<int>(tab);
