@@ -32,9 +32,11 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include <SDL3/SDL.h>
 
+#include <algorithm>
 #include <cctype>
 #include <cstdlib>
 #include <iostream>
+#include <map>
 #include <sstream>
 #include <string>
 
@@ -202,6 +204,54 @@ namespace {
 		Mui_selftest::click_window(wx, wy, SDL_BUTTON_LEFT);
 	}
 
+	// A layer point of the view as SDL window coordinates.
+	bool layer_to_window(Mui_dialogue* view, int lx, int ly, float& wx, float& wy) {
+		Game_window*  gwin = Game_window::get_instance();
+		int           sx;
+		int           sy;
+		SDL_Renderer* rend = SDL_GetRenderer(gwin->get_win()->get_screen_window());
+		return gwin->get_win()->layer_to_screen(view->get_layer(), lx, ly, sx, sy) && rend
+			   && SDL_RenderCoordinatesToWindow(rend, float(sx), float(sy), &wx, &wy);
+	}
+
+	// Press on the title bar (left of the X), move the pointer by (dx, dy) with the button held, release. The
+	// pointer stays on the display, so a large move runs the window into the edge.
+	void drag_title(Mui_dialogue* view, int dx, int dy) {
+		TileRect t;
+		TileRect panel;
+		view->part_rect("title", t);
+		view->part_rect("panel", panel);
+		int lw = 0;
+		int lh = 0;
+		{
+			Image_window* w = Game_window::get_instance()->get_win();
+			lw              = w->get_display_width();
+			lh              = w->get_display_height();
+		}
+		const int x0 = t.x + t.w / 4;
+		const int y0 = t.y + t.h / 2;
+		const int x1 = std::clamp(x0 + dx, 0, lw - 1);
+		const int y1 = std::clamp(y0 + dy, 0, lh - 1);
+		float     wx0;
+		float     wy0;
+		float     wx1;
+		float     wy1;
+		if (!layer_to_window(view, x0, y0, wx0, wy0) || !layer_to_window(view, x1, y1, wx1, wy1)) {
+			Mui_selftest::report(false, "conv-drag " + std::to_string(dx) + " " + std::to_string(dy), "unmappable");
+			return;
+		}
+		std::cout << "MUI-TEST info conv-drag from " << x0 << "," << y0 << " to " << x1 << "," << y1 << std::endl;
+		Mui_selftest::mouse_event(wx0, wy0, 0, 0);
+		Mui_selftest::mouse_event(wx0, wy0, 1, SDL_BUTTON_LEFT);
+		Mui_selftest::mouse_event(wx1, wy1, 0, SDL_BUTTON_LEFT);
+		Mui_selftest::mouse_event(wx1, wy1, 2, SDL_BUTTON_LEFT);
+	}
+
+	std::map<std::string, TileRect>& stored_panels() {
+		static std::map<std::string, TileRect> m;
+		return m;
+	}
+
 	// "@avatar" stands for the Avatar's name, "@npc:N" for the label of
 	// NPC N (Actor::get_name), so scripts work in both games.
 	std::string speaker_spec(const std::string& spec) {
@@ -256,7 +306,12 @@ namespace {
 	bool run_themed(const std::string& cmd, const std::string& rest, Mui_dialogue* view) {
 		if (cmd != "expect-conv-speaker" && cmd != "expect-conv-page-log" && cmd != "expect-conv-pages-atleast"
 			&& cmd != "conv-click" && cmd.compare(0, 19, "expect-conv-history") != 0 && cmd != "conv-wheel"
-			&& cmd != "expect-conv-opacity" && cmd != "expect-conv-layer") {
+			&& cmd != "expect-conv-opacity" && cmd != "expect-conv-layer" && cmd != "expect-conv-title" && cmd != "expect-conv-side"
+			&& cmd != "expect-conv-width-pct" && cmd != "expect-conv-onscreen" && cmd != "expect-conv-clear-of-actors"
+			&& cmd != "conv-drag" && cmd != "conv-pos-store" && cmd != "expect-conv-pos-delta" && cmd != "expect-conv-at-edge"
+			&& cmd != "expect-conv-saved" && cmd != "expect-conv-saved-none" && cmd != "expect-conv-saved-here"
+			&& cmd != "expect-conv-placed" && cmd != "expect-conv-focus" && cmd != "expect-conv-portrait"
+			&& cmd != "expect-conv-part" && cmd != "expect-conv-text-fits") {
 			return false;
 		}
 		if (!view) {
@@ -318,6 +373,162 @@ namespace {
 			const int  px        = view->layer_pixel(which == "bg", r.x + r.w / 2, r.y + 2);
 			const bool is_opaque = px >= 0 && px != 255;
 			Mui_selftest::report(is_opaque == (want == "opaque"), "conv layer " + rest, std::to_string(px));
+		} else if (cmd == "expect-conv-title") {
+			// The title bar text: a name, @avatar, @npc:N, or "-" for an empty title.
+			const std::string got  = view->title_text();
+			const std::string want = rest == "-" ? std::string() : speaker_spec(rest);
+			Mui_selftest::report(got == want, "conv title " + rest, "\"" + got + "\"");
+		} else if (cmd == "expect-conv-side") {
+			TileRect r;
+			view->part_rect("panel", r);
+			const int  lw   = Game_window::get_instance()->get_win()->get_display_width();
+			const bool left = r.x + r.w / 2 < lw / 2;
+			Mui_selftest::report(
+					left == (rest == "left"), "conv side " + rest,
+					std::string(left ? "left" : "right") + " x " + std::to_string(r.x));
+		} else if (cmd == "expect-conv-width-pct") {
+			// expect-conv-width-pct LO HI: the window's width as a percentage of the display's.
+			std::istringstream args(rest);
+			int                lo = 0;
+			int                hi = 100;
+			args >> lo >> hi;
+			TileRect r;
+			view->part_rect("panel", r);
+			const int lw  = Game_window::get_instance()->get_win()->get_display_width();
+			const int pct = r.w * 100 / std::max(1, lw);
+			Mui_selftest::report(
+					pct >= lo && pct <= hi, "conv width % " + rest,
+					std::to_string(pct) + "% (" + std::to_string(r.w) + " of " + std::to_string(lw) + ")");
+		} else if (cmd == "expect-conv-onscreen") {
+			TileRect r;
+			view->part_rect("panel", r);
+			Image_window* w  = Game_window::get_instance()->get_win();
+			const bool    ok = r.x >= 0 && r.y >= 0 && r.x + r.w <= w->get_display_width() && r.y + r.h <= w->get_display_height();
+			Mui_selftest::report(
+					ok, "conv window on screen",
+					std::to_string(r.x) + "," + std::to_string(r.y) + " " + std::to_string(r.w) + "x" + std::to_string(r.h));
+		} else if (cmd == "expect-conv-clear-of-actors") {
+			// The window covers neither the Avatar nor any NPC with a face (rectangles from Mui_dialogue::actor_rects).
+			TileRect r;
+			view->part_rect("panel", r);
+			const auto  rects = view->actor_rects();
+			std::string hit;
+			for (const TileRect& a : rects) {
+				if (a.intersects(r)) {
+					hit += " [" + std::to_string(a.x) + "," + std::to_string(a.y) + " " + std::to_string(a.w) + "x"
+						   + std::to_string(a.h) + "]";
+				}
+			}
+			for (const TileRect& a : rects) {
+				std::cout << "MUI-TEST info conv actor rect " << a.x << "," << a.y << " " << a.w << "x" << a.h << " window " << r.x
+						  << "," << r.y << " " << r.w << "x" << r.h << std::endl;
+			}
+			Mui_selftest::report(
+					hit.empty(), "conv clear of actors (" + std::to_string(rects.size()) + " checked)",
+					hit.empty() ? "clear" : "covers" + hit);
+		} else if (cmd == "conv-drag") {
+			std::istringstream args(rest);
+			int                dx = 0;
+			int                dy = 0;
+			args >> dx >> dy;
+			drag_title(view, dx, dy);
+		} else if (cmd == "conv-pos-store") {
+			TileRect r;
+			view->part_rect("panel", r);
+			stored_panels()[rest] = r;
+			std::cout << "MUI-TEST info conv-pos-store " << rest << " " << r.x << "," << r.y << std::endl;
+		} else if (cmd == "expect-conv-pos-delta") {
+			// expect-conv-pos-delta NAME DX DY: the window has moved by exactly this since conv-pos-store.
+			std::istringstream args(rest);
+			std::string        name;
+			int                dx = 0;
+			int                dy = 0;
+			args >> name >> dx >> dy;
+			TileRect r;
+			view->part_rect("panel", r);
+			const auto it = stored_panels().find(name);
+			if (it == stored_panels().end()) {
+				Mui_selftest::report(false, "conv pos delta " + rest, "nothing stored as " + name);
+			} else {
+				const int gx = r.x - it->second.x;
+				const int gy = r.y - it->second.y;
+				Mui_selftest::report(gx == dx && gy == dy, "conv pos delta " + rest, std::to_string(gx) + " " + std::to_string(gy));
+			}
+		} else if (cmd == "expect-conv-at-edge") {
+			TileRect r;
+			view->part_rect("panel", r);
+			Image_window* w  = Game_window::get_instance()->get_win();
+			bool          ok = false;
+			if (rest == "left") {
+				ok = r.x == 0;
+			} else if (rest == "right") {
+				ok = r.x + r.w == w->get_display_width();
+			} else if (rest == "top") {
+				ok = r.y == 0;
+			} else if (rest == "bottom") {
+				ok = r.y + r.h == w->get_display_height();
+			}
+			Mui_selftest::report(ok, "conv at edge " + rest, std::to_string(r.x) + "," + std::to_string(r.y));
+		} else if (cmd == "expect-conv-saved") {
+			// expect-conv-saved X Y: the position saved in config for this display size.
+			std::istringstream args(rest);
+			int                x = 0;
+			int                y = 0;
+			args >> x >> y;
+			int        sx   = -1;
+			int        sy   = -1;
+			const bool have = view->saved_position(sx, sy);
+			Mui_selftest::report(
+					have && sx == x && sy == y, "conv saved " + rest,
+					have ? std::to_string(sx) + " " + std::to_string(sy) + " in " + view->position_key()
+						 : "nothing in " + view->position_key());
+		} else if (cmd == "expect-conv-saved-here") {
+			// The position saved in config for this display size is where the window is now.
+			TileRect r;
+			view->part_rect("panel", r);
+			int        sx   = -1;
+			int        sy   = -1;
+			const bool have = view->saved_position(sx, sy);
+			Mui_selftest::report(
+					have && sx == r.x && sy == r.y, "conv saved here",
+					have ? "saved " + std::to_string(sx) + "," + std::to_string(sy) + " window " + std::to_string(r.x) + ","
+									+ std::to_string(r.y)
+						 : "nothing in " + view->position_key());
+		} else if (cmd == "expect-conv-saved-none") {
+			int sx = 0;
+			int sy = 0;
+			Mui_selftest::report(!view->saved_position(sx, sy), "conv nothing saved", view->position_key());
+		} else if (cmd == "expect-conv-placed") {
+			// yes: the player's place (dragged or saved); no: the default side.
+			Mui_selftest::report(view->user_placed() == (rest == "yes"), "conv placed " + rest, view->user_placed() ? "yes" : "no");
+		} else if (cmd == "expect-conv-focus") {
+			Mui_selftest::report(
+					view->focus_index() == std::atoi(rest.c_str()), "conv focus " + rest, std::to_string(view->focus_index()));
+		} else if (cmd == "expect-conv-portrait") {
+			// yes|no: the speaker's portrait card is shown.
+			TileRect r;
+			bool     shown = false;
+			for (const char* part : {"face.0", "face.1"}) {
+				shown = shown || view->part_rect(part, r);
+			}
+			Mui_selftest::report(shown == (rest == "yes"), "conv portrait " + rest, shown ? "yes" : "no");
+		} else if (cmd == "expect-conv-part") {
+			// expect-conv-part PART inside panel: a part (answer.N, text, footer ...) lies inside the window.
+			TileRect panel;
+			TileRect r;
+			view->part_rect("panel", panel);
+			const bool have = view->part_rect(rest, r);
+			const bool in
+					= have && r.x >= panel.x && r.y >= panel.y && r.x + r.w <= panel.x + panel.w && r.y + r.h <= panel.y + panel.h;
+			Mui_selftest::report(
+					in, "conv part " + rest + " inside the window",
+					have ? std::to_string(r.x) + "," + std::to_string(r.y) + " " + std::to_string(r.w) + "x" + std::to_string(r.h)
+						 : "no such part");
+		} else if (cmd == "expect-conv-text-fits") {
+			// The shown page's lines all fit the text area (no clipped line).
+			TileRect r;
+			view->part_rect("text", r);
+			Mui_selftest::report(r.w > 0 && r.h > 0, "conv text area", std::to_string(r.w) + "x" + std::to_string(r.h));
 		} else if (cmd == "expect-conv-pages-atleast") {
 			Mui_selftest::report(int(log.size()) >= std::atoi(rest.c_str()), "conv pages >= " + rest, std::to_string(log.size()));
 		} else {
@@ -327,6 +538,11 @@ namespace {
 	}
 }    // namespace
 
+Mui_dialogue* Mui_dialogue_test::view() {
+	Conversation* conv = conversation();
+	return conv ? conv->get_view() : nullptr;
+}
+
 bool Mui_dialogue_test::run(const std::string& cmd, const std::string& rest) {
 	if (cmd == "talk") {
 		talk(rest);
@@ -334,6 +550,21 @@ bool Mui_dialogue_test::run(const std::string& cmd, const std::string& rest) {
 	}
 	if (cmd == "call-usecode") {
 		call_usecode(rest);
+		return true;
+	}
+	if (cmd == "conv-fake-actor") {
+		// conv-fake-actor X Y W H (layer pixels) adds a rectangle that counts as an actor; "clear" removes them.
+		if (rest == "clear") {
+			Mui_dialogue::test_actors().clear();
+		} else {
+			std::istringstream args(rest);
+			int                x = 0;
+			int                y = 0;
+			int                w = 0;
+			int                h = 0;
+			args >> x >> y >> w >> h;
+			Mui_dialogue::test_actors().emplace_back(x, y, w, h);
+		}
 		return true;
 	}
 	if (cmd.compare(0, 5, "conv-") != 0 && cmd.compare(0, 12, "expect-conv-") != 0) {

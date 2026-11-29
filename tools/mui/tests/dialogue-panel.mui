@@ -1,0 +1,933 @@
+# timeout: 900
+# The conversation window (D-R1 to D-R7), real conversation (Stefano, Serpent Isle): at 960x600, 1146x480,
+# 1280x800 and an ultrawide 2560x1080, in Enhanced (ultima) and Modern:
+#  - the Quest Journal's frame (title bar, X) with the speaker's name as the title;
+#  - about a third of the width, on the left, on screen and clear of the actors;
+#  - dragged by the title bar, clamped on every edge, the position saved for this display size
+#    (config/gameplay/dialogue_panel_pos_WxH) and back where it was in the next conversation;
+#  - the X does what Escape does;
+#  - a focus-only walk through the answers (keys only), then the focused answer is taken;
+#  - opacity (frame and fills fade, text stays solid) and the side choice when an actor is under the left side.
+# Shots go to ${SHOTS}. Run with tools/mui/tests/run.sh.
+wait 1500
+inv-gump free-avatar
+pause-world on
+conv-fake-actor clear
+# ===== ultima 960x600
+display 960 600
+wait 600
+style ultima
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/dialogue_panel_pos_960x600 none
+talk Stefano
+wait 500
+expect-conv-title @npc:168
+expect-frame-metrics conversation nosearch
+expect-conv-width-pct 22 45
+expect-conv-onscreen
+expect-conv-clear-of-actors
+expect-conv-side left
+expect-conv-placed no
+expect-conv-saved-none
+expect-conv-portrait yes
+shot ${SHOTS}/dlgpanel-ultima-960x600.png
+# Drag by the title bar.
+conv-pos-store start
+conv-drag 120 0
+wait 300
+expect-conv-pos-delta start 120 0
+expect-conv-placed yes
+expect-conv-saved-here
+shot ${SHOTS}/dlgpanel-ultima-960x600-dragged.png
+# Clamp on each edge.
+conv-drag 5000 0
+wait 300
+expect-conv-at-edge right
+expect-conv-onscreen
+conv-drag 0 5000
+wait 300
+expect-conv-at-edge bottom
+expect-conv-onscreen
+conv-drag -5000 -5000
+wait 300
+expect-conv-at-edge left
+expect-conv-at-edge top
+expect-conv-onscreen
+expect-conv-saved-here
+conv-drag 150 0
+wait 300
+expect-conv-saved-here
+key space
+wait 300
+expect-conv-wait choice
+expect-conv-answers join|Moonshade|rarities|bye
+shot ${SHOTS}/dlgpanel-ultima-960x600-answers.png
+# Focus-only walk (no pointer, no answer key).
+expect-conv-focus 0
+key down
+expect-conv-focus 1
+key down
+expect-conv-focus 2
+key down
+expect-conv-focus 3
+key down
+expect-conv-focus 3
+key up
+expect-conv-focus 2
+key tab
+expect-conv-focus 3
+key tab
+expect-conv-focus 0
+key shift+tab
+expect-conv-focus 3
+key return
+wait 800
+expect-conv-chosen bye
+# The next conversation opens where the window was left.
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+expect-conv-faces 0
+talk Stefano
+wait 500
+expect-conv-placed yes
+expect-conv-saved-here
+expect-conv-onscreen
+# The X does what Escape does: in a choice, "bye".
+key space
+wait 300
+expect-conv-wait choice
+conv-click close
+wait 800
+expect-conv-chosen bye
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+expect-conv-faces 0
+set-config config/gameplay/dialogue_panel_pos_960x600 none
+# ===== modern 960x600
+display 960 600
+wait 600
+style modern
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/dialogue_panel_pos_960x600 none
+talk Stefano
+wait 500
+expect-conv-title @npc:168
+expect-frame-metrics conversation nosearch
+expect-conv-width-pct 22 45
+expect-conv-onscreen
+expect-conv-clear-of-actors
+expect-conv-side left
+expect-conv-placed no
+expect-conv-saved-none
+expect-conv-portrait yes
+shot ${SHOTS}/dlgpanel-modern-960x600.png
+# Drag by the title bar.
+conv-pos-store start
+conv-drag 120 0
+wait 300
+expect-conv-pos-delta start 120 0
+expect-conv-placed yes
+expect-conv-saved-here
+shot ${SHOTS}/dlgpanel-modern-960x600-dragged.png
+# Clamp on each edge.
+conv-drag 5000 0
+wait 300
+expect-conv-at-edge right
+expect-conv-onscreen
+conv-drag 0 5000
+wait 300
+expect-conv-at-edge bottom
+expect-conv-onscreen
+conv-drag -5000 -5000
+wait 300
+expect-conv-at-edge left
+expect-conv-at-edge top
+expect-conv-onscreen
+expect-conv-saved-here
+conv-drag 150 0
+wait 300
+expect-conv-saved-here
+key space
+wait 300
+expect-conv-wait choice
+expect-conv-answers join|Moonshade|rarities|bye
+shot ${SHOTS}/dlgpanel-modern-960x600-answers.png
+# Focus-only walk (no pointer, no answer key).
+expect-conv-focus 0
+key down
+expect-conv-focus 1
+key down
+expect-conv-focus 2
+key down
+expect-conv-focus 3
+key down
+expect-conv-focus 3
+key up
+expect-conv-focus 2
+key tab
+expect-conv-focus 3
+key tab
+expect-conv-focus 0
+key shift+tab
+expect-conv-focus 3
+key return
+wait 800
+expect-conv-chosen bye
+# The next conversation opens where the window was left.
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+expect-conv-faces 0
+talk Stefano
+wait 500
+expect-conv-placed yes
+expect-conv-saved-here
+expect-conv-onscreen
+# The X does what Escape does: in a choice, "bye".
+key space
+wait 300
+expect-conv-wait choice
+conv-click close
+wait 800
+expect-conv-chosen bye
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+expect-conv-faces 0
+set-config config/gameplay/dialogue_panel_pos_960x600 none
+# ===== ultima 1146x480
+display 1146 480
+wait 600
+style ultima
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/dialogue_panel_pos_1146x480 none
+talk Stefano
+wait 500
+expect-conv-title @npc:168
+expect-frame-metrics conversation nosearch
+expect-conv-width-pct 22 45
+expect-conv-onscreen
+expect-conv-clear-of-actors
+expect-conv-side left
+expect-conv-placed no
+expect-conv-saved-none
+expect-conv-portrait yes
+shot ${SHOTS}/dlgpanel-ultima-1146x480.png
+# Drag by the title bar.
+conv-pos-store start
+conv-drag 120 0
+wait 300
+expect-conv-pos-delta start 120 0
+expect-conv-placed yes
+expect-conv-saved-here
+shot ${SHOTS}/dlgpanel-ultima-1146x480-dragged.png
+# Clamp on each edge.
+conv-drag 5000 0
+wait 300
+expect-conv-at-edge right
+expect-conv-onscreen
+conv-drag 0 5000
+wait 300
+expect-conv-at-edge bottom
+expect-conv-onscreen
+conv-drag -5000 -5000
+wait 300
+expect-conv-at-edge left
+expect-conv-at-edge top
+expect-conv-onscreen
+expect-conv-saved-here
+conv-drag 150 0
+wait 300
+expect-conv-saved-here
+key space
+wait 300
+expect-conv-wait choice
+expect-conv-answers join|Moonshade|rarities|bye
+shot ${SHOTS}/dlgpanel-ultima-1146x480-answers.png
+# Focus-only walk (no pointer, no answer key).
+expect-conv-focus 0
+key down
+expect-conv-focus 1
+key down
+expect-conv-focus 2
+key down
+expect-conv-focus 3
+key down
+expect-conv-focus 3
+key up
+expect-conv-focus 2
+key tab
+expect-conv-focus 3
+key tab
+expect-conv-focus 0
+key shift+tab
+expect-conv-focus 3
+key return
+wait 800
+expect-conv-chosen bye
+# The next conversation opens where the window was left.
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+expect-conv-faces 0
+talk Stefano
+wait 500
+expect-conv-placed yes
+expect-conv-saved-here
+expect-conv-onscreen
+# The X does what Escape does: in a choice, "bye".
+key space
+wait 300
+expect-conv-wait choice
+conv-click close
+wait 800
+expect-conv-chosen bye
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+expect-conv-faces 0
+set-config config/gameplay/dialogue_panel_pos_1146x480 none
+# ===== modern 1146x480
+display 1146 480
+wait 600
+style modern
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/dialogue_panel_pos_1146x480 none
+talk Stefano
+wait 500
+expect-conv-title @npc:168
+expect-frame-metrics conversation nosearch
+expect-conv-width-pct 22 45
+expect-conv-onscreen
+expect-conv-clear-of-actors
+expect-conv-side left
+expect-conv-placed no
+expect-conv-saved-none
+expect-conv-portrait yes
+shot ${SHOTS}/dlgpanel-modern-1146x480.png
+# Drag by the title bar.
+conv-pos-store start
+conv-drag 120 0
+wait 300
+expect-conv-pos-delta start 120 0
+expect-conv-placed yes
+expect-conv-saved-here
+shot ${SHOTS}/dlgpanel-modern-1146x480-dragged.png
+# Clamp on each edge.
+conv-drag 5000 0
+wait 300
+expect-conv-at-edge right
+expect-conv-onscreen
+conv-drag 0 5000
+wait 300
+expect-conv-at-edge bottom
+expect-conv-onscreen
+conv-drag -5000 -5000
+wait 300
+expect-conv-at-edge left
+expect-conv-at-edge top
+expect-conv-onscreen
+expect-conv-saved-here
+conv-drag 150 0
+wait 300
+expect-conv-saved-here
+key space
+wait 300
+expect-conv-wait choice
+expect-conv-answers join|Moonshade|rarities|bye
+shot ${SHOTS}/dlgpanel-modern-1146x480-answers.png
+# Focus-only walk (no pointer, no answer key).
+expect-conv-focus 0
+key down
+expect-conv-focus 1
+key down
+expect-conv-focus 2
+key down
+expect-conv-focus 3
+key down
+expect-conv-focus 3
+key up
+expect-conv-focus 2
+key tab
+expect-conv-focus 3
+key tab
+expect-conv-focus 0
+key shift+tab
+expect-conv-focus 3
+key return
+wait 800
+expect-conv-chosen bye
+# The next conversation opens where the window was left.
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+expect-conv-faces 0
+talk Stefano
+wait 500
+expect-conv-placed yes
+expect-conv-saved-here
+expect-conv-onscreen
+# The X does what Escape does: in a choice, "bye".
+key space
+wait 300
+expect-conv-wait choice
+conv-click close
+wait 800
+expect-conv-chosen bye
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+expect-conv-faces 0
+set-config config/gameplay/dialogue_panel_pos_1146x480 none
+# ===== ultima 1280x800
+display 1280 800
+wait 600
+style ultima
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/dialogue_panel_pos_1280x800 none
+talk Stefano
+wait 500
+expect-conv-title @npc:168
+expect-frame-metrics conversation nosearch
+expect-conv-width-pct 22 45
+expect-conv-onscreen
+expect-conv-clear-of-actors
+expect-conv-side left
+expect-conv-placed no
+expect-conv-saved-none
+expect-conv-portrait yes
+shot ${SHOTS}/dlgpanel-ultima-1280x800.png
+# Drag by the title bar.
+conv-pos-store start
+conv-drag 120 0
+wait 300
+expect-conv-pos-delta start 120 0
+expect-conv-placed yes
+expect-conv-saved-here
+shot ${SHOTS}/dlgpanel-ultima-1280x800-dragged.png
+# Clamp on each edge.
+conv-drag 5000 0
+wait 300
+expect-conv-at-edge right
+expect-conv-onscreen
+conv-drag 0 5000
+wait 300
+expect-conv-at-edge bottom
+expect-conv-onscreen
+conv-drag -5000 -5000
+wait 300
+expect-conv-at-edge left
+expect-conv-at-edge top
+expect-conv-onscreen
+expect-conv-saved-here
+conv-drag 150 0
+wait 300
+expect-conv-saved-here
+key space
+wait 300
+expect-conv-wait choice
+expect-conv-answers join|Moonshade|rarities|bye
+shot ${SHOTS}/dlgpanel-ultima-1280x800-answers.png
+# Focus-only walk (no pointer, no answer key).
+expect-conv-focus 0
+key down
+expect-conv-focus 1
+key down
+expect-conv-focus 2
+key down
+expect-conv-focus 3
+key down
+expect-conv-focus 3
+key up
+expect-conv-focus 2
+key tab
+expect-conv-focus 3
+key tab
+expect-conv-focus 0
+key shift+tab
+expect-conv-focus 3
+key return
+wait 800
+expect-conv-chosen bye
+# The next conversation opens where the window was left.
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+expect-conv-faces 0
+talk Stefano
+wait 500
+expect-conv-placed yes
+expect-conv-saved-here
+expect-conv-onscreen
+# The X does what Escape does: in a choice, "bye".
+key space
+wait 300
+expect-conv-wait choice
+conv-click close
+wait 800
+expect-conv-chosen bye
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+expect-conv-faces 0
+set-config config/gameplay/dialogue_panel_pos_1280x800 none
+# ===== modern 1280x800
+display 1280 800
+wait 600
+style modern
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/dialogue_panel_pos_1280x800 none
+talk Stefano
+wait 500
+expect-conv-title @npc:168
+expect-frame-metrics conversation nosearch
+expect-conv-width-pct 22 45
+expect-conv-onscreen
+expect-conv-clear-of-actors
+expect-conv-side left
+expect-conv-placed no
+expect-conv-saved-none
+expect-conv-portrait yes
+shot ${SHOTS}/dlgpanel-modern-1280x800.png
+# Drag by the title bar.
+conv-pos-store start
+conv-drag 120 0
+wait 300
+expect-conv-pos-delta start 120 0
+expect-conv-placed yes
+expect-conv-saved-here
+shot ${SHOTS}/dlgpanel-modern-1280x800-dragged.png
+# Clamp on each edge.
+conv-drag 5000 0
+wait 300
+expect-conv-at-edge right
+expect-conv-onscreen
+conv-drag 0 5000
+wait 300
+expect-conv-at-edge bottom
+expect-conv-onscreen
+conv-drag -5000 -5000
+wait 300
+expect-conv-at-edge left
+expect-conv-at-edge top
+expect-conv-onscreen
+expect-conv-saved-here
+conv-drag 150 0
+wait 300
+expect-conv-saved-here
+key space
+wait 300
+expect-conv-wait choice
+expect-conv-answers join|Moonshade|rarities|bye
+shot ${SHOTS}/dlgpanel-modern-1280x800-answers.png
+# Focus-only walk (no pointer, no answer key).
+expect-conv-focus 0
+key down
+expect-conv-focus 1
+key down
+expect-conv-focus 2
+key down
+expect-conv-focus 3
+key down
+expect-conv-focus 3
+key up
+expect-conv-focus 2
+key tab
+expect-conv-focus 3
+key tab
+expect-conv-focus 0
+key shift+tab
+expect-conv-focus 3
+key return
+wait 800
+expect-conv-chosen bye
+# The next conversation opens where the window was left.
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+expect-conv-faces 0
+talk Stefano
+wait 500
+expect-conv-placed yes
+expect-conv-saved-here
+expect-conv-onscreen
+# The X does what Escape does: in a choice, "bye".
+key space
+wait 300
+expect-conv-wait choice
+conv-click close
+wait 800
+expect-conv-chosen bye
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+expect-conv-faces 0
+set-config config/gameplay/dialogue_panel_pos_1280x800 none
+# ===== ultima 2560x1080
+display 2560 1080
+wait 600
+style ultima
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/dialogue_panel_pos_2560x1080 none
+talk Stefano
+wait 500
+expect-conv-title @npc:168
+expect-frame-metrics conversation nosearch
+expect-conv-width-pct 22 45
+expect-conv-onscreen
+expect-conv-clear-of-actors
+expect-conv-side left
+expect-conv-placed no
+expect-conv-saved-none
+expect-conv-portrait yes
+shot ${SHOTS}/dlgpanel-ultima-2560x1080.png
+# Drag by the title bar.
+conv-pos-store start
+conv-drag 120 0
+wait 300
+expect-conv-pos-delta start 120 0
+expect-conv-placed yes
+expect-conv-saved-here
+shot ${SHOTS}/dlgpanel-ultima-2560x1080-dragged.png
+# Clamp on each edge.
+conv-drag 5000 0
+wait 300
+expect-conv-at-edge right
+expect-conv-onscreen
+conv-drag 0 5000
+wait 300
+expect-conv-at-edge bottom
+expect-conv-onscreen
+conv-drag -5000 -5000
+wait 300
+expect-conv-at-edge left
+expect-conv-at-edge top
+expect-conv-onscreen
+expect-conv-saved-here
+conv-drag 150 0
+wait 300
+expect-conv-saved-here
+key space
+wait 300
+expect-conv-wait choice
+expect-conv-answers join|Moonshade|rarities|bye
+shot ${SHOTS}/dlgpanel-ultima-2560x1080-answers.png
+# Focus-only walk (no pointer, no answer key).
+expect-conv-focus 0
+key down
+expect-conv-focus 1
+key down
+expect-conv-focus 2
+key down
+expect-conv-focus 3
+key down
+expect-conv-focus 3
+key up
+expect-conv-focus 2
+key tab
+expect-conv-focus 3
+key tab
+expect-conv-focus 0
+key shift+tab
+expect-conv-focus 3
+key return
+wait 800
+expect-conv-chosen bye
+# The next conversation opens where the window was left.
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+expect-conv-faces 0
+talk Stefano
+wait 500
+expect-conv-placed yes
+expect-conv-saved-here
+expect-conv-onscreen
+# The X does what Escape does: in a choice, "bye".
+key space
+wait 300
+expect-conv-wait choice
+conv-click close
+wait 800
+expect-conv-chosen bye
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+expect-conv-faces 0
+set-config config/gameplay/dialogue_panel_pos_2560x1080 none
+# ===== modern 2560x1080
+display 2560 1080
+wait 600
+style modern
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/dialogue_panel_pos_2560x1080 none
+talk Stefano
+wait 500
+expect-conv-title @npc:168
+expect-frame-metrics conversation nosearch
+expect-conv-width-pct 22 45
+expect-conv-onscreen
+expect-conv-clear-of-actors
+expect-conv-side left
+expect-conv-placed no
+expect-conv-saved-none
+expect-conv-portrait yes
+shot ${SHOTS}/dlgpanel-modern-2560x1080.png
+# Drag by the title bar.
+conv-pos-store start
+conv-drag 120 0
+wait 300
+expect-conv-pos-delta start 120 0
+expect-conv-placed yes
+expect-conv-saved-here
+shot ${SHOTS}/dlgpanel-modern-2560x1080-dragged.png
+# Clamp on each edge.
+conv-drag 5000 0
+wait 300
+expect-conv-at-edge right
+expect-conv-onscreen
+conv-drag 0 5000
+wait 300
+expect-conv-at-edge bottom
+expect-conv-onscreen
+conv-drag -5000 -5000
+wait 300
+expect-conv-at-edge left
+expect-conv-at-edge top
+expect-conv-onscreen
+expect-conv-saved-here
+conv-drag 150 0
+wait 300
+expect-conv-saved-here
+key space
+wait 300
+expect-conv-wait choice
+expect-conv-answers join|Moonshade|rarities|bye
+shot ${SHOTS}/dlgpanel-modern-2560x1080-answers.png
+# Focus-only walk (no pointer, no answer key).
+expect-conv-focus 0
+key down
+expect-conv-focus 1
+key down
+expect-conv-focus 2
+key down
+expect-conv-focus 3
+key down
+expect-conv-focus 3
+key up
+expect-conv-focus 2
+key tab
+expect-conv-focus 3
+key tab
+expect-conv-focus 0
+key shift+tab
+expect-conv-focus 3
+key return
+wait 800
+expect-conv-chosen bye
+# The next conversation opens where the window was left.
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+expect-conv-faces 0
+talk Stefano
+wait 500
+expect-conv-placed yes
+expect-conv-saved-here
+expect-conv-onscreen
+# The X does what Escape does: in a choice, "bye".
+key space
+wait 300
+expect-conv-wait choice
+conv-click close
+wait 800
+expect-conv-chosen bye
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+expect-conv-faces 0
+set-config config/gameplay/dialogue_panel_pos_2560x1080 none
+# ===== the side: an actor under the left side moves the window to the right, then back
+display 1280 800
+wait 600
+style ultima
+set-config config/gameplay/dialogue_panel_pos_1280x800 none
+conv-fake-actor 100 300 80 120
+talk Stefano
+wait 500
+expect-conv-side right
+expect-conv-clear-of-actors
+expect-conv-placed no
+shot ${SHOTS}/dlgpanel-ultima-1280x800-right.png
+key space
+wait 300
+conv-choose-key bye
+wait 800
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+expect-conv-faces 0
+conv-fake-actor clear
+# ===== opacity ultima
+style ultima
+set-config config/gameplay/dialogue_panel_pos_1280x800 none
+set-config config/gameplay/menu_opacity 100
+talk Stefano
+wait 500
+expect-conv-opacity 100
+expect-conv-layer bg clear
+expect-conv-layer fg opaque
+expect-conv-title @npc:168
+shot ${SHOTS}/dlgpanel-opacity-ultima-100.png
+set-config config/gameplay/menu_opacity 80
+wait 300
+expect-conv-opacity 80
+expect-conv-layer bg opaque
+expect-conv-layer fg clear
+expect-conv-title @npc:168
+shot ${SHOTS}/dlgpanel-opacity-ultima-80.png
+set-config config/gameplay/menu_opacity 60
+wait 300
+expect-conv-opacity 60
+expect-conv-layer bg opaque
+expect-conv-layer fg clear
+shot ${SHOTS}/dlgpanel-opacity-ultima-60.png
+set-config config/gameplay/menu_opacity none
+key space
+wait 300
+conv-choose-key bye
+wait 800
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+expect-conv-faces 0
+# ===== opacity modern
+style modern
+set-config config/gameplay/dialogue_panel_pos_1280x800 none
+set-config config/gameplay/menu_opacity 100
+talk Stefano
+wait 500
+expect-conv-opacity 100
+expect-conv-layer bg clear
+expect-conv-layer fg opaque
+expect-conv-title @npc:168
+shot ${SHOTS}/dlgpanel-opacity-modern-100.png
+set-config config/gameplay/menu_opacity 80
+wait 300
+expect-conv-opacity 80
+expect-conv-layer bg opaque
+expect-conv-layer fg clear
+expect-conv-title @npc:168
+shot ${SHOTS}/dlgpanel-opacity-modern-80.png
+set-config config/gameplay/menu_opacity 60
+wait 300
+expect-conv-opacity 60
+expect-conv-layer bg opaque
+expect-conv-layer fg clear
+shot ${SHOTS}/dlgpanel-opacity-modern-60.png
+set-config config/gameplay/menu_opacity none
+key space
+wait 300
+conv-choose-key bye
+wait 800
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+key space
+wait 300
+expect-conv-faces 0
