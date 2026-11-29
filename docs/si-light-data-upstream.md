@@ -1,4 +1,5 @@
 # Serpent Isle light data: BG leftovers and a missing light (for an upstream fix)
+For how the whole renderer works, see [shaded_light.md](shaded_light.md).
 
 `data/si/shape_info.txt` (`light_data`) and the SIR `data/si/shaded_light.txt` carry
 Black Gate numbering in places. Checked in Serpent Isle (SI) with the game's own shape
