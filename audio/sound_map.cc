@@ -24,6 +24,7 @@
 
 #include "sound_categories.h"
 
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <iostream>
@@ -59,6 +60,10 @@ namespace {
 		const std::set<int>* aclass  = nullptr;
 		const std::set<int>* surface = nullptr;
 		int       out        = -1;
+		std::vector<int>     outs;               // more than one target: one is picked at random each time
+		int                  gap_ms     = 0;     // gap=<seconds>: at most one play per gap
+		mutable long         last_ms    = -1;    // when this rule last played (-1 = never)
+		mutable int          last_pick  = -1;    // index in outs of the last pick
 		bool      silent     = false;
 		int       volume     = 100;
 		int                  category   = -1;    // category= override, -1 = from the table
@@ -75,10 +80,19 @@ namespace {
 	};
 
 	State state;
+	long  test_clock = -1;
 
-	const char* const event_names[]
-			= {"any",       "usecode", "usecode_item", "script",     "egg",       "shape_sfx", "swing",        "hit",
-			   "hit_layer", "deflect", "gump_open",    "gump_close", "page_turn", "engine",    "usecode_call", "usecode_click"};
+	long now_ms() {
+		if (test_clock >= 0) {
+			return test_clock;
+		}
+		using namespace std::chrono;
+		return static_cast<long>(duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count() & 0x7fffffff);
+	}
+
+	const char* const event_names[] = {"any",       "usecode", "usecode_item", "script",        "egg",       "shape_sfx",
+									   "swing",     "hit",     "hit_layer",    "deflect",       "gump_open", "gump_close",
+									   "page_turn", "engine",  "usecode_call", "usecode_click", "item_say"};
 	const char* const site_names[]  = {"gump_button", "pickup_refused", "drop_refused", "drop_gump",     "drop_map",
 									   "ready_drop",  "schedule",       "guard_hammer", "deflect_actor", "deflect_object"};
 	const char* const gump_names[]  = {"container", "paperdoll", "stats", "combat_stats", "spellbook", "spellscroll",
@@ -320,10 +334,29 @@ namespace {
 		}
 		if (tok[i] == "none") {
 			r.silent = true;
-		} else if (!parse_int(tok[i], r.out)) {
-			return "bad target '" + tok[i] + "'";
-		} else if (check && !check(r.out)) {
-			return "target " + tok[i] + " has no sound file and is not in the stock pack";
+		} else {
+			// One number, or several separated by commas (no spaces): one is picked at random.
+			size_t pos = 0;
+			while (true) {
+				const size_t      comma = tok[i].find(',', pos);
+				const std::string part  = tok[i].substr(pos, comma == std::string::npos ? std::string::npos : comma - pos);
+				int               num   = -1;
+				if (!parse_int(part, num)) {
+					return "bad target '" + part + "'";
+				}
+				if (check && !check(num)) {
+					return "target " + part + " has no sound file and is not in the stock pack";
+				}
+				r.outs.push_back(num);
+				if (comma == std::string::npos) {
+					break;
+				}
+				pos = comma + 1;
+			}
+			r.out = r.outs[0];
+			if (r.outs.size() == 1) {
+				r.outs.clear();
+			}
 		}
 		if (r.event == Sfx_event::Usecode_call && r.fn < 0) {
 			return "event=usecode_call needs fn=<function number>";
@@ -337,10 +370,16 @@ namespace {
 				if (r.category < 0) {
 					return "unknown category '" + tok[i].substr(9) + "'";
 				}
+			} else if (tok[i].compare(0, 4, "gap=") == 0) {
+				int secs = 0;
+				if (!parse_int(tok[i].substr(4), secs) || secs < 1 || secs > 3600) {
+					return "bad option '" + tok[i] + "' (gap=1..3600 seconds)";
+				}
+				r.gap_ms = secs * 1000;
 			} else if (
 					tok[i].compare(0, 7, "volume=") != 0 || !parse_int(tok[i].substr(7), r.volume) || r.volume < 1
 					|| r.volume > 400) {
-				return "bad option '" + tok[i] + "' (volume=1..400 or category=<name>)";
+				return "bad option '" + tok[i] + "' (volume=1..400, gap=<seconds> or category=<name>)";
 			}
 		}
 		return "";
@@ -353,6 +392,7 @@ void Sound_map::clear() {
 	state.enabled  = ena;
 	call_rules     = false;
 	click_rules    = false;
+	say_rules      = false;
 }
 
 int Sound_map::load_text(const std::string& text, const std::string& game_name, const Target_check& check, const std::string& source) {
@@ -441,6 +481,7 @@ int Sound_map::load_text(const std::string& text, const std::string& game_name, 
 		state.enabled  = ena;
 		call_rules     = false;
 		click_rules    = false;
+		say_rules      = false;
 		return 0;
 	}
 	state.rules = std::move(rules);
@@ -451,6 +492,9 @@ int Sound_map::load_text(const std::string& text, const std::string& game_name, 
 		}
 		if (r.event == Sfx_event::Usecode_click) {
 			click_rules = true;
+		}
+		if (r.event == Sfx_event::Item_say) {
+			say_rules = true;
 		}
 	}
 	return static_cast<int>(state.rules.size());
@@ -467,6 +511,17 @@ Sfx_result Sound_map::resolve(const Sfx_ctx& ctx) {
 	if (!r) {
 		return res;
 	}
+	if (r->gap_ms > 0) {
+		// gap=: the rule plays at most once in this time. A blocked call plays nothing at all.
+		const long now = now_ms();
+		if (r->last_ms >= 0 && now >= r->last_ms && now - r->last_ms < r->gap_ms) {
+			res.mapped = true;
+			res.line   = r->line;
+			res.silent = true;
+			return res;
+		}
+		r->last_ms = now;
+	}
 	res.mapped         = true;
 	res.line           = r->line;
 	res.volume_percent = r->volume;
@@ -477,6 +532,16 @@ Sfx_result Sound_map::resolve(const Sfx_ctx& ctx) {
 		res.silent = true;
 	} else {
 		res.sfx = r->out;
+		if (r->outs.size() > 1) {
+			// Random pick, never the same one twice in a row.
+			const int n    = static_cast<int>(r->outs.size());
+			int       pick = std::rand() % n;
+			if (pick == r->last_pick) {
+				pick = (pick + 1 + std::rand() % (n - 1)) % n;
+			}
+			r->last_pick = pick;
+			res.sfx      = r->outs[pick];
+		}
 	}
 	return res;
 }
@@ -486,6 +551,9 @@ bool Sound_map::find_layer(const Sfx_ctx& ctx, Sfx_result& out) {
 	return out.mapped;
 }
 
+void Sound_map::set_test_clock(long ms) {
+	test_clock = ms;
+}
 void Sound_map::set_enabled(bool ena) {
 	state.enabled = ena;
 }

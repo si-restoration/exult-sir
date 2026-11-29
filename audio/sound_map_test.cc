@@ -252,6 +252,7 @@ static void test_category_table() {
 	CHECK(cat(Sfx_event::Shape_sfx) == Sfx_category::World);
 	CHECK(cat(Sfx_event::Usecode_call) == Sfx_category::World);
 	CHECK(cat(Sfx_event::Usecode_click) == Sfx_category::World);
+	CHECK(cat(Sfx_event::Item_say) == Sfx_category::Ambience);
 	CHECK(cat(Sfx_event::Engine) == Sfx_category::Ambience);    // no site: ambient engine sound
 	CHECK(cat(Sfx_event::Engine, static_cast<int>(Sfx_site::Gump_button)) == Sfx_category::Interface);
 	CHECK(cat(Sfx_event::Engine, static_cast<int>(Sfx_site::Drop_map)) == Sfx_category::Interface);
@@ -415,6 +416,57 @@ static void test_usecode_click() {
 	Sound_map::clear();
 	CHECK(!Sound_map::has_click_rules());
 }
+
+static Sfx_ctx say(int shape, int fn = -1) {
+	Sfx_ctx c = ctx(Sfx_event::Item_say, -1);
+	c.shape   = shape;
+	c.fn      = fn;
+	return c;
+}
+
+static void test_item_say() {
+	Sound_map::clear();
+	CHECK(!Sound_map::has_say_rules());
+	CHECK(load("rule event=usecode_call fn=1 -> 2\n") == 1);
+	CHECK(!Sound_map::has_say_rules());
+	// A list of targets, a gap, and a bad gap (dropped, the rest loads).
+	CHECK(load("rule event=item_say shape=496 -> 10,11,12 gap=8\n"
+			   "rule event=item_say shape=495 -> 20\n"
+			   "rule event=item_say shape=497 -> 30,x\n"
+			   "rule event=item_say shape=498 -> 31 gap=0\n"
+			   "rule event=item_say shape=499 -> 32 gap=3601\n")
+		  == 2);
+	CHECK(Sound_map::has_say_rules());
+	CHECK(!Sound_map::has_call_rules() && !Sound_map::has_click_rules());
+	// No match for other speakers, or for an event with the same shape.
+	CHECK(!Sound_map::resolve(say(100)).mapped);
+	CHECK(Sound_map::resolve(say(495, 0x1EF)).sfx == 20);
+	Sfx_ctx u = ctx(Sfx_event::Usecode, 5);
+	u.shape   = 496;
+	CHECK(!Sound_map::resolve(u).mapped);
+	// A gap blocks the next play, then lets it through; picks come from the list and never repeat in a row.
+	Sound_map::set_test_clock(1000);
+	int last = -1;
+	for (int i = 0; i < 40; i++) {
+		Sound_map::set_test_clock(1000 + i * 8000);
+		const Sfx_result r = Sound_map::resolve(say(496));
+		CHECK(r.mapped && !r.silent && r.sfx >= 10 && r.sfx <= 12 && r.sfx != last);
+		last = r.sfx;
+		Sound_map::set_test_clock(1000 + i * 8000 + 7999);
+		const Sfx_result b = Sound_map::resolve(say(496));
+		CHECK(b.mapped && b.silent);    // inside the gap: nothing plays
+	}
+	// Reload resets the gap.
+	Sound_map::set_test_clock(1000 + 39 * 8000 + 100);
+	CHECK(Sound_map::resolve(say(496)).silent);
+	CHECK(load("rule event=item_say shape=496 -> 10,11 gap=8\n") == 1);
+	CHECK(!Sound_map::resolve(say(496)).silent);
+	CHECK(std::string(Sound_map::event_name(Sfx_event::Item_say)) == "item_say");
+	CHECK(load("game bg\nrule event=item_say shape=1 -> 2\n", "si") == 0);
+	CHECK(!Sound_map::has_say_rules());
+	Sound_map::set_test_clock(-1);
+	Sound_map::clear();
+}
 int main() {
 	test_fallback();
 	test_parse();
@@ -427,6 +479,7 @@ int main() {
 	test_category_rules();
 	test_usecode_call();
 	test_usecode_click();
+	test_item_say();
 	std::cout << passed << " pass, " << failed << " fail" << std::endl;
 	return failed == 0 ? 0 : 1;
 }
