@@ -1,7 +1,7 @@
 #	Item categories for the party inventory screen, Black Gate.
 #
 #	Tabs: weapons, armour, ammo, food, reagents, keys, valuables, tools,
-#	      books (shown as Readables), quest, other.
+#	      books (shown as Documents), quest, other.
 #	Items that are not listed here are sorted by the engine's own data:
 #	ammo_info -> ammo, weapon_info -> weapons, armor_info or a worn slot ->
 #	armour, other light sources -> tools, spellbooks -> books, everything
@@ -32,7 +32,7 @@
 :646/*/valuables
 :760/*/valuables
 :937/*/valuables
-# Readables: books, scrolls, letters and maps (the `books` tab, shown as Readables)
+# Documents: books, scrolls, letters and maps (the `books` tab, shown as Documents)
 :642/*/books
 :797/*/books
 :178/*/books
@@ -206,7 +206,7 @@
 :842/5/ginseng
 :842/6/spidersilk
 :842/7/ash
-# Readables
+# Documents
 :642/*/books
 :797/*/scrolls
 # The document (675 frames 6, 13) is a note
@@ -236,6 +236,6 @@
 :earrings/amulets
 %%endsection
 %%section subquality
-# Readables told apart only by quality (the text a scroll shows): :shape/quality/key.
+# Documents told apart only by quality (the text a scroll shows): :shape/quality/key.
 # None in the game's own data; a mod adds its deeds and licences here.
 %%endsection

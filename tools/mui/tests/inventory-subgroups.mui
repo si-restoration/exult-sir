@@ -1,6 +1,6 @@
 # Party inventory, Group by Item: a category lists its subgroups (Weapons > Swords, Axes, Bows; Tools >
 # Light, Instruments, Navigation; Valuables > Coins, Gems, Ingots; Armour by where it is worn, from the
-# ready spot; Reagents one per reagent; Readables > Books, Scrolls, Spell scrolls, Deeds & licences,
+# ready spot; Reagents one per reagent; Documents > Books, Scrolls, Spell scrolls, Deeds & licences,
 # Letters & notes, Maps) from item_categories.txt, an item that
 # no row places is under Other, selecting a subgroup shows just it, and a mod's file can rename, add and
 # remove subgroups. Run with tools/mui/tests/run.sh.
@@ -80,7 +80,7 @@ inv-expect-subgroup 842 7 reagents ash
 inv-expect-subgroup 842 9 reagents serpentscale
 inv-expect-subgroup 842 10 reagents wormheart
 inv-expect-subgroup 842 15 reagents ruddyrock
-# readables (the books tab, shown as Readables)
+# documents (the books tab, shown as Documents)
 inv-expect-category 715 0 books
 inv-expect-category 178 0 books
 inv-expect-subgroup 642 0 books books

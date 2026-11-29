@@ -38,7 +38,7 @@ enum class Inv_tab : int {
 	keys,
 	valuables,
 	tools,    // Things you use: lights, instruments, digging and farm tools, lockpicks.
-	books,    // Shown as Readables: books, scrolls, maps, letters.
+	books,    // Shown as Documents: books, scrolls, maps, letters.
 	quest,
 	other,
 	count_

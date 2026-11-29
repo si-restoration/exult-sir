@@ -63,7 +63,7 @@ namespace {
              {"keys", "Keys", 0xE46},
              {"valuables", "Valuables", 0xE47},
              {"tools", "Tools", 0x10C0},
-             {"books", "Readables", 0xE48},
+             {"books", "Documents", 0xE48},
              {"quest", "Quest items", 0xE49},
              {"other", "Other", 0xE4A},
 			 }

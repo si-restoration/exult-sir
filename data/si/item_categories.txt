@@ -1,7 +1,7 @@
 #	Item categories for the party inventory screen, Serpent Isle.
 #
 #	Tabs: weapons, armour, ammo, food, reagents, keys, valuables, tools,
-#	      books (shown as Readables), quest, other.
+#	      books (shown as Documents), quest, other.
 #	Items that are not listed here are sorted by the engine's own data:
 #	ammo_info -> ammo, weapon_info -> weapons, armor_info or a worn slot ->
 #	armour, other light sources -> tools, spellbooks -> books, everything
@@ -45,7 +45,7 @@
 :646/*/valuables
 :760/*/valuables
 :937/*/valuables
-# Readables: books, scrolls, letters and maps (the `books` tab, shown as Readables)
+# Documents: books, scrolls, letters and maps (the `books` tab, shown as Documents)
 :642/*/books
 :705/*/books
 :707/*/books
@@ -281,7 +281,7 @@
 :842/13/zerine
 :842/14/phosphor
 :842/15/ruddyrock
-# Readables
+# Documents
 :642/*/books
 :705/*/books
 :707/*/scrolls
@@ -316,6 +316,6 @@
 :earrings/amulets
 %%endsection
 %%section subquality
-# Readables told apart only by quality (the text a scroll shows): :shape/quality/key.
+# Documents told apart only by quality (the text a scroll shows): :shape/quality/key.
 # None in the game's own data; a mod adds its deeds and licences here.
 %%endsection
