@@ -43,7 +43,7 @@ Every gold check goes through `Usecode_internal::count_objects(-357, ...)`, whic
 
 ## Inventory tree
 
-The purse is one row, not a bag: its contents get no rows in Everything, any Group by, a tab or Nearby, and it is not offered as a Put in target. The row reads `Purse (36)` (exultmsg 0x1120, `%s (%d)`): the total is the number of pieces, not a value, because the currencies differ. Search finds the purse by the names of what is inside. Show opens it (the container view lists the contents). Classic never uses the tree and is unchanged.
+The purse is one row, not a bag: its contents get no rows in Everything, any Group by, a tab or Nearby, and it is not offered as a Put in target. The row reads `Purse (36)` (exultmsg 0x1160, `%s (%d)`): the total is the number of pieces, not a value, because the currencies differ. Search finds the purse by the names of what is inside. Show opens it (the container view lists the contents). Classic never uses the tree and is unchanged.
 
 ## Tests
 

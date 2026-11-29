@@ -1924,3 +1924,4 @@
 0x112A:How far the rain and snow lean sideways. 100% is the game's own slant, 0% falls straight down.
 0x112B:    Rain splashes:
 0x112C:Rain lands in small splashes. Needs the Larger or Large size.
+0x1160:%s (%d)

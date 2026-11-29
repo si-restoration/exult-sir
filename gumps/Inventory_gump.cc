@@ -127,7 +127,7 @@ namespace {
 		if (!row.purse) {
 			return row.name;
 		}
-		std::string text = msg(0x1120, "%s (%d)");
+		std::string text = msg(0x1160, "%s (%d)");
 		if (const auto at = text.find("%s"); at != std::string::npos) {
 			text.replace(at, 2, row.name);
 		}
