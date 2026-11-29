@@ -1048,6 +1048,7 @@ void Mui_options_model::apply(int keep_seconds) {
 		break;
 	case Tab::input:
 		static_cast<InputOptions_gump*>(g)->save_settings();
+		save_native();    // Gamepad buttons.
 		break;
 	case Tab::ui:
 		save_native();

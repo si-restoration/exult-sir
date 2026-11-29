@@ -75,6 +75,8 @@ elif [ $# -eq 0 ]; then
 		case "$f" in
 		# the ttf scripts are screenshot scripts driven by ttf-run.sh (they need STYLE, W, H)
 		*/ttf.mui | */ttf-classic.mui) ;;
+		# the controller scripts need a virtual pad and their own config: run-pad.sh (docs/controller.md)
+		*/controller*.mui) ;;
 		*) set -- "$@" "$f" ;;
 		esac
 	done
