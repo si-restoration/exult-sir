@@ -249,6 +249,9 @@ TileRect Container_list_gump::get_rect() const {
 bool Container_list_gump::has_point(int sx, int sy) const {
 	const int lx = sx - x;
 	const int ly = sy - y;
+	if (close_rect.w > 0 && close_rect.has_point(sx, sy)) {
+		return true;    // The themed X can sit in the title bar above the art or on its transparent margin.
+	}
 	if (lx >= 0 && lx < total_w(layout) && ly >= 0 && ly < layout.bg_height) {
 		const Shape_frame* frame = background.get_shape();
 		if (frame && frame->has_point(source_column(layout, lx), ly)) {
@@ -808,6 +811,14 @@ bool Container_list_gump::picture_centres(int& picture_cx, int& window_cx) const
 	return true;
 }
 
+bool Container_list_gump::close_centre(int& gx, int& gy) const {
+	if (!themed || close_rect.w <= 0) {
+		return false;
+	}
+	gx = close_rect.x + close_rect.w / 2;
+	gy = close_rect.y + close_rect.h / 2;
+	return true;
+}
 Gump_button* Container_list_gump::on_button(int mx, int my) {
 	if (close_rect.w > 0 && close_rect.has_point(mx, my)) {
 		return check;

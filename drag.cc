@@ -485,7 +485,9 @@ bool Dragging_info::drop(
 		int bx = x;
 		int by = y;
 		gumpman->map_game_to_gump(widget_gump, x, y, bx, by);
-		const bool release_hit = button->on_button(bx, by);
+		// Ask the owning gump too: a gump may route a hit area of its own to the
+		// button (the themed paperdoll's title-bar X is its hidden checkmark).
+		const bool release_hit = button->on_button(bx, by) || (widget_gump && widget_gump->on_button(bx, by) == button);
 		if (release_hit) {
 			// Clicked on button.
 			button->activate(Gump::MouseButton::Left);

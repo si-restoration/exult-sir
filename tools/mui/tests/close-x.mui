@@ -1,0 +1,154 @@
+# The title bar's X closes the themed paperdoll and the themed container list view (Enhanced and
+# Modern): a real click on the X, then the gump is gone; Esc (close_or_menu, also the pad's B) closes
+# the themed paperdoll too. Classic keeps its tick, and the tick still closes it. Run with run.sh.
+display 1280 800
+wait 1500
+# A passer-by's talk schedule would take a click as "click to continue".
+pause-world on
+inv-gump free-avatar
+inv-party 1 2
+inv-gather 1 2
+inv-clear 0
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-gump container-view list
+style modern
+wait 300
+inv-gump open-classic npc:0
+wait 500
+inv-gump expect-classic npc:0 yes
+key escape
+wait 300
+inv-gump expect-classic npc:0 no
+inv-gump open-classic npc:0
+inv-gump move-classic npc:0 120 120
+wait 500
+inv-gump expect-classic npc:0 yes
+inv-gump click-close-classic npc:0
+wait 300
+inv-gump expect-classic npc:0 no
+inv-gump open-classic npc:1
+inv-gump move-classic npc:1 120 120
+wait 500
+inv-gump click-close-classic npc:1
+wait 300
+inv-gump expect-classic npc:1 no
+inv-gump open-classic bag:pack
+inv-gump move-classic bag:pack 120 120
+wait 500
+inv-gump expect-classic bag:pack yes
+inv-gump click-close-classic bag:pack
+wait 300
+inv-gump expect-classic bag:pack no
+inv-gump container-view picture
+inv-gump open-shape bag:bag 27
+inv-gump move-classic bag:bag 120 120
+wait 500
+inv-gump expect-tick bag:bag yes
+inv-gump click-close-classic bag:bag
+wait 300
+inv-gump expect-classic bag:bag no
+inv-gump open-classic bag:bag
+inv-gump move-classic bag:bag 120 120
+wait 500
+inv-gump click-close-classic bag:bag
+wait 300
+inv-gump expect-classic bag:bag no
+inv-gump open-stats npc:0
+inv-gump move-classic npc:0 120 120
+wait 500
+inv-gump expect-classic npc:0 yes
+inv-gump click-close-classic npc:0
+wait 300
+inv-gump expect-classic npc:0 no
+inv-gump container-view list
+style ultima
+wait 300
+inv-gump open-classic npc:0
+wait 500
+inv-gump expect-classic npc:0 yes
+key escape
+wait 300
+inv-gump expect-classic npc:0 no
+inv-gump open-classic npc:0
+inv-gump move-classic npc:0 120 120
+wait 500
+inv-gump expect-classic npc:0 yes
+inv-gump click-close-classic npc:0
+wait 300
+inv-gump expect-classic npc:0 no
+inv-gump open-classic npc:1
+inv-gump move-classic npc:1 120 120
+wait 500
+inv-gump click-close-classic npc:1
+wait 300
+inv-gump expect-classic npc:1 no
+inv-gump open-classic bag:pack
+inv-gump move-classic bag:pack 120 120
+wait 500
+inv-gump expect-classic bag:pack yes
+inv-gump click-close-classic bag:pack
+wait 300
+inv-gump expect-classic bag:pack no
+inv-gump container-view picture
+inv-gump open-shape bag:bag 27
+inv-gump move-classic bag:bag 120 120
+wait 500
+inv-gump expect-tick bag:bag yes
+inv-gump click-close-classic bag:bag
+wait 300
+inv-gump expect-classic bag:bag no
+inv-gump open-classic bag:bag
+inv-gump move-classic bag:bag 120 120
+wait 500
+inv-gump click-close-classic bag:bag
+wait 300
+inv-gump expect-classic bag:bag no
+inv-gump open-stats npc:0
+inv-gump move-classic npc:0 120 120
+wait 500
+inv-gump expect-classic npc:0 yes
+inv-gump click-close-classic npc:0
+wait 300
+inv-gump expect-classic npc:0 no
+inv-gump container-view list
+style none
+wait 300
+inv-gump open-classic npc:0
+inv-gump move-classic npc:0 120 120
+wait 500
+inv-gump expect-tick npc:0 yes
+inv-gump click-close-classic npc:0
+wait 300
+inv-gump expect-classic npc:0 no
+inv-gump open-classic bag:pack
+inv-gump move-classic bag:pack 120 120
+wait 500
+inv-gump expect-tick bag:pack yes
+inv-gump click-close-classic bag:pack
+wait 300
+inv-gump expect-classic bag:pack no
+inv-gump container-view picture
+inv-gump open-shape bag:bag 27
+inv-gump move-classic bag:bag 120 120
+wait 500
+inv-gump expect-tick bag:bag yes
+inv-gump click-close-classic bag:bag
+wait 300
+inv-gump expect-classic bag:bag no
+inv-gump open-classic bag:bag
+inv-gump move-classic bag:bag 120 120
+wait 500
+inv-gump click-close-classic bag:bag
+wait 300
+inv-gump expect-classic bag:bag no
+inv-gump open-stats npc:0
+inv-gump move-classic npc:0 120 120
+wait 500
+inv-gump expect-classic npc:0 yes
+inv-gump click-close-classic npc:0
+wait 300
+inv-gump expect-classic npc:0 no
+pause-world off
+style modern
+quit

@@ -341,6 +341,12 @@ public:
 		return false;
 	}
 
+	// The centre of the themed title bar's X in game coordinates, for the tests. False: none.
+	virtual bool close_centre(int& gx, int& gy) const {
+		ignore_unused_variable_warning(gx, gy);
+		return false;
+	}
+
 	// Optional SECOND overlay layer + bounds, for HUD gumps that render as two
 	// independently anchored parts (Face_stats mode 3: portraits split to the
 	// left and right screen edges). Unused (-1) for everything else.

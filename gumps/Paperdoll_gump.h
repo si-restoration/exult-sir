@@ -86,6 +86,7 @@ public:
 	TileRect get_rect() const override;
 	bool     has_point(int sx, int sy) const override;
 	bool     frame_metrics(Mui_frame_rects& out) const override;
+	bool     close_centre(int& gx, int& gy) const override;
 
 	//
 	// Painting Helpers
