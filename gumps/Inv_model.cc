@@ -33,6 +33,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "gamewin.h"
 #include "mouse.h"
 #include "objiter.h"
+#include "objs.h"
 #include "party.h"
 #include "paths.h"
 #include "ready.h"
@@ -156,7 +157,7 @@ const char* Inv_names::fail_name(Inv_fail f) {
 	return "?";
 }
 
-void Inv_model::collect_from(Actor* member, Container_game_object* cont, int depth) {
+void Inv_model::collect_from(Actor* member, Container_game_object* cont, int depth, bool nearby) {
 	Object_iterator next(cont->get_objects());
 	Game_object*    obj;
 	while ((obj = next.get_next()) != nullptr) {
@@ -165,12 +166,14 @@ void Inv_model::collect_from(Actor* member, Container_game_object* cont, int dep
 		row.member   = member;
 		row.parent   = cont;
 		row.depth    = depth;
-		row.slot     = depth == 0 ? member->find_readied(obj) : -1;
+		row.nearby                   = nearby;
+		row.slot                     = depth == 0 && member ? member->find_readied(obj) : -1;
 		row.quantity = std::max(1, obj->get_quantity());
 		row.weight   = obj->get_weight();
 		Container_game_object* inner = obj->as_container();
 		row.is_bag                   = inner != nullptr && !obj->as_actor();
 		row.tab                      = Inv_categories::categorise(obj);
+		row.subgroup                 = Inv_categories::subgroup_of(obj->get_shapenum(), obj->get_framenum(), row.tab);
 		row.name                     = obj->get_name();
 		// The engine puts the count in front of a stack's name ("30 arrows"); the
 		// row keeps the count in `quantity`, so sorting and searching see the name.
@@ -182,7 +185,7 @@ void Inv_model::collect_from(Actor* member, Container_game_object* cont, int dep
 		}
 		rows_.push_back(row);
 		if (row.is_bag) {
-			collect_from(member, inner, depth + 1);
+			collect_from(member, inner, depth + 1, nearby);
 		}
 	}
 }
@@ -203,6 +206,53 @@ void Inv_model::collect() {
 		members_.push_back(m);
 		collect_from(actor, actor, 0);
 	}
+	collect_nearby();
+}
+
+/*
+ *  Containers on the ground within `nearby_radius_` tiles of a member that the
+ *  game lets the Avatar reach (the line-of-sight rule of picking things up,
+ *  Fast_pathfinder_client::is_grabable). Only what the game opens as a gump:
+ *  never a person, a locked container (its contents stay hidden until the game's
+ *  own opening rules, its usecode, allow it) or something invisible.
+ */
+void Inv_model::collect_nearby() {
+	nearby_.clear();
+	if (nearby_radius_ <= 0) {
+		return;
+	}
+	for (const Inv_member& m : members_) {
+		Game_object_vector found;
+		Game_object::find_nearby(found, m.actor->get_tile(), c_any_shapenum, nearby_radius_, 0);
+		for (Game_object* obj : found) {
+			Container_game_object* cont = obj->as_container();
+			if (!cont || obj->as_actor() || obj->get_owner() || obj->get_flag(Obj_flags::invisible)) {
+				continue;
+			}
+			const Shape_info& info = obj->get_info();
+			if (info.get_gump_shape() < 0 || info.is_container_locked()) {
+				continue;
+			}
+			if (!cheat.in_hack_mover() && !Fast_pathfinder_client::is_grabable(m.actor, obj)) {
+				continue;
+			}
+			const int dist = m.actor->get_tile().distance(obj->get_tile());
+			auto      same = std::find_if(nearby_.begin(), nearby_.end(), [cont](const Inv_nearby& n) {
+                return n.cont == cont;
+            });
+			if (same != nearby_.end()) {
+				same->distance = std::min(same->distance, dist);
+			} else {
+				nearby_.push_back({cont, dist});
+			}
+		}
+	}
+	std::stable_sort(nearby_.begin(), nearby_.end(), [](const Inv_nearby& a, const Inv_nearby& b) {
+		return a.distance < b.distance;
+	});
+	for (const Inv_nearby& n : nearby_) {
+		collect_from(nullptr, n.cont, 0, true);
+	}
 }
 
 const Inv_row* Inv_model::find(const Game_object* obj) const {
@@ -218,10 +268,17 @@ std::vector<const Inv_row*> Inv_model::view(const Inv_filter& filter, Inv_sort s
 	std::vector<const Inv_row*> out;
 	const std::string           needle = lower(filter.search);
 	for (const Inv_row& row : rows_) {
-		if (filter.member_npc >= 0 && row.member->get_npc_num() != filter.member_npc) {
+		// Party views never list the containers on the ground; the Nearby ones list only those.
+		if (row.nearby != filter.nearby) {
+			continue;
+		}
+		if (filter.member_npc >= 0 && (!row.member || row.member->get_npc_num() != filter.member_npc)) {
 			continue;
 		}
 		if (filter.tab != Inv_tab::all && row.tab != filter.tab) {
+			continue;
+		}
+		if (!filter.subgroup.empty() && row.subgroup != filter.subgroup) {
 			continue;
 		}
 		if (filter.carried_only && row.depth != 0) {
@@ -287,7 +344,7 @@ int Inv_model::count(const Inv_filter& filter, Inv_tab tab) const {
 std::vector<Container_game_object*> Inv_model::bags_of(const Actor* member) const {
 	std::vector<Container_game_object*> out;
 	for (const Inv_row& row : rows_) {
-		if (row.is_bag && row.member == member) {
+		if (row.is_bag && !row.nearby && row.member == member) {
 			out.push_back(row.obj->as_container());
 		}
 	}
@@ -310,12 +367,29 @@ namespace {
 	}
 }    // namespace
 
+namespace {
+	bool has_subgroup(Inv_tab tab, const std::string& key) {
+		if (key == Inv_categories::other_subgroup) {
+			return !Inv_categories::subgroups(tab).empty();
+		}
+		const std::vector<Inv_subgroup> subs = Inv_categories::subgroups(tab);
+		return std::any_of(subs.begin(), subs.end(), [&](const Inv_subgroup& g) {
+			return g.key == key;
+		});
+	}
+}    // namespace
 bool Inv_model::node_filter(const std::string& id, Inv_filter& out) const {
 	out.member_npc   = -1;
 	out.bag          = nullptr;
 	out.tab          = Inv_tab::all;
 	out.carried_only = false;
+	out.subgroup.clear();
+	out.nearby = false;
 	if (id == "all") {
+		return true;
+	}
+	if (id == "nearby") {
+		out.nearby = true;
 		return true;
 	}
 	if (id == "carried") {
@@ -332,9 +406,14 @@ bool Inv_model::node_filter(const std::string& id, Inv_filter& out) const {
 		return false;
 	}
 	if (id.size() > 1 && id[0] == 't') {
-		Inv_tab tab;
-		if (Inv_categories::from_key(id.substr(1), tab)) {
-			out.tab = tab;
+		// "t<category>" or "t<category>.<subgroup>".
+		const auto  dot = id.find('.');
+		Inv_tab     tab;
+		std::string sub = dot == std::string::npos ? std::string() : id.substr(dot + 1);
+		if (Inv_categories::from_key(id.substr(1, dot == std::string::npos ? std::string::npos : dot - 1), tab)
+			&& (sub.empty() || has_subgroup(tab, sub))) {
+			out.tab      = tab;
+			out.subgroup = sub;
 			return true;
 		}
 		return false;
@@ -342,7 +421,15 @@ bool Inv_model::node_filter(const std::string& id, Inv_filter& out) const {
 	if (id.size() > 1 && id[0] == 'b') {
 		for (const Inv_row& row : rows_) {
 			if (row.is_bag && hex_id(row.obj) == id) {
-				out.bag = row.obj->as_container();
+				out.bag    = row.obj->as_container();
+				out.nearby = row.nearby;
+				return true;
+			}
+		}
+		for (const Inv_nearby& n : nearby_) {
+			if (hex_id(n.cont) == id) {
+				out.bag    = n.cont;
+				out.nearby = true;
 				return true;
 			}
 		}
@@ -358,8 +445,13 @@ std::string Inv_model::member_node_id(int npc) {
 	return "m" + std::to_string(npc);
 }
 
+std::string Inv_model::subgroup_node_id(Inv_tab tab, const std::string& subgroup) {
+	return std::string("t") + Inv_categories::key(tab) + (subgroup.empty() ? std::string() : "." + subgroup);
+}
+
 std::vector<Inv_node> Inv_model::tree(
-		Inv_group group, const Inv_filter& base, const std::string& all_label, const std::string& carried_label) const {
+		Inv_group group, const Inv_filter& base, const std::string& all_label, const std::string& carried_label,
+		const std::string& nearby_label, const std::string& tiles_format) const {
 	auto rows_of = [&](Inv_filter f) {
 		f.search = base.search;
 		return int(view(f, Inv_sort::name).size());
@@ -385,8 +477,9 @@ std::vector<Inv_node> Inv_model::tree(
 						  n.label += " (" + (who.empty() ? row.member->get_name() : who) + ")";
 					  }
 					  Inv_filter f;
-					  f.bag   = row.obj->as_container();
-					  n.count = rows_of(f);
+					  f.bag    = row.obj->as_container();
+					  f.nearby = row.nearby;
+					  n.count  = rows_of(f);
 					  bags_in(row.obj->as_container(), n.children, false);
 					  into.push_back(n);
 				  }
@@ -411,6 +504,24 @@ std::vector<Inv_node> Inv_model::tree(
 			Inv_filter f;
 			f.tab   = Inv_tab(i);
 			n.count = rows_of(f);
+			// The subgroups of the category, then what none of them takes.
+			const std::vector<Inv_subgroup> subs = Inv_categories::subgroups(Inv_tab(i));
+			if (!subs.empty()) {
+				auto add_sub = [&](const std::string& key, const std::string& label) {
+					Inv_node c;
+					c.id    = subgroup_node_id(Inv_tab(i), key);
+					c.label = label;
+					Inv_filter cf;
+					cf.tab      = Inv_tab(i);
+					cf.subgroup = key;
+					c.count     = rows_of(cf);
+					n.children.push_back(c);
+				};
+				for (const Inv_subgroup& g : subs) {
+					add_sub(g.key, g.label);
+				}
+				add_sub(Inv_categories::other_subgroup, Inv_categories::label(Inv_tab::other));
+			}
 			out.push_back(n);
 		}
 	} else {
@@ -423,6 +534,35 @@ std::vector<Inv_node> Inv_model::tree(
 		out.push_back(n);
 		for (const Inv_member& m : members_) {
 			bags_in(m.actor, out, true);
+		}
+		if (nearby_radius_ > 0) {
+			// Nearby: the containers on the ground within reach, a node each (bags inside nested).
+			Inv_node near_node;
+			near_node.id    = "nearby";
+			near_node.label = nearby_label;
+			Inv_filter nf;
+			nf.nearby       = true;
+			near_node.count = rows_of(nf);
+			for (const Inv_nearby& nc : nearby_) {
+				Inv_node c;
+				c.id = hex_id(nc.cont);
+				// tiles_format is the message text "%s (%d tiles)": fill its two slots by hand.
+				std::string text = tiles_format;
+				if (const auto at = text.find("%s"); at != std::string::npos) {
+					text.replace(at, 2, nc.cont->get_name());
+				}
+				if (const auto at = text.find("%d"); at != std::string::npos) {
+					text.replace(at, 2, std::to_string(nc.distance));
+				}
+				c.label = text;
+				Inv_filter cf;
+				cf.bag    = nc.cont;
+				cf.nearby = true;
+				c.count   = rows_of(cf);
+				bags_in(nc.cont, c.children, false);
+				near_node.children.push_back(c);
+			}
+			out.push_back(near_node);
 		}
 	}
 	return out;
@@ -482,6 +622,9 @@ Inv_result Inv_model::ready(Game_object* obj, Actor* to) {
 		return fail(Inv_fail::not_found, false);
 	}
 	const Inv_row row    = *found;
+	if (row.nearby) {
+		return fail(Inv_fail::not_allowed);
+	}
 	Actor*        target = to ? to : row.member;
 	if (std::none_of(members_.begin(), members_.end(), [target](const Inv_member& m) {
 			return m.actor == target;
@@ -527,6 +670,9 @@ Inv_result Inv_model::give(Game_object* obj, Actor* to, int quantity) {
 		return fail(Inv_fail::not_found, false);
 	}
 	const Inv_row row = *found;
+	if (row.nearby) {
+		return fail(Inv_fail::not_allowed);
+	}
 	if (!to || to == row.member || to == obj
 		|| std::none_of(members_.begin(), members_.end(), [to](const Inv_member& m) {
 			   return m.actor == to;
@@ -556,7 +702,7 @@ Inv_result Inv_model::put_in(Game_object* obj, Container_game_object* bag, int q
 	const Inv_row* bag_row = bag ? find(bag) : nullptr;
 	// Only an ordinary bag of the party's own inventory, never the item itself,
 	// the bag it is in already or a bag inside it.
-	if (!bag_row || !bag_row->is_bag || bag == obj || bag == row.parent) {
+	if (row.nearby || !bag_row || bag_row->nearby || !bag_row->is_bag || bag == obj || bag == row.parent) {
 		return fail(Inv_fail::not_allowed);
 	}
 	for (Game_object* up = bag->get_owner(); up; up = up->get_owner()) {
@@ -583,6 +729,9 @@ Inv_result Inv_model::use(Game_object* obj) {
 	if (!found) {
 		return fail(Inv_fail::not_found, false);
 	}
+	if (found->nearby) {
+		return fail(Inv_fail::not_allowed);
+	}
 	Game_window* gwin = Game_window::get_instance();
 	if (!gwin->main_actor_can_act()) {
 		return fail(Inv_fail::cannot_act, false);
@@ -602,6 +751,9 @@ Inv_result Inv_model::drop(Game_object* obj, int quantity) {
 		return fail(Inv_fail::not_found, false);
 	}
 	const Inv_row row = *found;
+	if (row.nearby) {
+		return fail(Inv_fail::not_allowed);
+	}
 	if (!reachable(row.member)) {
 		return fail(Inv_fail::out_of_range);
 	}

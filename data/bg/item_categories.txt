@@ -73,3 +73,102 @@
 # A sword blank glows but is smithing material, not a tool.
 :668/*/other
 %%endsection
+
+# ---------------------------------------------------------------------------
+# Subgroups. With Group by Item a tab that has subgroups lists them under it
+# (the Inventory screen's tree). An item of such a tab that no row below places
+# is under "Other".
+#   subgroups: :tab/key/Label   (file order is display order; Label `none` removes
+#              a subgroup this file's copy in the game data defines)
+#   subitems:  :shape/frame/key (frame = number or *; key `none` removes a row)
+# A mod's <PATCH>/item_categories.txt may add, replace and remove both kinds of
+# row the same way as the category rows above. Keys are lower case and unique.
+# ---------------------------------------------------------------------------
+%%section subgroups
+:weapons/swords/Swords
+:weapons/daggers/Daggers
+:weapons/axes/Axes
+:weapons/blunt/Hammers & clubs
+:weapons/staves/Staves & wands
+:weapons/polearms/Spears & halberds
+:weapons/ranged/Bows & ranged
+:tools/light/Light
+:tools/instruments/Instruments
+:tools/navigation/Navigation
+:tools/farm/Digging & farming
+:valuables/coins/Coins
+:valuables/gems/Gems
+:valuables/ingots/Ingots
+%%endsection
+%%section subitems
+# Weapons: swords
+:547/*/swords
+:551/*/swords
+:559/*/swords
+:567/*/swords
+:599/*/swords
+:602/*/swords
+:604/*/swords
+:608/*/swords
+:635/*/swords
+:637/*/swords
+:707/*/swords
+# Weapons: daggers and knives
+:561/*/daggers
+:564/*/daggers
+:591/*/daggers
+:594/*/daggers
+:614/*/daggers
+:615/*/daggers
+:636/*/daggers
+# Weapons: axes
+:593/*/axes
+:601/*/axes
+# Weapons: hammers and clubs
+:623/*/blunt
+:600/*/blunt
+:590/*/blunt
+:596/*/blunt
+:659/*/blunt
+# Weapons: staves, wands and sceptres
+:553/*/staves
+:792/*/staves
+:885/*/staves
+:629/*/staves
+:630/*/staves
+# Weapons: spears and halberds
+:592/*/polearms
+:603/*/polearms
+# Weapons: bows, crossbows, slings and the like
+:278/*/ranged
+:474/*/ranged
+:563/*/ranged
+:597/*/ranged
+:598/*/ranged
+:606/*/ranged
+:647/*/ranged
+# Tools: light (candles, lamps, lanterns, torches, burners)
+:338/*/light
+:595/*/light
+:701/*/light
+# Tools: instruments
+:692/*/instruments
+:693/*/instruments
+# Tools: navigation and telling the time
+:650/*/navigation
+:159/*/navigation
+# Tools: digging, farming and cutting
+:589/*/farm
+:618/*/farm
+:620/*/farm
+:624/*/farm
+:625/*/farm
+:626/*/farm
+:698/*/farm
+# Valuables
+:644/*/coins
+:760/*/gems
+:937/*/gems
+:645/*/ingots
+:646/*/ingots
+%%endsection

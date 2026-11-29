@@ -87,7 +87,7 @@ run_one() {	# script mod
 	echo "== $1 ${STYLE:+($STYLE $SIZE)}"
 	# A long script may say "# timeout: SECONDS" (the default is 120).
 	LIMIT=$(sed -n 's/^# timeout: *\([0-9]*\).*/\1/p' "$1" | head -1)
-	SHOTS=$SHOTS SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy \
+	SHOTS=$SHOTS TESTS=$HERE SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy \
 		EXULT_MUI_TEST="$1" EXULT_MUI_TEST_TIMEOUT=${EXULT_MUI_TEST_TIMEOUT:-${LIMIT:-120}} \
 		"$BIN" -c "$RUN/exult.run.cfg" --game silverseed --mod "$2" --nomenu > "$RUN/log.txt" 2>&1 || true
 	grep -E "MUI-TEST (PASS|FAIL|DONE)" "$RUN/log.txt" | tee "$RUN/last.txt" | grep -E "FAIL|DONE" || true

@@ -1,0 +1,130 @@
+# Party inventory, Group by Container: a "Nearby" group lists the containers on the ground within a set
+# radius that the Avatar can reach (chests, barrels, crates, bags), a node each with its distance, the
+# contents read only. Items there never appear in the party's own views, are never moved or dragged from
+# here, and Show opens the container through the game's own activation. Radius 0 turns the group off.
+# Run with tools/mui/tests/run.sh.
+display 1280 800
+wait 2500
+inv-gump free-avatar
+inv-party 1
+inv-gather 1
+inv-clear 0
+inv-clear 1
+inv-new pack 801 0 1 npc:0
+inv-new sword 599 0 1 bag:pack
+inv-new chest 800 0 1 world:2,0
+inv-new gem 760 0 1 bag:chest
+inv-new nugget 645 0 1 bag:chest
+inv-new sack 802 0 1 bag:chest
+inv-new bread 377 0 1 bag:sack
+inv-new farchest 800 0 1 world:15,0
+inv-new farkey 641 0 1 bag:farchest
+set-config config/gameplay/inventory_group_by container
+set-config config/gameplay/inventory_nearby_radius 6
+style ultima
+inv-gump open
+wait 400
+inv-gump expect-group container
+# the chest is near, the far one is not
+inv-gump expect-nearby-containers 1
+inv-gump expect-nearby-has chest yes
+inv-gump expect-nearby-has farchest no
+inv-gump expect-tree-top 4
+inv-gump expect-tree nearby shown
+inv-gump expect-tree nearby count 4
+inv-gump expect-tree bag:chest count 4
+inv-gump expect-tree bag:sack count 1
+inv-gump expect-tree bag:pack count 1
+# the party's own views never list the nearby items
+inv-gump expect-tree all count 2
+inv-gump expect-group-once
+inv-expect-label-fits
+shot ${SHOTS}/inventory-nearby-ultima.png
+# selecting Nearby, the chest and the sack inside it shows their contents
+inv-gump tree-select nearby
+wait 300
+inv-gump expect-node nearby
+inv-gump expect-nearby yes
+inv-gump expect-rows 4
+inv-gump tree-select bag:chest
+wait 300
+inv-gump expect-nearby yes
+inv-gump expect-rows 4
+inv-gump tree-select bag:sack
+wait 300
+inv-gump expect-rows 1
+inv-gump expect-first bread
+inv-gump select bread
+# read only: no action but Show is enabled, and none works
+inv-gump expect-action ready no
+inv-gump expect-action give no
+inv-gump expect-action put no
+inv-gump expect-action use no
+inv-gump expect-action drop no
+inv-gump expect-action show yes
+inv-gump act drop
+inv-expect-result not_allowed
+inv-gump act use
+inv-expect-result not_allowed
+inv-expect-where bread bag:sack
+inv-gump tree-select bag:chest
+wait 300
+inv-gump select gem
+inv-gump act drop
+inv-expect-where gem bag:chest
+shot ${SHOTS}/inventory-nearby-chest-ultima.png
+# the screen refuses give and ready too, and the item stays where it was
+inv-gump act give 0
+inv-expect-result not_allowed
+inv-gump act ready
+inv-expect-result not_allowed
+inv-expect-where gem bag:chest
+# the party's own bag is never offered as a place to put a nearby item, and a nearby bag is not a target
+inv-gump tree-select all
+wait 300
+inv-gump expect-nearby no
+inv-gump expect-rows 2
+inv-gump select sword
+inv-gump expect-action put no
+# a chest on the ground beyond the radius comes in with a larger one, and goes with a smaller one
+inv-gump nearby-radius 20
+inv-gump expect-nearby-containers 2
+inv-gump expect-nearby-has farchest yes
+inv-gump nearby-radius 1
+inv-gump expect-nearby-containers 0
+# radius 0 turns the group off: no Nearby node, the tree is as before
+inv-gump nearby-radius 0
+inv-gump expect-nearby-containers 0
+inv-gump expect-tree nearby missing
+inv-gump expect-tree-top 3
+inv-gump expect-group-once
+# Item and Companion groupings never list them, whatever the radius
+inv-gump nearby-radius 6
+inv-gump click group
+wait 200
+inv-gump click group-entry 1
+wait 300
+inv-gump expect-tree all count 2
+inv-gump expect-group-once
+inv-gump tree-select item:valuables
+wait 300
+inv-gump expect-rows 0
+inv-gump click group
+wait 200
+inv-gump click group-entry 0
+wait 300
+inv-gump expect-tree all count 2
+inv-gump expect-group-once
+inv-gump close
+# ===== style modern
+style modern
+set-config config/gameplay/inventory_group_by container
+inv-gump open
+wait 400
+inv-gump expect-tree nearby count 4
+inv-gump tree-select bag:chest
+wait 300
+inv-gump expect-rows 4
+inv-expect-label-fits
+shot ${SHOTS}/inventory-nearby-modern.png
+inv-gump close

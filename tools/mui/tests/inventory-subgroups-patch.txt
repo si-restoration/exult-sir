@@ -1,0 +1,11 @@
+# A mod's item_categories.txt for inventory-subgroups.mui: renames Swords, adds Whips, removes Axes and Light.
+%%section subgroups
+:weapons/swords/Blades
+:weapons/whips/Whips
+:weapons/axes/none
+:tools/light/none
+%%endsection
+%%section subitems
+:622/*/whips
+:599/*/none
+%%endsection

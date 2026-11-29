@@ -97,7 +97,7 @@ inv-gump expect-group container
 inv-gump expect-tree carried count 4
 inv-gump expect-tree bag:pack count 7
 inv-gump expect-tree bag:pack1 count 1
-inv-gump expect-tree-top 4
+inv-gump expect-tree-top 5
 inv-gump expect-group-once
 inv-gump tree-select bag:bag
 wait 300
@@ -193,7 +193,7 @@ inv-gump expect-group container
 inv-gump expect-tree carried count 4
 inv-gump expect-tree bag:pack count 7
 inv-gump expect-tree bag:pack1 count 1
-inv-gump expect-tree-top 4
+inv-gump expect-tree-top 5
 inv-gump expect-group-once
 inv-gump tree-select bag:bag
 wait 300

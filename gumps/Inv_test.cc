@@ -47,6 +47,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "tqueue.h"
 
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -197,11 +198,16 @@ namespace {
 			added = actor->add(obj.get(), true, false);
 		} else if (Container_game_object* bag = bag_of(where)) {
 			added = bag->add(obj.get(), true, false);
-		} else if (where == "world") {
-			// On the ground two tiles east of the Avatar (a cupboard, a chest).
+		} else if (where == "world" || where.compare(0, 6, "world:") == 0) {
+			// On the ground two tiles east of the Avatar (a cupboard, a chest), or at world:DX,DY from them.
+			int dx = 2;
+			int dy = 0;
+			if (where.size() > 6) {
+				std::sscanf(where.c_str() + 6, "%d,%d", &dx, &dy);
+			}
 			if (Actor* avatar = Game_window::get_instance()->get_main_actor()) {
 				const Tile_coord t = avatar->get_tile();
-				obj->move(t.tx + 2, t.ty, t.tz);
+				obj->move(t.tx + dx, t.ty + dy, t.tz);
 				added = obj->get_cx() != 255;
 			}
 		}
@@ -418,10 +424,18 @@ namespace {
 			id = Inv_model::bag_node_id(bag);
 			return true;
 		}
-		Inv_tab tab;
-		if (spec.compare(0, 5, "item:") == 0 && Inv_categories::from_key(spec.substr(5), tab)) {
-			id = std::string("t") + Inv_categories::key(tab);
+		if (spec == "nearby") {
+			id = spec;
 			return true;
+		}
+		// item:KEY or item:KEY.SUBGROUP
+		Inv_tab tab;
+		if (spec.compare(0, 5, "item:") == 0) {
+			const auto dot = spec.find('.');
+			if (Inv_categories::from_key(spec.substr(5, dot == std::string::npos ? std::string::npos : dot - 5), tab)) {
+				id = Inv_model::subgroup_node_id(tab, dot == std::string::npos ? std::string() : spec.substr(dot + 1));
+				return true;
+			}
 		}
 		return false;
 	}
@@ -441,6 +455,7 @@ namespace {
 	// Every item is under exactly one top-level node (besides "all") in each grouping.
 	std::string check_group_once(Inv_model& m, Inv_group group) {
 		const std::vector<Inv_node>       nodes = m.tree(group, Inv_filter{}, "all", "carried");
+		// (a category's subgroups are children of its node, so they never count twice)
 		std::map<const Game_object*, int> seen;
 		for (const Inv_node& n : nodes) {
 			if (n.id == "all") {
@@ -455,6 +470,9 @@ namespace {
 			}
 		}
 		for (const Inv_row& r : m.rows()) {
+			if (r.nearby && group != Inv_group::container) {
+				continue;    // Only the Container grouping lists the containers on the ground.
+			}
 			const int k = seen[r.obj];
 			if (k != 1) {
 				return r.name + " listed " + std::to_string(k) + " times";
@@ -801,6 +819,52 @@ namespace {
 			args >> want;
 			const int got = g->get_tree() ? int(g->get_tree()->get_nodes().size()) : -1;
 			report(got == want, "inv-gump tree top " + std::to_string(want), std::to_string(got));
+		} else if (sub == "expect-subgroup") {
+			// expect-subgroup KEY|none: the subgroup the screen is filtered to.
+			std::string key;
+			args >> key;
+			const std::string got = g->get_subgroup();
+			report(got == (key == "none" ? std::string() : key), "inv-gump subgroup " + key, got.empty() ? "none" : got);
+		} else if (sub == "expect-action") {
+			// expect-action NAME yes|no: the selected row allows the action.
+			std::string name;
+			std::string want;
+			args >> name >> want;
+			bool       ok     = false;
+			const auto action = action_from(name, ok);
+			if (!ok) {
+				fail("unknown action");
+			} else {
+				const bool got = g->selected_allows(action);
+				report(got == (want == "yes"), "inv-gump action " + name + " " + want, got ? "yes" : "no");
+			}
+		} else if (sub == "expect-nearby") {
+			std::string want;
+			args >> want;
+			report(g->get_nearby() == (want == "yes"), "inv-gump nearby " + want, g->get_nearby() ? "yes" : "no");
+		} else if (sub == "nearby-radius") {
+			int tiles = 0;
+			args >> tiles;
+			g->set_nearby_radius(tiles);
+		} else if (sub == "expect-nearby-containers") {
+			// expect-nearby-containers N: containers on the ground within reach.
+			int want = 0;
+			args >> want;
+			g->refresh_now();
+			report(int(g->get_model().nearby().size()) == want, "inv-gump nearby containers " + std::to_string(want),
+				   std::to_string(g->get_model().nearby().size()));
+		} else if (sub == "expect-nearby-has") {
+			// expect-nearby-has LABEL yes|no: a container made with inv-new is among them.
+			std::string label;
+			std::string want;
+			args >> label >> want;
+			bool         found = false;
+			Game_object* obj   = labelled(label);
+			g->refresh_now();
+			for (const Inv_nearby& n : g->get_model().nearby()) {
+				found = found || n.cont == obj;
+			}
+			report(found == (want == "yes"), "inv-gump nearby has " + label + " " + want, found ? "yes" : "no");
 		} else if (sub == "expect-group-once") {
 			// In every grouping each item is listed under exactly one top-level node.
 			Inv_model m;
@@ -1172,6 +1236,20 @@ bool Inv_test::run(const std::string& cmd, const std::string& rest) {
 		}
 		const Inv_tab got = Inv_categories::categorise(shape, frame);
 		report(got == want, "category " + rest, Inv_categories::key(got));
+	} else if (cmd == "inv-expect-subgroup") {
+		// inv-expect-subgroup SHAPE FRAME TAB KEY: the subgroup the data gives an item ("none": the tab has none).
+		int         shape = 0;
+		int         frame = 0;
+		std::string tab_text;
+		std::string key;
+		args >> shape >> frame >> tab_text >> key;
+		Inv_tab tab = Inv_tab::other;
+		if (!tab_from_text(tab_text, tab)) {
+			report(false, "inv-expect-subgroup " + rest, "unknown tab");
+			return true;
+		}
+		const std::string got = Inv_categories::subgroup_of(shape, frame, tab);
+		report(got == (key == "none" ? std::string() : key), "subgroup " + rest, got.empty() ? "none" : got);
 	} else if (cmd == "inv-check-all-classes") {
 		check_all_classes();
 	} else if (cmd == "inv-set-patch") {
