@@ -109,7 +109,7 @@ The menu test driver (`Mui_selftest`, inert unless `EXULT_MUI_TEST=<script.mui>`
 | Command | Purpose |
 |---|---|
 | `talk NAME\|NUM` | Start the NPC's conversation with the event its Talk schedule sends (double click in Black Gate, `chat` in Serpent Isle). Refused while a conversation has faces. |
-| `call-usecode FN [NPC]` | Call a usecode function on the NPC (default the main actor). |
+| `call-usecode FN [NPC]` | Call a usecode function on the NPC (default the main actor). While usecode is running (a conversation waiting for a click or a choice), the call is queued and runs from the main loop once that usecode has finished. |
 | `conv-log` | Print the conversation state (style, wait, faces, page, page log, answers, history). |
 | `conv-dump PATH` | Write the classic `conv` and `convbg` layer buffers ("EXCV", then width, height and the index bytes of each). |
 | `conv-choose-key TEXT` | Press the classic key of the answer TEXT. |

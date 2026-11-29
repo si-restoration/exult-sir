@@ -2311,6 +2311,7 @@ void Mui_selftest::tick(uint32 ticks) {
 	}
 	Gump_manager::modal_frame_hook = &Mui_selftest::on_modal_frame;
 	Get_click_frame_hook           = &Mui_selftest::on_conversation_wait;
+	Mui_dialogue_test::run_pending();
 	step(nullptr, nullptr);
 	if (st.done && quitting_time == QUIT_TIME_NO) {
 		quitting_time = QUIT_TIME_YES;

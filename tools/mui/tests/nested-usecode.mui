@@ -1,0 +1,25 @@
+# call-usecode while a conversation waits: the call is queued and runs from the main loop once the
+# conversation has ended, instead of nesting inside its wait. Nesting it left the usecode frame null
+# (SIGSEGV in Usecode_internal::run during a page wait) or wiped the waiting conversation's answers
+# (a hang during a choice wait).
+# Run with tools/mui/tests/run.sh.
+# timeout: 30
+style ultima
+wait 1500
+talk Stefano
+wait 500
+expect-conv-faces 1
+# Stefano's own usecode (0x4a8, double click), issued while his first page waits: queued.
+call-usecode 0x4a8 Stefano
+wait 300
+expect-conv-faces 1
+key space
+wait 300
+# Issued again while the answers wait: queued, so the answers stay.
+call-usecode 0x4a8 Stefano
+wait 300
+conv-choose-key bye
+wait 800
+expect-conv-chosen bye
+expect-conv-faces 0
+wait 1000

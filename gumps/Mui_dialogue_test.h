@@ -34,6 +34,9 @@ namespace Mui_dialogue_test {
 	bool run(const std::string& cmd, const std::string& rest);
 	// The themed view of the running conversation (null: none, or Classic).
 	Mui_dialogue* view();
+	// Run the call-usecode lines queued while usecode was running, once it is
+	// not. Called from the main loop (Mui_selftest::tick).
+	void run_pending();
 }    // namespace Mui_dialogue_test
 
 #endif
