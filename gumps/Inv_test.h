@@ -21,6 +21,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 #include <string>
 
+class Gump;
+
 /*
  *  Party inventory commands for the menu test driver (Mui_selftest): item
  *  categories (inv-expect-category, inv-check-all-classes, inv-set-patch,
@@ -30,6 +32,9 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 namespace Inv_test {
 	// Run cmd if it is an inventory command; false if it is not one.
 	bool run(const std::string& cmd, const std::string& rest);
+	// The gump a script names: inventory (the party inventory), npc:N or
+	// bag:LABEL (the open gump of that member or bag); nullptr if none.
+	Gump* gump_of(const std::string& spec);
 }    // namespace Inv_test
 
 #endif

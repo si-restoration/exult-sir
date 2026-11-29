@@ -573,8 +573,10 @@ void VideoOptions_gump::save_settings() {
 	msg = Strings::Settingsapplied_();
 	msg += "\n";
 	msg += Strings::Keep_();
-
-	if (!Countdown_gump::ask(msg.c_str(), 20)) {
+	if (!keep_question.empty()) {
+		msg = keep_question;
+	}
+	if (keep_timeout > 0 && !Countdown_gump::ask(msg.c_str(), keep_timeout)) {
 		resx = get_width(o_resolution);
 		resy = get_height(o_resolution);
 		gw   = get_width(o_game_resolution);

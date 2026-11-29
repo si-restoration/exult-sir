@@ -222,7 +222,7 @@
 0x5DA:Serif
 0x5DC:Containers:
 0x5DD:Classic
-0x5DE:Classic: Lists
+0x5DE:Enhanced
 
 # Gamemenu_gump.cc
 0x5E0:Load/Save Game
@@ -1154,7 +1154,7 @@
 0xB19:Single light
 0xB1A:Many lights
 # Themed menus (gumps/Mui_*.cc)
-0xC01:Classic: Enhanced
+0xC01:Enhanced
 0xC02:Modern
 #MENU_STYLE key action
 0xC03:Cycle menu style
@@ -1168,16 +1168,16 @@
 # Game menu
 0xC10:Game Menu
 0xC11:Return to Game
-0xC12:Journey Log
+0xC12:Save / Load
 0xC13:Options
 0xC14:Cheats
 0xC15:Quit
 0xC16:Close the menu and carry on with your journey.
-0xC17:Save your journey or load an earlier one.
+0xC17:Save the game, or load a saved game.
 0xC18:Video, audio, gameplay and control settings.
 0xC19:Open the cheat tools (cheats are enabled).
 0xC1A:Leave Exult.
-0xC1B:Choose the look of Exult's menus: Classic, Classic: Enhanced or Modern.
+0xC1B:Choose the look of Exult's menus: Classic, Enhanced or Modern.
 0xC1C:Close this window.
 0xC1D:Back
 0xC1E:Return to the game menu.
@@ -1449,14 +1449,14 @@
 0xD22:Menu style
 0xD23:Look of the game menu, Options, Journey Log and cheat window.
 0xD24:Classic: Exult's original menu gumps; takes effect when the menu next opens.
-0xD25:Classic: Enhanced: these menus in the brown gump look of Exult's original menus.
+0xD25:Enhanced: these menus in the brown gump look of Exult's original menus.
 0xD26:Modern: dark, flat panels with a blue accent and sans-serif type.
 0xD27:A menu style supplied by the game or mod.
 0xD28:Menu size
 0xD29:Size of these menus; 100% is a comfortable part of the screen, whatever its width.
 0xD2A:Confirm
 0xD2B:How many?
-0xD94:Open backpacks, bags and chests as the original picture, as a list, or in the Modern inventory screen.
+0xD94:Open backpacks, bags and chests as the original picture (Classic), as a list with a title bar (Enhanced), or in the Modern inventory screen.
 0xD95:Shaded light:
 0xD96:Light the night with height-aware light pools and shadows.
 0xD97:    Brightness:
@@ -1730,7 +1730,7 @@
 0xE94:Failed:
 0xE95:Search by quest, NPC, region or text. Press / to jump here.
 0xE96:Show the quests in one state. The numbers are how many quests each choice lists.
-0xE97:The Quest Journal needs the Classic: Enhanced or Modern menus.
+0xE97:The Quest Journal needs the Enhanced or Modern menus.
 0xE99:Show all quests (spoilers)
 0xE9A:List every quest in the quest file, also those the Avatar has not heard of. They show as Not started.
 0xE4B:Show the quests of one region.
@@ -1800,11 +1800,22 @@
 0x107A:Carried, not in a bag
 0x107B:Main quest
 0x107C:Side quests
+0x10C0:Tools
+0x10C1:Group by
+0x10C2:Sort
+0x10C3:%s, reversed
+0x10C4:Revert changes
+0x10C5:Puts back every setting you changed since this window opened.
+0x10C6:Keep these settings?
+0x10C7:Reverting in %d s
+0x10C8:Applies when you close this window.
+0x10C9:Save Game
+0x10CA:Load Game
 
-0x10C0:Run-time fonts
-0x10C1:Draw the themed menus with TrueType fonts at the exact size, with every accented letter. Off uses the bundled bitmap fonts. Fonts in <PATCH>/fonts/ui_sans.ttf and ui_serif.ttf replace the bundled ones.
-0x10C2:Off
-0x10C3:On
+0x10D0:Run-time fonts
+0x10D1:Draw the themed menus with TrueType fonts at the exact size, with every accented letter. Off uses the bundled bitmap fonts. Fonts in <PATCH>/fonts/ui_sans.ttf and ui_serif.ttf replace the bundled ones.
+0x10D2:Off
+0x10D3:On
 0x10E0:Volume by type
 0x10E1:Combat
 0x10E2:Interface

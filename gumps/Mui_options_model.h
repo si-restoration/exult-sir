@@ -134,8 +134,9 @@ public:
 	bool set_value(const std::string& id, int index);
 	// Run an action row (opens a classic sub-screen).
 	void activate(const std::string& id);
-	// Save through the classic gump, then re-read.
-	void apply();
+	// Save through the classic gump, then re-read. keep_seconds: the display
+	// page's "Keep these settings?" countdown (0: none, as for a revert).
+	void apply(int keep_seconds = 15);
 	// Throw away unapplied changes (recreates the classic gump).
 	void revert();
 	// Changes since the window opened or the last apply.

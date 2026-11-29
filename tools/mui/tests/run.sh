@@ -21,7 +21,7 @@ RUN=${RUN:-${TMPDIR:-/tmp}/ui-consistency-run}
 SHOTS=${SHOTS:-$RUN/shots}
 CFG=${EXULT_USER_CFG:-$HOME/Library/Preferences/exult.cfg}
 GAMEPATH=$(sed -n '/<silverseed>/,/<\/silverseed>/s:.*<path>\(.*\)</path>.*:\1:p' "$CFG" | head -1)
-mkdir -p "$RUN/mods/uic/data" "$RUN/mods/uicq/data" "$RUN/gamedat" "$RUN/saves" "$SHOTS/after"
+mkdir -p "$RUN/mods/uic/data" "$RUN/mods/uicq/data" "$RUN/gamedat" "$RUN/saves" "$SHOTS/after" "$SHOTS/classic"
 cp "$ENGINE/quests/mui/quests.txt" "$RUN/mods/uicq/data/"
 for MODNAME in uic uicq; do
 cat > "$RUN/mods/$MODNAME.cfg" <<MOD
@@ -83,14 +83,21 @@ FAILED=0
 run_one() {	# script mod
 	cp "$RUN/exult.cfg" "$RUN/exult.run.cfg"
 	echo "== $1 ${STYLE:+($STYLE $SIZE)}"
+	# A long script may say "# timeout: SECONDS" (the default is 120).
+	LIMIT=$(sed -n 's/^# timeout: *\([0-9]*\).*/\1/p' "$1" | head -1)
 	SHOTS=$SHOTS SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy \
-		EXULT_MUI_TEST="$1" EXULT_MUI_TEST_TIMEOUT=${EXULT_MUI_TEST_TIMEOUT:-120} \
+		EXULT_MUI_TEST="$1" EXULT_MUI_TEST_TIMEOUT=${EXULT_MUI_TEST_TIMEOUT:-${LIMIT:-120}} \
 		"$BIN" -c "$RUN/exult.run.cfg" --game silverseed --mod "$2" --nomenu > "$RUN/log.txt" 2>&1 || true
 	grep -E "MUI-TEST (PASS|FAIL|DONE)" "$RUN/log.txt" | tee "$RUN/last.txt" | grep -E "FAIL|DONE" || true
 	grep -q "DONE [0-9]* pass 0 fail" "$RUN/last.txt" || FAILED=1
 }
 for script in "$@"; do
-	run_one "$script" uic
+	# A script that needs the quest file (the Quest Journal) says "# mod: uicq".
+	if grep -q '^# mod: uicq' "$script"; then
+		run_one "$script" uicq
+	else
+		run_one "$script" uic
+	fi
 done
 if [ $MATRIX -gt 0 ]; then
 	for STYLE in ultima modern; do

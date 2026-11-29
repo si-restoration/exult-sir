@@ -32,6 +32,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_journey_log.h"
 #include "Mui_keys_model.h"
 #include "Mui_options_model.h"
+#include "Mui_painter.h"
 #include "Mui_quest_journal.h"
 #include "Mui_router.h"
 #include "Mui_window.h"
@@ -46,12 +47,14 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "gameclk.h"
 #include "gamedoctor.h"
 #include "gamewin.h"
+#include "ibuf8.h"
 #include "keyactions.h"
 #include "keys.h"
 #include "listfiles.h"
 #include "mouse.h"
 #include "questlog.h"
 #include "touchui.h"
+#include "tqueue.h"
 #include "ucmachine.h"
 #include "ui_frame_timing.h"
 #include "utils.h"
@@ -60,10 +63,12 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <SDL3/SDL.h>
 
 #include <chrono>
+#include <cmath>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <map>
+#include <set>
 #include <sstream>
 #include <string>
 #include <thread>
@@ -97,6 +102,8 @@ namespace {
 		std::string              last_answer;    // Result of ask.
 		int                      frame_x = 0;    // Frame position before drag-title.
 		int                      frame_y = 0;
+		std::map<std::string, Mui_frame_rects> frames;    // frame-metrics-store.
+		std::map<std::string, std::string>     noted;     // note-widget.
 	};
 
 	State& state() {
@@ -624,6 +631,84 @@ namespace {
 		}
 	}
 
+	// The frame of the window a frame-metrics command names: the themed
+	// window on top (no target), else a gump (Inv_test::gump_of).
+	bool target_frame(Mui_window* win, const std::string& spec, Mui_frame_rects& out, std::string& why) {
+		Game_window* gwin = Game_window::get_instance();
+		if (spec.empty() || spec == "window") {
+			if (!win) {
+				why = "no themed window";
+				return false;
+			}
+			win->force_paint();
+			if (!win->frame_metrics(out)) {
+				why = "not laid out";
+				return false;
+			}
+			return true;
+		}
+		Gump* g = Inv_test::gump_of(spec);
+		if (!g) {
+			why = "no gump " + spec;
+			return false;
+		}
+		gwin->set_all_dirty();
+		gwin->paint();
+		if (!g->frame_metrics(out)) {
+			why = spec + " has no standard frame";
+			return false;
+		}
+		return true;
+	}
+
+	// The numbers of a frame, relative to the window's top right corner.
+	std::string frame_text(const Mui_frame_rects& f) {
+		const TileRect& w = f.frame;
+		std::string     s = "size " + std::to_string(w.w) + "x" + std::to_string(w.h) + " title_h " + std::to_string(f.title.h)
+						+ " title_top " + std::to_string(f.title.y - w.y) + " x " + std::to_string(f.close.w) + "x"
+						+ std::to_string(f.close.h) + " x_right " + std::to_string(w.x + w.w - (f.close.x + f.close.w)) + " x_top "
+						+ std::to_string(f.close.y - w.y);
+		if (f.search.w > 0) {
+			s += " search " + std::to_string(f.search.w) + "x" + std::to_string(f.search.h) + " search_gap "
+				 + std::to_string(f.close.x - (f.search.x + f.search.w)) + " search_top " + std::to_string(f.search.y - w.y);
+		} else {
+			s += " search none";
+		}
+		if (f.filters.w > 0) {
+			s += " filter_x " + std::to_string(f.filters.x - w.x) + " filter_below_title "
+				 + std::to_string(f.filters.y - (f.title.y + f.title.h));
+		}
+		return s;
+	}
+
+	// Where two frames differ (title bar, X, search box), or "" if they match.
+	std::string frame_diff(const Mui_frame_rects& a, const Mui_frame_rects& b, bool filters) {
+		std::string out;
+		auto        cmp = [&out](const char* what, int x, int y) {
+            if (x != y) {
+                out += std::string(out.empty() ? "" : ", ") + what + " " + std::to_string(x) + " vs " + std::to_string(y);
+            }
+		};
+		cmp("title_h", a.title.h, b.title.h);
+		cmp("title_top", a.title.y - a.frame.y, b.title.y - b.frame.y);
+		cmp("x_w", a.close.w, b.close.w);
+		cmp("x_h", a.close.h, b.close.h);
+		cmp("x_right", a.frame.x + a.frame.w - a.close.x - a.close.w, b.frame.x + b.frame.w - b.close.x - b.close.w);
+		cmp("x_top", a.close.y - a.frame.y, b.close.y - b.frame.y);
+		cmp("text_left", a.text.x - a.frame.x, b.text.x - b.frame.x);
+		if (a.search.w > 0 && b.search.w > 0) {
+			cmp("search_w", a.search.w, b.search.w);
+			cmp("search_h", a.search.h, b.search.h);
+			cmp("search_gap", a.close.x - a.search.x - a.search.w, b.close.x - b.search.x - b.search.w);
+			cmp("search_top", a.search.y - a.frame.y, b.search.y - b.frame.y);
+		}
+		if (filters && a.filters.w > 0 && b.filters.w > 0) {
+			cmp("filter_x", a.filters.x - a.frame.x, b.filters.x - b.frame.x);
+			cmp("filter_below_title", a.filters.y - a.title.y - a.title.h, b.filters.y - b.title.y - b.title.h);
+		}
+		return out;
+	}
+
 	Mui_tree* find_tree(Mui_window* win, const std::string& id) {
 		return win ? dynamic_cast<Mui_tree*>(win->find(id)) : nullptr;
 	}
@@ -654,8 +739,9 @@ namespace {
 			Tree_demo_window demo;
 			gman->do_modal_gump(&demo, Mouse::hand);
 		} else if (what == "journey") {
+			// open journey [save|load]: Save / Load, or opened only to save or to load.
 			bool restored = false;
-			if (Mui::open_journey_log(&restored)) {
+			if (Mui::open_journey_log(&restored, arg == "save" ? 1 : arg == "load" ? 2 : 0)) {
 				st.restored = restored;
 				std::cout << "MUI-TEST info journey closed, restored " << (restored ? "yes" : "no") << std::endl;
 			} else {
@@ -831,6 +917,47 @@ namespace {
 			if (!w || !w->select_index(idx)) {
 				expect(false, "select " + rest, "no such widget");
 			}
+		} else if (cmd == "pause-world") {
+			// pause-world on|off: hold the world's clock (schedules, a passer-by who comes to
+			// talk) so a long script of windows is not interrupted by the game.
+			if (rest == "on") {
+				gwin->get_tqueue()->pause(SDL_GetTicks());
+			} else if (gwin->get_tqueue()->is_paused()) {
+				gwin->get_tqueue()->resume(SDL_GetTicks());
+			}
+		} else if (cmd == "select-other") {
+			// select-other ID: choose another value than the current one (the first, else the second).
+			Mui_widget* w = win ? win->find(rest) : nullptr;
+			if (!w) {
+				expect(false, "select-other " + rest, "no such widget");
+			} else {
+				const std::string before = w->value_text();
+				if (!w->select_index(0) || w->value_text() == before) {
+					w->select_index(1);
+				}
+				std::cout << "MUI-TEST info select-other " << rest << ": " << before << " -> " << w->value_text() << std::endl;
+			}
+		} else if (cmd == "note-widget") {
+			Mui_widget* w  = win ? win->find(rest) : nullptr;
+			st.noted[rest] = w ? w->value_text() : std::string("<missing>");
+			std::cout << "MUI-TEST info noted " << rest << " = " << st.noted[rest] << std::endl;
+		} else if (cmd == "expect-widget-noted" || cmd == "expect-widget-not-noted") {
+			// The widget's value is (or is not) the one note-widget kept.
+			Mui_widget*       w    = win ? win->find(rest) : nullptr;
+			const std::string now  = w ? w->value_text() : std::string("<missing>");
+			const bool        same = now == st.noted[rest];
+			expect(same == (cmd == "expect-widget-noted"), cmd.substr(7) + " " + rest + " (" + st.noted[rest] + ")", now);
+		} else if (cmd == "expect-widget-starts") {
+			// expect-widget-starts ID TEXT: the widget's value begins with TEXT.
+			std::string id;
+			std::string want;
+			args >> id;
+			std::getline(args, want);
+			const auto wb = want.find_first_not_of(' ');
+			want          = wb == std::string::npos ? std::string() : want.substr(wb);
+			Mui_widget* w = win ? win->find(id) : nullptr;
+			expect(w && w->value_text().compare(0, want.size(), want) == 0, "widget " + id + " starts " + want,
+				   w ? w->value_text() : "<missing>");
 		} else if (cmd == "expect-tree-leaves") {
 			// expect-tree-leaves TREE KEY...: each key is a node of the tree exactly once, and the
 			// tree has no other leaf (nothing lost, nothing twice).
@@ -1072,6 +1199,277 @@ namespace {
 			}
 			std::cout << "MUI-TEST info roundtrip " << text << '\n' << std::flush;
 			expect(problems.empty() && tested > 0, "options roundtrip", text);
+		} else if (cmd == "expect-control-metrics") {
+			// expect-control-metrics: every control of the window has the one look of its kind
+			// (R6): buttons, toggles, segmented controls, dropdowns, sliders and text fields are
+			// the control height; command buttons are at least the standard width; toggles are
+			// all one width.
+			if (!win) {
+				expect(false, "control-metrics", "no themed window");
+			} else {
+				win->force_paint();
+				const float s        = win->get_scale();
+				const int   ch       = std::max(1, int(std::lround(win->theme().metrics.control_h * s)));
+				const int   bw       = std::max(1, int(std::lround(Mui_window::button_w_ref * s)));
+				int         toggle_w = -1;
+				int         n        = 0;
+				std::string bad;
+				for (Mui_widget* w : win->all_widgets()) {
+					if (!w->visible || w->rect.w <= 0 || w->rect.h <= 0) {
+						continue;
+					}
+					const char* kind = nullptr;
+					auto*       b    = dynamic_cast<Mui_button*>(w);
+					if (b && b->style != Mui_button::Style::flat) {
+						kind = "button";
+						if (!b->text.empty() && w->rect.w < bw && (!w->parent || w->rect.w < w->parent->rect.w)) {
+							bad += " " + w->id + " narrow " + std::to_string(w->rect.w);
+						}
+					} else if (dynamic_cast<Mui_toggle*>(w)) {
+						kind = "toggle";
+						if (toggle_w >= 0 && w->rect.w != toggle_w) {
+							bad += " " + w->id + " toggle width " + std::to_string(w->rect.w);
+						}
+						toggle_w = w->rect.w;
+					} else if (dynamic_cast<Mui_segmented*>(w)) {
+						kind = "segmented";
+					} else if (dynamic_cast<Mui_dropdown*>(w)) {
+						kind = "dropdown";
+					} else if (dynamic_cast<Mui_slider*>(w)) {
+						kind = "slider";
+					} else if (dynamic_cast<Mui_text_field*>(w)) {
+						kind = "text";
+					}
+					if (!kind) {
+						continue;
+					}
+					n++;
+					if (w->rect.h != ch) {
+						bad += " " + w->id + " " + kind + " height " + std::to_string(w->rect.h);
+					}
+				}
+				expect(bad.empty(), "control-metrics (" + std::to_string(n) + " controls)", bad);
+			}
+		} else if (cmd == "expect-fonts-roles" || cmd == "font-audit-row") {
+			// expect-fonts-roles [TARGET]: every text the window draws is in a theme role at
+			// that role's size for the menu scale (one body, one heading, one small size; the
+			// title role for the title). font-audit-row NAME FILE [TARGET]: the same, also
+			// appended as a row of a Markdown table (window, style, display, sizes, result).
+			std::string name;
+			std::string file;
+			if (cmd == "font-audit-row") {
+				args >> name >> file;
+			}
+			std::string spec;
+			args >> spec;
+			std::vector<Mui_font_use> uses;
+			Mui_painter::font_audit = &uses;
+			Mui_frame_rects f;
+			std::string     why;
+			const bool      ok_frame = target_frame(win, spec, f, why);
+			Mui_painter::font_audit  = nullptr;
+			if (!ok_frame || !f.theme) {
+				expect(false, cmd + " " + rest, why);
+			} else {
+				std::map<int, std::set<int>> by_role;
+				std::string                  bad;
+				for (const auto& u : uses) {
+					by_role[int(u.role)].insert(u.px);
+					const int want = int(std::lround(float(f.theme->font(u.role).px) * f.scale));
+					if (u.px != want && bad.find(std::to_string(u.px) + "px") == std::string::npos) {
+						bad += " role " + std::to_string(int(u.role)) + " at " + std::to_string(u.px) + "px (not "
+							   + std::to_string(want) + ")";
+					}
+				}
+				static const char* role_names[] = {"title", "heading", "body", "small", "mono"};
+				std::string        sizes;
+				for (const auto& [role, set] : by_role) {
+					sizes += std::string(sizes.empty() ? "" : ", ") + role_names[std::clamp(role, 0, 4)];
+					for (const int v : set) {
+						sizes += " " + std::to_string(v);
+					}
+				}
+				std::cout << "MUI-TEST info fonts " << (spec.empty() ? "window" : spec) << ": " << sizes << " (" << uses.size()
+						  << " texts)" << std::endl;
+				if (!file.empty()) {
+					std::ofstream out(file, std::ios::app);
+					Image_window* iw = gwin->get_win();
+					out << "| " << name << " | " << Mui::menu_style() << " | " << iw->get_display_width() << "x"
+						<< iw->get_display_height() << " | " << sizes << " | " << (bad.empty() ? "pass" : "FAIL" + bad) << " |\n";
+				}
+				expect(bad.empty() && !uses.empty(),
+					   "fonts " + (name.empty() ? (spec.empty() ? std::string("window") : spec) : name) + " in role sizes",
+					   uses.empty() ? std::string("no text") : bad);
+			}
+		} else if (cmd == "expect-focus-walk") {
+			// expect-focus-walk: Tab alone reaches every control of the window (R11), and comes
+			// back round to where it started.
+			if (!win) {
+				expect(false, "focus-walk", "no themed window");
+			} else {
+				win->force_paint();
+				std::set<std::string> want;
+				for (Mui_widget* w : win->all_widgets()) {
+					if (w->focusable && w->is_live() && w->visible && w->rect.w > 0 && !w->id.empty()) {
+						want.insert(w->id);
+					}
+				}
+				std::set<std::string> seen;
+				std::string           start = win->get_focus() ? win->get_focus()->id : std::string();
+				bool                  round = false;
+				seen.insert(start);
+				for (size_t i = 0; i < want.size() + 3; i++) {
+					win->key_down(SDLK_TAB, 0);
+					const std::string id = win->get_focus() ? win->get_focus()->id : std::string();
+					if (start.empty()) {
+						start = id;    // Nothing had the focus: the first Tab gives it.
+						seen.insert(id);
+						continue;
+					}
+					if (id == start) {
+						round = true;
+						break;
+					}
+					seen.insert(id);
+				}
+				std::string missing;
+				for (const auto& id : want) {
+					if (!seen.count(id)) {
+						missing += " " + id;
+					}
+				}
+				expect(missing.empty() && round, "focus-walk " + std::to_string(want.size()) + " controls",
+					   missing.empty() ? std::string("did not come round") : "not reached:" + missing);
+			}
+		} else if (cmd == "expect-min-hit-size") {
+			// expect-min-hit-size: every control of the window is at least the minimum hit target
+			// (32 reference pixels at the menu scale, never below 24 display pixels).
+			if (!win) {
+				expect(false, "min-hit-size", "no themed window");
+			} else {
+				win->force_paint();
+				const int   min = std::max(24, int(std::lround(Mui_window::min_hit_ref * win->get_scale())) - 1);
+				std::string small;
+				int         n = 0;
+				for (Mui_widget* w : win->all_widgets()) {
+					if (!w->focusable || !w->is_live() || !w->visible || w->rect.w <= 0) {
+						continue;
+					}
+					n++;
+					if (w->rect.w < min || w->rect.h < min) {
+						small += " " + w->id + " " + std::to_string(w->rect.w) + "x" + std::to_string(w->rect.h);
+					}
+				}
+				expect(small.empty(), "min-hit-size " + std::to_string(min) + " (" + std::to_string(n) + " controls)", small);
+			}
+		} else if (cmd == "expect-title") {
+			// expect-title TEXT: the title of the window on top.
+			expect(win && win->get_title_text() == rest, "title " + rest, win ? win->get_title_text() : "no window");
+		} else if (cmd == "expect-tree-box") {
+			// expect-tree-box ID: the tree's +/- box is the shared size (R7): five eighths of a
+			// row, 20 reference pixels at the control height of 32.
+			Mui_tree* t = find_tree(win, rest);
+			if (!t) {
+				expect(false, "tree-box " + rest, "no tree");
+			} else {
+				win->force_paint();
+				const int row  = std::max(1, int(std::lround(win->theme().metrics.control_h * win->get_scale())));
+				const int want = Mui_tree::box_size(row);
+				expect(t->get_box_px() == want && want >= int(std::lround(20 * win->get_scale())),
+					   "tree-box " + rest + " " + std::to_string(want), std::to_string(t->get_box_px()));
+			}
+		} else if (cmd == "expect-frame-metrics") {
+			// expect-frame-metrics [TARGET] [search|nosearch]: the window's title bar, X and
+			// search box are where Mui_window::frame_layout puts them for its size, the X
+			// is at least the minimum hit target, and the search box is there or not.
+			std::string spec;
+			std::string want_search;
+			args >> spec >> want_search;
+			if (spec == "search" || spec == "nosearch") {
+				want_search = spec;
+				spec.clear();
+			}
+			Mui_frame_rects f;
+			std::string     why;
+			if (!target_frame(win, spec, f, why)) {
+				expect(false, "frame-metrics " + rest, why);
+			} else {
+				std::cout << "MUI-TEST info frame-metrics " << (spec.empty() ? "window" : spec) << ": " << frame_text(f)
+						  << std::endl;
+				const Mui_frame_rects ref
+						= Mui_window::frame_layout(*f.theme, f.scale, f.frame, f.search.w > 0 ? Mui_window::search_w_ref : 0);
+				std::string d = frame_diff(f, ref, false);
+				if (f.close.w < int(std::lround(Mui_window::min_hit_ref * f.scale))) {
+					d += " X below the minimum hit size";
+				}
+				if (want_search == "search" && f.search.w <= 0) {
+					d += " no search box";
+				} else if (want_search == "nosearch" && f.search.w > 0) {
+					d += " has a search box";
+				}
+				if (win && win->has_tick_tab()) {
+					d += " checkmark tab beside the X";
+				}
+				expect(d.empty(), "frame-metrics " + (spec.empty() ? std::string("window") : spec) + " standard", d);
+			}
+		} else if (cmd == "frame-metrics-store") {
+			// frame-metrics-store NAME [TARGET]: keep a window's frame (the reference).
+			std::string name;
+			std::string spec;
+			args >> name >> spec;
+			Mui_frame_rects f;
+			std::string     why;
+			if (!target_frame(win, spec, f, why)) {
+				expect(false, "frame-metrics-store " + rest, why);
+			} else {
+				st.frames[name] = f;
+				std::cout << "MUI-TEST info frame-metrics stored " << name << ": " << frame_text(f) << std::endl;
+			}
+		} else if (cmd == "frame-metrics-same") {
+			// frame-metrics-same NAME [TARGET]: same title bar height and top, X size and
+			// place, title text inset, search box size and place (when both have one), and
+			// the first filter's place (when both have filters) as the stored frame.
+			std::string name;
+			std::string spec;
+			args >> name >> spec;
+			Mui_frame_rects f;
+			std::string     why;
+			const auto      it = st.frames.find(name);
+			if (it == st.frames.end()) {
+				expect(false, "frame-metrics-same " + rest, "nothing stored as " + name);
+			} else if (!target_frame(win, spec, f, why)) {
+				expect(false, "frame-metrics-same " + rest, why);
+			} else {
+				std::cout << "MUI-TEST info frame-metrics " << (spec.empty() ? "window" : spec) << ": " << frame_text(f)
+						  << std::endl;
+				const std::string d = frame_diff(f, it->second, true);
+				expect(d.empty(), "frame-metrics " + (spec.empty() ? std::string("window") : spec) + " same as " + name, d);
+			}
+		} else if (cmd == "expect-window-size-near") {
+			// expect-window-size-near NAME PCT [TARGET]: width and height within PCT percent of
+			// the stored frame's.
+			std::string name;
+			int         pct = 5;
+			std::string spec;
+			args >> name >> pct >> spec;
+			Mui_frame_rects f;
+			std::string     why;
+			const auto      it = st.frames.find(name);
+			if (it == st.frames.end()) {
+				expect(false, "expect-window-size-near " + rest, "nothing stored as " + name);
+			} else if (!target_frame(win, spec, f, why)) {
+				expect(false, "expect-window-size-near " + rest, why);
+			} else {
+				const TileRect& a  = f.frame;
+				const TileRect& b  = it->second.frame;
+				const int       dw = std::abs(a.w - b.w) * 100;
+				const int       dh = std::abs(a.h - b.h) * 100;
+				const bool      ok = dw <= pct * b.w && dh <= pct * b.h;
+				expect(ok,
+					   "window size " + (spec.empty() ? std::string("window") : spec) + " within " + std::to_string(pct) + "% of "
+							   + name,
+					   std::to_string(a.w) + "x" + std::to_string(a.h) + " vs " + std::to_string(b.w) + "x" + std::to_string(b.h));
+			}
 		} else if (cmd == "expect-standard") {
 			// The shell conventions hold for the window on top.
 			if (!win) {
@@ -1512,6 +1910,30 @@ namespace {
 		} else if (cmd == "expect-restored") {
 			const bool want = rest == "yes";
 			expect(st.restored == want, "journey restored " + rest, st.restored ? "yes" : "no");
+		} else if (cmd == "dump-gump") {
+			// dump-gump PATH [SPEC]: the gump's own layer (palette indices, game pixels) as a
+			// binary PGM, for comparing builds without the world behind it. SPEC as Inv_test::gump_of;
+			// none: the modal gump on top.
+			std::string path;
+			std::string spec;
+			args >> path >> spec;
+			Gump* g = spec.empty() ? static_cast<Gump*>(gump) : Inv_test::gump_of(spec);
+			gwin->set_all_dirty();
+			gwin->paint();
+			const int      layer = g ? g->get_render_layer() : -1;
+			Image_buffer8* lb    = layer >= 0 ? static_cast<Image_buffer8*>(gwin->get_win()->get_layer_ibuf(layer)) : nullptr;
+			std::ofstream  out(path, std::ios::binary);
+			if (!lb || !out) {
+				expect(false, "dump-gump " + rest, lb ? "cannot write" : "no gump layer");
+			} else {
+				const int w = int(lb->get_width());
+				const int h = int(lb->get_height());
+				out << "P5\n" << w << ' ' << h << "\n255\n";
+				for (int y = 0; y < h; y++) {
+					out.write(reinterpret_cast<const char*>(lb->get_bits() + y * int(lb->get_line_width())), w);
+				}
+				std::cout << "MUI-TEST info dump-gump " << path << ' ' << w << 'x' << h << std::endl;
+			}
 		} else if (cmd == "close") {
 			if (win) {
 				win->finish();
@@ -1523,6 +1945,15 @@ namespace {
 		} else if (cmd == "quit") {
 			finish_script();
 			quitting_time = QUIT_TIME_YES;
+			// A long script can end while a party member or passer-by has started
+			// a conversation, whose loop does not look at quitting_time: the
+			// results are in, so leave after a few seconds whatever is running.
+			std::thread([] {
+				std::this_thread::sleep_for(std::chrono::seconds(10));
+				std::cout << "MUI-TEST info quit: the game was still running (a conversation?), leaving" << std::endl;
+				std::cout.flush();
+				std::_Exit(0);
+			}).detach();
 			if (win) {
 				win->finish();
 			} else if (gump) {

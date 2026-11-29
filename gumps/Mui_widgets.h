@@ -25,6 +25,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include <SDL3/SDL_keycode.h>
 
+#include <algorithm>
 #include <functional>
 #include <memory>
 #include <set>
@@ -677,10 +678,19 @@ public:
 	bool on_hover_move(int x, int y) override;
 	bool on_key(SDL_Keycode key, int unicode) override;
 	bool activate() override;
-	bool find_part(const std::string& want, TileRect& r) override;
-
+	bool        find_part(const std::string& want, TileRect& r) override;
 	std::string value_text() const override {
 		return state.serialise();
+	}
+
+	// The +/- box's side for a row height (five eighths of it, at least 10 pixels).
+	static int box_size(int row_px) {
+		return std::max(10, row_px * 5 / 8);
+	}
+
+	// The box's side as last laid out (for the tests).
+	int get_box_px() const {
+		return box_px;
 	}
 
 private:

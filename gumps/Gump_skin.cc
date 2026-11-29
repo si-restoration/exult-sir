@@ -25,6 +25,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_font.h"
 #include "Mui_router.h"
 #include "font.h"
+#include "game.h"
 #include "gamewin.h"
 #include "gumpinf.h"
 #include "ibuf8.h"
@@ -35,6 +36,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <array>
 #include <cmath>
 #include <cstring>
+#include <functional>
 #include <map>
 #include <tuple>
 
@@ -460,10 +462,22 @@ int Gump_skin::text(
 int Gump_skin::text(
 		const std::string& s, int ax, int ay, int halign, int valign, int classic_font, Mui_font_role role, Mui_colour fg,
 		Mui_colour bg, const TileRect* lim) {
-	const Mui_text_font* f = s.empty() ? nullptr : font_for(classic_font, role);
+	const Mui_text_font* f  = nullptr;
+	int                  px = 0;
+	if (!s.empty() && role_fonts) {
+		Game_window* gw = Game_window::get_instance();
+		const float  us
+				= Mui_theme::ui_scale(gw->get_win()->get_display_width(), gw->get_win()->get_display_height(), Mui::menu_scale());
+		px = std::max(1, static_cast<int>(std::lround(static_cast<float>(theme_ptr->font(role).px) * us)));
+		f  = Mui_fonts::get().pick(theme_ptr->font(role).face, px);
+	} else if (!s.empty()) {
+		f  = font_for(classic_font, role);
+		px = f ? f->height() : 0;    // A classic-matched size (not a role size).
+	}
 	if (!f) {
 		return 0;
 	}
+	Mui_painter::note_font(role, px);
 	const TileRect& r = lim ? *lim : panel_game;
 	int             avail;
 	if (halign == 1) {
@@ -584,16 +598,354 @@ void Gump_skin::close_control(const TileRect& check_rect, bool pushed, bool as_x
 					   : pushed ? Mui_colour::accent_hover
 								: Mui_colour::accent));
 	} else {
+		// The classic gump's checkmark stays a tick (as in Classic); only the
+		// windows of the UI Standard (as_x) have the X.
 		p.rounded_fill(sq, side / 2, th.colour(pushed ? Mui_colour::accent_hover : Mui_colour::panel_alt));
 		p.rounded_frame(sq, side / 2, std::max(1, p.px(th.metrics.border)), th.colour(Mui_colour::frame));
-		p.icon(Mui_icon::close, sq, th.colour(Mui_colour::text));
+		p.icon(as_x ? Mui_icon::close : Mui_icon::check, sq, th.colour(as_x ? Mui_colour::text : Mui_colour::accent));
 	}
+	last_close_tick = !as_x;
 }
 
 /*
  *  The opaque pixels' bounding box of a frame: painted into a scratch
  *  buffer filled with the transparent index, then scanned.
  */
+
+/*
+ *  The checkmark's strip of a classic gump picture: a textured band behind
+ *  the picture, reaching out past it where the tick sits. It is found by a
+ *  flood from the tick's centre through neighbouring pixels of similar
+ *  colour (the texture), which stops at the picture's outline and at
+ *  colours unlike the strip's; then from the far end of the strip's rows,
+ *  for its part on the other side of the picture. The strip's dark border
+ *  lines go with it where nothing but the strip is behind them.
+ */
+Gump_skin::Art_band Gump_skin::find_band(const ShapeID& sid, int cx, int cy) {
+	static std::map<std::tuple<int, int, int, int, int>, Art_band> cache;
+	const auto key = std::make_tuple(static_cast<int>(sid.get_shapefile()), sid.get_shapenum(), sid.get_framenum(), cx, cy);
+	auto       it  = cache.find(key);
+	if (it != cache.end()) {
+		return it->second;
+	}
+	Art_band     band;
+	Shape_frame* frame = sid.get_shape();
+	const int    fw    = frame ? frame->get_width() : 0;
+	const int    fh    = frame ? frame->get_height() : 0;
+	if (fw <= 0 || fh <= 0) {
+		cache[key] = band;
+		return band;
+	}
+	Image_buffer8 tmp{static_cast<unsigned>(fw), static_cast<unsigned>(fh)};
+	tmp.fill8(255);
+	if (frame->is_rle()) {
+		frame->paint_rle(&tmp, frame->get_xleft(), frame->get_yabove());
+	} else {
+		frame->paint(&tmp, frame->get_xleft(), frame->get_yabove());
+	}
+	const unsigned char* bits  = tmp.get_bits();
+	const int            pitch = static_cast<int>(tmp.get_line_width());
+	auto                 pix   = [&](int x, int y) {
+        return x >= 0 && y >= 0 && x < fw && y < fh ? int(bits[y * pitch + x]) : 255;
+	};
+	auto rgb = [](int c, int& r, int& g, int& b) {
+		const uint32 v = Mui_theme::index_rgb(uint8(c));
+		r              = int((v >> 16) & 0xFF);
+		g              = int((v >> 8) & 0xFF);
+		b              = int(v & 0xFF);
+	};
+	// The black outlines: every channel dark (a dark blue is still a colour).
+	auto dark = [&](int c) {
+		int r;
+		int g;
+		int b;
+		rgb(c, r, g, b);
+		return std::max({r, g, b}) < 48;
+	};
+	auto light = [&](int x, int y) {
+		const int c = pix(x, y);
+		return c != 255 && !dark(c);
+	};
+	auto like = [&](int c1, int c2) {
+		int r1;
+		int g1;
+		int b1;
+		int r2;
+		int g2;
+		int b2;
+		rgb(c1, r1, g1, b1);
+		rgb(c2, r2, g2, b2);
+		const int dr = r1 - r2;
+		const int dg = g1 - g2;
+		const int db = b1 - b2;
+		return dr * dr + dg * dg + db * db < 75 * 75;
+	};
+	std::vector<unsigned char> mask(size_t(fw) * size_t(fh), 0);
+	// Grow the mask from seeds (or from all of it) to light neighbours in
+	// rows top to bottom that `joins` accepts (neighbour colour, own colour).
+	auto grow = [&](std::vector<std::pair<int, int>> todo, int top, int bottom, const std::function<bool(int, int)>& joins) {
+		for (const auto& [sx, sy] : std::vector<std::pair<int, int>>(todo)) {
+			if (light(sx, sy)) {
+				mask[size_t(sy * fw + sx)] = 1;
+			}
+		}
+		while (!todo.empty()) {
+			const auto [x, y] = todo.back();
+			todo.pop_back();
+			const int here = pix(x, y);
+			for (const auto& [nx, ny] : {
+						 std::pair{x + 1,     y},
+                         std::pair{x - 1,     y},
+                         std::pair{    x, y + 1},
+                         std::pair{    x, y - 1}
+            }) {
+				if (ny < top || ny > bottom || !light(nx, ny) || mask[size_t(ny * fw + nx)] || !joins(pix(nx, ny), here)) {
+					continue;
+				}
+				mask[size_t(ny * fw + nx)] = 1;
+				todo.emplace_back(nx, ny);
+			}
+		}
+	};
+	auto flood = [&](const std::vector<std::pair<int, int>>& seeds, int top, int bottom) {
+		std::vector<std::pair<int, int>> todo;
+		for (const auto& s : seeds) {
+			if (light(s.first, s.second) && !mask[size_t(s.second * fw + s.first)]) {
+				todo.push_back(s);
+			}
+		}
+		grow(todo, top, bottom, like);
+	};
+	auto masked = [&] {
+		std::vector<std::pair<int, int>> out;
+		for (int y = 0; y < fh; y++) {
+			for (int x = 0; x < fw; x++) {
+				if (mask[size_t(y * fw + x)]) {
+					out.emplace_back(x, y);
+				}
+			}
+		}
+		return out;
+	};
+	// The seed: the light pixel nearest the tick's centre.
+	int sx = -1;
+	int sy = -1;
+	for (int r = 0; r <= 4 && sx < 0; r++) {
+		for (int dy = -r; dy <= r && sx < 0; dy++) {
+			for (int dx = -r; dx <= r && sx < 0; dx++) {
+				if (light(cx + dx, cy + dy)) {
+					sx = cx + dx;
+					sy = cy + dy;
+				}
+			}
+		}
+	}
+	if (sx >= 0) {
+		flood(
+				{
+						{sx, sy}
+        },
+				0, fh - 1);
+		int top    = fh;
+		int bottom = -1;
+		for (int y = 0; y < fh; y++) {
+			for (int x = 0; x < fw; x++) {
+				if (mask[size_t(y * fw + x)]) {
+					top    = std::min(top, y);
+					bottom = std::max(bottom, y);
+				}
+			}
+		}
+		// The strip's far end: the last pixels of its rows (inside a border line).
+		std::vector<std::pair<int, int>> far;
+		for (int y = top; y <= bottom; y++) {
+			int x = fw - 1;
+			while (x >= 0 && pix(x, y) == 255) {
+				x--;
+			}
+			for (int k = 0; k < 3 && x >= 0 && pix(x, y) != 255 && dark(pix(x, y)); k++) {
+				x--;
+			}
+			if (x < 0 || !light(x, y) || mask[size_t(y * fw + x)]) {
+				continue;
+			}
+			// Only where it looks like the strip found so far.
+			bool similar = false;
+			for (int yy = top; yy <= bottom && !similar; yy++) {
+				for (int xx = 0; xx < fw && !similar; xx++) {
+					similar = mask[size_t(yy * fw + xx)] && like(pix(xx, yy), pix(x, y));
+				}
+			}
+			if (similar) {
+				far.emplace_back(x, y);
+			}
+		}
+		flood(far, top, bottom);
+		// The strip's own colours (exactly), joined to it, a row past its edges.
+		const auto        strip = masked();
+		std::vector<bool> colours(256, false);
+		long              sum_r = 0;
+		long              sum_g = 0;
+		long              sum_b = 0;
+		for (const auto& [mx, my] : strip) {
+			const int c        = pix(mx, my);
+			colours[size_t(c)] = true;
+			int r;
+			int g;
+			int b;
+			rgb(c, r, g, b);
+			sum_r += r;
+			sum_g += g;
+			sum_b += b;
+		}
+		const int top2    = std::max(0, top - 1);
+		const int bottom2 = std::min(fh - 1, bottom + 1);
+		grow(strip, top2, bottom2, [&](int c, int) {
+			return bool(colours[size_t(c)]);
+		});
+		// A blue strip (water, the paperdoll's) has darker and lighter blues
+		// than the flood joins: take any blue next to it.
+		const long n = std::max<long>(1, long(strip.size()));
+		if (sum_b / n > sum_r / n + 60 && sum_b / n > sum_g / n + 60) {
+			grow(masked(), top2, bottom2, [&](int c, int here) {
+				int r1;
+				int g1;
+				int b1;
+				int r2;
+				int g2;
+				int b2;
+				rgb(c, r1, g1, b1);
+				rgb(here, r2, g2, b2);
+				const int d = (r1 - r2) * (r1 - r2) + (g1 - g2) * (g1 - g2) + (b1 - b2) * (b1 - b2);
+				return b1 > r1 + 40 && d < 150 * 150;
+			});
+		}
+		for (int y = 0; y < fh; y++) {
+			for (int x = 0; x < fw; x++) {
+				if (mask[size_t(y * fw + x)]) {
+					top    = std::min(top, y);
+					bottom = std::max(bottom, y);
+				}
+			}
+		}
+		// The strip's border lines: a rim of up to three pixels between the
+		// strip and the outside (nothing of the picture behind it).
+		for (int pass = 0; pass < 3; pass++) {
+			std::vector<int> add;
+			for (int y = 0; y < fh; y++) {
+				for (int x = 0; x < fw; x++) {
+					if (!mask[size_t(y * fw + x)]) {
+						continue;
+					}
+					for (const auto& [dx, dy] : {
+								 std::pair{ 1,  0},
+                                 std::pair{-1,  0},
+                                 std::pair{ 0,  1},
+                                 std::pair{ 0, -1}
+                    }) {
+						const int px = x + dx;
+						const int py = y + dy;
+						const int c  = pix(px, py);
+						if (c == 255 || mask[size_t(py * fw + px)]) {
+							continue;
+						}
+						const int qx = x + 2 * dx;
+						const int qy = y + 2 * dy;
+						if (pix(qx, qy) == 255 || (qx >= 0 && qy >= 0 && qx < fw && qy < fh && mask[size_t(qy * fw + qx)])) {
+							add.push_back(py * fw + px);
+						}
+					}
+				}
+			}
+			for (const int i : add) {
+				mask[size_t(i)] = 1;
+			}
+		}
+		// Thin lines left of the strip's border (up to two pixels thick, with
+		// the outside or the strip on both sides), in and next to its rows.
+		auto gone = [&](int x, int y) {
+			return pix(x, y) == 255 || (x >= 0 && y >= 0 && x < fw && y < fh && mask[size_t(y * fw + x)]);
+		};
+		for (int pass = 0; pass < 4; pass++) {
+			std::vector<int> add;
+			for (int y = std::max(0, top - 2); y <= std::min(fh - 1, bottom + 2); y++) {
+				for (int x = 0; x < fw; x++) {
+					if (gone(x, y)) {
+						continue;
+					}
+					const bool across
+							= (gone(x, y - 1) && (gone(x, y + 1) || gone(x, y + 2))) || (gone(x, y + 1) && gone(x, y - 2));
+					const bool along = (gone(x - 1, y) && (gone(x + 1, y) || gone(x + 2, y))) || (gone(x + 1, y) && gone(x - 2, y));
+					if (across || along) {
+						add.push_back(y * fw + x);
+					}
+				}
+			}
+			for (const int i : add) {
+				mask[size_t(i)] = 1;
+			}
+		}
+		// The picture's own columns: what is left.
+		int keep_l = fw;
+		int keep_r = 0;
+		int erased = 0;
+		for (int y = 0; y < fh; y++) {
+			for (int x = 0; x < fw; x++) {
+				if (mask[size_t(y * fw + x)]) {
+					erased++;
+				} else if (pix(x, y) != 255) {
+					keep_l = std::min(keep_l, x);
+					keep_r = std::max(keep_r, x + 1);
+				}
+			}
+		}
+		// A flood that took most of the picture found no strip.
+		int opaque = 0;
+		for (int y = 0; y < fh; y++) {
+			for (int x = 0; x < fw; x++) {
+				opaque += pix(x, y) != 255;
+			}
+		}
+		if (erased > 0 && keep_r > keep_l && erased * 2 < opaque) {
+			band.top    = top;
+			band.bottom = bottom + 1;
+			band.keep_l = keep_l;
+			band.keep_r = keep_r;
+			band.w      = fw;
+			band.mask   = std::make_shared<const std::vector<unsigned char>>(std::move(mask));
+		}
+	}
+	cache[key] = band;
+	return band;
+}
+
+void Gump_skin::tick_centre(int& dx, int& dy) {
+	dx                = 0;
+	dy                = 0;
+	Shape_frame* tick = game ? ShapeID(game->get_shape("gumps/check"), 0, SF_GUMPS_VGA).get_shape() : nullptr;
+	if (tick) {
+		dx = tick->get_width() / 2 - tick->get_xleft();
+		dy = tick->get_height() / 2 - tick->get_yabove();
+	}
+}
+
+void Gump_skin::erase_band(Image_buffer8* ib, const ShapeID& sid, int hx, int hy, int cx, int cy) {
+	const Art_band band  = find_band(sid, cx, cy);
+	Shape_frame*   frame = sid.get_shape();
+	if (!ib || !frame || band.top < 0 || !band.mask) {
+		return;
+	}
+	const int x0   = hx - frame->get_xleft();
+	const int y0   = hy - frame->get_yabove();
+	const int rows = int(band.mask->size()) / std::max(1, band.w);
+	for (int y = 0; y < rows; y++) {
+		for (int x = 0; x < band.w; x++) {
+			if ((*band.mask)[size_t(y * band.w + x)]) {
+				ib->fill8(255, 1, 1, x0 + x, y0 + y);
+			}
+		}
+	}
+}
 
 TileRect Gump_skin::art_bounds(const ShapeID& sid) {
 	static std::map<std::tuple<int, int, int>, TileRect> cache;

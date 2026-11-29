@@ -1,0 +1,75 @@
+# Options apply as you change them (D1, R5): no OK, Cancel or Apply; a change is in exult.cfg and
+# in effect at once; "Revert changes" puts back everything changed since the window opened; a
+# display-mode change asks "Keep these settings? Reverting in 15 s": No, Esc or no answer goes
+# back, Yes keeps; the X and Esc close without a question. Run with tools/mui/tests/run.sh.
+# timeout: 200
+display 1280 800
+wait 1500
+style modern
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/inventory_group_by none
+open options menus
+wait 400
+expect-no-widget mui.btn.ok
+expect-no-widget mui.btn.cancel
+expect-no-widget mui.btn.apply
+expect-no-widget mui.btn.close
+expect-has mui.btn.revert
+expect-has mui.btn.reset
+expect-widget opt.ui.inventory_group_by 0
+# --- a change applies at once
+select opt.ui.inventory_group_by 2
+wait 400
+expect-config config/gameplay/inventory_group_by container
+select opt.ui.menu_opacity 4
+wait 400
+expect-config config/gameplay/menu_opacity 80
+expect-opacity 80
+# --- Revert changes: both back as they were when the window opened
+click mui.btn.revert
+wait 500
+expect-widget opt.ui.inventory_group_by 0
+expect-widget opt.ui.menu_opacity 8
+expect-config config/gameplay/inventory_group_by companion
+expect-opacity 100
+# --- the X closes without asking, the change stays
+select opt.ui.inventory_group_by 1
+wait 400
+click mui.close
+wait 400
+expect-gump none
+expect-config config/gameplay/inventory_group_by item
+# --- a display change asks to keep it: No goes back
+open options picture/game
+wait 500
+expect-has opt.video.scaling
+note-widget opt.video.scaling
+select-other opt.video.scaling
+wait 600
+expect-widget dialog.text Keep these settings? Reverting in 15 s
+key n
+wait 800
+expect-widget-noted opt.video.scaling
+# --- no answer: back after 15 s
+select-other opt.video.scaling
+wait 600
+expect-widget dialog.text Keep these settings? Reverting in 15 s
+wait 15600
+expect-no-widget dialog.text
+expect-widget-noted opt.video.scaling
+# --- Yes keeps it; Revert changes then puts it back without asking
+select-other opt.video.scaling
+wait 600
+key y
+wait 800
+expect-widget-not-noted opt.video.scaling
+click mui.btn.revert
+wait 800
+expect-no-widget dialog.text
+expect-widget-noted opt.video.scaling
+key escape
+wait 400
+expect-gump none
+set-config config/gameplay/inventory_group_by none
+set-config config/gameplay/menu_opacity none
+quit

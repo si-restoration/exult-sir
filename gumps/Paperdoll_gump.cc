@@ -23,6 +23,10 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Paperdoll_gump.h"
 
 #include "Gump_button.h"
+#include "Gump_skin.h"
+#include "Mui_router.h"
+#include "Mui_widgets.h"
+#include "Mui_window.h"
 #include "actors.h"
 #include "ammoinf.h"
 #include "cheat.h"
@@ -40,6 +44,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "weaponinf.h"
 
 #include <array>
+#include <cmath>
 #include <cstdio>
 
 using std::size_t;
@@ -279,10 +284,113 @@ Paperdoll_gump::~Paperdoll_gump() {
  *  Output: ->button if so.
  */
 
+Checkmark_button* Paperdoll_gump::checkmark() const {
+	for (auto* elem : elems) {
+		if (auto* check = dynamic_cast<Checkmark_button*>(elem)) {
+			return check;
+		}
+	}
+	return nullptr;
+}
+
+/*
+ *  Themed (Enhanced and Modern): the standard title bar above the
+ *  doll, as wide as the doll's frame, with the character's name and the X.
+ */
+
+TileRect Paperdoll_gump::get_rect() const {
+	TileRect r = Gump::get_rect();
+	if (themed && title_h > 0) {
+		r.y -= title_h;
+		r.h += title_h;
+	}
+	return r;
+}
+
+bool Paperdoll_gump::has_point(int sx, int sy) const {
+	if (themed && title_h > 0) {
+		const TileRect art = Gump::get_rect();
+		if (TileRect(art.x, art.y - title_h, art.w, title_h).has_point(sx, sy)) {
+			return true;    // The title bar drags the doll.
+		}
+	}
+	return Gump::has_point(sx, sy);
+}
+
+bool Paperdoll_gump::frame_metrics(Mui_frame_rects& out) const {
+	if (!themed || !last_frame) {
+		return false;
+	}
+	out = *last_frame;
+	return true;
+}
+
+void Paperdoll_gump::paint_skin(Gump_skin& skin) {
+	const Mui_theme& th   = skin.theme();
+	Image_window*    iwin = gwin->get_win();
+	const float      s    = Mui_theme::ui_scale(iwin->get_display_width(), iwin->get_display_height(), Mui::menu_scale());
+	Shape_frame*     art  = get_shape();
+	if (!art) {
+		return;
+	}
+	// The doll's frame: the art without the strip the checkmark sat on.
+	const Checkmark_button* check = checkmark();
+	int                     tdx;
+	int                     tdy;
+	Gump_skin::tick_centre(tdx, tdy);
+	const Gump_skin::Art_band band
+			= check ? Gump_skin::find_band(*this, check->get_x() + art->get_xleft() + tdx, check->get_y() + art->get_yabove() + tdy)
+					: Gump_skin::Art_band();
+	const int             left  = x - art->get_xleft();
+	const int             top   = y - art->get_yabove();
+	const int             bl    = band.top >= 0 ? band.keep_l : 0;
+	const int             br    = band.top >= 0 ? band.keep_r : art->get_width();
+	const TileRect        doll  = skin.to_skin(TileRect(left + bl, top, br - bl, 1));
+	const int             fb    = Mui_window::frame_border(th, s);
+	const int             bar_h = std::max(1, int(std::lround(th.metrics.title_h * s))) + 2 * fb;
+	const TileRect        frame(doll.x, doll.y - bar_h, doll.w, bar_h);
+	const Mui_frame_rects fr = Mui_window::frame_layout(th, s, frame, 0);
+	// Room for the bar above the art, in game pixels.
+	const TileRect one  = skin.to_skin(TileRect(left, top, 1, 1));
+	const int      gpx  = std::max(1, one.h);
+	const int      want = (bar_h + gpx - 1) / gpx;
+	if (want != title_h) {
+		title_h = want;
+		gwin->set_all_dirty();
+	}
+	last_frame = std::make_unique<Mui_frame_rects>(fr);
+	Mui_painter p(skin.painter().get_buf(), th, s);
+	Mui_window::paint_chrome(p, fr, TileRect(0, 0, 0, 0), false);
+	Actor*      actor = container ? container->as_actor() : nullptr;
+	std::string name  = actor ? actor->get_npc_name() : std::string();
+	if (name.empty() && actor) {
+		name = actor->get_name();
+	}
+	Mui_window::paint_title_text(p, fr, name, Mui_font_role::title);
+	Mui_button close_x("mui.close", "", Mui_button::Style::flat);
+	close_x.has_icon         = true;
+	close_x.icon             = Mui_icon::close;
+	close_x.surface_override = th.bevelled() ? th.colour(Mui_colour::frame) : th.colour(Mui_colour::window);
+	close_x.flat_ink         = th.bevelled() ? Mui_colour::title_text : Mui_colour::text;
+	close_x.rect             = fr.close;
+	close_x.paint(p);
+	close_game = skin.to_game(fr.close);
+}
+
 Gump_button* Paperdoll_gump::on_button(
 		int mx, int my    // Point in window.
 ) {
+	if (themed) {
+		// The X in the title bar is the checkmark; the checkmark itself is not shown.
+		Checkmark_button* check = checkmark();
+		if (check && close_game.has_point(mx, my)) {
+			return check;
+		}
+	}
 	Gump_button* btn = Gump::on_button(mx, my);
+	if (btn && themed && btn == checkmark()) {
+		btn = nullptr;
+	}
 	if (btn) {
 		return btn;
 	} else if (heart_button && heart_button->on_button(mx, my)) {
@@ -384,9 +492,29 @@ void Paperdoll_gump::paint() {
 	box.shift(x, y);               // Set box to screen location.
 
 	paint_shape(x, y);
-
-	// Paint red "checkmark".
-	paint_elems();
+	if (skin_pass) {
+		// Themed: the title bar's X closes it; no checkmark or the strip under it.
+		themed = true;
+		if (const Checkmark_button* check = checkmark()) {
+			Shape_frame* f = get_shape();
+			int          tdx;
+			int          tdy;
+			Gump_skin::tick_centre(tdx, tdy);
+			Gump_skin::erase_band(
+					gwin->get_win()->get_ib8(), *this, x, y, check->get_x() + f->get_xleft() + tdx,
+					check->get_y() + f->get_yabove() + tdy);
+		}
+		for (auto* elem : elems) {
+			if (elem && !dynamic_cast<Checkmark_button*>(elem)) {
+				elem->paint();
+			}
+		}
+	} else {
+		themed = false;
+		last_frame.reset();
+		// Paint red "checkmark".
+		paint_elems();
+	}
 
 	// Get the information required about ourself
 	Actor*               actor = container->as_actor();

@@ -36,12 +36,16 @@ class Shape_frame;
  *  Shell of a themed menu screen: a modal gump that paints itself into its
  *  own display-resolution layer (UiLayerMenus) over a translucent scrim.
  *  It draws the frame, title bar, tabs (top or left, per theme), the body
- *  built by the subclass, and a footer with the help line, the Classic: Enhanced/Modern
+ *  built by the subclass, and a footer with the help line, the Enhanced/Modern
  *  theme switch and the page buttons. Dropdown lists and dialogs are
  *  overlays inside the window, not new modal loops.
  */
 class Mui_window : public Modal_gump {
 public:
+	// True while a checkmark tab is laid out (always false now; the self-test asserts it).
+	bool has_tick_tab() const {
+		return tick_rect.w > 0;
+	}
 	/*
 	 *  What kind of screen a window is (docs/modern_ui.md, UI Standard).
 	 *  standard: settings and lists with the full shell. dialog: a small
@@ -149,6 +153,16 @@ public:
 
 	// Test driver access.
 	Mui_widget* find(const std::string& id);
+
+	const std::string& get_title_text() const {
+		return title;
+	}
+
+	// A message of exultmsg.txt, or the English when the id is not there.
+	static std::string message_or(int id, const char* english);
+
+	// Every widget of the window (chrome, body, footer, overlays).
+	std::vector<Mui_widget*> all_widgets() const;
 	bool        widget_rect(const std::string& id, TileRect& r);
 	int         get_layer() const {
 		return layer;
@@ -185,6 +199,43 @@ public:
 	};
 
 	Standard_report check_standard();
+
+	/*
+	 *  The one window frame of the UI Standard (docs/modern_ui.md): the
+	 *  title bar, the X and the search box of every themed window, a
+	 *  Mui_window or a skinned gump (Inventory, list view, paperdoll), in
+	 *  layer (display) pixels. Sizes are the Quest Journal's.
+	 */
+	constexpr static float main_w_ref   = 900;    // Main windows (the Quest Journal).
+	constexpr static float main_h_ref   = 660;
+	constexpr static float dialog_w_ref = 560;    // Dialogs and the game menu.
+	constexpr static float search_w_ref = 320;    // The search box in the title bar.
+	constexpr static float min_hit_ref  = 32;     // Smallest hit target.
+	constexpr static float margin_ref   = 16;     // Kept free at the display edges.
+	constexpr static float button_w_ref = 160;    // Smallest command button in a settings row.
+
+	// Give every command button (secondary, primary, destructive, with text)
+	// under root the standard smallest width, so the buttons of a page line up.
+	static void standard_buttons(Mui_widget& root);
+
+	using Frame_rects = Mui_frame_rects;
+
+	// The title bar of a window whose frame is `frame`; search_ref > 0 puts
+	// a search box of that width (reference pixels) left of the X.
+	static Frame_rects frame_layout(const Mui_theme& th, float scale, const TileRect& frame, float search_ref);
+	// The size of a main window on a layer of lw x lh.
+	static void main_size(int lw, int lh, float scale, int& w, int& h);
+	// The frame border width.
+	static int frame_border(const Mui_theme& th, float scale);
+	// Frame, title bar and the page round `page` as a Mui_window paints
+	// them (for the skinned gumps; page is the body area, layer pixels).
+	// with_page false: only the frame and the title bar (a bar over art, e.g. the paperdoll).
+	static void paint_chrome(Mui_painter& p, const Frame_rects& fr, const TileRect& page, bool with_page = true);
+	// The title text in the title bar.
+	static void paint_title_text(Mui_painter& p, const Frame_rects& fr, const std::string& text, Mui_font_role role);
+
+	// What a test measures of a window's frame (layer pixels).
+	bool frame_metrics(Frame_rects& out) const override;
 
 	// Test driver: pretend the pointer rests on a widget (for tooltips) and
 	// the text of the tooltip showing, if any. A layer pixel (palette index)
@@ -236,7 +287,13 @@ protected:
 		ignore_unused_variable_warning(bar);
 	}
 	virtual float title_bar_width() const {
-		return 320;
+		return search_w_ref;
+	}
+
+	// The id of the row of filters below the title bar, if the window has
+	// one (R3: every window puts it in the same place).
+	virtual std::string filter_row_id() const {
+		return std::string();
 	}
 	virtual void on_cancel() {
 		finish();
@@ -269,21 +326,31 @@ protected:
 	void request_cancel();
 
 	// The standard footers. Settings: "Reset page" link at the left, then
-	// Cancel, Apply, OK. Choice: No/Yes, or Cancel/OK when ok_cancel.
-	// Action: the verb buttons the screen adds first, then Close. The
-	// confirming button is the primary one (the danger colour when
-	// destructive), always last.
+	// Cancel, Apply, OK. Live: "Reset page", then "Revert changes".
+	// Choice: No/Yes, or Cancel/OK when ok_cancel. Action: only the verb
+	// buttons the screen adds (the X and Esc close). The confirming button
+	// is the primary one (the danger colour when destructive), always last.
 	enum class Footer_kind {
 		settings,
+		live,    // Changes apply at once: Reset page, Revert changes (Options).
 		yes_no,
 		ok_cancel,
-		action
+		action    // Only the screen's own verbs: the X and Esc close.
 	};
+
+	// The live footer's "Revert changes" and whether there is anything to revert.
+	virtual void on_revert() {}
+
+	virtual bool can_revert() const {
+		return false;
+	}
 	void add_standard_buttons(Mui_box& footer, Footer_kind kind, bool destructive = false);
+
 	// Preferred window size in reference pixels; height 0 = fit content.
+	// Main windows: the Quest Journal's size (UI Standard).
 	virtual void preferred_size(float& w, float& h) const {
-		w = 1120;
-		h = 660;
+		w = main_w_ref;
+		h = main_h_ref;
 	}
 	// Hint shown in the help line when nothing is hovered or focused.
 	virtual std::string default_help() const;
@@ -292,9 +359,10 @@ protected:
 		return true;
 	}
 
-	// The checkmark tab of the gump look (not on small dialogs).
+	// The checkmark tab of round 1 is gone in Enhanced and Modern: the X is the only
+	// close control. Nothing overrides this; Classic gumps never use Mui_window.
 	virtual bool show_tick_tab() const {
-		return true;
+		return false;
 	}
 	// Adjust a private copy of the loaded theme (e.g. the cheat window's red
 	// accent and sidebar tabs); called before each build after a theme load.
@@ -345,6 +413,7 @@ private:
 	Mui_widget*                      tip_owner      = nullptr;
 	bool                             pos_loaded     = false;
 	TileRect                   frame_rect{0, 0, 0, 0};    // Whole window.
+	Frame_rects                      frame_rects;               // Its title bar, X and search box.
 	TileRect                   title_rect{0, 0, 0, 0};
 	TileRect                   tabs_rect{0, 0, 0, 0};
 	TileRect                   body_rect{0, 0, 0, 0};
@@ -390,6 +459,7 @@ private:
 	std::string         tooltip_for(const Mui_widget* w) const;
 	void                reset_position();
 	void paint_gump_box(Mui_painter& p, const TileRect& r);
+	static void         paint_gump_box_on(Mui_painter& p, const Mui_theme& th, const TileRect& r);
 	void paint_tick_tab(Mui_painter& p);
 	static Shape_frame* tick_tab_shape();
 	void paint_overlay(Mui_painter& p, Overlay& o);
@@ -447,7 +517,7 @@ protected:
 	}
 
 	void preferred_size(float& w, float& h) const override {
-		w = 560;
+		w = dialog_w_ref;
 		h = 0;
 	}
 
@@ -455,9 +525,6 @@ protected:
 		return false;
 	}
 
-	bool show_tick_tab() const override {
-		return false;
-	}
 
 public:
 	Screen_kind screen_kind() const override {

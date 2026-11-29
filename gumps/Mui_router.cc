@@ -46,7 +46,7 @@ namespace Mui {
 		// Reading does not create the key; classic is the default.
 		config->value("config/gameplay/menu_style", style, "classic");
 		if (style == "classic_enhanced") {
-			// Alias of the stored value "ultima" (shown as Classic: Enhanced).
+			// Alias of the stored value "ultima" (shown as Enhanced).
 			return "ultima";
 		}
 		return style.empty() ? std::string("classic") : style;
@@ -107,7 +107,7 @@ namespace Mui {
 		return true;
 	}
 
-	bool open_journey_log(bool* restored) {
+	bool open_journey_log(bool* restored, int mode) {
 		if (restored) {
 			*restored = false;
 		}
@@ -115,7 +115,10 @@ namespace Mui {
 			return false;
 		}
 		Game_window*       gwin = Game_window::get_instance();
-		Mui_journey_window log;
+		Mui_journey_window log(
+				mode == 1   ? Mui_journey_window::Mode::save_only
+				: mode == 2 ? Mui_journey_window::Mode::load_only
+							: Mui_journey_window::Mode::both);
 		gwin->get_gump_man()->do_modal_gump(&log, Mouse::hand);
 		gwin->set_all_dirty();
 		if (restored) {

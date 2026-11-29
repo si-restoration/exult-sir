@@ -191,14 +191,14 @@ config/audio/midi/win32_device|int|-1|-1..64|restart|Windows MIDI output device 
 config/audio/midi/*|string|||restart|A setting of one MIDI device (see the MIDI settings in Audio options).
 
 # --- Gameplay ----------------------------------------------------------------
-config/gameplay/menu_style|enum|classic|classic,ultima,modern|now|Look of the game menu, Options, Journey Log and cheat screens: classic gumps or a themed window, ultima is shown as Classic: Enhanced and classic_enhanced is accepted as an alias (Menu style on the UI page of Options). A mod theme name also works.
+config/gameplay/menu_style|enum|classic|classic,ultima,modern|now|Look of the game menu, Options, Save / Load and cheat screens: classic gumps or a themed window, ultima is shown as Enhanced and classic_enhanced is accepted as an alias (Menu style on the UI page of Options). A mod theme name also works.
 config/gameplay/menu_scale|int|100|50..200|now|Size of the themed menus in percent. 100 grows with the shorter side of the screen, so a wide screen gets the same size as a 16:9 one of the same height.
 config/gameplay/menu_opacity|int|100|60..100|now|How solid the themed windows are, in percent. The frame and background fade; text and controls stay solid. 100 is fully solid.
 config/gameplay/options_tree|string|||now|Which groups of the themed Options tree are open and which one is selected: the open group ids, then ">" and the selected id. Written when Options closes; missing opens Picture & Window > Window.
 config/gameplay/inventory_group_by|enum|companion|companion,item,container|now|How the themed party inventory first groups its tree: by companion, by kind of item or by container (Group party inventory by, Menus & Conversations in Options).
 config/gameplay/conversation_scale|int|100|50..400|now|Size of the themed conversation panel in percent, on top of its display-based size. The Options page offers 75, 90, 100, 110 and 125. Read when a conversation starts.
-config/gameplay/menu_journey_view|enum|grid|grid,list|now|How the themed Journey Log shows the saves: as cards with screenshots (grid) or as a list.
-config/gameplay/menu_journey_sort|enum|newest|newest,oldest,name,day|now|Order of the saves in the themed Journey Log: newest first, oldest first, by name, or furthest in-game day first.
+config/gameplay/menu_journey_view|enum|grid|grid,list|now|How the themed Save / Load window shows the saves: as cards with screenshots (grid) or as a list.
+config/gameplay/menu_journey_sort|enum|newest|newest,oldest,name,day|now|Order of the saves in the themed Save / Load window: newest first, oldest first, by name, or furthest in-game day first.
 config/gameplay/dialogue_style|enum|follow|follow,classic,ultima,modern|now|Look of conversations: follow the menu style, the classic faces and text, or a themed screen. A mod theme name also works.
 config/gameplay/quest_journal_show_all|bool|no||now|List every quest in the Quest Journal, also those the Avatar has not heard of (spoilers). Needs a quests.txt in the mod or game data.
 config/gameplay/dialogue_text_size|enum|normal|small,normal,large|now|Text size on the themed conversation screen.
@@ -210,7 +210,7 @@ config/gameplay/skip_intro|bool|no||restart|Black Gate: skip the opening scene w
 config/gameplay/extended_intro|bool|yes||now|Serpent Isle: play the longer opening of the Exult version.
 config/gameplay/fonts|enum|original|original,serif,disabled|restart|Fonts for game text: the original fonts, Exult's serif fonts, or none (disabled; plain ASCII text).
 config/gameplay/language|enum||en,fr,de,es,|restart|Language of Exult's own messages and of translated game text. Empty uses the game's language.
-config/gameplay/container_view|enum|picture|picture,list,modern|now|Open backpacks, bags and chests as the original picture (Classic), as a list with names, quantities and weights (Classic: Lists), or in the Modern inventory screen filtered to the bag. Spellbooks, locked chests and containers off the party stay the picture.
+config/gameplay/container_view|enum|picture|picture,list,modern|now|Open backpacks, bags and chests as the original picture (Classic), as a list with names, quantities and weights and the standard title bar (Enhanced), or in the Modern inventory screen filtered to the bag. Spellbooks, locked chests and containers off the party stay the picture.
 config/gameplay/bg_paperdolls|bool|yes||restart|Black Gate: use Serpent Isle style paperdolls (needs Serpent Isle installed).
 config/gameplay/facestats|int|-1|-1..3|now|Party portraits with status bars: -1 off, 0 left, 1 middle, 2 right, 3 vertical.
 config/gameplay/textbackground|int|-1|-1..16|now|Background behind game text: -1 none, 0 to 16 one of the colours offered in Display options.

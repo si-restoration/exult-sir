@@ -1,0 +1,77 @@
+# mod: uicq
+# timeout: 300
+# One look per kind of control (R6) and a clear +/- (R7): in Options (a page of each control
+# kind), Cheats and the Doctor, in both styles, every button, toggle, segmented control, dropdown,
+# slider and text field is the control height, command buttons are at least the standard width and
+# toggles are one width; every tree (Options, Cheats, Quest Journal, party inventory) has the one
+# +/- box size. Run with tools/mui/tests/run.sh.
+display 1280 800
+wait 1500
+inv-gump free-avatar
+pause-world on
+inv-party 1 2
+inv-gather 1 2
+set-config config/gameplay/menu_opacity none
+style modern
+open options
+wait 500
+expect-control-metrics
+expect-tree-box options.tree
+close
+wait 300
+open options gameplay/combat
+wait 500
+expect-control-metrics
+close
+wait 300
+open options sound
+wait 500
+expect-control-metrics
+close
+wait 300
+open options picture/window
+wait 500
+expect-control-metrics
+close
+wait 300
+open cheats
+wait 500
+expect-control-metrics
+expect-tree-box cheats.tree
+close
+wait 300
+open doctor
+wait 500
+expect-control-metrics
+close
+wait 300
+open quests
+wait 500
+expect-control-metrics
+expect-tree-box quests.tree
+close
+wait 300
+inv-gump open
+wait 400
+inv-gump expect-tree-box
+inv-gump close
+style ultima
+wait 300
+open options gameplay/combat
+wait 500
+expect-control-metrics
+expect-tree-box options.tree
+close
+wait 300
+open cheats
+wait 500
+expect-control-metrics
+close
+wait 300
+inv-gump open
+wait 400
+inv-gump expect-tree-box
+inv-gump close
+style modern
+pause-world off
+quit

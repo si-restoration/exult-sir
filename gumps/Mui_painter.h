@@ -53,9 +53,26 @@ enum class Mui_align {
  *  an 8-bit layer buffer at display resolution. Every primitive clips to
  *  the current clip rectangle.
  */
+// A text drawn while Mui_painter::font_audit is set: its role and size.
+struct Mui_font_use {
+	Mui_font_role role;
+	int           px;
+};
+
 class Mui_painter {
 public:
 	Mui_painter(Image_buffer8* buf, const Mui_theme& theme, float scale);
+
+	// Test hook (font audit, R4): while set, every text drawn records its
+	// role and size here. Null (no cost) otherwise.
+	static std::vector<Mui_font_use>* font_audit;
+
+	// Record a text of this role at this size (when the audit runs).
+	static void note_font(Mui_font_role role, int px) {
+		if (font_audit) {
+			font_audit->push_back({role, px});
+		}
+	}
 
 	Image_buffer8* get_buf() const {
 		return buf;

@@ -42,6 +42,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <SDL3/SDL.h>
 
 #include <algorithm>
+#include <cstring>
 #include <iostream>
 #include <map>
 #include <typeinfo>
@@ -341,6 +342,8 @@ void Mui_window::rebuild_now() {
 	body_box = box.get();
 	body     = std::make_unique<Mui_scroll_view>(std::move(box), "mui.body");
 	build(*body_box);
+	// One command button size in every window's body (R6).
+	standard_buttons(*body_box);
 	// Tabs.
 	const auto labels = tab_labels();
 	tabs.reset();
@@ -385,6 +388,7 @@ void Mui_window::rebuild_now() {
 	footer    = std::make_unique<Mui_box>(Mui_box::Dir::horizontal, "mui.footer");
 	footer->add<Mui_spacer>(0, true);
 	build_footer(*footer);
+	standard_buttons(*footer);
 	for (Mui_widget* w : roots()) {
 		w->attach(this);
 	}
@@ -426,7 +430,7 @@ void Mui_window::layout_all() {
 	float       wref;
 	float       href;
 	preferred_size(wref, href);
-	const int fb      = stone ? p.px(m.unit * 1.5f) : p.px(m.border);
+	const int fb      = frame_border(*theme_ptr, scale);
 	const int title_h = p.px(m.title_h);
 	// No footer strip when a window has no page buttons (only the spacer).
 	const int  foot_h    = footer->get_children().size() > 1 ? p.px(m.footer_h) : 0;
@@ -436,7 +440,8 @@ void Mui_window::layout_all() {
 	const int  tabs_h    = tabs && !left_tabs ? p.px(m.tab_h) : 0;
 	const int  side_w    = left_tabs ? p.px(sidebar ? sidebar_width() : theme_ptr->sidebar_width) : 0;
 	int        w         = std::min(p.px(wref), layer_w - 2 * margin);
-	int        h;
+	ignore_unused_variable_warning(stone);
+	int h;
 	if (href > 0) {
 		h = std::min(p.px(href), layer_h - 2 * margin);
 	} else {
@@ -472,8 +477,9 @@ void Mui_window::layout_all() {
 			tick_rect       = TileRect(frame_rect.x + fb - tab_w, frame_rect.y + frame_rect.h - fb - tab_h, tab_w, tab_h);
 		}
 	}
-	const TileRect in(frame_rect.x + fb, frame_rect.y + fb, frame_rect.w - 2 * fb, frame_rect.h - 2 * fb);
-	title_rect  = TileRect(in.x, in.y, in.w, title_h);
+	frame_rects       = frame_layout(*theme_ptr, scale, frame_rect, title_bar ? title_bar_width() : 0);
+	const TileRect in = frame_rects.inner;
+	title_rect        = frame_rects.title;
 	footer_rect = TileRect(in.x, in.y + in.h - foot_h, in.w, foot_h);
 	help_rect   = TileRect(in.x, footer_rect.y - help_h, in.w, help_h);
 	int top     = title_rect.y + title_h;
@@ -514,12 +520,10 @@ void Mui_window::layout_all() {
 	footer->surface_override       = stone ? page_bg : chrome_bg;
 	help_line->surface_override    = stone ? page_bg : chrome_bg;
 	body->surface_override         = page_bg;
-	const int cb                   = p.px(m.control_h);
-	close_button->rect = TileRect(title_rect.x + title_rect.w - cb - pad / 2, title_rect.y + (title_h - cb) / 2, cb, cb);
+	close_button->rect             = frame_rects.close;
 	if (title_bar) {
-		const int tw                = std::min(p.px(title_bar_width()), title_rect.w / 2);
 		title_bar->surface_override = chrome_bg;
-		title_bar->rect             = TileRect(close_button->rect.x - pad / 2 - tw, title_rect.y + (title_h - cb) / 2, tw, cb);
+		title_bar->rect             = frame_rects.search;
 		title_bar->layout(p);
 	}
 	help_line->rect = TileRect(help_rect.x + pad, help_rect.y, help_rect.w - 2 * pad, help_rect.h);
@@ -547,10 +551,13 @@ Shape_frame* Mui_window::tick_tab_shape() {
 }
 
 void Mui_window::paint_gump_box(Mui_painter& p, const TileRect& r) {
+	paint_gump_box_on(p, *theme_ptr, r);
+}
+
+void Mui_window::paint_gump_box_on(Mui_painter& p, const Mui_theme& th, const TileRect& r) {
 	// As Modal_gump's procedural background: a black outline round a brown
 	// body with a light top-left and dark bottom-right edge, at full
 	// resolution.
-	const auto& th = *theme_ptr;
 	const int   ol = std::max(1, p.px(1.5f));
 	p.fill_rect(r, 0);
 	TileRect body(r.x + ol, r.y + ol, r.w - 2 * ol, r.h - 2 * ol);
@@ -630,11 +637,129 @@ void Mui_window::paint_title(Mui_painter& p) {
 	const auto& th       = *theme_ptr;
 	const auto& m        = th.metrics;
 	const uint8 title_bg = th.bevelled() ? th.colour(Mui_colour::frame) : th.colour(Mui_colour::window);
-	TileRect    tr(
-            title_rect.x + p.px(m.gap * 2), title_rect.y,
-            title_rect.w - p.px(m.gap * 4) - close_button->rect.w - (title_bar ? title_bar->rect.w + p.px(m.gap * 2) : 0),
-            title_rect.h);
-	p.text_in_idx(title, tr, title_font(), th.colour(Mui_colour::title_text), title_bg, Mui_align::left);
+	ignore_unused_variable_warning(m);
+	p.text_in_idx(title, frame_rects.text, title_font(), th.colour(Mui_colour::title_text), title_bg, Mui_align::left);
+}
+
+/*
+ *  The one window frame.
+ */
+
+int Mui_window::frame_border(const Mui_theme& th, float scale) {
+	const auto& m = th.metrics;
+	const float r = th.bevelled() ? m.unit * 1.5f : m.border;
+	return r <= 0 ? 0 : std::max(1, int(std::lround(r * scale)));
+}
+
+Mui_window::Frame_rects Mui_window::frame_layout(const Mui_theme& th, float scale, const TileRect& frame, float search_ref) {
+	auto px = [scale](float ref) {
+		return ref <= 0 ? 0 : std::max(1, int(std::lround(ref * scale)));
+	};
+	const auto& m = th.metrics;
+	Frame_rects r;
+	r.theme           = &th;
+	r.scale           = scale;
+	r.frame           = frame;
+	r.fb              = frame_border(th, scale);
+	r.pad             = px(m.gap * 2);
+	const int fb      = r.fb;
+	const int pad     = r.pad;
+	r.inner           = TileRect(frame.x + fb, frame.y + fb, frame.w - 2 * fb, frame.h - 2 * fb);
+	const int title_h = px(m.title_h);
+	r.title           = TileRect(r.inner.x, r.inner.y, r.inner.w, title_h);
+	const int cb      = px(m.control_h);
+	r.close           = TileRect(r.title.x + r.title.w - cb - pad / 2, r.title.y + (title_h - cb) / 2, cb, cb);
+	r.search          = TileRect(0, 0, 0, 0);
+	if (search_ref > 0) {
+		const int tw = std::min(px(search_ref), r.title.w / 2);
+		r.search     = TileRect(r.close.x - pad / 2 - tw, r.title.y + (title_h - cb) / 2, tw, cb);
+	}
+	r.text = TileRect(
+			r.title.x + px(m.gap * 2), r.title.y,
+			r.title.w - px(m.gap * 4) - r.close.w - (r.search.w > 0 ? r.search.w + px(m.gap * 2) : 0), r.title.h);
+	return r;
+}
+
+void Mui_window::standard_buttons(Mui_widget& root) {
+	std::vector<Mui_widget*> all;
+	root.collect(all);
+	for (Mui_widget* w : all) {
+		auto* b = dynamic_cast<Mui_button*>(w);
+		if (b && b->style != Mui_button::Style::flat && !b->text.empty()) {
+			b->min_w = std::max(b->min_w, button_w_ref);
+		}
+	}
+}
+
+void Mui_window::main_size(int lw, int lh, float scale, int& w, int& h) {
+	auto px = [scale](float ref) {
+		return std::max(1, int(std::lround(ref * scale)));
+	};
+	const int margin = px(margin_ref);
+	w                = std::min(px(main_w_ref), lw - 2 * margin);
+	h                = std::min(px(main_h_ref), lh - 2 * margin);
+}
+
+void Mui_window::paint_title_text(Mui_painter& p, const Frame_rects& fr, const std::string& text, Mui_font_role role) {
+	const Mui_theme& th       = *fr.theme;
+	const uint8      title_bg = th.bevelled() ? th.colour(Mui_colour::frame) : th.colour(Mui_colour::window);
+	p.text_in_idx(text, fr.text, role, th.colour(Mui_colour::title_text), title_bg, Mui_align::left);
+}
+
+void Mui_window::paint_chrome(Mui_painter& p, const Frame_rects& fr, const TileRect& page_body, bool with_page) {
+	const Mui_theme& th         = *fr.theme;
+	const auto&      m          = th.metrics;
+	const TileRect&  frame_rect = fr.frame;
+	if (th.bevelled()) {
+		const TileRect& in = fr.inner;
+		if (th.frame_stone) {
+			p.texture_stone(
+					frame_rect, th.colour(Mui_colour::frame), th.colour(Mui_colour::frame_light), th.colour(Mui_colour::frame_dark),
+					th.colour(Mui_colour::window));
+			p.bevel(frame_rect, std::max(1, p.px(2)), th.colour(Mui_colour::frame_light), th.colour(Mui_colour::frame_dark));
+			TileRect rule = in;
+			rule.enlarge(std::max(1, p.px(2)));
+			p.frame_rect(rule, std::max(1, p.px(1.5f)), th.colour(Mui_colour::accent));
+		} else {
+			paint_gump_box_on(p, th, frame_rect);
+		}
+		TileRect page(in.x, fr.title.y + fr.title.h, in.w, 0);
+		page.h = in.y + in.h - page.y;
+		if (!with_page) {
+			return;
+		}
+		if (th.panel_parchment) {
+			p.texture_parchment(page, th.colour(Mui_colour::panel), th.colour(Mui_colour::panel), th.colour(Mui_colour::panel_alt));
+		} else {
+			p.fill_rect(page, th.colour(Mui_colour::panel));
+		}
+		p.bevel(page, std::max(1, p.px(2)), th.colour(Mui_colour::frame_dark), th.colour(Mui_colour::frame_light));
+	} else {
+		const int rad = p.px(m.radius * 2);
+		p.rounded_fill(frame_rect, rad, th.colour(Mui_colour::window));
+		p.rounded_frame(frame_rect, rad, std::max(1, p.px(m.border)), th.colour(Mui_colour::frame));
+		if (!with_page) {
+			return;
+		}
+		p.hline(frame_rect.x + rad, fr.title.y + fr.title.h - 1, frame_rect.w - 2 * rad, th.colour(Mui_colour::frame));
+		TileRect page = page_body;
+		page.enlarge(p.px(m.gap));
+		p.rounded_fill(page, p.px(m.radius), th.colour(Mui_colour::panel));
+	}
+}
+
+bool Mui_window::frame_metrics(Frame_rects& out) const {
+	if (frame_rects.theme == nullptr) {
+		return false;
+	}
+	out = frame_rects;
+	TileRect fr(0, 0, 0, 0);
+	if (!filter_row_id().empty() && const_cast<Mui_window*>(this)->widget_rect(filter_row_id(), fr)) {
+		// Where the row is with the body scrolled to the top (a small display may scroll it).
+		fr.y += body ? body->scroll : 0;
+		out.filters = fr;
+	}
+	return true;
 }
 
 void Mui_window::paint_overlay(Mui_painter& p, Overlay& o) {
@@ -885,6 +1010,14 @@ Mui_widget* Mui_window::hit_widget(int x, int y) const {
 		}
 	}
 	return nullptr;
+}
+
+std::vector<Mui_widget*> Mui_window::all_widgets() const {
+	std::vector<Mui_widget*> out;
+	for (Mui_widget* w : roots()) {
+		w->collect(out);
+	}
+	return out;
 }
 
 Mui_widget* Mui_window::find(const std::string& want) {
@@ -1417,10 +1550,36 @@ void Mui_window::add_standard_buttons(Mui_box& footer, Footer_kind kind, bool de
 			});
 		});
 		break;
-	case Footer_kind::action:
-		footer.add<Mui_button>("mui.btn.close", Strings::Close(), Mui_button::Style::primary, cancel_with);
+	case Footer_kind::live: {
+		// Settings that apply as they change (D1): "Reset page" at the left,
+		// "Revert changes" at the right; the X and Esc close.
+		auto* reset = new Mui_button("mui.btn.reset", Strings::ResetPage(), Mui_button::Style::flat, [this] {
+			post([this] {
+				on_reset_page();
+			});
+		});
+		footer.insert_widget(0, std::unique_ptr<Mui_widget>(reset));
+		auto* revert = footer.add<Mui_button>(
+				"mui.btn.revert", message_or(0x10C4, "Revert changes"), Mui_button::Style::secondary, [this] {
+					post([this] {
+						on_revert();
+					});
+				});
+		revert->help    = message_or(0x10C5, "Puts back every setting you changed since this window opened.");
+		revert->enabled = can_revert();
 		break;
 	}
+	case Footer_kind::action:
+		// The X and Esc close (UI Standard): no Close button.
+		ignore_unused_variable_warning(cancel_with);
+		break;
+	}
+}
+
+std::string Mui_window::message_or(int id, const char* english) {
+	// Ids past the end of the message file read "Missing String".
+	const char* text = get_text_msg(unsigned(id) - unsigned(msg_file_start));
+	return text && *text && std::strcmp(text, "Missing String") != 0 ? std::string(text) : std::string(english);
 }
 
 void Mui_window::reset_position() {
@@ -1622,8 +1781,14 @@ bool Mui_dialog_window::ask_number(int minv, int maxv, int step, int defval, boo
 
 std::string Mui_dialog_window::countdown_text() const {
 	// As Countdown_gump: the question, then the whole seconds left.
-	const int left = std::max(0, timeout * 1000 - int(SDL_GetTicks() - start_time));
-	return text + " " + std::to_string(left / 1000) + "...";
+	// The question, then "Reverting in N s" with the whole seconds left.
+	const int   left = std::max(0, timeout * 1000 - int(SDL_GetTicks() - start_time));
+	std::string tail = message_or(0x10C7, "Reverting in %d s");
+	const auto  at   = tail.find("%d");
+	if (at != std::string::npos) {
+		tail.replace(at, 2, std::to_string((left + 999) / 1000));
+	}
+	return text + " " + tail;
 }
 
 void Mui_dialog_window::build(Mui_box& body) {

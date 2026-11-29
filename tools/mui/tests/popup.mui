@@ -1,0 +1,119 @@
+# Open lists take the clicks (R8): in the party inventory, every entry of the Group by and Sort
+# lists can be clicked (James could only pick the first two Group by entries; the third went to
+# the item under it), and while a list is open a click anywhere else only closes it: nothing
+# under it is selected or picked up. Real mouse clicks through the engine. Run with run.sh.
+display 1280 800
+wait 2500
+inv-gump free-avatar
+inv-party 1 2
+inv-gather 1 2
+inv-clear 0
+inv-clear 1
+inv-clear 2
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new sword 599 0 1 bag:pack
+inv-new bow 597 0 1 bag:pack
+inv-new arrows 722 0 30 bag:pack
+inv-new gold 644 0 100 bag:pack
+inv-new key 641 0 1 bag:bag
+inv-new bread 377 0 1 bag:bag
+inv-new shield 543 0 1 npc:0
+inv-new dagger 594 0 1 npc:1
+set-config config/gameplay/inventory_group_by none
+style modern
+inv-gump open
+wait 500
+inv-gump select none
+# --- Group by: each entry, the third included, sets the grouping
+inv-gump click group
+wait 200
+inv-gump expect-list open
+inv-gump click group-entry 2
+wait 300
+inv-gump expect-group container
+inv-gump expect-list closed
+inv-gump expect-selected none
+inv-gump expect-open yes
+inv-gump click group
+wait 200
+inv-gump click group-entry 1
+wait 300
+inv-gump expect-group item
+inv-gump expect-selected none
+inv-gump click group
+wait 200
+inv-gump click group-entry 0
+wait 300
+inv-gump expect-group companion
+inv-gump expect-selected none
+# --- a click outside the open list closes it and does nothing else
+inv-gump click group
+wait 200
+inv-gump click row pack
+wait 300
+inv-gump expect-list closed
+inv-gump expect-selected none
+inv-gump expect-group companion
+# --- Sort: every entry; the same key again reverses it
+inv-gump click sort
+wait 200
+inv-gump click sort-entry 3
+wait 300
+inv-gump expect-sort quantity asc
+inv-gump click sort
+wait 200
+inv-gump click sort-entry 3
+wait 300
+inv-gump expect-sort quantity desc
+inv-gump click sort
+wait 200
+inv-gump click sort-entry 1
+wait 300
+inv-gump expect-sort weight asc
+inv-gump click sort
+wait 200
+inv-gump click sort-entry 2
+wait 300
+inv-gump expect-sort who asc
+inv-gump click sort
+wait 200
+inv-gump click sort-entry 0
+wait 300
+inv-gump expect-sort name asc
+inv-gump expect-selected none
+# --- an action's list (Give): an entry works, a click outside only closes it
+inv-gump select sword
+wait 200
+inv-gump click action give
+wait 300
+inv-gump expect-popup 1
+inv-gump click row bow
+wait 300
+inv-gump expect-popup 0
+inv-gump expect-selected sword
+inv-gump click action give
+wait 300
+inv-gump click popup 0
+wait 400
+inv-gump expect-popup 0
+# --- the same in Enhanced
+style ultima
+wait 400
+inv-gump select none
+inv-gump click group
+wait 200
+inv-gump click group-entry 2
+wait 300
+inv-gump expect-group container
+inv-gump expect-selected none
+inv-gump click group
+wait 200
+inv-gump click group-entry 0
+wait 300
+inv-gump expect-group companion
+inv-gump close
+wait 300
+style modern
+set-config config/gameplay/inventory_group_by none
+quit

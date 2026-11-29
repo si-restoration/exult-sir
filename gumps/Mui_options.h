@@ -24,6 +24,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_options_model.h"
 #include "Mui_window.h"
 
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -65,6 +66,8 @@ protected:
 	void on_cancel() override;
 	void on_apply() override;
 	void on_reset_page() override;
+	void on_revert() override;
+	bool can_revert() const override;
 	bool has_changes() const override;
 
 	bool apply_failed() const override {
@@ -84,6 +87,8 @@ private:
 	std::string                         search;
 	std::string                         highlight;    // Control id of a found row.
 	bool                                failed = false;    // The last apply did not write everything.
+	// The value of every row when the window opened, per page (for Revert changes).
+	std::vector<std::map<std::string, int>> open_values;
 
 	void                       create_models();
 	std::vector<Mui_tree_node> tree_nodes() const;
@@ -99,7 +104,8 @@ private:
 	void                       build_advanced(Mui_box& body);
 	bool                       matches(const Model& m, const Row& r, const std::string& needle) const;
 	void                       change(int tab, const std::string& id, int index, bool defer_rebuild);
-	void                       apply_all();
+	// keep_seconds: the display page's keep countdown (0: none, for a revert).
+	void                       apply_all(int keep_seconds = 15);
 	bool                       group_changed(const std::string& id) const;
 	void                       jump_to(int tab, const std::string& id);
 	void                       jump_to_key(const std::string& path);

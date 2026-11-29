@@ -38,34 +38,34 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include <array>
 #include <cctype>
 #include <cstdlib>
+#include <cstring>
 #include <map>
 #include <optional>
 #include <sstream>
 #include <string>
 
 namespace {
-	// exultmsg.txt id of the "Everything" label; the others follow in tab order.
-	constexpr int label_msg_first = 0xE40;
-
 	struct Tab_name {
 		const char* key;
 		const char* english;
+		int         msg;    // exultmsg.txt id of the label.
 	};
 
 	// In Inv_tab order.
 	constexpr std::array<Tab_name, Inv_categories::tab_count> tab_names{
 			{
-             {"all", "Everything"},
-             {"weapons", "Weapons"},
-             {"armour", "Armour"},
-             {"ammo", "Ammo"},
-             {"food", "Food"},
-             {"reagents", "Reagents"},
-             {"keys", "Keys"},
-             {"valuables", "Valuables"},
-             {"books", "Books"},
-             {"quest", "Quest items"},
-             {"other", "Other"},
+             {"all", "Everything", 0xE40},
+             {"weapons", "Weapons", 0xE41},
+             {"armour", "Armour", 0xE42},
+             {"ammo", "Ammo", 0xE43},
+             {"food", "Food", 0xE44},
+             {"reagents", "Reagents", 0xE45},
+             {"keys", "Keys", 0xE46},
+             {"valuables", "Valuables", 0xE47},
+             {"tools", "Tools", 0x10C0},
+             {"books", "Books", 0xE48},
+             {"quest", "Quest items", 0xE49},
+             {"other", "Other", 0xE4A},
 			 }
     };
 
@@ -264,8 +264,9 @@ const char* Inv_categories::label(Inv_tab tab) {
 	if (i < 0 || i >= tab_count) {
 		return "";
 	}
-	const char* text = get_text_msg(unsigned(label_msg_first + i - msg_file_start));
-	return text && *text ? text : tab_names[size_t(i)].english;
+	// Ids past the end of the message file read "Missing String": use the English.
+	const char* text = get_text_msg(unsigned(tab_names[size_t(i)].msg - msg_file_start));
+	return text && *text && std::strcmp(text, "Missing String") != 0 ? text : tab_names[size_t(i)].english;
 }
 
 bool Inv_categories::table_lookup(int shape, int frame, Inv_tab& tab) {
@@ -306,6 +307,12 @@ Inv_tab Inv_categories::from_engine_data(int shape, int frame) {
 	}
 	if (is_worn_slot(ready)) {
 		return Inv_tab::armour;
+	}
+	// A light source that is not a weapon or worn is a tool (the torch, which
+	// can be swung, is listed as a tool by the tables; a fire sword stays a
+	// weapon and the Helm of Light armour).
+	if (inf.has_light_info()) {
+		return Inv_tab::tools;
 	}
 	if (inf.get_shape_class() == Shape_info::spellbook) {
 		return Inv_tab::books;

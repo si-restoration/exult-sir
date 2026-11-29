@@ -29,6 +29,10 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Gump_button.h"
 #include "Gump_manager.h"
 #include "Gump_skin.h"
+#include "Mui_router.h"
+#include "Mui_widgets.h"
+#include "Mui_window.h"
+#include "actors.h"
 #include "cheat.h"
 #include "contain.h"
 #include "exult_flx.h"
@@ -178,6 +182,18 @@ void Container_list_gump::set_picture() {
 	const int          w     = frame ? frame->get_width() : 0;
 	pic_x                    = picture_left(layout, w) + (frame ? frame->get_xleft() : 0);
 	pic_y                    = layout.pic_top + (frame ? frame->get_yabove() : 0);
+	if (themed && frame) {
+		// Themed: the picture (without the strip its checkmark sat on) is
+		// centred under the list window.
+		const TileRect       art    = Gump_skin::art_bounds(background);
+		const Panel_box      pb     = panel_box(layout, art.x, art.y, art.w, art.h);
+		const Gump_skin_band band   = picture_band();
+		const int            body_l = band.top >= 0 ? band.keep_l : 0;
+		const int            body_r = band.top >= 0 ? band.keep_r : w;
+		pic_x                       = pb.x + pb.w / 2 - (body_l + body_r) / 2 + frame->get_xleft();
+	}
+	check_dx = checkx;
+	check_dy = checky;
 	area.shift(pic_x, pic_y);
 	object_area = area;
 	check->set_pos(pic_x + checkx, pic_y + checky);
@@ -220,7 +236,8 @@ Gump* Container_list_gump::clone(Container_game_object* cont, int initx, int ini
  */
 
 TileRect Container_list_gump::get_rect() const {
-	TileRect           rect(x, y, total_w(layout), layout.bg_height);
+	const int          extra = themed ? title_extra : 0;
+	TileRect           rect(x, y - extra, total_w(layout), layout.bg_height + extra);
 	const Shape_frame* frame = get_shape();
 	if (frame) {
 		rect = rect.add(
@@ -391,9 +408,11 @@ void Container_list_gump::paint() {
 		paint_art();
 		return;
 	}
-	if (close_rect.w > 0) {
-		// No longer themed: the checkmark goes back to its picture.
+	if (close_rect.w > 0 || themed) {
+		// No longer themed: the checkmark and the picture go back to their places.
 		close_rect = TileRect(0, 0, 0, 0);
+		themed     = false;
+		last_frame.reset();
 		set_picture();
 	}
 	paint_background();
@@ -564,6 +583,14 @@ bool Container_list_gump::themable() const {
 void Container_list_gump::paint_art() {
 	if (get_shape()) {
 		paint_shape(x + pic_x, y + pic_y);
+		// The strip the checkmark sat on goes: the X is in the title bar.
+		const Shape_frame* f = get_shape();
+		int                tdx;
+		int                tdy;
+		Gump_skin::tick_centre(tdx, tdy);
+		Gump_skin::erase_band(
+				gwin->get_win()->get_ib8(), *this, x + pic_x, y + pic_y, check_dx + f->get_xleft() + tdx,
+				check_dy + f->get_yabove() + tdy);
 	}
 	gwin->set_painted();
 	list->sync_rows();
@@ -611,52 +638,80 @@ namespace {
  */
 
 void Container_list_gump::paint_skin(Gump_skin& skin) {
+	if (!themed) {
+		themed = true;
+		set_picture();    // Centred under the list window.
+		gwin->set_all_dirty();
+	}
+	// The themed view (title bar, centred picture) may reach past the
+	// display where the picture view fitted: keep it on screen (R11).
+	if (isOffscreen(true)) {
+		set_pos();
+		gwin->set_all_dirty();
+	}
 	// The panel covers the art's opaque pixels, not the transparent margin
-	// and roller ends, so its frame stays on screen.
-	const TileRect  art = Gump_skin::art_bounds(background);
-	const Panel_box pb  = panel_box(layout, art.x, art.y, art.w, art.h);
-	const TileRect  panel(x + pb.x, y + pb.y, pb.w, pb.h);
-	const TileRect  none(0, 0, 0, 0);
+	// and roller ends; the standard title bar sits on its top (UI Standard),
+	// the panel growing upwards when the bar would reach the arrows' row.
+	const Mui_theme& th   = skin.theme();
+	Image_window*    iwin = gwin->get_win();
+	const float      s    = Mui_theme::ui_scale(iwin->get_display_width(), iwin->get_display_height(), Mui::menu_scale());
+	const TileRect   art  = Gump_skin::art_bounds(background);
+	const Panel_box  pb   = panel_box(layout, art.x, art.y, art.w, art.h);
+	const TileRect   panel0(x + pb.x, y + pb.y, pb.w, pb.h);
+	{
+		const Mui_frame_rects probe = Mui_window::frame_layout(th, s, skin.to_skin(panel0), 0);
+		const int             limit = skin.to_skin(TileRect(x, y + layout.nav_y - 2, 1, 1)).y;
+		const int             over  = probe.title.y + probe.title.h - limit;
+		const TileRect        one   = skin.to_skin(TileRect(x, y, 1, 1));
+		const int             gpx   = std::max(1, one.h);    // Skin pixels per game pixel.
+		const int             want  = over > 0 ? (over + gpx - 1) / gpx : 0;
+		if (want != title_extra) {
+			title_extra = want;
+			gwin->set_all_dirty();
+		}
+	}
+	const TileRect        panel(panel0.x, panel0.y - title_extra, panel0.w, panel0.h + title_extra);
+	const Mui_frame_rects fr = Mui_window::frame_layout(th, s, skin.to_skin(panel), 0);
+	const TileRect        none(0, 0, 0, 0);
 	if (!skin.base_valid(panel, none, none)) {
-		skin.panel(panel, none);
+		Mui_painter bp(skin.base_buffer(), th, s);
+		const int   top = fr.title.y + fr.title.h;
+		Mui_window::paint_chrome(
+				bp, fr,
+				TileRect(fr.inner.x + fr.pad, top + fr.pad, fr.inner.w - 2 * fr.pad, fr.inner.y + fr.inner.h - top - 2 * fr.pad));
 		skin.store_base();
 	}
-
-	// The X: the checkmark's button moves to the panel's top right corner.
+	last_frame      = std::make_unique<Mui_frame_rects>(fr);
+	skin.role_fonts = true;    // One font scale in the window (R4).
+	Mui_painter p(skin.painter().get_buf(), th, s);
+	// The title bar: the container's name and the one X (the checkmark's button moves under it).
+	Mui_window::paint_title_text(p, fr, title_text(), Mui_font_role::title);
 	{
+		close_rect         = skin.to_game(fr.close);
 		const TileRect cur = check->get_rect();
-		const int      xs  = std::max(11, std::max(cur.w, cur.h));
-		close_rect         = TileRect(panel.x + panel.w - xs - 6, panel.y + 6, xs, xs);
-		const int dx       = close_rect.x + (close_rect.w - cur.w) / 2 - cur.x;
-		const int dy       = close_rect.y + (close_rect.h - cur.h) / 2 - cur.y;
+		const int      dx  = close_rect.x + (close_rect.w - cur.w) / 2 - cur.x;
+		const int      dy  = close_rect.y + (close_rect.h - cur.h) / 2 - cur.y;
 		if (dx || dy) {
 			check->set_pos(check->get_x() + dx, check->get_y() + dy);
 		}
-		skin.close_control(close_rect, check->is_pushed(), true);
-	}
-	// Title centred between the arrows, with a rule under it.
-	const int         tx    = x + layout.title_x;
-	const int         ty    = y + layout.title_y;
-	const int         tw    = layout.title_w;
-	const std::string title = container ? Dynamic_list_widget::display_name(container) : std::string();
-	const TileRect    title_r(tx + 14, ty - 2, std::max(0, tw - 28), 12);
-	skin.text(
-			title, tx + tw / 2, ty - 2, 2, 0, layout.title_font, Mui_font_role::heading, Mui_colour::text, Mui_colour::panel,
-			&title_r);
-	if (tw > 8) {
-		skin_rule(skin, tx + 4, tw - 8, ty + 8, Mui_colour::accent);
+		Mui_button close_x("mui.close", "", Mui_button::Style::flat);
+		close_x.has_icon         = true;
+		close_x.icon             = Mui_icon::close;
+		close_x.surface_override = th.bevelled() ? th.colour(Mui_colour::frame) : th.colour(Mui_colour::window);
+		close_x.flat_ink         = th.bevelled() ? Mui_colour::title_text : Mui_colour::text;
+		close_x.rect             = fr.close;
+		close_x.paint(p);
 	}
 
 	// The dotted divider between the columns.
-	Mui_painter& p     = skin.painter();
-	const uint8  dark  = skin.theme().colour(Mui_colour::frame_dark);
-	const int    thick = std::max(1, p.px(1.5f));
+	const uint8 dark  = skin.theme().colour(Mui_colour::frame_dark);
+	const int   thick = std::max(1, skin.painter().px(1.5f));
 	for (int dy = layout.divider_y0; dy < layout.divider_y1; dy++) {
 		if (dy % 3) {
 			TileRect r = skin.to_skin(TileRect(x + layout.divider_x, y + dy, 1, 1));
 			r.x += (r.w - std::min(r.w, thick)) / 2;
 			r.w = std::min(r.w, thick);
-			p.fill_rect(r, dark);
+			skin.painter().fill_rect(r, dark);
 		}
 	}
 
@@ -699,6 +754,58 @@ void Container_list_gump::paint_skin(Gump_skin& skin) {
 			skin.arrow(button->get_rect(), left ? Mui_icon::arrow_left : Mui_icon::arrow_right, button->is_pushed());
 		}
 	}
+}
+
+Gump_skin_band Container_list_gump::picture_band() const {
+	const Shape_frame* f = get_shape();
+	if (!f) {
+		return {};
+	}
+	int tdx;
+	int tdy;
+	Gump_skin::tick_centre(tdx, tdy);
+	const Gump_skin::Art_band b = Gump_skin::find_band(*this, check_dx + f->get_xleft() + tdx, check_dy + f->get_yabove() + tdy);
+	return {b.top, b.bottom, b.keep_l, b.keep_r};
+}
+
+bool Container_list_gump::frame_metrics(Mui_frame_rects& out) const {
+	if (!themed || !last_frame) {
+		return false;
+	}
+	out = *last_frame;
+	return true;
+}
+
+std::string Container_list_gump::title_text() const {
+	if (!container) {
+		return std::string();
+	}
+	std::string  name = Dynamic_list_widget::display_name(container);
+	Game_object* up   = container->get_owner();
+	while (up && !up->as_actor()) {
+		up = up->get_owner();
+	}
+	Actor* who = up ? up->as_actor() : nullptr;
+	if (who && (who == gwin->get_main_actor() || who->get_flag(Obj_flags::in_party))) {
+		std::string n = who->get_npc_name();
+		name          = (n.empty() ? who->get_name() : n) + ": " + name;
+	}
+	return name;
+}
+
+bool Container_list_gump::picture_centres(int& picture_cx, int& window_cx) const {
+	const Shape_frame* frame = get_shape();
+	if (!themed || !last_frame || !skin || !frame) {
+		return false;
+	}
+	const Gump_skin_band band   = picture_band();
+	const int            body_l = band.top >= 0 ? band.keep_l : 0;
+	const int            body_r = band.top >= 0 ? band.keep_r : frame->get_width();
+	const int            left   = x + pic_x - frame->get_xleft();
+	const TileRect       body   = skin->to_skin(TileRect(left + body_l, y + pic_y, body_r - body_l, 1));
+	picture_cx                  = body.x + body.w / 2;
+	window_cx                   = last_frame->frame.x + last_frame->frame.w / 2;
+	return true;
 }
 
 Gump_button* Container_list_gump::on_button(int mx, int my) {

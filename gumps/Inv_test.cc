@@ -23,6 +23,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "Inv_test.h"
 
 #include "Configuration.h"
+#include "Container_list_gump.h"
 #include "Gump.h"
 #include "Gump_manager.h"
 #include "Gump_skin.h"
@@ -37,6 +38,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "flags.h"
 #include "gamemap.h"
 #include "gamewin.h"
+#include "misc_buttons.h"
 #include "mouse.h"
 #include "party.h"
 #include "shapeid.h"
@@ -44,10 +46,12 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "shapevga.h"
 #include "tqueue.h"
 
+#include <cmath>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <map>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -108,6 +112,12 @@ namespace {
 			if (inf.has_armor_info()) {
 				classes.push_back(Inv_tab::armour);
 			}
+			// Things you use (a torch, a shovel) may have weapon data and still be tools.
+			Inv_tab listed = Inv_tab::other;
+			if (!classes.empty()
+				&& (inf.has_light_info() || (Inv_categories::table_lookup(shape, -1, listed) && listed == Inv_tab::tools))) {
+				classes.push_back(Inv_tab::tools);
+			}
 			if (classes.empty()) {
 				continue;
 			}
@@ -164,7 +174,7 @@ namespace {
 		std::cout << "MUI-TEST info inv-list wrote " << path << std::endl;
 	}
 
-	// inv-new LABEL SHAPE FRAME QTY npc:N|bag:LABEL
+	// inv-new LABEL SHAPE FRAME QTY npc:N|bag:LABEL|world
 	void make_item(std::istringstream& args) {
 		std::string label;
 		std::string where;
@@ -187,6 +197,13 @@ namespace {
 			added = actor->add(obj.get(), true, false);
 		} else if (Container_game_object* bag = bag_of(where)) {
 			added = bag->add(obj.get(), true, false);
+		} else if (where == "world") {
+			// On the ground two tiles east of the Avatar (a cupboard, a chest).
+			if (Actor* avatar = Game_window::get_instance()->get_main_actor()) {
+				const Tile_coord t = avatar->get_tile();
+				obj->move(t.tx + 2, t.ty, t.tz);
+				added = obj->get_cx() != 255;
+			}
 		}
 		labels[label] = obj;
 		report(added, "inv-new " + label + " in " + where, added ? "added" : "not added");
@@ -509,6 +526,72 @@ namespace {
 			}
 			return;
 		}
+		if (sub == "open-shape") {
+			// open-shape bag:LABEL SHAPE: the bag's gump with another gump shape (gump_info tests).
+			std::string spec;
+			int         shape = -1;
+			args >> spec >> shape;
+			if (Container_game_object* bag = bag_of(spec)) {
+				gm->add_gump(bag, shape);
+			} else {
+				fail("unknown bag");
+			}
+			return;
+		}
+		if (sub == "expect-tick") {
+			// expect-tick SPEC yes|no: the open gump closes by a tick (its checkmark,
+			// or the themed skin's tick), not by an X.
+			std::string spec;
+			std::string want;
+			args >> spec >> want;
+			Gump* cg = Inv_test::gump_of(spec);
+			if (!cg) {
+				fail("no gump " + spec);
+				return;
+			}
+			gwin->set_all_dirty();
+			gwin->paint();
+			bool has_check = false;
+			for (auto* elem : cg->get_elems()) {
+				has_check = has_check || dynamic_cast<Checkmark_button*>(elem) != nullptr;
+			}
+			const bool tick = has_check && (!cg->skin || cg->skin->drew_tick());
+			report(tick == (want == "yes"), "inv-gump tick " + spec + " " + want,
+				   !has_check ? "no checkmark"
+				   : tick     ? "tick"
+							  : "drawn as an X");
+			return;
+		}
+		if (sub == "expect-picture-centred" || sub == "expect-list-title") {
+			// expect-picture-centred bag:LABEL: the themed list view's picture is centred under
+			// its window (1 pixel). expect-list-title bag:LABEL TEXT: its title bar text.
+			std::string spec;
+			args >> spec;
+			auto* lg = dynamic_cast<Container_list_gump*>(Inv_test::gump_of(spec));
+			if (!lg) {
+				fail("no list view " + spec);
+				return;
+			}
+			gwin->set_all_dirty();
+			gwin->paint();
+			if (sub == "expect-list-title") {
+				std::string text;
+				std::getline(args, text);
+				const auto b = text.find_first_not_of(' ');
+				text         = b == std::string::npos ? std::string() : text.substr(b);
+				report(lg->title_text() == text, "inv-gump list title " + text, lg->title_text());
+				return;
+			}
+			int pc = 0;
+			int wc = 0;
+			if (!lg->picture_centres(pc, wc)) {
+				fail("not themed");
+				return;
+			}
+			report(std::abs(pc - wc) <= 1, "inv-gump picture centred " + spec,
+				   "picture " + std::to_string(pc) + " window " + std::to_string(wc));
+			return;
+		}
 		if (sub == "close-classic") {
 			std::string spec;
 			args >> spec;
@@ -815,6 +898,82 @@ namespace {
 				std::cout << "MUI-TEST info inv-gump act " << rest << " -> " << (last_result.ok ? "ok" : "fail") << ' '
 						  << Inv_names::fail_name(last_result.reason) << std::endl;
 			}
+		} else if (sub == "expect-tree-box") {
+			// The sidebar tree's +/- box is the shared size (Mui_tree::box_size of a row).
+			const Mui_tree* t = g->get_tree();
+			gwin->set_all_dirty();
+			gwin->paint();
+			const int row  = std::max(1, int(std::lround(32 * g->ui_scale())));
+			const int want = Mui_tree::box_size(row);
+			report(t && t->get_box_px() == want, "inv-gump tree-box " + std::to_string(want),
+				   t ? std::to_string(t->get_box_px()) : "no tree");
+		} else if (sub == "expect-focus-walk") {
+			// Tab alone reaches search, Group by, Sort, the tree, the list and the X, and comes round.
+			std::set<std::string> seen;
+			const auto            start = g->get_focus();
+			for (int i = 0; i < 8; i++) {
+				g->key_for_test(SDLK_TAB);
+				seen.insert(Inventory_gump::focus_name(g->get_focus()));
+				if (g->get_focus() == start) {
+					break;
+				}
+			}
+			std::string missing;
+			for (const char* want : {"search", "group", "sort", "tree", "list", "close"}) {
+				if (!seen.count(want)) {
+					missing += std::string(" ") + want;
+				}
+			}
+			report(missing.empty() && g->get_focus() == start, "inv-gump focus-walk",
+				   missing.empty() ? "did not come round" : missing);
+		} else if (sub == "key") {
+			// key NAME: a key to the screen as it would get it (tab, return, escape, up, down, left, right, space).
+			std::string name;
+			args >> name;
+			const SDL_Keycode k = name == "tab"      ? SDLK_TAB
+								  : name == "return" ? SDLK_RETURN
+								  : name == "escape" ? SDLK_ESCAPE
+								  : name == "up"     ? SDLK_UP
+								  : name == "down"   ? SDLK_DOWN
+								  : name == "left"   ? SDLK_LEFT
+								  : name == "right"  ? SDLK_RIGHT
+													 : SDLK_SPACE;
+			g->key_for_test(k);
+		} else if (sub == "expect-min-hit-size") {
+			// Every control is at least the minimum hit target (32 reference pixels, 24 display pixels).
+			gwin->set_all_dirty();
+			gwin->paint();
+			const int   min = std::max(24, int(std::lround(32 * g->ui_scale())) - 1);
+			std::string small;
+			const auto  rects = g->focus_rects();
+			for (const auto& [id, r] : rects) {
+				if (r.w < min || r.h < min) {
+					small += " " + id + " " + std::to_string(r.w) + "x" + std::to_string(r.h);
+				}
+			}
+			report(small.empty() && !rects.empty(), "inv-gump min-hit-size " + std::to_string(min), small);
+		} else if (sub == "expect-list") {
+			// expect-list open|closed: the Group by or Sort list.
+			std::string want;
+			args >> want;
+			report(g->group_list_open() == (want == "open"), "inv-gump list " + want, g->group_list_open() ? "open" : "closed");
+		} else if (sub == "expect-sort") {
+			// expect-sort KEY asc|desc
+			std::string key;
+			std::string dir;
+			args >> key >> dir;
+			const Inv_sort s   = g->get_sort();
+			const char*    got = s == Inv_sort::name     ? "name"
+								 : s == Inv_sort::weight ? "weight"
+								 : s == Inv_sort::who    ? "who"
+														 : "quantity";
+			const bool     ok  = key == got && (dir == "desc") == g->is_descending();
+			report(ok, "inv-gump sort " + key + " " + dir, std::string(got) + (g->is_descending() ? " desc" : " asc"));
+		} else if (sub == "expect-focus") {
+			std::string want;
+			args >> want;
+			report(want == Inventory_gump::focus_name(g->get_focus()), "inv-gump focus " + want,
+				   Inventory_gump::focus_name(g->get_focus()));
 		} else if (sub == "expect-popup") {
 			int want = 0;
 			args >> want;
@@ -838,6 +997,9 @@ namespace {
 				hit.arg  = std::atoi(arg.c_str());
 			} else if (what == "sort") {
 				hit.kind = Inventory_gump::Kind::sort;
+			} else if (what == "sort-entry") {
+				hit.kind = Inventory_gump::Kind::sort_entry;
+				hit.arg  = std::atoi(arg.c_str());
 			} else if (what == "tab") {
 				Inv_tab tab;
 				if (!inv_tab_from(arg, tab)) {
@@ -980,6 +1142,14 @@ namespace {
 		}
 	}
 }    // namespace
+
+Gump* Inv_test::gump_of(const std::string& spec) {
+	Gump_manager* gm = Game_window::get_instance()->get_gump_man();
+	if (spec == "inventory") {
+		return gm->find_inventory();
+	}
+	return classic_gump(spec);
+}
 
 bool Inv_test::run(const std::string& cmd, const std::string& rest) {
 	if (cmd.compare(0, 4, "inv-") != 0 && cmd.compare(0, 11, "expect-inv-") != 0) {

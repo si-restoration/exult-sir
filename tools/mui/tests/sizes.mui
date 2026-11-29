@@ -1,0 +1,685 @@
+# mod: uicq
+# timeout: 600
+# One window frame and one window size (R1, R2, R11, R13): at 960x600, 1146x480 and 1280x800 (the
+# Steam Deck), in Enhanced (ultima) and Modern, at Menu size 100 (and 150 at 960x600), every window
+# has the Quest Journal's title bar to the pixel: its height and top, the X's size and place, the
+# title's inset, and the search box's size and place where the window has search (frame-metrics-same).
+# The main windows (Options, Save / Load, Cheats, Doctor, the party inventory) are within 5% of the
+# Journal's size and fit on the display; dialogs, the game menu, the list view and the paperdoll
+# share the title bar. Written out per size by hand-run loops; run with tools/mui/tests/run.sh.
+wait 1500
+inv-gump free-avatar
+pause-world on
+inv-party 1 2
+inv-gather 1 2
+inv-clear 0
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new sword 599 0 1 bag:bag
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/inventory_group_by none
+inv-gump container-view list
+# ===== ultima 960x600 Menu size 100
+display 960 600
+wait 600
+style ultima
+set-config config/gameplay/menu_scale 100
+wait 300
+open quests
+wait 500
+expect-frame-metrics search
+expect-frame-on-screen
+frame-metrics-store journal
+close
+wait 300
+open options
+wait 500
+expect-frame-metrics search
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open journey
+wait 500
+expect-frame-metrics search
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open cheats
+wait 500
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open doctor
+wait 500
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open menu
+wait 400
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-frame-on-screen
+close
+wait 300
+open shell-demo
+wait 300
+ask Really do it?
+wait 400
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-frame-on-screen
+key n
+wait 300
+close
+wait 300
+inv-gump open
+wait 500
+expect-frame-metrics inventory search
+frame-metrics-same journal inventory
+expect-window-size-near journal 5 inventory
+inv-gump expect-on-screen
+inv-gump close
+wait 300
+inv-gump open-classic bag:bag
+wait 400
+expect-frame-metrics bag:bag nosearch
+frame-metrics-same journal bag:bag
+inv-gump close-classic bag:bag
+wait 200
+inv-gump open-classic npc:0
+wait 400
+expect-frame-metrics npc:0 nosearch
+frame-metrics-same journal npc:0
+inv-gump close-classic npc:0
+wait 200
+# ===== ultima 1146x480 Menu size 100
+display 1146 480
+wait 600
+style ultima
+set-config config/gameplay/menu_scale 100
+wait 300
+open quests
+wait 500
+expect-frame-metrics search
+expect-frame-on-screen
+frame-metrics-store journal
+close
+wait 300
+open options
+wait 500
+expect-frame-metrics search
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open journey
+wait 500
+expect-frame-metrics search
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open cheats
+wait 500
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open doctor
+wait 500
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open menu
+wait 400
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-frame-on-screen
+close
+wait 300
+open shell-demo
+wait 300
+ask Really do it?
+wait 400
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-frame-on-screen
+key n
+wait 300
+close
+wait 300
+inv-gump open
+wait 500
+expect-frame-metrics inventory search
+frame-metrics-same journal inventory
+expect-window-size-near journal 5 inventory
+inv-gump expect-on-screen
+inv-gump close
+wait 300
+inv-gump open-classic bag:bag
+wait 400
+expect-frame-metrics bag:bag nosearch
+frame-metrics-same journal bag:bag
+inv-gump close-classic bag:bag
+wait 200
+inv-gump open-classic npc:0
+wait 400
+expect-frame-metrics npc:0 nosearch
+frame-metrics-same journal npc:0
+inv-gump close-classic npc:0
+wait 200
+# ===== ultima 1280x800 Menu size 100
+display 1280 800
+wait 600
+style ultima
+set-config config/gameplay/menu_scale 100
+wait 300
+open quests
+wait 500
+expect-frame-metrics search
+expect-frame-on-screen
+frame-metrics-store journal
+close
+wait 300
+open options
+wait 500
+expect-frame-metrics search
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open journey
+wait 500
+expect-frame-metrics search
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open cheats
+wait 500
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open doctor
+wait 500
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open menu
+wait 400
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-frame-on-screen
+close
+wait 300
+open shell-demo
+wait 300
+ask Really do it?
+wait 400
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-frame-on-screen
+key n
+wait 300
+close
+wait 300
+inv-gump open
+wait 500
+expect-frame-metrics inventory search
+frame-metrics-same journal inventory
+expect-window-size-near journal 5 inventory
+inv-gump expect-on-screen
+inv-gump close
+wait 300
+inv-gump open-classic bag:bag
+wait 400
+expect-frame-metrics bag:bag nosearch
+frame-metrics-same journal bag:bag
+inv-gump close-classic bag:bag
+wait 200
+inv-gump open-classic npc:0
+wait 400
+expect-frame-metrics npc:0 nosearch
+frame-metrics-same journal npc:0
+inv-gump close-classic npc:0
+wait 200
+# ===== ultima 960x600 Menu size 150
+display 960 600
+wait 600
+style ultima
+set-config config/gameplay/menu_scale 150
+wait 300
+open quests
+wait 500
+expect-frame-metrics search
+expect-frame-on-screen
+frame-metrics-store journal
+close
+wait 300
+open options
+wait 500
+expect-frame-metrics search
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open journey
+wait 500
+expect-frame-metrics search
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open cheats
+wait 500
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open doctor
+wait 500
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open menu
+wait 400
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-frame-on-screen
+close
+wait 300
+open shell-demo
+wait 300
+ask Really do it?
+wait 400
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-frame-on-screen
+key n
+wait 300
+close
+wait 300
+inv-gump open
+wait 500
+expect-frame-metrics inventory search
+frame-metrics-same journal inventory
+expect-window-size-near journal 5 inventory
+inv-gump expect-on-screen
+inv-gump close
+wait 300
+inv-gump open-classic bag:bag
+wait 400
+expect-frame-metrics bag:bag nosearch
+frame-metrics-same journal bag:bag
+inv-gump close-classic bag:bag
+wait 200
+inv-gump open-classic npc:0
+wait 400
+expect-frame-metrics npc:0 nosearch
+frame-metrics-same journal npc:0
+inv-gump close-classic npc:0
+wait 200
+# ===== modern 960x600 Menu size 100
+display 960 600
+wait 600
+style modern
+set-config config/gameplay/menu_scale 100
+wait 300
+open quests
+wait 500
+expect-frame-metrics search
+expect-frame-on-screen
+frame-metrics-store journal
+close
+wait 300
+open options
+wait 500
+expect-frame-metrics search
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open journey
+wait 500
+expect-frame-metrics search
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open cheats
+wait 500
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open doctor
+wait 500
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open menu
+wait 400
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-frame-on-screen
+close
+wait 300
+open shell-demo
+wait 300
+ask Really do it?
+wait 400
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-frame-on-screen
+key n
+wait 300
+close
+wait 300
+inv-gump open
+wait 500
+expect-frame-metrics inventory search
+frame-metrics-same journal inventory
+expect-window-size-near journal 5 inventory
+inv-gump expect-on-screen
+inv-gump close
+wait 300
+inv-gump open-classic bag:bag
+wait 400
+expect-frame-metrics bag:bag nosearch
+frame-metrics-same journal bag:bag
+inv-gump close-classic bag:bag
+wait 200
+inv-gump open-classic npc:0
+wait 400
+expect-frame-metrics npc:0 nosearch
+frame-metrics-same journal npc:0
+inv-gump close-classic npc:0
+wait 200
+# ===== modern 1146x480 Menu size 100
+display 1146 480
+wait 600
+style modern
+set-config config/gameplay/menu_scale 100
+wait 300
+open quests
+wait 500
+expect-frame-metrics search
+expect-frame-on-screen
+frame-metrics-store journal
+close
+wait 300
+open options
+wait 500
+expect-frame-metrics search
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open journey
+wait 500
+expect-frame-metrics search
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open cheats
+wait 500
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open doctor
+wait 500
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open menu
+wait 400
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-frame-on-screen
+close
+wait 300
+open shell-demo
+wait 300
+ask Really do it?
+wait 400
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-frame-on-screen
+key n
+wait 300
+close
+wait 300
+inv-gump open
+wait 500
+expect-frame-metrics inventory search
+frame-metrics-same journal inventory
+expect-window-size-near journal 5 inventory
+inv-gump expect-on-screen
+inv-gump close
+wait 300
+inv-gump open-classic bag:bag
+wait 400
+expect-frame-metrics bag:bag nosearch
+frame-metrics-same journal bag:bag
+inv-gump close-classic bag:bag
+wait 200
+inv-gump open-classic npc:0
+wait 400
+expect-frame-metrics npc:0 nosearch
+frame-metrics-same journal npc:0
+inv-gump close-classic npc:0
+wait 200
+# ===== modern 1280x800 Menu size 100
+display 1280 800
+wait 600
+style modern
+set-config config/gameplay/menu_scale 100
+wait 300
+open quests
+wait 500
+expect-frame-metrics search
+expect-frame-on-screen
+frame-metrics-store journal
+close
+wait 300
+open options
+wait 500
+expect-frame-metrics search
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open journey
+wait 500
+expect-frame-metrics search
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open cheats
+wait 500
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open doctor
+wait 500
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open menu
+wait 400
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-frame-on-screen
+close
+wait 300
+open shell-demo
+wait 300
+ask Really do it?
+wait 400
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-frame-on-screen
+key n
+wait 300
+close
+wait 300
+inv-gump open
+wait 500
+expect-frame-metrics inventory search
+frame-metrics-same journal inventory
+expect-window-size-near journal 5 inventory
+inv-gump expect-on-screen
+inv-gump close
+wait 300
+inv-gump open-classic bag:bag
+wait 400
+expect-frame-metrics bag:bag nosearch
+frame-metrics-same journal bag:bag
+inv-gump close-classic bag:bag
+wait 200
+inv-gump open-classic npc:0
+wait 400
+expect-frame-metrics npc:0 nosearch
+frame-metrics-same journal npc:0
+inv-gump close-classic npc:0
+wait 200
+# ===== modern 960x600 Menu size 150
+display 960 600
+wait 600
+style modern
+set-config config/gameplay/menu_scale 150
+wait 300
+open quests
+wait 500
+expect-frame-metrics search
+expect-frame-on-screen
+frame-metrics-store journal
+close
+wait 300
+open options
+wait 500
+expect-frame-metrics search
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open journey
+wait 500
+expect-frame-metrics search
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open cheats
+wait 500
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open doctor
+wait 500
+frame-metrics-same journal
+expect-window-size-near journal 5
+expect-frame-on-screen
+close
+wait 300
+open menu
+wait 400
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-frame-on-screen
+close
+wait 300
+open shell-demo
+wait 300
+ask Really do it?
+wait 400
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-frame-on-screen
+key n
+wait 300
+close
+wait 300
+inv-gump open
+wait 500
+expect-frame-metrics inventory search
+frame-metrics-same journal inventory
+expect-window-size-near journal 5 inventory
+inv-gump expect-on-screen
+inv-gump close
+wait 300
+inv-gump open-classic bag:bag
+wait 400
+expect-frame-metrics bag:bag nosearch
+frame-metrics-same journal bag:bag
+inv-gump close-classic bag:bag
+wait 200
+inv-gump open-classic npc:0
+wait 400
+expect-frame-metrics npc:0 nosearch
+frame-metrics-same journal npc:0
+inv-gump close-classic npc:0
+wait 200
+# --- put the test settings back
+display 1280 800
+set-config config/gameplay/menu_scale none
+set-config config/gameplay/inventory_group_by none
+inv-gump container-view picture
+style modern
+pause-world off
+quit

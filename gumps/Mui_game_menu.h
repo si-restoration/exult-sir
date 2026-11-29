@@ -39,7 +39,7 @@ protected:
 	void build(Mui_box& body) override;
 
 	void preferred_size(float& w, float& h) const override {
-		w = 440;
+		w = dialog_w_ref;    // The dialog size of the UI Standard.
 		h = 0;
 	}
 

@@ -45,6 +45,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
+#include <cstring>
 #include <map>
 #include <set>
 #include <sstream>
@@ -388,7 +389,7 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		group_by.config_default = "companion";
 		rows.insert(rows.begin() + 6, std::move(group_by));
 		// Run-time TrueType fonts for the themed menus (feature/runtime-ttf).
-		rows.push_back(row("ttf", -1, 0x10C0, 0x10C1, "config/video/ttf/enabled"));
+		rows.push_back(row("ttf", -1, 0x10D0, 0x10D1, "config/video/ttf/enabled"));
 		rows.back().native_key = rows.back().keys;
 		break;
 	}
@@ -604,7 +605,7 @@ void Mui_options_model::load_native() {
 		} else if (r.id == "ttf") {
 			cur             = Mui_fonts::get().ttf_enabled() ? "yes" : "no";
 			r.native_values = {"no", "yes"};
-			r.choices       = {msg(0x10C2), msg(0x10C3)};
+			r.choices       = {msg(0x10D2), msg(0x10D3)};
 		} else if (r.id == "menu_scale") {
 			cur = std::to_string(Mui::menu_scale());
 			std::vector<int> pcts = {75, 90, 100, 110, 125, 150};
@@ -947,17 +948,24 @@ bool Mui_options_model::apply_config_rows() {
 	return shaded;
 }
 
-void Mui_options_model::apply() {
+void Mui_options_model::apply(int keep_seconds) {
 	const bool  shaded = apply_config_rows();
 	Modal_gump* g      = gump.get();
 	switch (which) {
-	case Tab::video:
-		static_cast<VideoOptions_gump*>(g)->save_settings();
+	case Tab::video: {
+		// Options applies a display change at once and asks to keep it (D1).
+		auto* video          = static_cast<VideoOptions_gump*>(g);
+		video->keep_timeout  = keep_seconds;
+		const char* question = get_text_msg(0x10C6 - msg_file_start);
+		video->keep_question
+				= question && *question && std::strcmp(question, "Missing String") != 0 ? question : "Keep these settings?";
+		video->save_settings();
 		// The settings may have been kept or rolled back by the countdown:
 		// start again from what is now in effect.
 		gump.reset();
 		create();
 		break;
+	}
 	case Tab::audio: {
 		auto* audio = static_cast<AudioOptions_gump*>(g);
 		audio->save_settings();

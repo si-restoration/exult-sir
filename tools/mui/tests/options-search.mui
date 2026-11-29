@@ -82,7 +82,10 @@ expect-tree options.tree sound open
 expect-tree options.tree sound/music selected
 expect-tree options.tree lighting open
 expect-has opt.audio.looping
-click mui.btn.cancel
+# The two toggles applied at once (D1); Revert changes puts them back, the X closes.
+click mui.btn.revert
+wait 500
+click mui.close
 wait 300
 expect-config config/audio/enabled no
 expect-config config/gameplay/options_tree advanced controls lighting picture sound > sound/music
