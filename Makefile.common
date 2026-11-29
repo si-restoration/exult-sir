@@ -219,6 +219,9 @@ GUMPS_OBJS:= \
 	gumps/Gump_widget.o \
 	gumps/Gump_ToggleButton.o \
 	gumps/ShortcutBar_gump.o \
+	gumps/Tools_model.o \
+	gumps/Quick_slots.o \
+	gumps/Mui_tools_bar.o \
 	gumps/ItemMenu_gump.o \
 	gumps/Jawbone_gump.o \
 	gumps/misc_buttons.o \

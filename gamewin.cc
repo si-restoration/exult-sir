@@ -39,6 +39,7 @@
 #include "Gump.h"
 #include "Gump_manager.h"
 #include "ItemMenu_gump.h"
+#include "Mui_tools_bar.h"
 #include "Notebook_gump.h"
 #include "ShortcutBar_gump.h"
 #include "actions.h"
@@ -962,6 +963,7 @@ void Game_window::clear_world(bool restoremapedit) {
 	Monster_actor::delete_all();    // To be safe, del. any still around.
 	Notebook_gump::clear();
 	Quest_log::get_instance().clear();
+	Mui_tools_bar::slot_store().clear_all();
 	main_actor   = nullptr;
 	camera_actor = nullptr;
 	num_npcs1    = 0;
@@ -1148,6 +1150,9 @@ void Game_window::set_camera_actor(Actor* a) {
 		emulate_cache(camera_actor->get_chunk(), main_actor->get_chunk());
 	}
 	camera_actor       = a;
+	if (g_shortcutBar) {
+		g_shortcutBar->set_changed();    // The Tools bar follows the camera's character.
+	}
 	const Tile_coord t = a->get_tile();
 	set_scrolls(t);    // Set scrolling around position,
 	// and read in map there.
@@ -1439,6 +1444,7 @@ void Game_window::write(bool nopaint) {
 	usecode->write();          // Usecode.dat (party, global flags).
 	Notebook_gump::write();    // Write out journal.
 	Quest_log::get_instance().write();    // Quest journal state (if the game has quests).
+	Mui_tools_bar::save_slots();          // Quick slots (only when the Tools bar is on and a slot is set).
 	write_gwin();              // Write our data.
 	write_saveinfo(!nopaint);
 }
@@ -2930,6 +2936,7 @@ void Game_window::setup_game(bool map_editing) {
 
 	usecode->read();    // Read the usecode flags
 	Quest_log::get_instance().load();    // Needs the flags and statics.
+	Mui_tools_bar::load_slots();         // Quick slots; none without a toolbar.dat.
 	cycle_load_palette();
 
 	if (GAME_BG && !map_editing) {
@@ -2990,7 +2997,9 @@ void Game_window::setup_game(bool map_editing) {
 	painted = true;                     // Main loop uses this.
 	gump_man->close_all_gumps(true);    // Kill gumps.
 	Face_stats::load_config(config);
-	if (using_shortcutbar()) {
+	if (Mui_tools_bar::wanted()) {
+		g_shortcutBar = new Mui_tools_bar();
+	} else if (using_shortcutbar()) {
 		g_shortcutBar = new ShortcutBar_gump(0, 0);
 	}
 	if (touchui != nullptr) {
@@ -3328,7 +3337,8 @@ void Game_window::set_shortcutbar(uint8 s) {
 		return;
 	}
 	use_shortcutbar = s;
-	if (!is_in_exult_menu()) {
+	// The Tools bar is its own setting: it stays while the stock bar's option changes.
+	if (!is_in_exult_menu() && !Mui_tools_bar::wanted()) {
 		if (using_shortcutbar()) {
 			g_shortcutBar = new ShortcutBar_gump(0, 0);
 		} else {

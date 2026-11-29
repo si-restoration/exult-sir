@@ -35,6 +35,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_font.h"
 #include "Mui_router.h"
 #include "Mui_theme.h"
+#include "Mui_tools_bar.h"
 #include "Tts.h"
 #include "UIOptions_gump.h"
 #include "VideoOptions_gump.h"
@@ -400,6 +401,19 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		// Run-time TrueType fonts for the themed menus (feature/runtime-ttf).
 		rows.push_back(row("ttf", -1, 0x10D0, 0x10D1, "config/video/ttf/enabled"));
 		rows.back().native_key = rows.back().keys;
+		// The Tools bar: the strip with the game and party buttons, the tools and the quick slots (feature/tools-bar).
+		R toolbar              = row("toolbar", -1, 0xEC0, 0xEC1, "config/video/toolbar/enabled");
+		toolbar.config_labels  = {msg(0xEC4), msg(0xEC5)};
+		toolbar.config_values  = {"no", "yes"};
+		toolbar.config_default = "no";
+		rows.push_back(std::move(toolbar));
+		R toolbar_opacity = row("toolbar_opacity", -1, 0xEC2, 0xEC3, "config/video/toolbar/opacity");
+		for (int v = 60; v <= 100; v += 10) {
+			toolbar_opacity.config_labels.push_back(std::to_string(v) + "%");
+			toolbar_opacity.config_values.push_back(std::to_string(v));
+		}
+		toolbar_opacity.config_default = "100";
+		rows.push_back(std::move(toolbar_opacity));
 		break;
 	}
 	default:
@@ -464,7 +478,7 @@ const std::vector<Mui_options_model::Group>& Mui_options_model::tree() {
 		{"startup", 0x104D, "", {"display/skip_intro", "display/skip_first_scene", "display/extended_intro",
 			"display/android_autolaunch"}},
 		{"menus", 0x104E, "", {"ui/menu_style", "ui/menu_scale", "ui/menu_opacity", "ui/conversation_scale",
-			"ui/conversation_text", "ui/quest_journal_show_all", "display/container_view", "ui/inventory_group_by", "ui/ttf"}},
+			"ui/conversation_text", "ui/quest_journal_show_all", "display/container_view", "ui/inventory_group_by", "ui/ttf", "ui/toolbar", "ui/toolbar_opacity"}},
 		{"advanced", 0x104F, "", {}},
 	};
 	// clang-format on
@@ -987,7 +1001,8 @@ void Mui_options_model::activate(const std::string& id) {
  */
 
 bool Mui_options_model::apply_config_rows() {
-	bool shaded = false;
+	bool shaded  = false;
+	bool toolbar = false;
 	for (const auto& r : table) {
 		const auto it = config_pending.find(r.id);
 		if (!is_config_row(r) || it == config_pending.end() || !row_changed(r)) {
@@ -1005,8 +1020,12 @@ bool Mui_options_model::apply_config_rows() {
 			}
 		}
 		shaded |= r.keys.rfind("config/video/shaded_light/", 0) == 0;
+		toolbar |= r.keys.rfind("config/video/toolbar/", 0) == 0;
 	}
 	config_pending.clear();
+	if (toolbar) {
+		Mui_tools_bar::sync();    // Put the Tools bar up, or the stock bar back, now.
+	}
 	return shaded;
 }
 

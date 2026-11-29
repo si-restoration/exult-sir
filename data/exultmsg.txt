@@ -1906,3 +1906,18 @@
 0x1118:Weather stopped.
 0x1119:Weather set
 0x111A:Time set to
+# Tools bar and quick slots (feature/tools-bar): 0xEC0-0xEDF tools bar, 0xEE0-0xEFF quick slots
+0xEC0:Tools bar
+0xEC1:Shows one strip at the bottom of the screen: the game and party buttons, the tools the party carries and eight quick slots. Enhanced and Modern only.
+0xEC2:Tools bar opacity
+0xEC3:How solid the Tools bar is.
+0xEC4:Off
+0xEC5:On
+0xEC6:carried by
+0xEC7:not carried
+0xEE0:Use quick slot
+0xEE1:Quick slot
+0xEE2:no spellbook
+0xEE3:none left
+0xEE4:Assign to slot
+0xEE5:Tools bar: built-in key uses quick slot

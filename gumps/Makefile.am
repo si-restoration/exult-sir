@@ -165,12 +165,22 @@ libgumps_la_SOURCES = \
 	DropDown_widget.cc \
 	DropDown_widget.h \
 	Scrollable_widget.cc \
-	Scrollable_widget.h
+	Scrollable_widget.h \
+	Tools_model.cc \
+	Tools_model.h \
+	Quick_slots.cc \
+	Quick_slots.h \
+	Mui_tools_bar.cc \
+	Mui_tools_bar.h
 # Unit test of the run-time TrueType rasteriser (make check).
-check_PROGRAMS = mui_ttf_test
-TESTS = mui_ttf_test
+check_PROGRAMS = mui_ttf_test tools_model_test quick_slots_test
+TESTS = mui_ttf_test tools_model_test quick_slots_test
 mui_ttf_test_SOURCES = Mui_ttf_test.cc Mui_ttf.cc Mui_ttf.h
 mui_ttf_test_CPPFLAGS = $(AM_CPPFLAGS) -DMUI_TTF_TEST_DIR=\"$(abs_top_srcdir)/data/fonts\"
+tools_model_test_SOURCES = Tools_model_test.cc Tools_model.cc Tools_model.h
+tools_model_test_CPPFLAGS = $(AM_CPPFLAGS)
+quick_slots_test_SOURCES = Quick_slots_test.cc Quick_slots.cc Quick_slots.h
+quick_slots_test_CPPFLAGS = $(AM_CPPFLAGS)
 endif
 
 CLEANFILES = *~

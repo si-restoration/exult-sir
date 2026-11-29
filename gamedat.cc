@@ -234,6 +234,7 @@ void Game_window::restore_gamedat(const char* fname    // Name of savegame file.
 	U7remove(KEYRINGDAT);
 	U7remove(NOTEBOOKXML);
 	U7remove(QUESTLOGTXT);
+	U7remove(GAMEDAT_TOOLBAR);
 
 	cout.flush();
 
@@ -347,7 +348,7 @@ void Game_window::save_gamedat(
 	// First map outputs IREG's directly to
 	// gamedat flex, while all others have a flex
 	// of their own contained in gamedat flex.
-	size_t count = savefiles.size() + 12 * 12 + 3;    // +1 for questlog.txt (see below)
+	size_t count = savefiles.size() + 12 * 12 + 4;    // +1 for questlog.txt, +1 for toolbar.dat (see below)
 	for (auto* map : maps) {
 		if (map) {
 			count++;
@@ -375,6 +376,12 @@ void Game_window::save_gamedat(
 	// The quest journal log exists only when the game has a quests.txt.
 	if (U7exists(QUESTLOGTXT)) {
 		Savefile(flex, QUESTLOGTXT);
+	} else {
+		flex.empty_object();
+	}
+	// The Tools bar's quick slots (written only when the bar is on and a slot is set).
+	if (U7exists(GAMEDAT_TOOLBAR)) {
+		Savefile(flex, GAMEDAT_TOOLBAR);
 	} else {
 		flex.empty_object();
 	}
@@ -1050,6 +1057,7 @@ bool Game_window::restore_gamedat_zip(const char* fname    // Name of savegame f
 	U7remove(KEYRINGDAT);
 	U7remove(NOTEBOOKXML);
 	U7remove(QUESTLOGTXT);
+	U7remove(GAMEDAT_TOOLBAR);
 
 	cout.flush();
 
@@ -1298,6 +1306,9 @@ bool Game_window::save_gamedat_zip(
 		if (U7exists(QUESTLOGTXT)) {
 			Save_level1(zipfile, QUESTLOGTXT);
 		}
+		if (U7exists(GAMEDAT_TOOLBAR)) {
+			Save_level1(zipfile, GAMEDAT_TOOLBAR);
+		}
 
 		// Now the Ireg's.
 		for (auto* map : maps) {
@@ -1324,6 +1335,9 @@ bool Game_window::save_gamedat_zip(
 		}
 		if (U7exists(QUESTLOGTXT)) {
 			Save_level2(zipfile, QUESTLOGTXT);
+		}
+		if (U7exists(GAMEDAT_TOOLBAR)) {
+			Save_level2(zipfile, GAMEDAT_TOOLBAR);
 		}
 
 		// Now the Ireg's.

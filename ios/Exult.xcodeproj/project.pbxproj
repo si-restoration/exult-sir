@@ -56,6 +56,9 @@
 		CFB5291DD1D3EDCAF42AA65C /* Inv_test.cc in Sources */ = {isa = PBXBuildFile; fileRef = F05172B2854B0E6B90788145 /* Inv_test.cc */; };
 		3D7A19C25E0B4F6A8B1C2D01 /* Inventory_gump.cc in Sources */ = {isa = PBXBuildFile; fileRef = 3D7A19C25E0B4F6A8B1C2D02 /* Inventory_gump.cc */; };
 		A5C2E7B94D1F08362E7A9C14 /* Mui_quest_journal.cc in Sources */ = {isa = PBXBuildFile; fileRef = 7D1E4A52C6B8F03A91E5D2B7 /* Mui_quest_journal.cc */; };
+		729FAE923D5A4FD12AABFE22 /* Tools_model.cc in Sources */ = {isa = PBXBuildFile; fileRef = A4C123B1612DD272D1371C17 /* Tools_model.cc */; };
+		DBA41ECCCC3FC1626E53A130 /* Quick_slots.cc in Sources */ = {isa = PBXBuildFile; fileRef = 8F219E9CB0EB53F16947CCF2 /* Quick_slots.cc */; };
+		08F86BEBB2737F6A6F0FB23C /* Mui_tools_bar.cc in Sources */ = {isa = PBXBuildFile; fileRef = 43B026C48BBF33FEFF9243A8 /* Mui_tools_bar.cc */; };
 		41C67A0A622336E69E123571 /* Mui_keys_editor.cc in Sources */ = {isa = PBXBuildFile; fileRef = 1C2E8229017399D5AE982A9C /* Mui_keys_editor.cc */; };
 		5A586572CD137C766CC2AB69 /* Mui_keys_model.cc in Sources */ = {isa = PBXBuildFile; fileRef = 9BE07FB210DB9F5B25044498 /* Mui_keys_model.cc */; };
 		398FDC355B8932A69CD2DDBC /* Mui_options.cc in Sources */ = {isa = PBXBuildFile; fileRef = AE7ED961820FD2C8113BE86B /* Mui_options.cc */; };
@@ -471,6 +474,12 @@
 		3D7A19C25E0B4F6A8B1C2D02 /* Inventory_gump.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Inventory_gump.cc; path = ../gumps/Inventory_gump.cc; sourceTree = "<group>"; };
 		3D7A19C25E0B4F6A8B1C2D03 /* Inventory_gump.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Inventory_gump.h; path = ../gumps/Inventory_gump.h; sourceTree = "<group>"; };
 		3B9A6F18E4D27C50A8B1F6E3 /* Mui_quest_journal.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Mui_quest_journal.h; path = ../gumps/Mui_quest_journal.h; sourceTree = "<group>"; };
+		A4C123B1612DD272D1371C17 /* Tools_model.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Tools_model.cc; path = ../gumps/Tools_model.cc; sourceTree = "<group>"; };
+		149D439536B3216FDAEEB975 /* Tools_model.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Tools_model.h; path = ../gumps/Tools_model.h; sourceTree = "<group>"; };
+		8F219E9CB0EB53F16947CCF2 /* Quick_slots.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Quick_slots.cc; path = ../gumps/Quick_slots.cc; sourceTree = "<group>"; };
+		5EC84D8DBC74254770F58904 /* Quick_slots.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Quick_slots.h; path = ../gumps/Quick_slots.h; sourceTree = "<group>"; };
+		43B026C48BBF33FEFF9243A8 /* Mui_tools_bar.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Mui_tools_bar.cc; path = ../gumps/Mui_tools_bar.cc; sourceTree = "<group>"; };
+		F506B40928B5B7A767C76FB0 /* Mui_tools_bar.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Mui_tools_bar.h; path = ../gumps/Mui_tools_bar.h; sourceTree = "<group>"; };
 		1C2E8229017399D5AE982A9C /* Mui_keys_editor.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Mui_keys_editor.cc; path = ../gumps/Mui_keys_editor.cc; sourceTree = "<group>"; };
 		649AF1CAA1BDCF2044F70001 /* Mui_keys_editor.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Mui_keys_editor.h; path = ../gumps/Mui_keys_editor.h; sourceTree = "<group>"; };
 		9BE07FB210DB9F5B25044498 /* Mui_keys_model.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Mui_keys_model.cc; path = ../gumps/Mui_keys_model.cc; sourceTree = "<group>"; };
@@ -1701,6 +1710,12 @@
 				3D7A19C25E0B4F6A8B1C2D03 /* Inventory_gump.h */,
 				7D1E4A52C6B8F03A91E5D2B7 /* Mui_quest_journal.cc */,
 				3B9A6F18E4D27C50A8B1F6E3 /* Mui_quest_journal.h */,
+				A4C123B1612DD272D1371C17 /* Tools_model.cc */,
+				149D439536B3216FDAEEB975 /* Tools_model.h */,
+				8F219E9CB0EB53F16947CCF2 /* Quick_slots.cc */,
+				5EC84D8DBC74254770F58904 /* Quick_slots.h */,
+				43B026C48BBF33FEFF9243A8 /* Mui_tools_bar.cc */,
+				F506B40928B5B7A767C76FB0 /* Mui_tools_bar.h */,
 				1C2E8229017399D5AE982A9C /* Mui_keys_editor.cc */,
 				649AF1CAA1BDCF2044F70001 /* Mui_keys_editor.h */,
 				9BE07FB210DB9F5B25044498 /* Mui_keys_model.cc */,
@@ -2273,6 +2288,9 @@
 				CFB5291DD1D3EDCAF42AA65C /* Inv_test.cc in Sources */,
 				3D7A19C25E0B4F6A8B1C2D01 /* Inventory_gump.cc in Sources */,
 				A5C2E7B94D1F08362E7A9C14 /* Mui_quest_journal.cc in Sources */,
+				729FAE923D5A4FD12AABFE22 /* Tools_model.cc in Sources */,
+				DBA41ECCCC3FC1626E53A130 /* Quick_slots.cc in Sources */,
+				08F86BEBB2737F6A6F0FB23C /* Mui_tools_bar.cc in Sources */,
 				D4A7227D962E3A1CEC0233BA /* quest_defs.cc in Sources */,
 				A7667441EDDC3736A7E607D6 /* quest_expr.cc in Sources */,
 				0A03290E935C41CABE1298D2 /* quest_state.cc in Sources */,

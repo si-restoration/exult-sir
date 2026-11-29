@@ -35,6 +35,7 @@
 
 #include "Configuration.h"
 #include "Controller.h"
+#include "Mui_tools_bar.h"
 #include "Scroll_gump.h"
 #include "U7file.h"
 #include "actors.h"
@@ -194,6 +195,7 @@ const struct Action {
 		{       "PERF_METRICS",         ActionPerfMetrics,           nullptr, 0x856, Action::dont_show,            NONE, false,  true,  true, false},
 		{          "MENU_STYLE",          ActionMenuStyle,           nullptr, 0xC03,  Action::normal_keys,         NONE,  true,  true,  true, false},
 		{    "INVENTORY_SCREEN",    ActionInventoryScreen,           nullptr, 0xE50,  Action::normal_keys,         NONE, false,  true,  true, false},
+		{          "QUICK_SLOT",          ActionQuickSlot,           nullptr, 0xEE0,  Action::normal_keys,         NONE, false,  true,  true, false},
 		{         "GAME_DOCTOR",         ActionGameDoctor,           nullptr, 0xD45,   Action::cheat_keys,         NONE,  true,  true,  true, false},
 		{           "PAD_CLICK",   Controller::ActionPadClick, Controller::ActionPadClickRelease, 0xFC0, Action::normal_keys, NONE, false, true, true, false},
 		{    "PAD_DOUBLE_CLICK", Controller::ActionPadDoubleClick,       nullptr, 0xFC1,  Action::normal_keys,         NONE, false,  true,  true, false},
@@ -420,6 +422,13 @@ KeyMap::const_iterator KeyBinder::TranslateEvent(const SDL_Event& ev) const {
 
 bool KeyBinder::HandleEvent(const SDL_Event& ev) const {
 	auto sdlkey_index = TranslateEvent(ev);
+	if (sdlkey_index != bindings.end() && YieldsToQuickSlot(sdlkey_index)) {
+		const int slot = static_cast<int>(sdlkey_index->first.key - SDLK_1);
+		if (ev.type == SDL_EVENT_KEY_DOWN) {
+			Mui_tools_bar::get()->use_quick(slot);
+		}
+		return true;
+	}
 	if (sdlkey_index != bindings.end()) {
 		return DoAction(sdlkey_index->second, ev.type == SDL_EVENT_KEY_DOWN);
 	}
@@ -427,6 +436,23 @@ bool KeyBinder::HandleEvent(const SDL_Event& ev) const {
 	return false;
 }
 
+// Keys 1-8 are the quick slots while the Tools bar is on screen. The stock defaults bind them to
+// "inventory N"; those yield. A key the player (a keys file or a mod) bound wins, whatever it is.
+bool KeyBinder::YieldsToQuickSlot(KeyMap::const_iterator it) const {
+	const ExultKey& key = it->first;
+	if (key.key < SDLK_1 || key.key > SDLK_8 || key.mod != SDL_KMOD_NONE || !Mui_tools_bar::quick_keys_active()) {
+		return false;
+	}
+	if (it->second.action->func != ActionInventory) {
+		return false;
+	}
+	for (auto b = log.rbegin(); b != log.rend(); ++b) {
+		if (b->effective && b->key.key == key.key && b->key.mod == key.mod) {
+			return b->source == Source::defaults;
+		}
+	}
+	return true;    // No line was logged for it: a built-in binding.
+}
 bool KeyBinder::IsMotionEvent(const SDL_Event& ev) const {
 	auto sdlkey_index = TranslateEvent(ev);
 	if (sdlkey_index == bindings.end()) {
@@ -922,9 +948,8 @@ std::vector<KeyBinder::ActionInfo> KeyBinder::ListActions() {
 		}
 		info.game = a.game;
 		const string n = a.s;
-		info.needs_params
-				= n == "USEITEM" || n == "CALL_USECODE" || n == "MOVE_SELECTED" || n == "CYCLE_FRAMES_NEXT"
-				  || n == "CYCLE_FRAMES_PREV" || n == "PLAY_MUSIC";
+		info.needs_params = n == "USEITEM" || n == "CALL_USECODE" || n == "MOVE_SELECTED" || n == "CYCLE_FRAMES_NEXT"
+							|| n == "CYCLE_FRAMES_PREV" || n == "PLAY_MUSIC" || n == "QUICK_SLOT";
 		out.push_back(std::move(info));
 	}
 	return out;

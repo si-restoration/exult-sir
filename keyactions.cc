@@ -29,6 +29,7 @@
 #include "Gump_manager.h"
 #include "Mixer_gump.h"
 #include "Mui_router.h"
+#include "Mui_tools_bar.h"
 #include "Newfile_gump.h"
 #include "Notebook_gump.h"
 #include "Scroll_gump.h"
@@ -369,6 +370,13 @@ void ActionInventoryScreen(const int* params) {
 	Game_window::get_instance()->get_gump_man()->toggle_inventory();
 }
 
+//  { ActionQuickSlot, 0xEE0, "Quick slot", normal_keys, NONE },
+// params[0] = slot (0-7). Does nothing unless the Tools bar is on screen.
+void ActionQuickSlot(const int* params) {
+	if (Mui_tools_bar* bar = Mui_tools_bar::get(); bar && Mui_tools_bar::quick_keys_active()) {
+		bar->use_quick(params[0]);
+	}
+}
 //  { ActionInventory, 1, "Show inventory", normal_keys, NONE },
 // params[0] = party member (0-7), or -1 for 'next'
 void ActionInventory(const int* params) {

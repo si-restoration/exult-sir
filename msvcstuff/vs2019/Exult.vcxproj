@@ -504,6 +504,9 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClCompile Include="..\..\gumps\Mui_game_menu.cc" />
     <ClCompile Include="..\..\gumps\Mui_journey_log.cc" />
     <ClCompile Include="..\..\gumps\Mui_quest_journal.cc" />
+    <ClCompile Include="..\..\gumps\Tools_model.cc" />
+    <ClCompile Include="..\..\gumps\Quick_slots.cc" />
+    <ClCompile Include="..\..\gumps\Mui_tools_bar.cc" />
     <ClCompile Include="..\..\gumps\Mui_keys_editor.cc" />
     <ClCompile Include="..\..\gumps\Mui_keys_model.cc" />
     <ClCompile Include="..\..\gumps\Mui_options.cc" />
@@ -787,6 +790,9 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClInclude Include="..\..\gumps\Mui_game_menu.h" />
     <ClInclude Include="..\..\gumps\Mui_journey_log.h" />
     <ClInclude Include="..\..\gumps\Mui_quest_journal.h" />
+    <ClInclude Include="..\..\gumps\Tools_model.h" />
+    <ClInclude Include="..\..\gumps\Quick_slots.h" />
+    <ClInclude Include="..\..\gumps\Mui_tools_bar.h" />
     <ClInclude Include="..\..\gumps\Mui_keys_editor.h" />
     <ClInclude Include="..\..\gumps\Mui_keys_model.h" />
     <ClInclude Include="..\..\gumps\Mui_options.h" />

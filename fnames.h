@@ -152,6 +152,7 @@
 #define KEYRINGDAT  "<GAMEDAT>/keyring.dat"
 #define NOTEBOOKXML "<GAMEDAT>/notebook.xml"
 #define QUESTLOGTXT "<GAMEDAT>/questlog.txt"
+#define GAMEDAT_TOOLBAR "<GAMEDAT>/toolbar.dat"
 
 #define TEXTMSGS       "<STATIC>/textmsg.txt"
 #define PATCH_TEXTMSGS "<PATCH>/textmsg.txt"
@@ -193,6 +194,7 @@
 #define PATCH_DOCTOR_RULES "<PATCH>/doctor_rules.txt"
 #define ITEM_CATEGORIES       "item_categories.txt"
 #define PATCH_ITEM_CATEGORIES "<PATCH>/item_categories.txt"
+#define PATCH_TOOLBAR_ITEMS   "<PATCH>/toolbar_items.txt"
 
 #define EXULT_SERVER "<GAMEDAT>/exultserver"
 

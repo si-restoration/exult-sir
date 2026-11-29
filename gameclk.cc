@@ -24,8 +24,10 @@
 
 #include "gameclk.h"
 
+#include "ShortcutBar_gump.h"
 #include "actors.h"
 #include "cheat.h"
+#include "exult.h"
 #include "game.h"
 #include "gamewin.h"
 #include "questlog.h"
@@ -289,6 +291,9 @@ void Game_clock::handle_event(
 		// Only do every minute?
 		if (min_old != minute) {
 			Check_freezing();
+			if (g_shortcutBar) {
+				g_shortcutBar->on_clock_minute();
+			}
 		}
 	}
 

@@ -269,3 +269,5 @@ config/debugging/windows/minidumptype|enum|normal|normal,full|restart|Windows: s
 config/video/ttf/enabled|bool|no||now|Draw the themed menus with run-time TrueType fonts instead of the bundled bitmap fonts. Classic style is not affected.
 config/video/ttf/sans|string|||restart|Path of a TrueType file to use for the regular sans face of the themed menus (empty: the bundled DejaVu Sans, or fonts/ui_sans.ttf in the mod).
 config/video/ttf/serif|string|||restart|Path of a TrueType file to use for the regular serif face of the themed menus (empty: the bundled DejaVu Serif, or fonts/ui_serif.ttf in the mod).
+config/video/toolbar/enabled|bool|no||now|Show the Tools bar: one strip at the bottom of the game area with the game and party buttons, the tools the party carries and eight quick slots (keys 1-8). Enhanced and Modern styles only; it replaces the shortcut bar there.
+config/video/toolbar/opacity|int|100|60..100|now|How solid the Tools bar is, in percent.

@@ -151,8 +151,16 @@ void Gump_manager::render_gump_to_layer(Gump* g, int z) {
 	}
 	const bool is_hud = dynamic_cast<ShortcutBar_gump*>(g) != nullptr || dynamic_cast<Face_stats*>(g) != nullptr;
 	const int  parts  = is_hud ? g->hud_part_count() : 1;
+	// A bar that draws only on change (the Tools bar) keeps its layer's last picture until it changed.
+	auto* bar = dynamic_cast<ShortcutBar_gump*>(g);
+	if (bar && !bar->needs_layer_render()) {
+		return;
+	}
 	for (int part = 0; part < parts; ++part) {
 		render_gump_part_to_layer(g, z, part, is_hud);
+	}
+	if (bar) {
+		bar->layer_rendered();
 	}
 	// If a previously-used second layer is no longer needed, hide it.
 	if (parts < 2 && g->render_layer2 >= 0) {

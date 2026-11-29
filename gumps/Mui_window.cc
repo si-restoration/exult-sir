@@ -27,6 +27,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_font.h"
 #include "Mui_router.h"
 #include "Mui_selftest.h"
+#include "Mui_tools_bar.h"
 #include "Yesno_gump.h"
 #include "exult.h"
 #include "exult_flx.h"
@@ -971,6 +972,7 @@ void Mui_window::switch_theme(const std::string& name) {
 			return;
 		}
 		config->set("config/gameplay/menu_style", name, true);
+		Mui_tools_bar::sync();
 		reset_position();
 		theme_ptr      = t;
 		theme_adjusted = false;

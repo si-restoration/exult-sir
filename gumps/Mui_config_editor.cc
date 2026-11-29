@@ -28,6 +28,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Modal_gump.h"
 #include "Mui_config_meta.h"
 #include "Mui_theme.h"
+#include "Mui_tools_bar.h"
 #include "Mui_window.h"
 #include "ShortcutBar_gump.h"
 #include "cheat.h"
@@ -459,6 +460,8 @@ void Mui_config_editor::apply_now(const std::string& path, const std::string& va
 		Combat::mode = v == "keypause" ? Combat::keypause : Combat::original;
 	} else if (key == "gameplay/combat/show_hits") {
 		Combat::show_hits = yes;
+	} else if (key == "video/toolbar/enabled" || key == "video/toolbar/opacity" || key == "gameplay/menu_style") {
+		Mui_tools_bar::sync();
 	} else if (key == "shortcutbar/hide_missing_items") {
 		gwin->set_sb_hide_missing_items(v != "no");
 		if (g_shortcutBar) {

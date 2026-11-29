@@ -118,6 +118,7 @@ private:
 	// Binds the gamepad's default buttons (controller/Controller.h).
 	void                     AddPadDefaults();
 	KeyMap::const_iterator   TranslateEvent(const SDL_Event& ev) const;
+	bool                     YieldsToQuickSlot(KeyMap::const_iterator it) const;
 
 public:
 	KeyBinder();
