@@ -12,7 +12,8 @@ inv-clear 0
 inv-clear 1
 inv-new pack 801 0 1 npc:0
 inv-new sword 599 0 1 bag:pack
-inv-new chest 800 0 1 world:2,0
+# five tiles east: inv-gather puts the companion within 3 of the Avatar, so radius 1 never reaches the chest
+inv-new chest 800 0 1 world:5,0
 inv-new gem 760 0 1 bag:chest
 inv-new nugget 645 0 1 bag:chest
 inv-new sack 802 0 1 bag:chest
