@@ -42,7 +42,12 @@ Planned (free) blocks. All are above every observed id. Take the whole block whe
 | sound-categories | 0x10E0-0x10FF | 32 ids: five volume category names, five help lines, the "Volume by type" group label. |
 | runtime-ttf | 0x10C0-0x10DF | 32 ids: option label, help line, font choices. |
 | weather-cheat | 0x1100-0x111F | 32 ids: the Weather & time group of the cheat window (0x1100-0x111A used). |
-| (unassigned) | 0x1120 and above | Next block goes here. |
+| weather-drops | 0x1120-0x113F | 32 ids: larger rain and snow rows (0x1120-0x112C used). |
+| (free) | 0x1140-0x114F | Left free; the earlier living-settlements proposal (0x1110-0x114F) overlapped weather-cheat and weather-drops and is withdrawn. |
+| cloud-pass | 0x1150-0x115F | 16 ids (proposed, card `cloud-pass`). |
+| valuables-purse | 0x1160-0x116F | 16 ids: the purse row's `%s (%d)` format (0x1160). |
+| living-settlements | 0x1170-0x11AF | 64 ids (proposed, moved from 0x1110-0x114F on 1 Dec; none of the settlements UI is designed). |
+| (unassigned) | 0x11B0 and above | Next block goes here. |
 
 Free blocks below 0xEB0 inside the used area (0xDA7-0xDBF, 0xE9B-0xE9F, 0xEA8-0xEAF) belong to the feature named in the tables above. 0xE98 and 0xE99 are read by `ActionQuestJournal`; they stay with quest-journal.
 
@@ -189,6 +194,9 @@ tts | feature/tts | 0x1000-0x103F | readable-books
 ui-consistency | feature/ui-consistency | 0x1040-0x10BF | modern-ui
 sound-categories | feature/sound-categories | 0x10E0-0x10FF | sound-map
 runtime-ttf | feature/runtime-ttf | 0x10C0-0x10DF | modern-ui
+weather-cheat | feature/weather-cheat | 0x1100-0x111F | shaded-light
+weather-drops | feature/weather-drops | 0x1120-0x113F | weather-cheat
+valuables-purse | feature/valuables-purse | 0x1160-0x116F | party-inventory
 ```
 ---
 ## 10. tts block (29 Nov 2026, Text stream)
@@ -242,3 +250,11 @@ One strip, one branch: `feature/tools-bar`, cut from `sir-batch3`. The two cards
 Contract for `feature/controller-windows` (read-only use; signatures fixed on `feature/tools-bar`):
 - `Mui_tools_bar* Mui_tools_bar::get()`, `const std::vector<Tools_slot>& slots() const`, `bool use_slot(int index)`, `bool use_quick(int slot)`.
 - `Quick_slots::view(Actor*)` returns per slot `{ref, count, usable, reason}`; `Quick_slots::use(Actor*, int slot)` uses the slot for that character. `quick_slot_count` is 8.
+---
+## 14. valuables-purse block (1 Dec 2026, Integration)
+Branch `feature/valuables-purse`. The purse row in the inventory tree reads `Purse (36)` with exultmsg 0x1160 (`%s (%d)`). It first used 0x1120, which clashed with weather-drops; moved at batch 4 integration.
+
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x1160-0x116F | 16 ids; 0x1160 used. |
+| Key actions, config keys, usecode intrinsics, save files, `flx.in` entries | none | |
