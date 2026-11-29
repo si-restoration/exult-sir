@@ -2219,6 +2219,11 @@ static void Handle_event(SDL_Event& event) {
 		gwin->get_win()->screen_to_game(event.motion.x, event.motion.y, gwin->get_fastmouse(), mx, my);
 
 		Mouse::mouse()->move(mx, my);
+		// The custom shortcut bar's grip drag.
+		if (g_shortcutBar && g_shortcutBar->handle_motion(&event)) {
+			Mouse::mouse_update = true;
+			break;
+		}
 		if (!dragging) {
 			last_speed_cursor = SDL_GetTicks();
 			Mouse::mouse()->set_speed_cursor();
