@@ -6,7 +6,7 @@
 #
 # install: refuses if the game is running, the install lock exists, the batch head differs from
 # <expected-head>, the tree has tracked changes, or the binary is not built from that head or is
-# NOT OPTIMISED. Takes the lock, backs up bin/exult and every changed share/exult/*.flx as
+# NOT OPTIMISED. Takes the lock, backs up bin/exult and every changed share/exult file as
 # *.before-<label>, copies, checks --version, releases the lock. Failure leaves the lock released
 # and tells you to roll back.
 # rollback: restores the *.before-<label> files listed in the manifest written by install.
@@ -67,14 +67,14 @@ install)
   BV=$("$BATCH/exult" --version 2>&1) || true
   case "$BV" in *"${WANT:0:9}"* | *"$WANT"*) ;; *) die "batch binary is not built from $WANT";; esac
   case "$BV" in *'NOT OPTIMISED'*) die "batch binary NOT OPTIMISED";; esac
-  # Data files present in both trees whose content differs.
+  # Every file under share/exult that also exists in the build's data/ and whose content differs
+  # (not only .flx; batch 2 failed on a data file the script did not expect). Backups and
+  # *.slow-* leftovers are skipped. Names are paths relative to share/exult.
   CHANGED=()
-  for f in "$BATCH"/data/*.flx; do
-    [ -f "$f" ] || continue
-    n=$(basename "$f")
-    [ -f "$P/share/exult/$n" ] || continue
-    cmp -s "$f" "$P/share/exult/$n" || CHANGED+=("$n")
-  done
+  while IFS= read -r n; do
+    [ -f "$BATCH/data/$n" ] || continue
+    cmp -s "$BATCH/data/$n" "$P/share/exult/$n" || CHANGED+=("$n")
+  done < <(cd "$P/share/exult" && find . -type f ! -name '*.before-*' ! -name '*.slow-*' | sed 's|^\./||' | sort)
   for n in "${CHANGED[@]+"${CHANGED[@]}"}"; do
     [ ! -e "$P/share/exult/$n.before-$LABEL" ] || die "backup $n.before-$LABEL already exists"
   done
