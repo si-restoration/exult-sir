@@ -18,6 +18,7 @@
 #ifndef CONTROLLER_H
 #define CONTROLLER_H
 #include "Controller_map.h"
+#include "Pad_logic.h"
 #include "common_types.h"
 
 #include <SDL3/SDL.h>
@@ -63,6 +64,21 @@ namespace Controller {
 	// Once per main-loop pass: moves the cursor with the right stick, and
 	// runs the auto-target. Does nothing when the stick is at rest.
 	void tick(uint32 ticks);
+	// ---- Windows (part 2) ----
+	// A gamepad event inside a themed window's own event loop (the modal
+	// loop, the conversation wait). Returns true and sets out when it is a
+	// window action in the given context ("window" or "conversation"). Keeps
+	// the trigger state; never reaches the key binder. sticks: the left
+	// stick moves focus and the right stick scrolls (modal windows; a gump
+	// that is open over the live world leaves the sticks to the world).
+	// False for everything when pads are off or no pad was used.
+	bool window_event(const SDL_Event& ev, Pad_context ctx, Pad_logic::Win_action& out, bool sticks = true);
+	// Once per pass of such a loop: the held d-pad direction (and stick)
+	// repeats. now: SDL_GetTicks().
+	bool window_repeat(uint32 now, Pad_context ctx, Pad_logic::Win_action& out, bool sticks = true);
+	// An action as the plain key a key-only loop understands (Up, Down,
+	// Left, Right, Return, Escape, PageUp, PageDown); false for the rest.
+	bool window_key(Pad_logic::Win_action a, SDL_Keycode& key);
 	// True when the last input was from a pad (for hints).
 	bool last_input_was_pad();
 	// Name of a button for hints and the Options page: "A", "LB", "Cross",
@@ -91,6 +107,8 @@ namespace Controller {
 		bool        attached();
 		double      bench_tick(int passes);                        // Mean microseconds per tick() with the pad as it is.
 		bool        button(const std::string& name, bool down);    // "A", "LB"... as in the map.
+		bool        tap(const std::string& name);                  // Press now, release a little later (see pump).
+		void        pump(uint32 now);                              // Releases a tapped button once it was held long enough.
 		bool        axis(const std::string& name, int value);      // "LEFTX", "RIGHTY", "LT"... (-32768..32767; triggers 0..32767).
 		std::string state();                                       // One line: cursor, flags, for logs.
 		bool        cursor_on_last_target();

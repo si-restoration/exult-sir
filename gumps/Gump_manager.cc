@@ -27,12 +27,14 @@
 #include <iostream>
 #include <vector>
 #include "Gump_manager.h"
+#include "Pad_logic.h"
 
 #include "Actor_gump.h"
 #include "Audio.h"
 #include "Book_gump.h"
 #include "CombatStats_gump.h"
 #include "Configuration.h"
+#include "Controller.h"
 #include "Container_list_gump.h"
 #include "Dynamic_container_gump.h"
 #include "Face_stats.h"
@@ -990,6 +992,13 @@ bool Gump_manager::double_clicked(
 bool Gump_manager::handle_kbd_event(void* ev) {
 	return kbd_focus ? kbd_focus->handle_kbd_event(ev) : false;
 }
+Gump* Gump_manager::pad_gump() const {
+	return kbd_focus && kbd_focus->pad_navigable() ? kbd_focus : nullptr;
+}
+bool Gump_manager::send_pad_action(Pad_logic::Win_action a) {
+	Gump* g = pad_gump();
+	return g && g->pad_action(a);
+}
 
 /*
  *  Forward a mouse wheel event to the topmost gump under the cursor.
@@ -1256,6 +1265,18 @@ bool Gump_manager::handle_modal_gump_event(Modal_gump* gump, SDL_Event& event) {
 			}
 		}
 		break;
+	case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+	case SDL_EVENT_GAMEPAD_AXIS_MOTION: {
+		Pad_logic::Win_action act;
+		if (gump->pad_navigable() && Controller::window_event(event, Pad_context::window, act)) {
+			// As for a key: an action the window does not use on "back"
+			// closes the modal loop, like Escape.
+			if (!gump->pad_action(act) && act == Pad_logic::Win_action::back) {
+				return false;
+			}
+		}
+		break;
+	}
 	default:
 		if (event.type == TouchUI::eventType) {
 			if (event.user.code == TouchUI::EVENT_CODE_TEXT_INPUT) {
@@ -1337,6 +1358,14 @@ bool Gump_manager::do_modal_gump(
 		while (!escaped && !gump->is_done() && SDL_PollEvent(&event)) {
 			escaped   = !handle_modal_gump_event(gump, event);
 			got_event = true;
+		}
+		// A held d-pad direction or stick repeats.
+		if (!escaped && !gump->is_done() && gump->pad_navigable()) {
+			Pad_logic::Win_action act;
+			if (Controller::window_repeat(SDL_GetTicks(), Pad_context::window, act)) {
+				gump->pad_action(act);
+				got_event = true;
+			}
 		}
 
 		// A layer-backed gump is redrawn from scratch each frame, so any event

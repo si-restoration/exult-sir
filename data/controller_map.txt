@@ -31,3 +31,30 @@ world LT+B   = QUICKSAVE
 world LT+MENU = SAVE_RESTORE
 world LT+DOWN = USE_HEALING_ITEMS
 world LT+VIEW = FACE_STATS
+# --- Inside windows (Options, journal, inventory, dialogs...) ---
+# Window actions, not key actions: FOCUS_UP FOCUS_DOWN FOCUS_LEFT FOCUS_RIGHT
+# CONFIRM BACK TAB_PREV TAB_NEXT PAGE_UP PAGE_DOWN SCROLL_UP SCROLL_DOWN
+# SECONDARY TERTIARY. The left stick also moves focus; the right stick scrolls.
+window UP    = FOCUS_UP
+window DOWN  = FOCUS_DOWN
+window LEFT  = FOCUS_LEFT
+window RIGHT = FOCUS_RIGHT
+window A     = CONFIRM
+window B     = BACK
+window LB    = TAB_PREV
+window RB    = TAB_NEXT
+window RT    = PAGE_DOWN
+window LT+RT = PAGE_UP
+window X     = SECONDARY            # inventory: pick up and put down
+window Y     = TERTIARY             # inventory: actions (Use, Show...)
+# --- Conversation ---
+conversation UP    = FOCUS_UP
+conversation DOWN  = FOCUS_DOWN
+conversation LEFT  = FOCUS_LEFT
+conversation RIGHT = FOCUS_RIGHT
+conversation A     = CONFIRM
+conversation B     = BACK
+conversation LB    = PAGE_UP        # scroll-back
+conversation RB    = PAGE_DOWN
+conversation RT    = PAGE_DOWN
+conversation LT+RT = PAGE_UP

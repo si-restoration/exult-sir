@@ -1352,6 +1352,17 @@ namespace {
 				expect(missing.empty() && round, "focus-walk " + std::to_string(want.size()) + " controls",
 					   missing.empty() ? std::string("did not come round") : "not reached:" + missing);
 			}
+		} else if (cmd == "expect-pad-walk") {
+			// expect-pad-walk: the four pad directions alone reach every control of the window
+			// (and of its overlay, when one is open) from the first one.
+			if (!win) {
+				expect(false, "pad-walk", "no themed window");
+			} else {
+				win->force_paint();
+				int               n       = 0;
+				const std::string missing = win->pad_walk_missing(n);
+				expect(missing.empty() && n > 0, "pad-walk " + std::to_string(n) + " controls", missing.empty() ? "none found" : "not reached:" + missing);
+			}
 		} else if (cmd == "expect-min-hit-size") {
 			// expect-min-hit-size: every control of the window is at least the minimum hit target
 			// (32 reference pixels at the menu scale, never below 24 display pixels).
@@ -1627,6 +1638,29 @@ namespace {
 		} else if (cmd == "expect-focus") {
 			Mui_widget* f = win ? win->get_focus() : nullptr;
 			expect(f && f->id == rest, "focus " + rest, f ? f->id : "<none>");
+		} else if (cmd == "info-chain") {
+			// Every focusable control and its rectangle, in Tab order.
+			if (win) {
+				win->force_paint();
+				for (Mui_widget* w : win->all_widgets()) {
+					if (w->focusable && w->is_live() && w->visible) {
+						std::cout << "MUI-TEST info chain " << w->id << ' ' << w->rect.x << ',' << w->rect.y << ' ' << w->rect.w << 'x'
+								  << w->rect.h << ' ' << typeid(*w).name() << std::endl;
+					}
+				}
+			}
+		} else if (cmd == "info-widget") {
+			Mui_widget* w = win ? win->find(rest) : nullptr;
+			std::cout << "MUI-TEST info widget " << rest << " = " << (w ? w->value_text() : std::string("<none>")) << std::endl;
+		} else if (cmd == "info-config") {
+			std::string got = "<absent>";
+			if (config->key_exists(rest)) {
+				config->value(rest, got, "");
+			}
+			std::cout << "MUI-TEST info config " << rest << " = " << got << std::endl;
+		} else if (cmd == "info-focus") {
+			Mui_widget* f = win ? win->get_focus() : nullptr;
+			std::cout << "MUI-TEST info focus " << (f ? f->id : std::string("<none>")) << std::endl;
 		} else if (cmd == "focus") {
 			Mui_widget* w = win != nullptr ? win->find(rest) : nullptr;
 			if (w != nullptr) {
@@ -1960,7 +1994,9 @@ namespace {
 				std::string name;
 				args >> name;
 				if (sub == "tap") {
-					ok = Controller::Test::button(name, true) && Controller::Test::button(name, false);
+					// Held for a few frames, then released by step(); the script waits for it.
+					ok = Controller::Test::tap(name);
+					st.next_time = SDL_GetTicks() + 220;
 				} else {
 					ok = Controller::Test::button(name, sub == "press");
 				}
@@ -2107,6 +2143,7 @@ namespace {
 			st.last_opened = win ? class_name(win, typeid(*win)) : class_name(gump, typeid(*gump));
 			std::cout << "MUI-TEST info opened " << st.last_opened << std::endl;
 		}
+		Controller::Test::pump(SDL_GetTicks());
 		if (SDL_GetTicks() < st.next_time) {
 			return;
 		}

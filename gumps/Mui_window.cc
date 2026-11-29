@@ -22,6 +22,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "Mui_window.h"
 
+#include "Pad_logic.h"
+
 #include "Configuration.h"
 #include "Gump_manager.h"
 #include "Mui_font.h"
@@ -1096,6 +1098,203 @@ void Mui_window::move_focus(int dir) {
 	set_focus(chain[size_t(i)]);
 }
 
+// A control's rectangle for directional focus: the part inside the scroll view
+// it sits in (a tall tree is longer than its sidebar). One wholly out of view
+// keeps its place, so a move towards it scrolls it in.
+static Pad_logic::Rect pad_rect(const Mui_widget* w) {
+	TileRect r = w->rect;
+	for (const Mui_widget* p = w->parent; p; p = p->parent) {
+		if (const auto* sv = dynamic_cast<const Mui_scroll_view*>(p)) {
+			const TileRect in = r.intersect(sv->rect);
+			if (in.w > 0 && in.h > 0) {
+				r = in;
+			}
+		}
+	}
+	return {r.x, r.y, r.w, r.h};
+}
+void Mui_window::move_focus_dir(Pad_logic::Dir d) {
+	const auto chain = focus_chain();
+	if (chain.empty()) {
+		return;
+	}
+	auto it = std::find(chain.begin(), chain.end(), focus);
+	if (it == chain.end()) {
+		// Nothing focused yet: the first control.
+		set_focus(chain.front());
+		return;
+	}
+	std::vector<Pad_logic::Rect> rects;
+	rects.reserve(chain.size());
+	for (const auto* w : chain) {
+		rects.push_back(pad_rect(w));
+	}
+	const int at = Pad_logic::focus_dir(rects, int(it - chain.begin()), d);
+	if (at >= 0) {
+		set_focus(chain[size_t(at)]);
+	}
+}
+std::string Mui_window::pad_walk_missing(int& count) const {
+	const auto chain = focus_chain();
+	count            = int(chain.size());
+	std::vector<Pad_logic::Rect> rects;
+	for (const auto* w : chain) {
+		rects.push_back(pad_rect(w));
+	}
+	std::vector<bool> seen(chain.size(), false);
+	std::vector<int>  todo;
+	if (!chain.empty()) {
+		seen[0] = true;
+		todo.push_back(0);
+	}
+	while (!todo.empty()) {
+		const int i = todo.back();
+		todo.pop_back();
+		for (const auto d : {Pad_logic::Dir::up, Pad_logic::Dir::down, Pad_logic::Dir::left, Pad_logic::Dir::right}) {
+			const int j = Pad_logic::focus_dir(rects, i, d);
+			if (j >= 0 && !seen[size_t(j)]) {
+				seen[size_t(j)] = true;
+				todo.push_back(j);
+			}
+		}
+	}
+	std::string missing;
+	for (size_t i = 0; i < chain.size(); i++) {
+		if (!seen[i]) {
+			missing += " " + (chain[i]->id.empty() ? std::string("(no id)") : chain[i]->id);
+		}
+	}
+	return missing;
+}
+// LB and RB with no tabs: step between the sidebar, the body and the footer.
+void Mui_window::pad_zone(int step) {
+	std::vector<Mui_widget*> zones;
+	if (sidebar) {
+		zones.push_back(sidebar.get());
+	}
+	if (body) {
+		zones.push_back(body.get());
+	}
+	if (footer) {
+		zones.push_back(footer.get());
+	}
+	const auto first_in = [](Mui_widget* z) -> Mui_widget* {
+		std::vector<Mui_widget*> all;
+		z->collect(all);
+		for (auto* w : all) {
+			if (w->focusable && w->is_live()) {
+				return w;
+			}
+		}
+		return nullptr;
+	};
+	const auto zone_of = [&](const Mui_widget* w) {
+		for (; w; w = w->parent) {
+			for (size_t i = 0; i < zones.size(); i++) {
+				if (w == zones[i]) {
+					return int(i);
+				}
+			}
+		}
+		return -1;
+	};
+	int at = zone_of(focus);
+	if (at < 0) {
+		move_focus(step);
+		return;
+	}
+	for (int i = at + step; i >= 0 && i < int(zones.size()); i += step) {
+		if (Mui_widget* w = first_in(zones[size_t(i)])) {
+			set_focus(w);
+			return;
+		}
+	}
+}
+Mui_scroll_view* Mui_window::scroll_target() const {
+	if (overlays.empty()) {
+		for (Mui_widget* w = focus; w; w = w->parent) {
+			if (auto* sv = dynamic_cast<Mui_scroll_view*>(w)) {
+				return sv;
+			}
+		}
+		return body.get();
+	}
+	return nullptr;
+}
+bool Mui_window::pad_action(Pad_logic::Win_action a) {
+	using Pad_logic::Dir;
+	using Pad_logic::Win_action;
+	process_pending();
+	dirty = true;
+	const bool live = focus && focus->is_live();
+	switch (a) {
+	case Win_action::confirm:
+		return key_down(SDLK_RETURN, SDLK_RETURN);
+	case Win_action::back:
+		return key_down(SDLK_ESCAPE, SDLK_ESCAPE);
+	case Win_action::up:
+	case Win_action::down: {
+		const Dir d = a == Win_action::up ? Dir::up : Dir::down;
+		if (live && focus->pad_owns_vertical() && !focus->pad_leaves(d) && focus->on_key(a == Win_action::up ? SDLK_UP : SDLK_DOWN, 0)) {
+			return true;
+		}
+		move_focus_dir(d);
+		return true;
+	}
+	case Win_action::left:
+	case Win_action::right: {
+		const Dir d = a == Win_action::left ? Dir::left : Dir::right;
+		if (live && !focus->pad_leaves(d) && focus->on_key(a == Win_action::left ? SDLK_LEFT : SDLK_RIGHT, 0)) {
+			return true;
+		}
+		move_focus_dir(d);
+		return true;
+	}
+	case Win_action::tab_prev:
+	case Win_action::tab_next: {
+		const int step = a == Win_action::tab_prev ? -1 : 1;
+		if (!overlays.empty()) {
+			move_focus(step);
+		} else if (tabs && tabs->visible && !sidebar) {
+			tabs->set(std::clamp(tabs->index + step, 0, std::max(0, int(tabs->labels.size()) - 1)));
+		} else {
+			pad_zone(step);
+		}
+		return true;
+	}
+	case Win_action::page_up:
+	case Win_action::page_down:
+	case Win_action::scroll_up:
+	case Win_action::scroll_down: {
+		const bool up   = a == Win_action::page_up || a == Win_action::scroll_up;
+		const bool page = a == Win_action::page_up || a == Win_action::page_down;
+		if (page && live && focus->on_key(up ? SDLK_PAGEUP : SDLK_PAGEDOWN, 0)) {
+			return true;
+		}
+		if (Mui_scroll_view* sv = scroll_target()) {
+			sv->on_wheel(0, 0, (up ? 1 : -1) * (page ? 6 : 1));
+		}
+		return true;
+	}
+	case Win_action::secondary:
+		return on_pad_secondary();
+	case Win_action::tertiary:
+		return on_pad_tertiary();
+	default:
+		return false;
+	}
+}
+bool Mui_dialog_window::pad_action(Pad_logic::Win_action a) {
+	// A number dialog: Up and Down change the number.
+	if (kind == Kind::number && (a == Pad_logic::Win_action::up || a == Pad_logic::Win_action::down)) {
+		if (Mui_widget* f = find("dialog.number")) {
+			f->on_key(a == Pad_logic::Win_action::up ? SDLK_UP : SDLK_DOWN, 0);
+			set_dirty();
+			return true;
+		}
+	}
+	return Mui_window::pad_action(a);
+}
 void Mui_window::set_focus(Mui_widget* w) {
 	if (w == focus) {
 		// Same widget, or none after clear_pointers(): text input must still follow it.

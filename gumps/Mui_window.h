@@ -90,6 +90,11 @@ public:
 	bool     mousewheel_up(int mx, int my) override;
 	bool     mousewheel_down(int mx, int my) override;
 	bool     key_down(SDL_Keycode chr, SDL_Keycode unicode) override;
+	// Gamepad: every themed window takes window actions.
+	bool pad_navigable() const override {
+		return true;
+	}
+	bool pad_action(Pad_logic::Win_action a) override;
 	void     raw_key_event(const SDL_Event& ev) override;
 	bool     text_input(const char* text) override;
 
@@ -163,6 +168,9 @@ public:
 
 	// Every widget of the window (chrome, body, footer, overlays).
 	std::vector<Mui_widget*> all_widgets() const;
+	// Self-test: ids of the focusable controls the four directions do not
+	// reach from the first one; count gets the number of controls.
+	std::string pad_walk_missing(int& count) const;
 	bool        widget_rect(const std::string& id, TileRect& r);
 	int         get_layer() const {
 		return layer;
@@ -294,6 +302,13 @@ protected:
 	// one (R3: every window puts it in the same place).
 	virtual std::string filter_row_id() const {
 		return std::string();
+	}
+	// The X and Y pad buttons; most windows do not use them.
+	virtual bool on_pad_secondary() {
+		return false;
+	}
+	virtual bool on_pad_tertiary() {
+		return false;
 	}
 	virtual void on_cancel() {
 		finish();
@@ -468,6 +483,12 @@ private:
 	std::vector<Mui_widget*> focus_chain() const;
 	Mui_widget*              hit_widget(int x, int y) const;
 	void                     move_focus(int dir);
+	// Directional focus: the nearest focusable control in a direction
+	// (Pad_logic::focus_dir); stays put when there is none.
+	void move_focus_dir(Pad_logic::Dir d);
+	// The scroll view the focused widget sits in, or the body.
+	Mui_scroll_view* scroll_target() const;
+	void             pad_zone(int step);
 	void                     clear_pointers();
 	void                     update_text_input();
 	void                     sync_text_input();
@@ -505,6 +526,7 @@ public:
 
 	bool run() override;
 	bool key_down(SDL_Keycode chr, SDL_Keycode unicode) override;
+	bool pad_action(Pad_logic::Win_action a) override;
 
 protected:
 	void build(Mui_box& body) override;

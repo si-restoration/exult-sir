@@ -43,6 +43,10 @@
 
 extern bool Translate_keyboard(const SDL_Event& event, SDL_Keycode& code, SDL_Keycode& unicode, bool numpad);
 
+namespace Pad_logic {
+	enum class Win_action : unsigned char;
+	enum class Dir : unsigned char;
+}    // namespace Pad_logic
 class Gump;
 class Game_object;
 class Inventory_gump;
@@ -136,6 +140,11 @@ public:
 
 	bool double_clicked(int x, int y, Game_object*& obj);
 	bool handle_kbd_event(void* ev);
+	// The gump that takes pad actions (the keyboard-focus one, if it is a
+	// themed window), or null.
+	Gump* pad_gump() const;
+	// Sends a pad action to pad_gump(); false when there is none.
+	bool send_pad_action(Pad_logic::Win_action a);
 	bool handle_mouse_wheel(float y, float x, int mx, int my);
 
 	inline bool can_right_click_close() {

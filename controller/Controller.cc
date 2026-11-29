@@ -21,6 +21,7 @@
 #include "Controller.h"
 
 #include "Configuration.h"
+#include "Gump_manager.h"
 #include "Pad_logic.h"
 #include "actors.h"
 #include "databuf.h"
@@ -103,6 +104,16 @@ namespace Controller {
 			long           target_x    = -1;    // Where the cursor went for it.
 			long           target_y    = -1;
 			bool           moving      = false;    // Cursor was moved by the stick last pass.
+			// Window actions (part 2).
+			bool                 nav_stick_held = false;    // Left stick holds a direction.
+			Pad_logic::Dir       nav_stick_dir  = Pad_logic::Dir::up;
+			bool                 scroll_held    = false;    // Right stick holds up or down.
+			Pad_logic::Dir       scroll_dir     = Pad_logic::Dir::up;
+			Pad_logic::Repeat    nav_repeat;
+			Pad_logic::Repeat    scroll_repeat;
+			bool                 win_warned = false;
+			std::string          tap_name;       // Test tap waiting to be released.
+			uint32               tap_release = 0;
 			SDL_JoystickID test_pad    = 0;
 			SDL_Joystick*  test_joy    = nullptr;
 		};
@@ -481,6 +492,68 @@ namespace Controller {
 			}
 		}
 
+		// ---- Window actions (part 2) ----
+		const Pad_button::Id dir_button[4] = {Pad_button::Up, Pad_button::Down, Pad_button::Left, Pad_button::Right};
+		// The window action of a button (with the left trigger as it is) in a
+		// context, or none.
+		Pad_logic::Win_action win_action_of(Pad_button::Id id, Pad_context ctx) {
+			State&             s = st();
+			const std::string* a = s.map.action_for(id, ctx, s.lt_down);
+			if (!a) {
+				return Pad_logic::Win_action::none;
+			}
+			const auto act = Pad_logic::win_action_from_name(*a);
+			if (act == Pad_logic::Win_action::none && !s.win_warned) {
+				s.win_warned = true;
+				std::cerr << "Controller map: '" << *a << "' is not a window action" << std::endl;
+			}
+			return act;
+		}
+		Pad_logic::Win_action win_action_of_dir(Pad_logic::Dir d, Pad_context ctx) {
+			return win_action_of(dir_button[static_cast<int>(d)], ctx);
+		}
+		SDL_Gamepad* active_pad() {
+			State& s = st();
+			return s.active ? SDL_GetGamepadFromID(s.active) : nullptr;
+		}
+		bool dpad_dir(SDL_Gamepad* pad, Pad_logic::Dir& d) {
+			static const SDL_GamepadButton b[4]
+					= {SDL_GAMEPAD_BUTTON_DPAD_UP, SDL_GAMEPAD_BUTTON_DPAD_DOWN, SDL_GAMEPAD_BUTTON_DPAD_LEFT, SDL_GAMEPAD_BUTTON_DPAD_RIGHT};
+			for (int i = 0; i < 4; i++) {
+				if (SDL_GetGamepadButton(pad, b[i])) {
+					d = static_cast<Pad_logic::Dir>(i);
+					return true;
+				}
+			}
+			return false;
+		}
+		Pad_logic::Stick raw_stick(SDL_Gamepad* pad, SDL_GamepadAxis ax, SDL_GamepadAxis ay) {
+			return {Pad_logic::axis_to_float(SDL_GetGamepadAxis(pad, ax)), Pad_logic::axis_to_float(SDL_GetGamepadAxis(pad, ay))};
+		}
+		// A button of the pad as a window action; the key binder never sees it.
+		bool window_button(Pad_button::Id id, Pad_context ctx, Pad_logic::Win_action& out) {
+			out = win_action_of(id, ctx);
+			return out != Pad_logic::Win_action::none;
+		}
+		// A pad button over a themed gump that is open on the live world.
+		// Returns true when it was taken.
+		bool gump_button(Pad_button::Id id, bool down) {
+			State&       s    = st();
+			Game_window* gwin = Game_window::get_instance();
+			Gump_manager* gm  = gwin ? gwin->get_gump_man() : nullptr;
+			if (!gm || !gm->pad_gump()) {
+				return false;
+			}
+			if (!down) {
+				// Let a release through for a button pressed before the gump opened.
+				return !s.down[id];
+			}
+			const auto act = win_action_of(id, Pad_context::window);
+			if (act != Pad_logic::Win_action::none) {
+				gm->send_pad_action(act);
+			}
+			return true;
+		}
 		void release_held() {
 			State& s = st();
 			if (s.click_on) {
@@ -641,6 +714,9 @@ namespace Controller {
 			}
 			s.active   = ev.gbutton.which;
 			s.last_pad = true;
+			if (gump_button(id, ev.gbutton.down)) {
+				break;
+			}
 			send_button(id, ev.gbutton.down, dragging);
 			break;
 		}
@@ -663,6 +739,9 @@ namespace Controller {
 					s.rt_down  = now;
 					s.active   = ev.gaxis.which;
 					s.last_pad = true;
+					if (gump_button(Pad_button::RT, now)) {
+						break;
+					}
 					send_button(Pad_button::RT, now, dragging);
 				}
 			} else if (axis == SDL_GAMEPAD_AXIS_RIGHTX || axis == SDL_GAMEPAD_AXIS_RIGHTY) {
@@ -678,6 +757,165 @@ namespace Controller {
 		}
 	}
 
+	// ---- Windows (part 2) ----
+	bool window_event(const SDL_Event& ev, Pad_context ctx, Pad_logic::Win_action& out, bool sticks) {
+		State& s = st();
+		out      = Pad_logic::Win_action::none;
+		ensure_loaded();
+		if (!s.on) {
+			return false;
+		}
+		switch (ev.type) {
+		case SDL_EVENT_GAMEPAD_BUTTON_DOWN: {
+			Pad_button::Id id;
+			if (!pad_button_from_sdl(static_cast<SDL_GamepadButton>(ev.gbutton.button), id)) {
+				return false;
+			}
+			s.active   = ev.gbutton.which;
+			s.last_pad = true;
+			if (id >= Pad_button::Up && id <= Pad_button::Right) {
+				s.nav_repeat.start(SDL_GetTicks());
+			}
+			return window_button(id, ctx, out);
+		}
+		case SDL_EVENT_GAMEPAD_AXIS_MOTION: {
+			const auto  axis = static_cast<SDL_GamepadAxis>(ev.gaxis.axis);
+			const float v    = Pad_logic::axis_to_float(ev.gaxis.value);
+			if (axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER) {
+				s.lt_down = Pad_logic::trigger_state(s.lt_down, v);
+				s.active  = ev.gaxis.which;
+				if (s.lt_down) {
+					s.last_pad = true;
+				}
+				return false;
+			}
+			if (axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) {
+				const bool now = Pad_logic::trigger_state(s.rt_down, v);
+				if (now == s.rt_down) {
+					return false;
+				}
+				s.rt_down  = now;
+				s.active   = ev.gaxis.which;
+				s.last_pad = true;
+				return now && window_button(Pad_button::RT, ctx, out);
+			}
+			SDL_Gamepad* pad = SDL_GetGamepadFromID(ev.gaxis.which);
+			if (!sticks || !pad) {
+				return false;
+			}
+			if (axis == SDL_GAMEPAD_AXIS_LEFTX || axis == SDL_GAMEPAD_AXIS_LEFTY) {
+				Pad_logic::Dir d;
+				const bool     now = Pad_logic::stick_dir(
+                        raw_stick(pad, SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY), s.nav_stick_held, s.nav_stick_dir, d);
+				const bool edge = now && (!s.nav_stick_held || d != s.nav_stick_dir);
+				s.nav_stick_held = now;
+				if (now) {
+					s.nav_stick_dir = d;
+				}
+				if (edge) {
+					s.active   = ev.gaxis.which;
+					s.last_pad = true;
+					s.nav_repeat.start(SDL_GetTicks());
+					out = win_action_of_dir(d, ctx);
+					return out != Pad_logic::Win_action::none;
+				}
+				return false;
+			}
+			if ((axis == SDL_GAMEPAD_AXIS_RIGHTX || axis == SDL_GAMEPAD_AXIS_RIGHTY) && ctx == Pad_context::window) {
+				Pad_logic::Dir d;
+				const auto     r   = raw_stick(pad, SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY);
+				const bool     now = Pad_logic::stick_dir({0, r.y}, s.scroll_held, s.scroll_dir, d);
+				const bool edge = now && (!s.scroll_held || d != s.scroll_dir);
+				s.scroll_held   = now;
+				if (now) {
+					s.scroll_dir = d;
+				}
+				if (edge) {
+					s.active   = ev.gaxis.which;
+					s.last_pad = true;
+					s.scroll_repeat.start(SDL_GetTicks());
+					out = d == Pad_logic::Dir::up ? Pad_logic::Win_action::scroll_up : Pad_logic::Win_action::scroll_down;
+					return true;
+				}
+			}
+			return false;
+		}
+		default:
+			return false;
+		}
+	}
+	bool window_repeat(uint32 now, Pad_context ctx, Pad_logic::Win_action& out, bool sticks) {
+		State& s = st();
+		out      = Pad_logic::Win_action::none;
+		if (!s.loaded || !s.on || !s.active) {
+			return false;
+		}
+		SDL_Gamepad* pad = active_pad();
+		if (!pad) {
+			return false;
+		}
+		// The d-pad first, then the left stick.
+		Pad_logic::Dir d    = Pad_logic::Dir::up;
+		bool           held = dpad_dir(pad, d);
+		if (!held && sticks) {
+			held = s.nav_stick_held;
+			d    = s.nav_stick_dir;
+			// Drop a stale stick state.
+			Pad_logic::Dir dd;
+			if (held && !Pad_logic::stick_dir(raw_stick(pad, SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY), true, d, dd)) {
+				s.nav_stick_held = held = false;
+			}
+		}
+		if (s.nav_repeat.step(held, now)) {
+			out = win_action_of_dir(d, ctx);
+			if (out != Pad_logic::Win_action::none) {
+				return true;
+			}
+		}
+		if (sticks && ctx == Pad_context::window) {
+			Pad_logic::Dir sd;
+			bool           sh = s.scroll_held;
+			if (sh && !Pad_logic::stick_dir({0, raw_stick(pad, SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY).y}, true, s.scroll_dir, sd)) {
+				s.scroll_held = sh = false;
+			}
+			if (s.scroll_repeat.step(sh, now)) {
+				out = s.scroll_dir == Pad_logic::Dir::up ? Pad_logic::Win_action::scroll_up : Pad_logic::Win_action::scroll_down;
+				return true;
+			}
+		}
+		return false;
+	}
+	bool window_key(Pad_logic::Win_action a, SDL_Keycode& key) {
+		using Pad_logic::Win_action;
+		switch (a) {
+		case Win_action::up:
+			key = SDLK_UP;
+			return true;
+		case Win_action::down:
+			key = SDLK_DOWN;
+			return true;
+		case Win_action::left:
+			key = SDLK_LEFT;
+			return true;
+		case Win_action::right:
+			key = SDLK_RIGHT;
+			return true;
+		case Win_action::confirm:
+			key = SDLK_RETURN;
+			return true;
+		case Win_action::back:
+			key = SDLK_ESCAPE;
+			return true;
+		case Win_action::page_up:
+			key = SDLK_PAGEUP;
+			return true;
+		case Win_action::page_down:
+			key = SDLK_PAGEDOWN;
+			return true;
+		default:
+			return false;
+		}
+	}
 	int click_event(const SDL_Event& ev, int& x, int& y) {
 		State& s = st();
 		ensure_loaded();
@@ -717,6 +955,13 @@ namespace Controller {
 		}
 		const uint32 dt            = ticks - s.last_tick;
 		s.last_tick                = ticks;
+		if (gwin->get_gump_man() && gwin->get_gump_man()->pad_gump()) {
+			// A themed gump over the live world: a held d-pad repeats.
+			Pad_logic::Win_action act;
+			if (window_repeat(ticks, Pad_context::window, act, false)) {
+				gwin->get_gump_man()->send_pad_action(act);
+			}
+		}
 		const Pad_logic::Stick st_ = Pad_logic::shape_stick(
 				Pad_logic::axis_to_float(SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTX)),
 				Pad_logic::axis_to_float(SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTY)), s.dead_zone);
@@ -968,6 +1213,25 @@ namespace Controller {
 			return SDL_SetJoystickVirtualButton(s.test_joy, static_cast<int>(b), down);
 		}
 
+		bool tap(const std::string& name) {
+			State& s = st();
+			if (!s.tap_name.empty()) {
+				button(s.tap_name, false);
+			}
+			if (!button(name, true)) {
+				return false;
+			}
+			s.tap_name    = name;
+			s.tap_release = SDL_GetTicks() + 90;
+			return true;
+		}
+		void pump(uint32 now) {
+			State& s = st();
+			if (!s.tap_name.empty() && static_cast<int>(now - s.tap_release) >= 0) {
+				button(s.tap_name, false);
+				s.tap_name.clear();
+			}
+		}
 		bool axis(const std::string& name, int value) {
 			State& s = st();
 			if (!s.test_joy) {
