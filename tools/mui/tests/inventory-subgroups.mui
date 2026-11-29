@@ -1,5 +1,7 @@
 # Party inventory, Group by Item: a category lists its subgroups (Weapons > Swords, Axes, Bows; Tools >
-# Light, Instruments, Navigation; Valuables > Coins, Gems, Ingots) from item_categories.txt, an item that
+# Light, Instruments, Navigation; Valuables > Coins, Gems, Ingots; Armour by where it is worn, from the
+# ready spot; Reagents one per reagent; Readables > Books, Scrolls, Spell scrolls, Deeds & licences,
+# Letters & notes, Maps) from item_categories.txt, an item that
 # no row places is under Other, selecting a subgroup shows just it, and a mod's file can rename, add and
 # remove subgroups. Run with tools/mui/tests/run.sh.
 display 1280 800
@@ -24,6 +26,21 @@ inv-new gem 760 0 1 bag:pack
 inv-new nugget 645 0 1 bag:pack
 inv-new key 641 0 1 bag:pack
 inv-new bread 377 0 1 npc:1
+inv-new helm 541 0 1 npc:1
+inv-new plate 573 0 1 npc:1
+inv-new boots 587 0 1 npc:1
+inv-new cloak 227 0 1 npc:1
+inv-new ring 887 0 1 npc:1
+inv-new pearl 842 0 10 npc:1
+inv-new pearl2 842 0 4 npc:2
+inv-new garlic 842 4 6 npc:2
+inv-new book 642 0 1 npc:2
+inv-new scroll 797 0 1 npc:2
+inv-new spells 715 0 1 npc:2
+inv-new note 675 6 1 npc:2
+inv-new map 178 0 1 npc:2
+inv-new cert 797 0 1 npc:2
+inv-set-quality cert 187
 set-config config/gameplay/inventory_group_by item
 # ===== the data: which subgroup an item is in (the shipped table)
 inv-set-patch none
@@ -43,6 +60,41 @@ inv-expect-subgroup 760 0 valuables gems
 inv-expect-subgroup 645 0 valuables ingots
 inv-expect-subgroup 641 0 keys none
 inv-expect-subgroup 377 0 food none
+# armour by ready spot (no row per shape)
+inv-expect-subgroup 541 0 armour helmets
+inv-expect-subgroup 1004 1 armour helmets
+inv-expect-subgroup 573 0 armour body
+inv-expect-subgroup 580 0 armour gloves
+inv-expect-subgroup 576 0 armour leggings
+inv-expect-subgroup 587 0 armour boots
+inv-expect-subgroup 572 0 armour shields
+inv-expect-subgroup 227 3 armour cloaks
+inv-expect-subgroup 996 0 armour belts
+inv-expect-subgroup 887 0 armour rings
+inv-expect-subgroup 955 3 armour amulets
+inv-expect-subgroup 635 0 armour amulets
+# reagents, one each
+inv-expect-subgroup 842 0 reagents blackpearl
+inv-expect-subgroup 842 1 reagents bloodmoss
+inv-expect-subgroup 842 7 reagents ash
+inv-expect-subgroup 842 9 reagents serpentscale
+inv-expect-subgroup 842 10 reagents wormheart
+inv-expect-subgroup 842 15 reagents ruddyrock
+# readables (the books tab, shown as Readables)
+inv-expect-category 715 0 books
+inv-expect-category 178 0 books
+inv-expect-subgroup 642 0 books books
+inv-expect-subgroup 705 3 books books
+inv-expect-subgroup 707 0 books scrolls
+inv-expect-subgroup 797 0 books scrolls
+inv-expect-subgroup 797 2 books letters
+inv-expect-subgroup 715 0 books spellscrolls
+inv-expect-subgroup 675 6 books letters
+inv-expect-subgroup 178 2 books maps
+inv-expect-subgroup 797 0 books scrolls 187
+# the spellbook is a tool (the shortcut bar's gameplay zone), not a readable
+inv-expect-category 761 0 tools
+inv-expect-subgroup 761 0 tools other
 # ===== style ultima
 style ultima
 inv-gump open
@@ -64,6 +116,25 @@ inv-gump expect-tree item:valuables count 3
 inv-gump expect-tree item:valuables.coins count 1
 inv-gump expect-tree item:valuables.gems count 1
 inv-gump expect-tree item:valuables.ingots count 1
+inv-gump expect-tree item:armour count 5
+inv-gump expect-tree item:armour.helmets count 1
+inv-gump expect-tree item:armour.body count 1
+inv-gump expect-tree item:armour.boots count 1
+inv-gump expect-tree item:armour.cloaks count 1
+inv-gump expect-tree item:armour.rings count 1
+inv-gump expect-tree item:armour.shields count 0
+inv-gump expect-tree item:armour.other count 0
+inv-gump expect-tree item:reagents count 3
+inv-gump expect-tree item:reagents.blackpearl count 2
+inv-gump expect-tree item:reagents.garlic count 1
+inv-gump expect-tree item:reagents.ginseng count 0
+inv-gump expect-tree item:books count 6
+inv-gump expect-tree item:books.books count 1
+inv-gump expect-tree item:books.scrolls count 2
+inv-gump expect-tree item:books.spellscrolls count 1
+inv-gump expect-tree item:books.letters count 1
+inv-gump expect-tree item:books.maps count 1
+inv-gump expect-tree item:books.deeds count 0
 # a category with no subgroups has no children
 inv-gump expect-tree item:food.other missing
 inv-gump expect-tree item:keys.other missing
@@ -126,6 +197,11 @@ inv-expect-subgroup 593 0 weapons other
 inv-expect-subgroup 594 0 weapons daggers
 inv-expect-subgroup 595 0 tools other
 inv-expect-subgroup 692 0 tools instruments
+inv-expect-subgroup 797 0 books deeds 187
+inv-expect-subgroup 797 0 books scrolls 3
+inv-expect-subgroup 635 0 armour rings
+inv-expect-subgroup 587 0 armour other
+inv-expect-subgroup 541 0 armour helmets
 inv-gump click group
 wait 200
 inv-gump click group-entry 1
@@ -136,6 +212,10 @@ inv-gump expect-tree item:weapons.whips count 1
 inv-gump expect-tree item:weapons.axes missing
 inv-gump expect-tree item:tools.light missing
 inv-gump expect-tree item:weapons.other count 1
+inv-gump expect-tree item:armour.boots count 0
+inv-gump expect-tree item:armour.other count 1
+inv-gump expect-tree item:books.deeds count 1
+inv-gump expect-tree item:books.scrolls count 1
 inv-gump expect-group-once
 inv-gump tree-select item:weapons.whips
 wait 300
@@ -154,6 +234,13 @@ inv-gump tree-select item:tools.navigation
 wait 300
 inv-gump expect-rows 1
 inv-gump expect-first sextant
+inv-gump tree-select item:reagents.blackpearl
+wait 300
+inv-gump expect-rows 2
+inv-gump tree-select item:books.maps
+wait 300
+inv-gump expect-rows 1
+inv-gump expect-first map
 inv-expect-label-fits
 shot ${SHOTS}/inventory-subgroups-modern.png
 inv-gump close

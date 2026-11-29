@@ -63,7 +63,7 @@ namespace {
              {"keys", "Keys", 0xE46},
              {"valuables", "Valuables", 0xE47},
              {"tools", "Tools", 0x10C0},
-             {"books", "Books", 0xE48},
+             {"books", "Readables", 0xE48},
              {"quest", "Quest items", 0xE49},
              {"other", "Other", 0xE4A},
 			 }
@@ -81,16 +81,56 @@ namespace {
 	};
 
 	using Sub_rows = std::map<Row_key, std::optional<std::string>>;    // empty: row removed
+	// Subgroups by ready spot (`subspots`: spot -> key) and by quality (`subquality`: (shape, quality) -> key).
+	using Spot_rows = std::map<int, std::optional<std::string>>;
 
 	struct Sub_data {
 		std::vector<Sub_def> defs;
 		Sub_rows             rows;
+		Sub_rows             quality_rows;
+		Spot_rows            spots;
 
 		void clear() {
 			defs.clear();
 			rows.clear();
+			quality_rows.clear();
+			spots.clear();
 		}
 	};
+
+	// The ready spots a `subspots` row may name (shapes/ready.h, Exult's own numbering).
+	struct Spot_name {
+		const char* name;
+		int         spot;
+	};
+
+	constexpr std::array<Spot_name, 15> spot_names{
+			{{"head", head},
+			 {"belt", belt},
+			 {"lhand", lhand},
+			 {"lfinger", lfinger},
+			 {"legs", legs},
+			 {"feet", feet},
+			 {"rfinger", rfinger},
+			 {"torso", torso},
+			 {"amulet", amulet},
+			 {"back_shield", back_shield},
+			 {"earrings", earrings},
+			 {"cloak", cloak},
+			 {"gloves", gloves},
+			 {"lrgloves", lrgloves},
+			 {"neck", neck}}
+    };
+
+	bool spot_from_name(const std::string& name, int& spot) {
+		for (const Spot_name& n : spot_names) {
+			if (name == n.name) {
+				spot = n.spot;
+				return true;
+			}
+		}
+		return false;
+	}
 	struct State {
 		bool                       loaded = false;
 		std::string                key;    // Game and mod the tables were read for.
@@ -159,7 +199,27 @@ namespace {
 				section.clear();
 				continue;
 			}
-			if (line[0] != ':' || (section != "items" && section != "subgroups" && section != "subitems")) {
+			if (line[0] != ':'
+				|| (section != "items" && section != "subgroups" && section != "subitems" && section != "subspots"
+					&& section != "subquality")) {
+				continue;
+			}
+			if (section == "subspots") {
+				// :spot/key
+				std::istringstream row(line.substr(1));
+				std::string        f_spot;
+				std::string        f_key;
+				std::getline(row, f_spot, '/');
+				std::getline(row, f_key, '/');
+				if (const auto hash = f_key.find('#'); hash != std::string::npos) {
+					f_key.erase(hash);
+				}
+				f_key    = lower_trim(f_key);
+				int spot = 0;
+				if (f_key.empty() || !spot_from_name(lower_trim(f_spot), spot)) {
+					continue;
+				}
+				sub.spots[spot] = f_key == "none" ? std::nullopt : std::optional<std::string>(f_key);
 				continue;
 			}
 			if (section == "subgroups") {
@@ -186,8 +246,8 @@ namespace {
 				sub.defs.push_back(d);
 				continue;
 			}
-			if (section == "subitems") {
-				// :shape/frame/key
+			if (section == "subitems" || section == "subquality") {
+				// :shape/frame/key, or in subquality :shape/quality/key
 				std::istringstream row(line.substr(1));
 				std::string        f_shape;
 				std::string        f_frame;
@@ -205,10 +265,14 @@ namespace {
 				if (f_key.empty() || !parse_int(trim(f_shape), shape) || (f_frame != "*" && !parse_int(f_frame, frame))) {
 					continue;
 				}
+				if (section == "subquality" && frame < 0) {
+					continue;    // A quality row needs a number.
+				}
+				Sub_rows& rows = section == "subquality" ? sub.quality_rows : sub.rows;
 				if (f_key == "none") {
-					sub.rows[{shape, frame}] = std::nullopt;
+					rows[{shape, frame}] = std::nullopt;
 				} else {
-					sub.rows[{shape, frame}] = f_key;
+					rows[{shape, frame}] = f_key;
 				}
 				continue;
 			}
@@ -363,6 +427,31 @@ namespace {
 		}
 		return false;
 	}
+
+	// The key a `subquality` row gives this shape and quality; nullptr: no row in either file.
+	const std::optional<std::string>* find_quality_row(int shape, int quality) {
+		const State& st = state();
+		for (const Sub_rows* rows : {&st.patch_sub.quality_rows, &st.shipped_sub.quality_rows}) {
+			auto it = rows->find({shape, quality});
+			if (it != rows->end()) {
+				return &it->second;
+			}
+		}
+		return nullptr;
+	}
+
+	// The key a `subspots` row gives the ready spot of a shape; empty: none.
+	std::string find_spot_row(int shape) {
+		const State& st   = state();
+		const int    spot = ShapeID::get_info(shape).get_ready_type();
+		for (const Spot_rows* rows : {&st.patch_sub.spots, &st.shipped_sub.spots}) {
+			auto it = rows->find(spot);
+			if (it != rows->end()) {
+				return it->second.value_or(std::string());
+			}
+		}
+		return std::string();
+	}
 }    // namespace
 
 const char* const Inv_categories::other_subgroup = "other";
@@ -376,19 +465,29 @@ std::vector<Inv_subgroup> Inv_categories::subgroups(Inv_tab tab) {
 	return out;
 }
 
-std::string Inv_categories::subgroup_of(int shape, int frame, Inv_tab tab) {
+std::string Inv_categories::subgroup_of(int shape, int frame, Inv_tab tab, int quality) {
 	ensure_loaded();
 	const std::vector<Sub_def> defs = merged_defs(tab);
 	if (defs.empty()) {
 		return std::string();
 	}
-	std::string key;
-	if (find_sub_row(shape, frame, key) && std::any_of(defs.begin(), defs.end(), [&](const Sub_def& d) {
+	const auto in_tab = [&](const std::string& key) {
+		return std::any_of(defs.begin(), defs.end(), [&](const Sub_def& d) {
 			return d.key == key;
-		})) {
-		return key;
+		});
+	};
+	// A quality row, then a shape/frame row, then the shape's ready spot.
+	if (quality >= 0) {
+		if (const auto* row = find_quality_row(shape, quality); row && *row) {
+			return in_tab(**row) ? **row : other_subgroup;
+		}
 	}
-	return other_subgroup;
+	std::string key;
+	if (find_sub_row(shape, frame, key)) {
+		return in_tab(key) ? key : other_subgroup;
+	}
+	key = find_spot_row(shape);
+	return !key.empty() && in_tab(key) ? key : other_subgroup;
 }
 
 const char* Inv_categories::key(Inv_tab tab) {

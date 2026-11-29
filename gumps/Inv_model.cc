@@ -187,7 +187,7 @@ void Inv_model::collect_from(Actor* member, Container_game_object* cont, int dep
 		Container_game_object* inner = obj->as_container();
 		row.is_bag                   = inner != nullptr && !obj->as_actor();
 		row.tab                      = Inv_categories::categorise(obj);
-		row.subgroup                 = Inv_categories::subgroup_of(obj->get_shapenum(), obj->get_framenum(), row.tab);
+		row.subgroup = Inv_categories::subgroup_of(obj->get_shapenum(), obj->get_framenum(), row.tab, obj->get_quality());
 		row.name                     = obj->get_name();
 		// The engine puts the count in front of a stack's name ("30 arrows"); the
 		// row keeps the count in `quantity`, so sorting and searching see the name.

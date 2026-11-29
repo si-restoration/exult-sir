@@ -1,7 +1,7 @@
 #	Item categories for the party inventory screen, Serpent Isle.
 #
 #	Tabs: weapons, armour, ammo, food, reagents, keys, valuables, tools,
-#	      books, quest, other.
+#	      books (shown as Readables), quest, other.
 #	Items that are not listed here are sorted by the engine's own data:
 #	ammo_info -> ammo, weapon_info -> weapons, armor_info or a worn slot ->
 #	armour, other light sources -> tools, spellbooks -> books, everything
@@ -45,7 +45,7 @@
 :646/*/valuables
 :760/*/valuables
 :937/*/valuables
-# Books, scrolls and maps
+# Readables: books, scrolls, letters and maps (the `books` tab, shown as Readables)
 :642/*/books
 :705/*/books
 :707/*/books
@@ -119,6 +119,8 @@
 # (shape 675 is a set of small things: only the abacus and the pocket watch are tools)
 :675/11/tools
 :675/21/tools
+# The spellbook: a tool you use, not something you read
+:761/*/tools
 %%endsection
 
 # ---------------------------------------------------------------------------
@@ -146,6 +148,38 @@
 :valuables/coins/Coins
 :valuables/gems/Gems
 :valuables/ingots/Ingots
+:armour/helmets/Helmets
+:armour/body/Body armour
+:armour/gloves/Gloves
+:armour/leggings/Leggings
+:armour/boots/Boots
+:armour/shields/Shields
+:armour/cloaks/Cloaks
+:armour/belts/Belts
+:armour/rings/Rings
+:armour/amulets/Amulets
+:reagents/blackpearl/Black pearl
+:reagents/bloodmoss/Blood moss
+:reagents/nightshade/Nightshade
+:reagents/mandrake/Mandrake root
+:reagents/garlic/Garlic
+:reagents/ginseng/Ginseng
+:reagents/spidersilk/Spider silk
+:reagents/ash/Sulphurous ash
+:reagents/bloodspawn/Bloodspawn
+:reagents/serpentscale/Serpent scales
+:reagents/wormheart/Worm heart
+:reagents/agnium/Agnium
+:reagents/serpentinium/Serpentinium
+:reagents/zerine/Zerine
+:reagents/phosphor/Phosphor
+:reagents/ruddyrock/Ruddy rock
+:books/books/Books
+:books/scrolls/Scrolls
+:books/spellscrolls/Spell scrolls
+:books/deeds/Deeds & licences
+:books/letters/Letters & notes
+:books/maps/Maps
 %%endsection
 %%section subitems
 # Weapons: swords
@@ -230,4 +264,58 @@
 :937/*/gems
 :645/*/ingots
 :646/*/ingots
+# Reagents: one subgroup per reagent (shape 842, one frame each)
+:842/0/blackpearl
+:842/1/bloodmoss
+:842/2/nightshade
+:842/3/mandrake
+:842/4/garlic
+:842/5/ginseng
+:842/6/spidersilk
+:842/7/ash
+:842/8/bloodspawn
+:842/9/serpentscale
+:842/10/wormheart
+:842/11/agnium
+:842/12/serpentinium
+:842/13/zerine
+:842/14/phosphor
+:842/15/ruddyrock
+# Readables
+:642/*/books
+:705/*/books
+:707/*/scrolls
+:797/*/scrolls
+:715/*/spellscrolls
+# Scroll 797 frames 2 and 3 are documents; the parchment (675 frames 6, 13) is a note
+:797/2/letters
+:797/3/letters
+:675/6/letters
+:675/13/letters
+:178/*/maps
+%%endsection
+%%section subspots
+# Armour by where it is worn: the ready spot of the shape (shape_info / ready.dat),
+# so no row per shape is needed. Rows :spot/key; a subitems row for a shape wins.
+# Spots: head, torso, legs, feet, gloves, lrgloves, lhand (shields), back_shield,
+# cloak, belt, lfinger, rfinger, amulet, neck, earrings. Key `none` removes a row.
+:head/helmets
+:torso/body
+:gloves/gloves
+:lrgloves/gloves
+:legs/leggings
+:feet/boots
+:lhand/shields
+:back_shield/shields
+:cloak/cloaks
+:belt/belts
+:lfinger/rings
+:rfinger/rings
+:amulet/amulets
+:neck/amulets
+:earrings/amulets
+%%endsection
+%%section subquality
+# Readables told apart only by quality (the text a scroll shows): :shape/quality/key.
+# None in the game's own data; a mod adds its deeds and licences here.
 %%endsection
