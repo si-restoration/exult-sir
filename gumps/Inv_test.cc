@@ -32,6 +32,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "Inventory_gump.h"
 #include "Mui_selftest.h"
 #include "Mui_widgets.h"
+#include "Pad_logic.h"
 #include "actors.h"
 #include "chunks.h"
 #include "contain.h"
@@ -817,6 +818,59 @@ namespace {
 			}
 			return;
 		}
+		if (sub == "expect-pad-navigable") {
+			// expect-pad-navigable SPEC yes|no: does the classic gump take pad actions (themed only)?
+			std::string spec;
+			std::string want;
+			args >> spec >> want;
+			Gump*      cg  = classic_gump(spec);
+			const bool nav = cg && cg->pad_navigable();
+			report(cg && nav == (want == "yes"), "inv-gump pad-navigable " + spec + " " + want,
+				   cg ? (nav ? "yes" : "no") : "not open");
+			return;
+		}
+		if (sub == "pointer-to") {
+			// pointer-to SPEC LABEL: press the pad's d-pad over the classic gump, each time towards
+			// the labelled item, until the pointer is on it; fails after 24 presses.
+			std::string spec;
+			std::string label;
+			args >> spec >> label;
+			Gump*        cg   = classic_gump(spec);
+			Game_object* want = labelled(label);
+			bool         ok   = false;
+			// Where the item is: the gump's own hit test on a grid.
+			int        wx    = 0;
+			int        wy    = 0;
+			bool       found = false;
+			const auto r     = cg ? cg->get_rect() : TileRect(0, 0, 0, 0);
+			for (int py = r.y; cg && want && py < r.y + r.h && !found; py += 2) {
+				for (int px = r.x; px < r.x + r.w && !found; px += 2) {
+					if (cg->find_object(px, py) == want) {
+						wx    = px;
+						wy    = py;
+						found = true;
+					}
+				}
+			}
+			// Then the d-pad, always towards it.
+			for (int i = 0; found && i < 24; i++) {
+				int lx = 0;
+				int ly = 0;
+				gm->map_game_to_gump(cg, Mouse::mouse()->get_mousex(), Mouse::mouse()->get_mousey(), lx, ly);
+				if (cg->find_object(lx, ly) == want) {
+					ok = true;
+					break;
+				}
+				const int dx = wx - lx;
+				const int dy = wy - ly;
+				using Pad_logic::Win_action;
+				cg->pad_action(
+						std::abs(dy) >= std::abs(dx) ? (dy < 0 ? Win_action::up : Win_action::down)
+													 : (dx < 0 ? Win_action::left : Win_action::right));
+			}
+			report(ok, "inv-gump pointer-to " + spec + " " + label, ok ? "on it" : "not reached");
+			return;
+		}
 		if (sub == "expect-pointer-over") {
 			// expect-pointer-over SPEC: the game pointer is over the classic gump, so a wheel turn reaches it
 			// and not the world scroll (the non-modal wheel path reads this position).
@@ -1122,6 +1176,29 @@ namespace {
 			int want = -1;
 			args >> want;
 			report(g->get_member() == want, "inv-gump member " + std::to_string(want), std::to_string(g->get_member()));
+		} else if (sub == "expect-pad") {
+			// expect-pad held NAME|none, to N, pick ACTION|none (what the pad's X and Y hold).
+			std::string what;
+			std::string want;
+			args >> what;
+			std::getline(args, want);
+			const auto b = want.find_first_not_of(' ');
+			want         = b == std::string::npos ? std::string() : want.substr(b);
+			std::string got;
+			if (what == "held") {
+				got = g->pad_held_name();
+				if (got.empty()) {
+					got = "none";
+				}
+			} else if (what == "to") {
+				got = std::to_string(g->pad_held_to());
+			} else if (what == "pick") {
+				got = g->pad_pick_name();
+				if (got.empty()) {
+					got = "none";
+				}
+			}
+			report(got == want, "inv-gump pad " + what + " " + want, got);
 		} else if (sub == "expect-status") {
 			std::string text;
 			std::getline(args, text);

@@ -96,6 +96,7 @@ namespace {
 		std::vector<std::string> lines;
 		size_t                   pc        = 0;
 		uint32                   next_time = 0;
+		int                                    saves_noted = 0;    // note-saves
 		int                      pass      = 0;
 		int                      fail      = 0;
 		bool                     log_open  = false;    // Log the next gump seen.
@@ -1365,6 +1366,18 @@ namespace {
 				expect(missing.empty() && round, "focus-walk " + std::to_string(want.size()) + " controls",
 					   missing.empty() ? std::string("did not come round") : "not reached:" + missing);
 			}
+		} else if (cmd == "expect-pad-walk") {
+			// expect-pad-walk: the four pad directions alone reach every control of the window
+			// (and of its overlay, when one is open) from the first one.
+			if (!win) {
+				expect(false, "pad-walk", "no themed window");
+			} else {
+				win->force_paint();
+				int               n       = 0;
+				const std::string missing = win->pad_walk_missing(n);
+				expect(missing.empty() && n > 0, "pad-walk " + std::to_string(n) + " controls",
+					   missing.empty() ? "none found" : "not reached:" + missing);
+			}
 		} else if (cmd == "expect-min-hit-size") {
 			// expect-min-hit-size: every control of the window is at least the minimum hit target
 			// (32 reference pixels at the menu scale, never below 24 display pixels).
@@ -1682,6 +1695,29 @@ namespace {
 		} else if (cmd == "expect-focus") {
 			Mui_widget* f = win ? win->get_focus() : nullptr;
 			expect(f && f->id == rest, "focus " + rest, f ? f->id : "<none>");
+		} else if (cmd == "info-chain") {
+			// Every focusable control and its rectangle, in Tab order.
+			if (win) {
+				win->force_paint();
+				for (Mui_widget* w : win->all_widgets()) {
+					if (w->focusable && w->is_live() && w->visible) {
+						std::cout << "MUI-TEST info chain " << w->id << ' ' << w->rect.x << ',' << w->rect.y << ' ' << w->rect.w
+								  << 'x' << w->rect.h << ' ' << typeid(*w).name() << std::endl;
+					}
+				}
+			}
+		} else if (cmd == "info-widget") {
+			Mui_widget* w = win ? win->find(rest) : nullptr;
+			std::cout << "MUI-TEST info widget " << rest << " = " << (w ? w->value_text() : std::string("<none>")) << std::endl;
+		} else if (cmd == "info-config") {
+			std::string got = "<absent>";
+			if (config->key_exists(rest)) {
+				config->value(rest, got, "");
+			}
+			std::cout << "MUI-TEST info config " << rest << " = " << got << std::endl;
+		} else if (cmd == "info-focus") {
+			Mui_widget* f = win ? win->get_focus() : nullptr;
+			std::cout << "MUI-TEST info focus " << (f ? f->id : std::string("<none>")) << std::endl;
 		} else if (cmd == "focus") {
 			Mui_widget* w = win != nullptr ? win->find(rest) : nullptr;
 			if (w != nullptr) {
@@ -1950,6 +1986,33 @@ namespace {
 		} else if (cmd == "save-compression") {
 			// 0 = Flex saves, 1-2 = zip (when built with zip support).
 			args >> save_compression;
+		} else if (cmd == "note-saves") {
+			st.saves_noted = count_saves();
+		} else if (cmd == "expect-saves-plus") {
+			// expect-saves-plus N: N more save files than at the last note-saves.
+			int want = 0;
+			args >> want;
+			const int got = count_saves() - st.saves_noted;
+			expect(got == want, "saves plus " + std::to_string(want), std::to_string(got));
+		} else if (cmd == "expect-save-named") {
+			// expect-save-named TEXT: some numbered save has TEXT in its name.
+			bool found = false;
+			for (int num = 0; num < 200 && !found; num++) {
+				char*                       name    = nullptr;
+				SaveGame_Details*           details = nullptr;
+				SaveGame_Party*             party   = nullptr;
+				std::unique_ptr<Shape_file> shot;
+				try {
+					if (gwin->get_saveinfo(num, name, shot, details, party) && name) {
+						found = std::string(name).find(rest) != std::string::npos;
+					}
+				} catch (const exult_exception&) {
+				}
+				delete[] name;
+				delete details;
+				delete[] party;
+			}
+			expect(found, "save named *" + rest + "*", found ? "found" : "none");
 		} else if (cmd == "expect-saves") {
 			int want = 0;
 			args >> want;
@@ -2002,7 +2065,10 @@ namespace {
 			delete[] name;
 			delete details;
 			delete[] party;
-			expect(readable && details != nullptr && got == want, "save " + std::to_string(num) + " name = " + want,
+			// A name ending in "*" is a prefix (a default name carries the time).
+			const bool same = !want.empty() && want.back() == '*' ? got.compare(0, want.size() - 1, want, 0, want.size() - 1) == 0
+																  : got == want;
+			expect(readable && details != nullptr && same, "save " + std::to_string(num) + " name = " + want,
 				   got + (readable ? "" : " (unreadable)"));
 		} else if (cmd == "expect-save-play-time") {
 			// Play time stored in a savegame: none (not recorded) or at least N s.
@@ -2072,7 +2138,9 @@ namespace {
 				std::string name;
 				args >> name;
 				if (sub == "tap") {
-					ok = Controller::Test::button(name, true) && Controller::Test::button(name, false);
+					// Held for a few frames, then released by step(); the script waits for it.
+					ok           = Controller::Test::tap(name);
+					st.next_time = SDL_GetTicks() + 220;
 				} else {
 					ok = Controller::Test::button(name, sub == "press");
 				}
@@ -2219,6 +2287,7 @@ namespace {
 			st.last_opened = win ? class_name(win, typeid(*win)) : class_name(gump, typeid(*gump));
 			std::cout << "MUI-TEST info opened " << st.last_opened << std::endl;
 		}
+		Controller::Test::pump(SDL_GetTicks());
 		if (SDL_GetTicks() < st.next_time) {
 			return;
 		}

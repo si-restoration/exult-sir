@@ -63,6 +63,10 @@
 
 #include <iostream>
 
+// Gamepad window actions (Controller part 2).
+#include "Controller.h"
+#include "Pad_logic.h"
+
 #ifdef __GNUC__
 #	pragma GCC diagnostic push
 #	pragma GCC diagnostic ignored "-Wold-style-cast"
@@ -991,6 +995,43 @@ bool Gump_manager::handle_kbd_event(void* ev) {
 	return kbd_focus ? kbd_focus->handle_kbd_event(ev) : false;
 }
 
+Gump* Gump_manager::pad_gump() const {
+	if (kbd_focus) {
+		return kbd_focus->pad_navigable() ? kbd_focus : nullptr;
+	}
+	// The keyboard focus is lost when a modal box over a gump closes: the pad
+	// keeps to the topmost themed gump (the end of the chain is on top).
+	Gump* top = nullptr;
+	for (Gump_list* g = open_gumps; g; g = g->next) {
+		if (g->gump->pad_navigable() && !g->gump->is_modal()) {
+			top = g->gump;
+		} else if (top && !g->gump->is_persistent()) {
+			top = nullptr;    // Something else is above it.
+		}
+	}
+	return top;
+}
+
+bool Gump_manager::gump_to_game(const Gump* g, int lx, int ly, int& gx, int& gy) const {
+	if (!g || g->render_layer < 0 || !gwin->layer_is_visible(g->render_layer)) {
+		gx = lx;
+		gy = ly;
+		return true;
+	}
+	int sx;
+	int sy;
+	if (!gwin->get_win()->layer_to_screen(g->render_layer, lx - g->layer_bounds.x, ly - g->layer_bounds.y, sx, sy)) {
+		return false;
+	}
+	gwin->get_win()->screen_to_game(sx, sy, false, gx, gy);
+	return true;
+}
+
+bool Gump_manager::send_pad_action(Pad_logic::Win_action a) {
+	Gump* g = pad_gump();
+	return g && g->pad_action(a);
+}
+
 /*
  *  Forward a mouse wheel event to the topmost gump under the cursor.
  *  Output: true if a gump handled the event.
@@ -1085,7 +1126,10 @@ bool Gump_manager::handle_modal_gump_event(Modal_gump* gump, SDL_Event& event) {
 	SDL_Keycode   keysym_unicode = 0;
 	SDL_Keycode   chr            = 0;
 	SDL_Renderer* renderer       = SDL_GetRenderer(gwin->get_win()->get_screen_window());
-
+	// A key, click or mouse move takes the hints back from the pad.
+	if (event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_MOTION) {
+		Controller::observe(event, false);
+	}
 	switch (event.type) {
 	case SDL_EVENT_FINGER_DOWN: {
 		SDL_ConvertEventToRenderCoordinates(renderer, &event);
@@ -1256,6 +1300,18 @@ bool Gump_manager::handle_modal_gump_event(Modal_gump* gump, SDL_Event& event) {
 			}
 		}
 		break;
+	case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+	case SDL_EVENT_GAMEPAD_AXIS_MOTION: {
+		Pad_logic::Win_action act;
+		if (gump->pad_navigable() && Controller::window_event(event, Pad_context::window, act)) {
+			// As for a key: an action the window does not use on "back"
+			// closes the modal loop, like Escape.
+			if (!gump->pad_action(act) && act == Pad_logic::Win_action::back) {
+				return false;
+			}
+		}
+		break;
+	}
 	default:
 		if (event.type == TouchUI::eventType) {
 			if (event.user.code == TouchUI::EVENT_CODE_TEXT_INPUT) {
@@ -1337,6 +1393,14 @@ bool Gump_manager::do_modal_gump(
 		while (!escaped && !gump->is_done() && SDL_PollEvent(&event)) {
 			escaped   = !handle_modal_gump_event(gump, event);
 			got_event = true;
+		}
+		// A held d-pad direction or stick repeats.
+		if (!escaped && !gump->is_done() && gump->pad_navigable()) {
+			Pad_logic::Win_action act;
+			if (Controller::window_repeat(SDL_GetTicks(), Pad_context::window, act)) {
+				gump->pad_action(act);
+				got_event = true;
+			}
 		}
 
 		// A layer-backed gump is redrawn from scratch each frame, so any event

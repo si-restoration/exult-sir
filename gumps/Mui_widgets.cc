@@ -24,6 +24,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "Mui_font.h"
 #include "Mui_window.h"
+#include "Pad_logic.h"
 
 #include <SDL3/SDL_keyboard.h>
 #include <SDL3/SDL_timer.h>
@@ -2468,4 +2469,74 @@ void Mui_spacer::measure(Mui_painter& p, int avail_w, int& w, int& h) {
 	ignore_unused(avail_w);
 	w = 0;
 	h = p.px(h_ref);
+}
+
+/*
+ *  Gamepad focus: at its edge a widget lets the focus move on.
+ */
+bool Mui_list::pad_leaves(Pad_logic::Dir d) {
+	switch (d) {
+	case Pad_logic::Dir::up:
+		return selected <= 0;
+	case Pad_logic::Dir::down:
+		return selected >= int(rows.size()) - 1;
+	default:
+		return false;
+	}
+}
+
+bool Mui_grid::pad_leaves(Pad_logic::Dir d) {
+	const int i   = selected < 0 ? 0 : selected;
+	const int col = cols > 0 ? i % cols : 0;
+	switch (d) {
+	case Pad_logic::Dir::up:
+		return cols <= 0 || i < cols;
+	case Pad_logic::Dir::down:
+		return cols <= 0 || i / cols >= (count - 1) / cols;
+	case Pad_logic::Dir::left:
+		return col == 0;
+	case Pad_logic::Dir::right:
+		return col == cols - 1 || i >= count - 1;
+	}
+	return false;
+}
+
+bool Mui_tree::pad_leaves(Pad_logic::Dir d) {
+	const auto rs = rows();
+	if (rs.empty()) {
+		return true;
+	}
+	const int cur = row_of(state.get_selected());
+	if (cur < 0) {
+		return false;    // The first Up, Down or Right selects a row.
+	}
+	switch (d) {
+	case Pad_logic::Dir::up:
+	case Pad_logic::Dir::down: {
+		const int dir = d == Pad_logic::Dir::up ? -1 : 1;
+		for (int i = cur + dir; i >= 0 && i < int(rs.size()); i += dir) {
+			if (rs[size_t(i)].node->enabled) {
+				return false;
+			}
+		}
+		return true;
+	}
+	case Pad_logic::Dir::right:
+		return rs[size_t(cur)].node->children.empty();
+	case Pad_logic::Dir::left:
+		return !rs[size_t(cur)].parent && (rs[size_t(cur)].node->children.empty() || !state.is_open(rs[size_t(cur)].node->id));
+	}
+	return false;
+}
+
+bool Mui_toggle::pad_leaves(Pad_logic::Dir d) {
+	return d == Pad_logic::Dir::left || d == Pad_logic::Dir::right;
+}
+
+bool Mui_segmented::pad_leaves(Pad_logic::Dir d) {
+	return (d == Pad_logic::Dir::left && index <= 0) || (d == Pad_logic::Dir::right && index >= int(options.size()) - 1);
+}
+
+bool Mui_dropdown::pad_leaves(Pad_logic::Dir d) {
+	return d == Pad_logic::Dir::left || d == Pad_logic::Dir::right;
 }

@@ -22,6 +22,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "Gump.h"
 
+#include "Controller.h"
 #include "Dynamic_button.h"
 #include "Dynamic_list_widget.h"
 #include "Dynamic_shape_widget.h"
@@ -37,12 +38,14 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "gamewin.h"
 #include "gumpinf.h"
 #include "misc_buttons.h"
+#include "mouse.h"
 #include "objiter.h"
 #include "utils.h"
 
 #include <algorithm>
 #include <cctype>
 #include <charconv>
+#include <iostream>
 #include <sstream>
 
 /*
@@ -712,4 +715,147 @@ void Container_gump::get_layout(int shnum, TileRect& area, int& checkx, int& che
 	} else {
 		set(TileRect(52, 22, 60, 40), 24, 52);
 	}
+}
+
+/*
+ *  Gamepad pointer for gumps that have no keyboard code (Controller part 2).
+ */
+bool Gump::pad_pointer_action(Pad_logic::Win_action a) {
+	using Pad_logic::Win_action;
+	Gump_manager* gm = gumpman;
+	switch (a) {
+	case Win_action::confirm:
+		Controller::pointer_double_click();
+		return true;
+	case Win_action::secondary:
+		Controller::pointer_button(!Controller::pointer_held());
+		return true;
+	case Win_action::back:
+		if (Controller::pointer_held()) {
+			Controller::pointer_button(false);
+			return true;
+		}
+		gm->close_gump(this);    // Deletes this gump.
+		gwin->paint();
+		return true;
+	case Win_action::page_up:
+	case Win_action::page_down:
+	case Win_action::scroll_up:
+	case Win_action::scroll_down: {
+		const TileRect r  = get_rect();
+		const bool     up = a == Win_action::page_up || a == Win_action::scroll_up;
+		const int      n  = a == Win_action::page_up || a == Win_action::page_down ? 4 : 1;
+		for (int i = 0; i < n; i++) {
+			if (up) {
+				mousewheel_up(r.x + r.w / 2, r.y + r.h / 2);
+			} else {
+				mousewheel_down(r.x + r.w / 2, r.y + r.h / 2);
+			}
+		}
+		gwin->set_all_dirty();
+		return true;
+	}
+	case Win_action::up:
+	case Win_action::down:
+	case Win_action::left:
+	case Win_action::right:
+		break;
+	default:
+		return false;
+	}
+	// The targets: what the gump's own hit tests find, on a grid over it (only
+	// on a press, never per frame).
+	const TileRect r    = get_rect();
+	constexpr int  step = 4;
+
+	struct Target {
+		const void* what;
+		TileRect    box;
+		int         px;    // A point on it (nearest the box's centre).
+		int         py;
+	};
+
+	std::vector<Target> targets;
+	for (int py = r.y + 1; py < r.y + r.h; py += step) {
+		for (int px = r.x + 1; px < r.x + r.w; px += step) {
+			// An item first: a list's rows sit inside the list's own button.
+			const void* what = find_object(px, py);
+			if (!what) {
+				what = on_button(px, py);
+			}
+			if (!what) {
+				continue;
+			}
+			// The same item may show twice (a list row and the picture): one
+			// target per patch of it.
+			auto it = std::find_if(targets.begin(), targets.end(), [what, px, py](const Target& t) {
+				return t.what == what && px >= t.box.x - 2 * step && px < t.box.x + t.box.w + 2 * step && py >= t.box.y - 2 * step
+					   && py < t.box.y + t.box.h + 2 * step;
+			});
+			if (it == targets.end()) {
+				targets.push_back({what, TileRect(px, py, 1, 1), px, py});
+			} else {
+				it->box = it->box.add(TileRect(px, py, 1, 1));
+			}
+		}
+	}
+	for (Target& t : targets) {
+		// The hit point nearest the centre, so the cursor lands on the item.
+		const int cx   = t.box.x + t.box.w / 2;
+		const int cy   = t.box.y + t.box.h / 2;
+		long      best = -1;
+		for (int py = t.box.y; py < t.box.y + t.box.h; py += step) {
+			for (int px = t.box.x; px < t.box.x + t.box.w; px += step) {
+				const void* what = find_object(px, py);
+				if (!what) {
+					what = on_button(px, py);
+				}
+				const long d = long(px - cx) * (px - cx) + long(py - cy) * (py - cy);
+				if (what == t.what && (best < 0 || d < best)) {
+					best = d;
+					t.px = px;
+					t.py = py;
+				}
+			}
+		}
+	}
+	// Where the cursor is, in the gump's coordinates.
+	int lx = 0;
+	int ly = 0;
+	gm->map_game_to_gump(this, Mouse::mouse()->get_mousex(), Mouse::mouse()->get_mousey(), lx, ly);
+	std::vector<Pad_logic::Rect> rects;
+	int                          current = -1;
+	for (size_t i = 0; i < targets.size(); i++) {
+		const TileRect& b = targets[i].box;
+		rects.push_back({b.x, b.y, b.w, b.h});
+		if (current < 0 && b.has_point(lx, ly)) {
+			current = int(i);
+		}
+	}
+	if (current < 0) {
+		rects.push_back({lx, ly, 1, 1});
+		current = int(rects.size()) - 1;
+	}
+	const Pad_logic::Dir d  = a == Win_action::up     ? Pad_logic::Dir::up
+							  : a == Win_action::down ? Pad_logic::Dir::down
+							  : a == Win_action::left ? Pad_logic::Dir::left
+													  : Pad_logic::Dir::right;
+	const int            at = Pad_logic::focus_dir(rects, current, d);
+	int                  tx = lx;
+	int                  ty = ly;
+	if (at >= 0 && at < int(targets.size())) {
+		tx = targets[size_t(at)].px;
+		ty = targets[size_t(at)].py;
+	} else {
+		// Nothing that way: a short step (an empty slot, a free place in a bag).
+		const int s = std::max(8, std::min(r.w, r.h) / 8);
+		tx = std::clamp(lx + (d == Pad_logic::Dir::left ? -s : d == Pad_logic::Dir::right ? s : 0), r.x + 1, r.x + r.w - 2);
+		ty = std::clamp(ly + (d == Pad_logic::Dir::up ? -s : d == Pad_logic::Dir::down ? s : 0), r.y + 1, r.y + r.h - 2);
+	}
+	int gx = 0;
+	int gy = 0;
+	if (gm->gump_to_game(this, tx, ty, gx, gy)) {
+		Controller::pointer_to(gx, gy);
+	}
+	return true;
 }

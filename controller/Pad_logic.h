@@ -17,6 +17,8 @@
  */
 #ifndef PAD_LOGIC_H
 #define PAD_LOGIC_H
+#include <cstddef>
+#include <string>
 #include <vector>
 
 /*
@@ -86,5 +88,73 @@ namespace Pad_logic {
 	// A trigger as a button: pressed above on_level, released below
 	// off_level (both 0..1). Returns the new state.
 	bool trigger_state(bool was_down, float value, float on_level = 0.55F, float off_level = 0.35F);
+
+	// ---- Windows (part 2) ----
+	// What a pad button does inside a themed window. The names are the
+	// ones used in the "window" and "conversation" lines of the map.
+	enum class Win_action : unsigned char {
+		none,
+		up,
+		down,
+		left,
+		right,
+		confirm,
+		back,
+		tab_prev,
+		tab_next,
+		page_up,
+		page_down,
+		scroll_up,
+		scroll_down,
+		secondary,
+		tertiary
+	};
+	// "FOCUS_UP", "CONFIRM"... (upper case); none for an unknown name.
+	Win_action  win_action_from_name(const std::string& name);
+	const char* win_action_name(Win_action a);
+	enum class Dir : unsigned char {
+		up,
+		down,
+		left,
+		right
+	};
+
+	struct Rect {
+		int x = 0;
+		int y = 0;
+		int w = 0;
+		int h = 0;
+	};
+
+	// Directional focus: the index of the rectangle to move to from
+	// rects[current] in a direction, or -1 to stay (no wrap). Candidates
+	// must lie past the current one in that direction; the lowest of
+	// (gap along the direction) + 2 * (offset across it) wins, and a
+	// candidate that overlaps the current one's span across it gets the
+	// offset taken off. Ties go to the lower index.
+	int focus_dir(const std::vector<Rect>& rects, int current, Dir dir);
+	// A stick as a direction with hysteresis: on at 0.55 along the dominant
+	// axis, held until it falls below 0.35. was_dir: the direction held now
+	// (valid only if was_held). Returns true and sets out if a direction is
+	// held.
+	bool stick_dir(Stick s, bool was_held, Dir was_dir, Dir& out);
+	// Key repeat for a held direction: the first repeat after first_ms,
+	// then one every next_ms.
+	constexpr unsigned repeat_first_ms = 400;
+	constexpr unsigned repeat_next_ms  = 120;
+
+	struct Repeat {
+		bool     held    = false;
+		unsigned next_at = 0;
+		// Call once per pass. now: milliseconds. Returns true when a
+		// repeat is due. A press (held false to true) is handled by the
+		// caller, which calls start().
+		bool step(bool is_held, unsigned now);
+		void start(unsigned now);
+	};
+
+	// A default save name: "avatar YYYY-MM-DD HH:MM" cut to max-1 bytes
+	// (the date kept; the avatar name is shortened first).
+	std::string save_name(const std::string& avatar, int year, int month, int day, int hour, int minute, std::size_t max);
 }    // namespace Pad_logic
 #endif

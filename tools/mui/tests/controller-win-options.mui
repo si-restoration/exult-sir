@@ -1,0 +1,612 @@
+# Controller part 2: the Options tree with the Xbox pad only (docs/controller.md, "Windows").
+# Virtual pad via the "pad" command; every step is a pad button, no key and no mouse.
+# Tree: Left/Right collapse, expand and step. LB/RB move between the sidebar, the controls
+# and the footer. Slider, toggle (A), segmented, dropdown (A opens, Up/Down, A picks, B closes
+# the list only), "Revert changes", the 15 s keep prompt (A keeps, B reverts), B closes.
+# Run: tools/mui/tests/run.sh tools/mui/tests/controller-win-options.mui  (named controller-win-*:
+# run it by name, the default run skips the pad scripts, which need a throwaway game)
+# mod: uicq
+# timeout: 400
+wait 1500
+inv-gump free-avatar
+pause-world on
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/inventory_group_by none
+set-config config/gameplay/quest_journal_show_all none
+pad attach
+wait 800
+# ===== ultima 960x600 Menu size 100
+display 960 600
+wait 500
+style ultima
+set-config config/gameplay/menu_scale 100
+wait 400
+# --- the tree: step, collapse, expand
+open options picture/game
+wait 500
+focus options.tree
+expect-pad-walk
+expect-tree options.tree picture/game selected
+pad tap LEFT
+expect-tree options.tree picture selected
+pad tap LEFT
+expect-tree options.tree picture closed
+pad tap RIGHT
+expect-tree options.tree picture open
+pad tap RIGHT
+expect-tree options.tree picture/window selected
+pad tap DOWN
+expect-tree options.tree picture/game selected
+pad tap B
+wait 400
+expect-window none
+# --- slider, toggle, segmented, Revert changes
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/inventory_group_by none
+set-config config/gameplay/quest_journal_show_all none
+open options menus
+wait 500
+focus options.tree
+pad tap RB
+expect-focus opt.ui.menu_style
+pad tap DOWN
+expect-focus opt.ui.menu_scale
+pad tap DOWN
+expect-focus opt.ui.menu_opacity
+pad tap LEFT
+expect-config config/gameplay/menu_opacity 95
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+expect-focus opt.ui.quest_journal_show_all
+pad tap A
+expect-config config/gameplay/quest_journal_show_all yes
+pad tap DOWN
+pad tap DOWN
+expect-focus opt.ui.inventory_group_by
+pad tap RIGHT
+expect-config config/gameplay/inventory_group_by item
+expect-pad-walk
+pad tap DOWN
+pad tap DOWN
+expect-focus mui.btn.revert
+pad tap A
+wait 500
+expect-config config/gameplay/inventory_group_by companion
+expect-widget opt.ui.menu_opacity 8
+expect-widget opt.ui.quest_journal_show_all 0
+expect-widget opt.ui.inventory_group_by 0
+pad tap B
+wait 400
+expect-window none
+# --- dropdown: A opens the list, Down, A picks, B closes the list and not the window
+open options gameplay/combat
+wait 500
+focus opt.engine.difficulty
+expect-widget opt.engine.difficulty Normal
+pad tap A
+expect-focus opt.engine.difficulty.list
+pad tap DOWN
+pad tap A
+expect-focus opt.engine.difficulty
+expect-widget opt.engine.difficulty Harder (+1)
+pad tap A
+pad tap B
+expect-focus opt.engine.difficulty
+expect-window open
+expect-widget opt.engine.difficulty Harder (+1)
+pad tap DOWN
+expect-focus mui.btn.revert
+pad tap A
+wait 500
+expect-widget opt.engine.difficulty Normal
+pad tap LB
+pad tap LB
+expect-focus options.tree
+pad tap B
+wait 400
+expect-window none
+# --- the keep prompt: B (No) reverts, A (Yes) keeps
+open options picture/game
+wait 500
+focus opt.video.scaling
+expect-widget opt.video.scaling 1
+pad tap RIGHT
+wait 500
+expect-widget dialog.text Keep these settings? Reverting in 15 s
+expect-pad-walk
+pad tap LEFT
+expect-focus mui.btn.no
+pad tap RIGHT
+expect-focus mui.btn.yes
+pad tap B
+wait 700
+expect-no-widget dialog.text
+expect-widget opt.video.scaling 1
+pad tap RIGHT
+wait 500
+pad tap A
+wait 700
+expect-no-widget dialog.text
+expect-widget opt.video.scaling 2
+pad tap B
+wait 500
+expect-window none
+set-config config/video/scale none
+# ===== ultima 1280x800 Menu size 100
+display 1280 800
+wait 500
+style ultima
+set-config config/gameplay/menu_scale 100
+wait 400
+# --- the tree: step, collapse, expand
+open options picture/game
+wait 500
+focus options.tree
+expect-pad-walk
+expect-tree options.tree picture/game selected
+pad tap LEFT
+expect-tree options.tree picture selected
+pad tap LEFT
+expect-tree options.tree picture closed
+pad tap RIGHT
+expect-tree options.tree picture open
+pad tap RIGHT
+expect-tree options.tree picture/window selected
+pad tap DOWN
+expect-tree options.tree picture/game selected
+pad tap B
+wait 400
+expect-window none
+# --- slider, toggle, segmented, Revert changes
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/inventory_group_by none
+set-config config/gameplay/quest_journal_show_all none
+open options menus
+wait 500
+focus options.tree
+pad tap RB
+expect-focus opt.ui.menu_style
+pad tap DOWN
+expect-focus opt.ui.menu_scale
+pad tap DOWN
+expect-focus opt.ui.menu_opacity
+pad tap LEFT
+expect-config config/gameplay/menu_opacity 95
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+expect-focus opt.ui.quest_journal_show_all
+pad tap A
+expect-config config/gameplay/quest_journal_show_all yes
+pad tap DOWN
+pad tap DOWN
+expect-focus opt.ui.inventory_group_by
+pad tap RIGHT
+expect-config config/gameplay/inventory_group_by item
+expect-pad-walk
+pad tap DOWN
+pad tap DOWN
+expect-focus mui.btn.revert
+pad tap A
+wait 500
+expect-config config/gameplay/inventory_group_by companion
+expect-widget opt.ui.menu_opacity 8
+expect-widget opt.ui.quest_journal_show_all 0
+expect-widget opt.ui.inventory_group_by 0
+pad tap B
+wait 400
+expect-window none
+# --- dropdown: A opens the list, Down, A picks, B closes the list and not the window
+open options gameplay/combat
+wait 500
+focus opt.engine.difficulty
+expect-widget opt.engine.difficulty Normal
+pad tap A
+expect-focus opt.engine.difficulty.list
+pad tap DOWN
+pad tap A
+expect-focus opt.engine.difficulty
+expect-widget opt.engine.difficulty Harder (+1)
+pad tap A
+pad tap B
+expect-focus opt.engine.difficulty
+expect-window open
+expect-widget opt.engine.difficulty Harder (+1)
+pad tap DOWN
+expect-focus mui.btn.revert
+pad tap A
+wait 500
+expect-widget opt.engine.difficulty Normal
+pad tap LB
+pad tap LB
+expect-focus options.tree
+pad tap B
+wait 400
+expect-window none
+# --- the keep prompt: B (No) reverts, A (Yes) keeps
+open options picture/game
+wait 500
+focus opt.video.scaling
+expect-widget opt.video.scaling 1
+pad tap RIGHT
+wait 500
+expect-widget dialog.text Keep these settings? Reverting in 15 s
+expect-pad-walk
+pad tap LEFT
+expect-focus mui.btn.no
+pad tap RIGHT
+expect-focus mui.btn.yes
+pad tap B
+wait 700
+expect-no-widget dialog.text
+expect-widget opt.video.scaling 1
+pad tap RIGHT
+wait 500
+pad tap A
+wait 700
+expect-no-widget dialog.text
+expect-widget opt.video.scaling 2
+pad tap B
+wait 500
+expect-window none
+set-config config/video/scale none
+# ===== modern 960x600 Menu size 100
+display 960 600
+wait 500
+style modern
+set-config config/gameplay/menu_scale 100
+wait 400
+# --- the tree: step, collapse, expand
+open options picture/game
+wait 500
+focus options.tree
+expect-pad-walk
+expect-tree options.tree picture/game selected
+pad tap LEFT
+expect-tree options.tree picture selected
+pad tap LEFT
+expect-tree options.tree picture closed
+pad tap RIGHT
+expect-tree options.tree picture open
+pad tap RIGHT
+expect-tree options.tree picture/window selected
+pad tap DOWN
+expect-tree options.tree picture/game selected
+pad tap B
+wait 400
+expect-window none
+# --- slider, toggle, segmented, Revert changes
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/inventory_group_by none
+set-config config/gameplay/quest_journal_show_all none
+open options menus
+wait 500
+focus options.tree
+pad tap RB
+expect-focus opt.ui.menu_style
+pad tap DOWN
+expect-focus opt.ui.menu_scale
+pad tap DOWN
+expect-focus opt.ui.menu_opacity
+pad tap LEFT
+expect-config config/gameplay/menu_opacity 95
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+expect-focus opt.ui.quest_journal_show_all
+pad tap A
+expect-config config/gameplay/quest_journal_show_all yes
+pad tap DOWN
+pad tap DOWN
+expect-focus opt.ui.inventory_group_by
+pad tap RIGHT
+expect-config config/gameplay/inventory_group_by item
+expect-pad-walk
+pad tap DOWN
+pad tap DOWN
+expect-focus mui.btn.revert
+pad tap A
+wait 500
+expect-config config/gameplay/inventory_group_by companion
+expect-widget opt.ui.menu_opacity 8
+expect-widget opt.ui.quest_journal_show_all 0
+expect-widget opt.ui.inventory_group_by 0
+pad tap B
+wait 400
+expect-window none
+# --- dropdown: A opens the list, Down, A picks, B closes the list and not the window
+open options gameplay/combat
+wait 500
+focus opt.engine.difficulty
+expect-widget opt.engine.difficulty Normal
+pad tap A
+expect-focus opt.engine.difficulty.list
+pad tap DOWN
+pad tap A
+expect-focus opt.engine.difficulty
+expect-widget opt.engine.difficulty Harder (+1)
+pad tap A
+pad tap B
+expect-focus opt.engine.difficulty
+expect-window open
+expect-widget opt.engine.difficulty Harder (+1)
+pad tap DOWN
+expect-focus mui.btn.revert
+pad tap A
+wait 500
+expect-widget opt.engine.difficulty Normal
+pad tap LB
+pad tap LB
+expect-focus options.tree
+pad tap B
+wait 400
+expect-window none
+# --- the keep prompt: B (No) reverts, A (Yes) keeps
+open options picture/game
+wait 500
+focus opt.video.scaling
+expect-widget opt.video.scaling 1
+pad tap RIGHT
+wait 500
+expect-widget dialog.text Keep these settings? Reverting in 15 s
+expect-pad-walk
+pad tap LEFT
+expect-focus mui.btn.no
+pad tap RIGHT
+expect-focus mui.btn.yes
+pad tap B
+wait 700
+expect-no-widget dialog.text
+expect-widget opt.video.scaling 1
+pad tap RIGHT
+wait 500
+pad tap A
+wait 700
+expect-no-widget dialog.text
+expect-widget opt.video.scaling 2
+pad tap B
+wait 500
+expect-window none
+set-config config/video/scale none
+# ===== modern 1280x800 Menu size 100
+display 1280 800
+wait 500
+style modern
+set-config config/gameplay/menu_scale 100
+wait 400
+# --- the tree: step, collapse, expand
+open options picture/game
+wait 500
+focus options.tree
+expect-pad-walk
+expect-tree options.tree picture/game selected
+pad tap LEFT
+expect-tree options.tree picture selected
+pad tap LEFT
+expect-tree options.tree picture closed
+pad tap RIGHT
+expect-tree options.tree picture open
+pad tap RIGHT
+expect-tree options.tree picture/window selected
+pad tap DOWN
+expect-tree options.tree picture/game selected
+pad tap B
+wait 400
+expect-window none
+# --- slider, toggle, segmented, Revert changes
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/inventory_group_by none
+set-config config/gameplay/quest_journal_show_all none
+open options menus
+wait 500
+focus options.tree
+pad tap RB
+expect-focus opt.ui.menu_style
+pad tap DOWN
+expect-focus opt.ui.menu_scale
+pad tap DOWN
+expect-focus opt.ui.menu_opacity
+pad tap LEFT
+expect-config config/gameplay/menu_opacity 95
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+expect-focus opt.ui.quest_journal_show_all
+pad tap A
+expect-config config/gameplay/quest_journal_show_all yes
+pad tap DOWN
+pad tap DOWN
+expect-focus opt.ui.inventory_group_by
+pad tap RIGHT
+expect-config config/gameplay/inventory_group_by item
+expect-pad-walk
+pad tap DOWN
+pad tap DOWN
+expect-focus mui.btn.revert
+pad tap A
+wait 500
+expect-config config/gameplay/inventory_group_by companion
+expect-widget opt.ui.menu_opacity 8
+expect-widget opt.ui.quest_journal_show_all 0
+expect-widget opt.ui.inventory_group_by 0
+pad tap B
+wait 400
+expect-window none
+# --- dropdown: A opens the list, Down, A picks, B closes the list and not the window
+open options gameplay/combat
+wait 500
+focus opt.engine.difficulty
+expect-widget opt.engine.difficulty Normal
+pad tap A
+expect-focus opt.engine.difficulty.list
+pad tap DOWN
+pad tap A
+expect-focus opt.engine.difficulty
+expect-widget opt.engine.difficulty Harder (+1)
+pad tap A
+pad tap B
+expect-focus opt.engine.difficulty
+expect-window open
+expect-widget opt.engine.difficulty Harder (+1)
+pad tap DOWN
+expect-focus mui.btn.revert
+pad tap A
+wait 500
+expect-widget opt.engine.difficulty Normal
+pad tap LB
+pad tap LB
+expect-focus options.tree
+pad tap B
+wait 400
+expect-window none
+# --- the keep prompt: B (No) reverts, A (Yes) keeps
+open options picture/game
+wait 500
+focus opt.video.scaling
+expect-widget opt.video.scaling 1
+pad tap RIGHT
+wait 500
+expect-widget dialog.text Keep these settings? Reverting in 15 s
+expect-pad-walk
+pad tap LEFT
+expect-focus mui.btn.no
+pad tap RIGHT
+expect-focus mui.btn.yes
+pad tap B
+wait 700
+expect-no-widget dialog.text
+expect-widget opt.video.scaling 1
+pad tap RIGHT
+wait 500
+pad tap A
+wait 700
+expect-no-widget dialog.text
+expect-widget opt.video.scaling 2
+pad tap B
+wait 500
+expect-window none
+set-config config/video/scale none
+# ===== modern 960x600 Menu size 150
+display 960 600
+wait 500
+style modern
+set-config config/gameplay/menu_scale 150
+wait 400
+# --- the tree: step, collapse, expand
+open options picture/game
+wait 500
+focus options.tree
+expect-pad-walk
+expect-tree options.tree picture/game selected
+pad tap LEFT
+expect-tree options.tree picture selected
+pad tap LEFT
+expect-tree options.tree picture closed
+pad tap RIGHT
+expect-tree options.tree picture open
+pad tap RIGHT
+expect-tree options.tree picture/window selected
+pad tap DOWN
+expect-tree options.tree picture/game selected
+pad tap B
+wait 400
+expect-window none
+# --- slider, toggle, segmented, Revert changes
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/inventory_group_by none
+set-config config/gameplay/quest_journal_show_all none
+open options menus
+wait 500
+focus options.tree
+pad tap RB
+expect-focus opt.ui.menu_style
+pad tap DOWN
+expect-focus opt.ui.menu_scale
+pad tap DOWN
+expect-focus opt.ui.menu_opacity
+pad tap LEFT
+expect-config config/gameplay/menu_opacity 95
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+expect-focus opt.ui.quest_journal_show_all
+pad tap A
+expect-config config/gameplay/quest_journal_show_all yes
+pad tap DOWN
+pad tap DOWN
+expect-focus opt.ui.inventory_group_by
+pad tap RIGHT
+expect-config config/gameplay/inventory_group_by item
+expect-pad-walk
+pad tap DOWN
+pad tap DOWN
+expect-focus mui.btn.revert
+pad tap A
+wait 500
+expect-config config/gameplay/inventory_group_by companion
+expect-widget opt.ui.menu_opacity 8
+expect-widget opt.ui.quest_journal_show_all 0
+expect-widget opt.ui.inventory_group_by 0
+pad tap B
+wait 400
+expect-window none
+# --- dropdown: A opens the list, Down, A picks, B closes the list and not the window
+open options gameplay/combat
+wait 500
+focus opt.engine.difficulty
+expect-widget opt.engine.difficulty Normal
+pad tap A
+expect-focus opt.engine.difficulty.list
+pad tap DOWN
+pad tap A
+expect-focus opt.engine.difficulty
+expect-widget opt.engine.difficulty Harder (+1)
+pad tap A
+pad tap B
+expect-focus opt.engine.difficulty
+expect-window open
+expect-widget opt.engine.difficulty Harder (+1)
+pad tap DOWN
+expect-focus mui.btn.revert
+pad tap A
+wait 500
+expect-widget opt.engine.difficulty Normal
+pad tap LB
+pad tap LB
+expect-focus options.tree
+pad tap B
+wait 400
+expect-window none
+# --- the keep prompt: B (No) reverts, A (Yes) keeps
+open options picture/game
+wait 500
+focus opt.video.scaling
+expect-widget opt.video.scaling 1
+pad tap RIGHT
+wait 500
+expect-widget dialog.text Keep these settings? Reverting in 15 s
+expect-pad-walk
+pad tap LEFT
+expect-focus mui.btn.no
+pad tap RIGHT
+expect-focus mui.btn.yes
+pad tap B
+wait 700
+expect-no-widget dialog.text
+expect-widget opt.video.scaling 1
+pad tap RIGHT
+wait 500
+pad tap A
+wait 700
+expect-no-widget dialog.text
+expect-widget opt.video.scaling 2
+pad tap B
+wait 500
+expect-window none
+set-config config/video/scale none
+# --- B and A leave nothing behind
+set-config config/gameplay/menu_scale none
+set-config config/gameplay/menu_opacity none
+pad detach
+quit

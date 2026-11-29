@@ -1,0 +1,683 @@
+# Controller part 2: the party inventory, the container list view and the paperdoll with the
+# Xbox pad only (docs/controller.md, "Windows"). LB/RB move between Group by, Sort, the tree and
+# the list; A on Group by opens its list; Up/Down choose a row; Y steps through the row's actions
+# (A runs it; Give and Put in open their list); X picks an item up and a second X puts it down on
+# the row or, with Left/Right, on a party member; B cancels a pick-up. The container and
+# paperdoll gumps take the d-pad as a cursor between their slots, A as a double-click and X as a drag.
+# mod: uicq
+# timeout: 400
+wait 1500
+inv-gump free-avatar
+pause-world on
+inv-party 1 2
+inv-gather 1 2
+set-config config/gameplay/inventory_group_by none
+set-config config/gameplay/menu_scale none
+pad attach
+wait 800
+# ===== ultima 960x600
+display 960 600
+wait 500
+style ultima
+inv-clear 0
+inv-clear 1
+inv-clear 2
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new sword 599 0 1 bag:pack
+inv-new bow 597 0 1 bag:pack
+inv-new gold 644 0 100 bag:pack
+inv-new key 641 0 1 bag:bag
+inv-new bread 377 0 1 bag:bag
+inv-new shield 543 0 1 npc:0
+inv-new pack1 801 0 1 npc:1
+inv-new dagger 594 0 1 bag:pack1
+inv-new bread1 377 0 1 npc:2
+inv-gump close
+wait 200
+inv-gump open
+wait 500
+inv-gump group-by companion
+wait 200
+inv-gump expect-focus list
+# --- LB and RB move between the controls; A on Group by opens its list, Down, A picks
+pad tap LB
+inv-gump expect-focus tree
+pad tap LB
+pad tap LB
+inv-gump expect-focus group
+pad tap A
+wait 200
+inv-gump expect-popup 0
+pad tap DOWN
+pad tap A
+wait 200
+inv-gump expect-focus group
+pad tap RB
+pad tap RB
+pad tap RB
+inv-gump expect-focus list
+inv-gump group-by companion
+wait 200
+# --- Y steps through the actions, B cancels, A runs one: Give opens the list of members
+inv-gump select sword
+inv-gump expect-selected sword
+pad tap Y
+inv-gump expect-pad pick ready
+pad tap Y
+inv-gump expect-pad pick give
+pad tap B
+inv-gump expect-pad pick none
+pad tap Y
+pad tap Y
+inv-gump expect-pad pick give
+pad tap A
+wait 300
+inv-gump expect-popup 1
+pad tap DOWN
+pad tap A
+wait 300
+inv-gump expect-popup 0
+inv-expect-where sword npc:2*
+# --- X, Left/Right and X: pick the sword up and put it down on party member 1
+inv-gump select sword
+pad tap X
+inv-gump expect-pad held sword
+inv-gump expect-pad to -1
+pad tap RIGHT
+pad tap RIGHT
+inv-gump expect-pad to 1
+pad tap X
+wait 300
+inv-gump expect-pad held none
+inv-expect-where sword npc:1*
+# --- X on an item and X on a bag row puts it in the bag; Down chooses a row again
+inv-gump select bow
+pad tap X
+inv-gump expect-pad held bow
+inv-gump select bag
+pad tap X
+wait 300
+inv-gump expect-pad held none
+inv-expect-where bow bag:bag
+# --- B cancels a pick-up and nothing moves
+inv-gump select gold
+pad tap X
+inv-gump expect-pad held gold coins
+pad tap B
+inv-gump expect-pad held none
+inv-expect-where gold bag:pack
+inv-gump expect-open yes
+# --- Y then A on Use: food asks who eats it (a click wait, as with the mouse); B cancels it
+inv-gump select bread1
+pad tap Y
+pad tap Y
+pad tap Y
+inv-gump expect-pad pick use
+pad tap A
+wait 500
+expect-pad click-wait yes
+pad tap B
+wait 400
+expect-pad click-wait no
+inv-gump expect-open yes
+# --- and on Show: the bag's own gump opens
+inv-gump select gold
+pad tap Y
+pad tap Y
+pad tap Y
+pad tap Y
+pad tap Y
+inv-gump expect-pad pick show
+pad tap A
+wait 500
+inv-gump expect-classic bag:pack yes
+inv-gump close-classic bag:pack
+wait 200
+inv-gump close
+wait 300
+# --- the list view: the d-pad goes to an item, X and X move it into a bag, A opens a bag, B closes
+inv-clear 0
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new sword 599 0 1 bag:pack
+inv-new key 641 0 1 bag:bag
+inv-gump container-view list
+inv-gump open-classic bag:pack
+wait 500
+inv-gump expect-classic bag:pack yes
+inv-gump pointer-to bag:pack sword
+pad tap X
+wait 200
+inv-gump pointer-to bag:pack bag
+pad tap X
+wait 400
+inv-expect-where sword bag:bag
+inv-gump pointer-to bag:pack bag
+pad tap A
+wait 500
+inv-gump expect-classic bag:bag yes
+pad tap RT
+pad tap B
+wait 400
+inv-gump expect-classic bag:bag no
+inv-gump expect-classic bag:pack yes
+pad tap B
+wait 400
+inv-gump expect-classic bag:pack no
+# --- the paperdoll: the d-pad goes to the backpack, A opens it, B closes it, B closes the doll
+inv-gump open-classic npc:0
+wait 500
+inv-gump expect-classic npc:0 yes
+inv-gump pointer-to npc:0 pack
+pad tap A
+wait 500
+inv-gump expect-classic bag:pack yes
+pad tap B
+wait 400
+inv-gump expect-classic bag:pack no
+inv-gump expect-classic npc:0 yes
+pad tap B
+wait 400
+inv-gump expect-classic npc:0 no
+inv-gump container-view picture
+# ===== ultima 1280x800
+display 1280 800
+wait 500
+style ultima
+inv-clear 0
+inv-clear 1
+inv-clear 2
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new sword 599 0 1 bag:pack
+inv-new bow 597 0 1 bag:pack
+inv-new gold 644 0 100 bag:pack
+inv-new key 641 0 1 bag:bag
+inv-new bread 377 0 1 bag:bag
+inv-new shield 543 0 1 npc:0
+inv-new pack1 801 0 1 npc:1
+inv-new dagger 594 0 1 bag:pack1
+inv-new bread1 377 0 1 npc:2
+inv-gump close
+wait 200
+inv-gump open
+wait 500
+inv-gump group-by companion
+wait 200
+inv-gump expect-focus list
+# --- LB and RB move between the controls; A on Group by opens its list, Down, A picks
+pad tap LB
+inv-gump expect-focus tree
+pad tap LB
+pad tap LB
+inv-gump expect-focus group
+pad tap A
+wait 200
+inv-gump expect-popup 0
+pad tap DOWN
+pad tap A
+wait 200
+inv-gump expect-focus group
+pad tap RB
+pad tap RB
+pad tap RB
+inv-gump expect-focus list
+inv-gump group-by companion
+wait 200
+# --- Y steps through the actions, B cancels, A runs one: Give opens the list of members
+inv-gump select sword
+inv-gump expect-selected sword
+pad tap Y
+inv-gump expect-pad pick ready
+pad tap Y
+inv-gump expect-pad pick give
+pad tap B
+inv-gump expect-pad pick none
+pad tap Y
+pad tap Y
+inv-gump expect-pad pick give
+pad tap A
+wait 300
+inv-gump expect-popup 1
+pad tap DOWN
+pad tap A
+wait 300
+inv-gump expect-popup 0
+inv-expect-where sword npc:2*
+# --- X, Left/Right and X: pick the sword up and put it down on party member 1
+inv-gump select sword
+pad tap X
+inv-gump expect-pad held sword
+inv-gump expect-pad to -1
+pad tap RIGHT
+pad tap RIGHT
+inv-gump expect-pad to 1
+pad tap X
+wait 300
+inv-gump expect-pad held none
+inv-expect-where sword npc:1*
+# --- X on an item and X on a bag row puts it in the bag; Down chooses a row again
+inv-gump select bow
+pad tap X
+inv-gump expect-pad held bow
+inv-gump select bag
+pad tap X
+wait 300
+inv-gump expect-pad held none
+inv-expect-where bow bag:bag
+# --- B cancels a pick-up and nothing moves
+inv-gump select gold
+pad tap X
+inv-gump expect-pad held gold coins
+pad tap B
+inv-gump expect-pad held none
+inv-expect-where gold bag:pack
+inv-gump expect-open yes
+# --- Y then A on Use: food asks who eats it (a click wait, as with the mouse); B cancels it
+inv-gump select bread1
+pad tap Y
+pad tap Y
+pad tap Y
+inv-gump expect-pad pick use
+pad tap A
+wait 500
+expect-pad click-wait yes
+pad tap B
+wait 400
+expect-pad click-wait no
+inv-gump expect-open yes
+# --- and on Show: the bag's own gump opens
+inv-gump select gold
+pad tap Y
+pad tap Y
+pad tap Y
+pad tap Y
+pad tap Y
+inv-gump expect-pad pick show
+pad tap A
+wait 500
+inv-gump expect-classic bag:pack yes
+inv-gump close-classic bag:pack
+wait 200
+inv-gump close
+wait 300
+# --- the list view: the d-pad goes to an item, X and X move it into a bag, A opens a bag, B closes
+inv-clear 0
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new sword 599 0 1 bag:pack
+inv-new key 641 0 1 bag:bag
+inv-gump container-view list
+inv-gump open-classic bag:pack
+wait 500
+inv-gump expect-classic bag:pack yes
+inv-gump pointer-to bag:pack sword
+pad tap X
+wait 200
+inv-gump pointer-to bag:pack bag
+pad tap X
+wait 400
+inv-expect-where sword bag:bag
+inv-gump pointer-to bag:pack bag
+pad tap A
+wait 500
+inv-gump expect-classic bag:bag yes
+pad tap RT
+pad tap B
+wait 400
+inv-gump expect-classic bag:bag no
+inv-gump expect-classic bag:pack yes
+pad tap B
+wait 400
+inv-gump expect-classic bag:pack no
+# --- the paperdoll: the d-pad goes to the backpack, A opens it, B closes it, B closes the doll
+inv-gump open-classic npc:0
+wait 500
+inv-gump expect-classic npc:0 yes
+inv-gump pointer-to npc:0 pack
+pad tap A
+wait 500
+inv-gump expect-classic bag:pack yes
+pad tap B
+wait 400
+inv-gump expect-classic bag:pack no
+inv-gump expect-classic npc:0 yes
+pad tap B
+wait 400
+inv-gump expect-classic npc:0 no
+inv-gump container-view picture
+# ===== modern 960x600
+display 960 600
+wait 500
+style modern
+inv-clear 0
+inv-clear 1
+inv-clear 2
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new sword 599 0 1 bag:pack
+inv-new bow 597 0 1 bag:pack
+inv-new gold 644 0 100 bag:pack
+inv-new key 641 0 1 bag:bag
+inv-new bread 377 0 1 bag:bag
+inv-new shield 543 0 1 npc:0
+inv-new pack1 801 0 1 npc:1
+inv-new dagger 594 0 1 bag:pack1
+inv-new bread1 377 0 1 npc:2
+inv-gump close
+wait 200
+inv-gump open
+wait 500
+inv-gump group-by companion
+wait 200
+inv-gump expect-focus list
+# --- LB and RB move between the controls; A on Group by opens its list, Down, A picks
+pad tap LB
+inv-gump expect-focus tree
+pad tap LB
+pad tap LB
+inv-gump expect-focus group
+pad tap A
+wait 200
+inv-gump expect-popup 0
+pad tap DOWN
+pad tap A
+wait 200
+inv-gump expect-focus group
+pad tap RB
+pad tap RB
+pad tap RB
+inv-gump expect-focus list
+inv-gump group-by companion
+wait 200
+# --- Y steps through the actions, B cancels, A runs one: Give opens the list of members
+inv-gump select sword
+inv-gump expect-selected sword
+pad tap Y
+inv-gump expect-pad pick ready
+pad tap Y
+inv-gump expect-pad pick give
+pad tap B
+inv-gump expect-pad pick none
+pad tap Y
+pad tap Y
+inv-gump expect-pad pick give
+pad tap A
+wait 300
+inv-gump expect-popup 1
+pad tap DOWN
+pad tap A
+wait 300
+inv-gump expect-popup 0
+inv-expect-where sword npc:2*
+# --- X, Left/Right and X: pick the sword up and put it down on party member 1
+inv-gump select sword
+pad tap X
+inv-gump expect-pad held sword
+inv-gump expect-pad to -1
+pad tap RIGHT
+pad tap RIGHT
+inv-gump expect-pad to 1
+pad tap X
+wait 300
+inv-gump expect-pad held none
+inv-expect-where sword npc:1*
+# --- X on an item and X on a bag row puts it in the bag; Down chooses a row again
+inv-gump select bow
+pad tap X
+inv-gump expect-pad held bow
+inv-gump select bag
+pad tap X
+wait 300
+inv-gump expect-pad held none
+inv-expect-where bow bag:bag
+# --- B cancels a pick-up and nothing moves
+inv-gump select gold
+pad tap X
+inv-gump expect-pad held gold coins
+pad tap B
+inv-gump expect-pad held none
+inv-expect-where gold bag:pack
+inv-gump expect-open yes
+# --- Y then A on Use: food asks who eats it (a click wait, as with the mouse); B cancels it
+inv-gump select bread1
+pad tap Y
+pad tap Y
+pad tap Y
+inv-gump expect-pad pick use
+pad tap A
+wait 500
+expect-pad click-wait yes
+pad tap B
+wait 400
+expect-pad click-wait no
+inv-gump expect-open yes
+# --- and on Show: the bag's own gump opens
+inv-gump select gold
+pad tap Y
+pad tap Y
+pad tap Y
+pad tap Y
+pad tap Y
+inv-gump expect-pad pick show
+pad tap A
+wait 500
+inv-gump expect-classic bag:pack yes
+inv-gump close-classic bag:pack
+wait 200
+inv-gump close
+wait 300
+# --- the list view: the d-pad goes to an item, X and X move it into a bag, A opens a bag, B closes
+inv-clear 0
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new sword 599 0 1 bag:pack
+inv-new key 641 0 1 bag:bag
+inv-gump container-view list
+inv-gump open-classic bag:pack
+wait 500
+inv-gump expect-classic bag:pack yes
+inv-gump pointer-to bag:pack sword
+pad tap X
+wait 200
+inv-gump pointer-to bag:pack bag
+pad tap X
+wait 400
+inv-expect-where sword bag:bag
+inv-gump pointer-to bag:pack bag
+pad tap A
+wait 500
+inv-gump expect-classic bag:bag yes
+pad tap RT
+pad tap B
+wait 400
+inv-gump expect-classic bag:bag no
+inv-gump expect-classic bag:pack yes
+pad tap B
+wait 400
+inv-gump expect-classic bag:pack no
+# --- the paperdoll: the d-pad goes to the backpack, A opens it, B closes it, B closes the doll
+inv-gump open-classic npc:0
+wait 500
+inv-gump expect-classic npc:0 yes
+inv-gump pointer-to npc:0 pack
+pad tap A
+wait 500
+inv-gump expect-classic bag:pack yes
+pad tap B
+wait 400
+inv-gump expect-classic bag:pack no
+inv-gump expect-classic npc:0 yes
+pad tap B
+wait 400
+inv-gump expect-classic npc:0 no
+inv-gump container-view picture
+# ===== modern 1280x800
+display 1280 800
+wait 500
+style modern
+inv-clear 0
+inv-clear 1
+inv-clear 2
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new sword 599 0 1 bag:pack
+inv-new bow 597 0 1 bag:pack
+inv-new gold 644 0 100 bag:pack
+inv-new key 641 0 1 bag:bag
+inv-new bread 377 0 1 bag:bag
+inv-new shield 543 0 1 npc:0
+inv-new pack1 801 0 1 npc:1
+inv-new dagger 594 0 1 bag:pack1
+inv-new bread1 377 0 1 npc:2
+inv-gump close
+wait 200
+inv-gump open
+wait 500
+inv-gump group-by companion
+wait 200
+inv-gump expect-focus list
+# --- LB and RB move between the controls; A on Group by opens its list, Down, A picks
+pad tap LB
+inv-gump expect-focus tree
+pad tap LB
+pad tap LB
+inv-gump expect-focus group
+pad tap A
+wait 200
+inv-gump expect-popup 0
+pad tap DOWN
+pad tap A
+wait 200
+inv-gump expect-focus group
+pad tap RB
+pad tap RB
+pad tap RB
+inv-gump expect-focus list
+inv-gump group-by companion
+wait 200
+# --- Y steps through the actions, B cancels, A runs one: Give opens the list of members
+inv-gump select sword
+inv-gump expect-selected sword
+pad tap Y
+inv-gump expect-pad pick ready
+pad tap Y
+inv-gump expect-pad pick give
+pad tap B
+inv-gump expect-pad pick none
+pad tap Y
+pad tap Y
+inv-gump expect-pad pick give
+pad tap A
+wait 300
+inv-gump expect-popup 1
+pad tap DOWN
+pad tap A
+wait 300
+inv-gump expect-popup 0
+inv-expect-where sword npc:2*
+# --- X, Left/Right and X: pick the sword up and put it down on party member 1
+inv-gump select sword
+pad tap X
+inv-gump expect-pad held sword
+inv-gump expect-pad to -1
+pad tap RIGHT
+pad tap RIGHT
+inv-gump expect-pad to 1
+pad tap X
+wait 300
+inv-gump expect-pad held none
+inv-expect-where sword npc:1*
+# --- X on an item and X on a bag row puts it in the bag; Down chooses a row again
+inv-gump select bow
+pad tap X
+inv-gump expect-pad held bow
+inv-gump select bag
+pad tap X
+wait 300
+inv-gump expect-pad held none
+inv-expect-where bow bag:bag
+# --- B cancels a pick-up and nothing moves
+inv-gump select gold
+pad tap X
+inv-gump expect-pad held gold coins
+pad tap B
+inv-gump expect-pad held none
+inv-expect-where gold bag:pack
+inv-gump expect-open yes
+# --- Y then A on Use: food asks who eats it (a click wait, as with the mouse); B cancels it
+inv-gump select bread1
+pad tap Y
+pad tap Y
+pad tap Y
+inv-gump expect-pad pick use
+pad tap A
+wait 500
+expect-pad click-wait yes
+pad tap B
+wait 400
+expect-pad click-wait no
+inv-gump expect-open yes
+# --- and on Show: the bag's own gump opens
+inv-gump select gold
+pad tap Y
+pad tap Y
+pad tap Y
+pad tap Y
+pad tap Y
+inv-gump expect-pad pick show
+pad tap A
+wait 500
+inv-gump expect-classic bag:pack yes
+inv-gump close-classic bag:pack
+wait 200
+inv-gump close
+wait 300
+# --- the list view: the d-pad goes to an item, X and X move it into a bag, A opens a bag, B closes
+inv-clear 0
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new sword 599 0 1 bag:pack
+inv-new key 641 0 1 bag:bag
+inv-gump container-view list
+inv-gump open-classic bag:pack
+wait 500
+inv-gump expect-classic bag:pack yes
+inv-gump pointer-to bag:pack sword
+pad tap X
+wait 200
+inv-gump pointer-to bag:pack bag
+pad tap X
+wait 400
+inv-expect-where sword bag:bag
+inv-gump pointer-to bag:pack bag
+pad tap A
+wait 500
+inv-gump expect-classic bag:bag yes
+pad tap RT
+pad tap B
+wait 400
+inv-gump expect-classic bag:bag no
+inv-gump expect-classic bag:pack yes
+pad tap B
+wait 400
+inv-gump expect-classic bag:pack no
+# --- the paperdoll: the d-pad goes to the backpack, A opens it, B closes it, B closes the doll
+inv-gump open-classic npc:0
+wait 500
+inv-gump expect-classic npc:0 yes
+inv-gump pointer-to npc:0 pack
+pad tap A
+wait 500
+inv-gump expect-classic bag:pack yes
+pad tap B
+wait 400
+inv-gump expect-classic bag:pack no
+inv-gump expect-classic npc:0 yes
+pad tap B
+wait 400
+inv-gump expect-classic npc:0 no
+inv-gump container-view picture
+pad detach
+quit

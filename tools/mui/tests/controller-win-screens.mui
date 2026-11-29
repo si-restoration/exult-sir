@@ -1,0 +1,832 @@
+# Controller part 2: every other themed window with the Xbox pad only (docs/controller.md,
+# "Windows"): game menu, Quest Journal, Cheats, Doctor, Save / Load with a default save name,
+# and the dialogs (Yes/No, number). No key and no mouse. Each window: the four directions reach
+# every control (expect-pad-walk), a pad-only action, B closes.
+# mod: uicq
+# timeout: 500
+wait 1500
+inv-gump free-avatar
+pause-world on
+set-config config/gameplay/menu_scale none
+pad attach
+wait 800
+# ===== ultima 960x600 Menu size 100
+display 960 600
+wait 500
+style ultima
+set-config config/gameplay/menu_scale 100
+wait 400
+# --- game menu: Down to an entry, A opens it, B comes back, A on the first entry closes
+open menu
+wait 400
+expect-open Mui_game_menu
+expect-pad-walk
+expect-focus menu.return
+pad tap DOWN
+expect-focus menu.journey
+pad tap A
+wait 800
+expect-focus journey.grid
+pad tap B
+wait 500
+expect-focus menu.journey
+pad tap UP
+expect-focus menu.return
+pad tap A
+wait 500
+expect-window none
+# --- Quest Journal: Down selects a quest, the right trigger scrolls, B closes
+open quests
+wait 500
+expect-open Mui_quest_window
+expect-pad-walk
+expect-focus quests.tree
+pad tap DOWN
+wait 200
+expect-widget quests.tree main side > ledger
+pad tap RT
+pad tap UP
+pad tap UP
+pad tap UP
+pad tap LEFT
+expect-focus quests.region
+pad tap LB
+pad tap RB
+pad tap B
+wait 400
+expect-window none
+# --- Cheats: Down to a toggle, A turns it on, A again off, A on a button, B closes
+open cheats
+wait 500
+expect-open Mui_cheat_window
+tree-select cheats.tree player
+wait 300
+expect-pad-walk
+focus cheats.tree
+pad tap RB
+expect-focus cheats.god
+expect-cheat god off
+pad tap A
+wait 400
+expect-cheat god on
+pad tap DOWN
+expect-focus cheats.wizard
+pad tap UP
+pad tap A
+wait 400
+expect-cheat god off
+pad tap B
+wait 400
+expect-window none
+# --- Doctor: A runs the check-up, Down reaches the list, B closes
+open doctor
+wait 500
+expect-open Mui_cheat_window
+tree-select cheats.tree doctor_checkup
+wait 300
+expect-pad-walk
+expect-focus doctor.checkup.run
+pad tap A
+wait 800
+expect-has doctor.checkup.list
+pad tap DOWN
+expect-focus doctor.checkup.list
+pad tap B
+wait 400
+expect-window none
+# --- Save: A on the "New save" card opens the name box already filled in (no keyboard); B cancels; A, A saves
+open journey save
+wait 500
+expect-open Mui_journey_window
+expect-pad-walk
+note-saves
+select journey.grid 0
+wait 200
+focus journey.grid
+expect-widget journey.grid 0
+pad tap A
+wait 400
+expect-focus mui.dialog.field
+pad tap B
+wait 400
+expect-focus journey.grid
+expect-saves-plus 0
+pad tap A
+wait 400
+pad tap A
+wait 800
+expect-saves-plus 1
+expect-save-named :
+pad tap B
+wait 400
+expect-window none
+# with the keyboard the box starts empty
+open journey save
+wait 500
+select journey.grid 0
+wait 200
+focus journey.grid
+key return
+wait 400
+expect-focus mui.dialog.field
+expect-widget mui.dialog.field 
+key escape
+wait 300
+key escape
+wait 400
+expect-window none
+# --- dialogs: Yes/No (A = Yes, B = No) and the number prompt (Up and Down change it, A = OK, B = Cancel)
+open shell-demo
+wait 300
+ask Pad test question
+wait 400
+expect-pad-walk
+pad tap A
+wait 600
+expect-answer yes
+ask Pad test question
+wait 400
+pad tap B
+wait 600
+expect-answer no
+ask Pad test question
+wait 400
+pad tap LEFT
+pad tap A
+wait 600
+expect-answer no
+prompt-number 1 10 1 5
+wait 400
+pad tap UP
+pad tap UP
+pad tap DOWN
+pad tap A
+wait 600
+expect-number 6
+prompt-number 1 10 1 5
+wait 400
+pad tap B
+wait 600
+expect-number 5 escaped
+close
+wait 300
+expect-window none
+# ===== ultima 1280x800 Menu size 100
+display 1280 800
+wait 500
+style ultima
+set-config config/gameplay/menu_scale 100
+wait 400
+# --- game menu: Down to an entry, A opens it, B comes back, A on the first entry closes
+open menu
+wait 400
+expect-open Mui_game_menu
+expect-pad-walk
+expect-focus menu.return
+pad tap DOWN
+expect-focus menu.journey
+pad tap A
+wait 800
+expect-focus journey.grid
+pad tap B
+wait 500
+expect-focus menu.journey
+pad tap UP
+expect-focus menu.return
+pad tap A
+wait 500
+expect-window none
+# --- Quest Journal: Down selects a quest, the right trigger scrolls, B closes
+open quests
+wait 500
+expect-open Mui_quest_window
+expect-pad-walk
+expect-focus quests.tree
+pad tap DOWN
+wait 200
+expect-widget quests.tree main side > ledger
+pad tap RT
+pad tap UP
+pad tap UP
+pad tap UP
+pad tap LEFT
+expect-focus quests.region
+pad tap LB
+pad tap RB
+pad tap B
+wait 400
+expect-window none
+# --- Cheats: Down to a toggle, A turns it on, A again off, A on a button, B closes
+open cheats
+wait 500
+expect-open Mui_cheat_window
+tree-select cheats.tree player
+wait 300
+expect-pad-walk
+focus cheats.tree
+pad tap RB
+expect-focus cheats.god
+expect-cheat god off
+pad tap A
+wait 400
+expect-cheat god on
+pad tap DOWN
+expect-focus cheats.wizard
+pad tap UP
+pad tap A
+wait 400
+expect-cheat god off
+pad tap B
+wait 400
+expect-window none
+# --- Doctor: A runs the check-up, Down reaches the list, B closes
+open doctor
+wait 500
+expect-open Mui_cheat_window
+tree-select cheats.tree doctor_checkup
+wait 300
+expect-pad-walk
+expect-focus doctor.checkup.run
+pad tap A
+wait 800
+expect-has doctor.checkup.list
+pad tap DOWN
+expect-focus doctor.checkup.list
+pad tap B
+wait 400
+expect-window none
+# --- Save: A on the "New save" card opens the name box already filled in (no keyboard); B cancels; A, A saves
+open journey save
+wait 500
+expect-open Mui_journey_window
+expect-pad-walk
+note-saves
+select journey.grid 0
+wait 200
+focus journey.grid
+expect-widget journey.grid 0
+pad tap A
+wait 400
+expect-focus mui.dialog.field
+pad tap B
+wait 400
+expect-focus journey.grid
+expect-saves-plus 0
+pad tap A
+wait 400
+pad tap A
+wait 800
+expect-saves-plus 1
+expect-save-named :
+pad tap B
+wait 400
+expect-window none
+# with the keyboard the box starts empty
+open journey save
+wait 500
+select journey.grid 0
+wait 200
+focus journey.grid
+key return
+wait 400
+expect-focus mui.dialog.field
+expect-widget mui.dialog.field 
+key escape
+wait 300
+key escape
+wait 400
+expect-window none
+# --- dialogs: Yes/No (A = Yes, B = No) and the number prompt (Up and Down change it, A = OK, B = Cancel)
+open shell-demo
+wait 300
+ask Pad test question
+wait 400
+expect-pad-walk
+pad tap A
+wait 600
+expect-answer yes
+ask Pad test question
+wait 400
+pad tap B
+wait 600
+expect-answer no
+ask Pad test question
+wait 400
+pad tap LEFT
+pad tap A
+wait 600
+expect-answer no
+prompt-number 1 10 1 5
+wait 400
+pad tap UP
+pad tap UP
+pad tap DOWN
+pad tap A
+wait 600
+expect-number 6
+prompt-number 1 10 1 5
+wait 400
+pad tap B
+wait 600
+expect-number 5 escaped
+close
+wait 300
+expect-window none
+# ===== modern 960x600 Menu size 100
+display 960 600
+wait 500
+style modern
+set-config config/gameplay/menu_scale 100
+wait 400
+# --- game menu: Down to an entry, A opens it, B comes back, A on the first entry closes
+open menu
+wait 400
+expect-open Mui_game_menu
+expect-pad-walk
+expect-focus menu.return
+pad tap DOWN
+expect-focus menu.journey
+pad tap A
+wait 800
+expect-focus journey.grid
+pad tap B
+wait 500
+expect-focus menu.journey
+pad tap UP
+expect-focus menu.return
+pad tap A
+wait 500
+expect-window none
+# --- Quest Journal: Down selects a quest, the right trigger scrolls, B closes
+open quests
+wait 500
+expect-open Mui_quest_window
+expect-pad-walk
+expect-focus quests.tree
+pad tap DOWN
+wait 200
+expect-widget quests.tree main side > ledger
+pad tap RT
+pad tap UP
+pad tap UP
+pad tap UP
+pad tap LEFT
+expect-focus quests.region
+pad tap LB
+pad tap RB
+pad tap B
+wait 400
+expect-window none
+# --- Cheats: Down to a toggle, A turns it on, A again off, A on a button, B closes
+open cheats
+wait 500
+expect-open Mui_cheat_window
+tree-select cheats.tree player
+wait 300
+expect-pad-walk
+focus cheats.tree
+pad tap RB
+expect-focus cheats.god
+expect-cheat god off
+pad tap A
+wait 400
+expect-cheat god on
+pad tap DOWN
+expect-focus cheats.wizard
+pad tap UP
+pad tap A
+wait 400
+expect-cheat god off
+pad tap B
+wait 400
+expect-window none
+# --- Doctor: A runs the check-up, Down reaches the list, B closes
+open doctor
+wait 500
+expect-open Mui_cheat_window
+tree-select cheats.tree doctor_checkup
+wait 300
+expect-pad-walk
+expect-focus doctor.checkup.run
+pad tap A
+wait 800
+expect-has doctor.checkup.list
+pad tap DOWN
+expect-focus doctor.checkup.list
+pad tap B
+wait 400
+expect-window none
+# --- Save: A on the "New save" card opens the name box already filled in (no keyboard); B cancels; A, A saves
+open journey save
+wait 500
+expect-open Mui_journey_window
+expect-pad-walk
+note-saves
+select journey.grid 0
+wait 200
+focus journey.grid
+expect-widget journey.grid 0
+pad tap A
+wait 400
+expect-focus mui.dialog.field
+pad tap B
+wait 400
+expect-focus journey.grid
+expect-saves-plus 0
+pad tap A
+wait 400
+pad tap A
+wait 800
+expect-saves-plus 1
+expect-save-named :
+pad tap B
+wait 400
+expect-window none
+# with the keyboard the box starts empty
+open journey save
+wait 500
+select journey.grid 0
+wait 200
+focus journey.grid
+key return
+wait 400
+expect-focus mui.dialog.field
+expect-widget mui.dialog.field 
+key escape
+wait 300
+key escape
+wait 400
+expect-window none
+# --- dialogs: Yes/No (A = Yes, B = No) and the number prompt (Up and Down change it, A = OK, B = Cancel)
+open shell-demo
+wait 300
+ask Pad test question
+wait 400
+expect-pad-walk
+pad tap A
+wait 600
+expect-answer yes
+ask Pad test question
+wait 400
+pad tap B
+wait 600
+expect-answer no
+ask Pad test question
+wait 400
+pad tap LEFT
+pad tap A
+wait 600
+expect-answer no
+prompt-number 1 10 1 5
+wait 400
+pad tap UP
+pad tap UP
+pad tap DOWN
+pad tap A
+wait 600
+expect-number 6
+prompt-number 1 10 1 5
+wait 400
+pad tap B
+wait 600
+expect-number 5 escaped
+close
+wait 300
+expect-window none
+# ===== modern 1280x800 Menu size 100
+display 1280 800
+wait 500
+style modern
+set-config config/gameplay/menu_scale 100
+wait 400
+# --- game menu: Down to an entry, A opens it, B comes back, A on the first entry closes
+open menu
+wait 400
+expect-open Mui_game_menu
+expect-pad-walk
+expect-focus menu.return
+pad tap DOWN
+expect-focus menu.journey
+pad tap A
+wait 800
+expect-focus journey.grid
+pad tap B
+wait 500
+expect-focus menu.journey
+pad tap UP
+expect-focus menu.return
+pad tap A
+wait 500
+expect-window none
+# --- Quest Journal: Down selects a quest, the right trigger scrolls, B closes
+open quests
+wait 500
+expect-open Mui_quest_window
+expect-pad-walk
+expect-focus quests.tree
+pad tap DOWN
+wait 200
+expect-widget quests.tree main side > ledger
+pad tap RT
+pad tap UP
+pad tap UP
+pad tap UP
+pad tap LEFT
+expect-focus quests.region
+pad tap LB
+pad tap RB
+pad tap B
+wait 400
+expect-window none
+# --- Cheats: Down to a toggle, A turns it on, A again off, A on a button, B closes
+open cheats
+wait 500
+expect-open Mui_cheat_window
+tree-select cheats.tree player
+wait 300
+expect-pad-walk
+focus cheats.tree
+pad tap RB
+expect-focus cheats.god
+expect-cheat god off
+pad tap A
+wait 400
+expect-cheat god on
+pad tap DOWN
+expect-focus cheats.wizard
+pad tap UP
+pad tap A
+wait 400
+expect-cheat god off
+pad tap B
+wait 400
+expect-window none
+# --- Doctor: A runs the check-up, Down reaches the list, B closes
+open doctor
+wait 500
+expect-open Mui_cheat_window
+tree-select cheats.tree doctor_checkup
+wait 300
+expect-pad-walk
+expect-focus doctor.checkup.run
+pad tap A
+wait 800
+expect-has doctor.checkup.list
+pad tap DOWN
+expect-focus doctor.checkup.list
+pad tap B
+wait 400
+expect-window none
+# --- Save: A on the "New save" card opens the name box already filled in (no keyboard); B cancels; A, A saves
+open journey save
+wait 500
+expect-open Mui_journey_window
+expect-pad-walk
+note-saves
+select journey.grid 0
+wait 200
+focus journey.grid
+expect-widget journey.grid 0
+pad tap A
+wait 400
+expect-focus mui.dialog.field
+pad tap B
+wait 400
+expect-focus journey.grid
+expect-saves-plus 0
+pad tap A
+wait 400
+pad tap A
+wait 800
+expect-saves-plus 1
+expect-save-named :
+pad tap B
+wait 400
+expect-window none
+# with the keyboard the box starts empty
+open journey save
+wait 500
+select journey.grid 0
+wait 200
+focus journey.grid
+key return
+wait 400
+expect-focus mui.dialog.field
+expect-widget mui.dialog.field 
+key escape
+wait 300
+key escape
+wait 400
+expect-window none
+# --- dialogs: Yes/No (A = Yes, B = No) and the number prompt (Up and Down change it, A = OK, B = Cancel)
+open shell-demo
+wait 300
+ask Pad test question
+wait 400
+expect-pad-walk
+pad tap A
+wait 600
+expect-answer yes
+ask Pad test question
+wait 400
+pad tap B
+wait 600
+expect-answer no
+ask Pad test question
+wait 400
+pad tap LEFT
+pad tap A
+wait 600
+expect-answer no
+prompt-number 1 10 1 5
+wait 400
+pad tap UP
+pad tap UP
+pad tap DOWN
+pad tap A
+wait 600
+expect-number 6
+prompt-number 1 10 1 5
+wait 400
+pad tap B
+wait 600
+expect-number 5 escaped
+close
+wait 300
+expect-window none
+# ===== modern 960x600 Menu size 150
+display 960 600
+wait 500
+style modern
+set-config config/gameplay/menu_scale 150
+wait 400
+# --- game menu: Down to an entry, A opens it, B comes back, A on the first entry closes
+open menu
+wait 400
+expect-open Mui_game_menu
+expect-pad-walk
+expect-focus menu.return
+pad tap DOWN
+expect-focus menu.journey
+pad tap A
+wait 800
+expect-focus journey.grid
+pad tap B
+wait 500
+expect-focus menu.journey
+pad tap UP
+expect-focus menu.return
+pad tap A
+wait 500
+expect-window none
+# --- Quest Journal: Down selects a quest, the right trigger scrolls, B closes
+open quests
+wait 500
+expect-open Mui_quest_window
+expect-pad-walk
+expect-focus quests.tree
+pad tap DOWN
+wait 200
+expect-widget quests.tree main side > ledger
+pad tap RT
+pad tap UP
+pad tap UP
+pad tap UP
+pad tap LEFT
+expect-focus quests.region
+pad tap LB
+pad tap RB
+pad tap B
+wait 400
+expect-window none
+# --- Cheats: Down to a toggle, A turns it on, A again off, A on a button, B closes
+open cheats
+wait 500
+expect-open Mui_cheat_window
+tree-select cheats.tree player
+wait 300
+expect-pad-walk
+focus cheats.tree
+pad tap RB
+expect-focus cheats.god
+expect-cheat god off
+pad tap A
+wait 400
+expect-cheat god on
+pad tap DOWN
+expect-focus cheats.wizard
+pad tap UP
+pad tap A
+wait 400
+expect-cheat god off
+pad tap B
+wait 400
+expect-window none
+# --- Doctor: A runs the check-up, Down reaches the list, B closes
+open doctor
+wait 500
+expect-open Mui_cheat_window
+tree-select cheats.tree doctor_checkup
+wait 300
+expect-pad-walk
+expect-focus doctor.checkup.run
+pad tap A
+wait 800
+expect-has doctor.checkup.list
+pad tap DOWN
+expect-focus doctor.checkup.list
+pad tap B
+wait 400
+expect-window none
+# --- Save: A on the "New save" card opens the name box already filled in (no keyboard); B cancels; A, A saves
+open journey save
+wait 500
+expect-open Mui_journey_window
+expect-pad-walk
+note-saves
+select journey.grid 0
+wait 200
+focus journey.grid
+expect-widget journey.grid 0
+pad tap A
+wait 400
+expect-focus mui.dialog.field
+pad tap B
+wait 400
+expect-focus journey.grid
+expect-saves-plus 0
+pad tap A
+wait 400
+pad tap A
+wait 800
+expect-saves-plus 1
+expect-save-named :
+pad tap B
+wait 400
+expect-window none
+# with the keyboard the box starts empty
+open journey save
+wait 500
+select journey.grid 0
+wait 200
+focus journey.grid
+key return
+wait 400
+expect-focus mui.dialog.field
+expect-widget mui.dialog.field 
+key escape
+wait 300
+key escape
+wait 400
+expect-window none
+# --- dialogs: Yes/No (A = Yes, B = No) and the number prompt (Up and Down change it, A = OK, B = Cancel)
+open shell-demo
+wait 300
+ask Pad test question
+wait 400
+expect-pad-walk
+pad tap A
+wait 600
+expect-answer yes
+ask Pad test question
+wait 400
+pad tap B
+wait 600
+expect-answer no
+ask Pad test question
+wait 400
+pad tap LEFT
+pad tap A
+wait 600
+expect-answer no
+prompt-number 1 10 1 5
+wait 400
+pad tap UP
+pad tap UP
+pad tap DOWN
+pad tap A
+wait 600
+expect-number 6
+prompt-number 1 10 1 5
+wait 400
+pad tap B
+wait 600
+expect-number 5 escaped
+close
+wait 300
+expect-window none
+# --- Load: A on a save card loads it (last: the game is replaced)
+display 960 600
+style modern
+save-game 77 padtest
+wait 300
+open journey load
+wait 500
+expect-pad-walk
+expect-has journey.load
+pad tap A
+wait 1500
+expect-restored yes
+set-config config/gameplay/menu_scale none
+pad detach
+quit

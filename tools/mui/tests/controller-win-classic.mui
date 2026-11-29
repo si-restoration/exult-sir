@@ -1,0 +1,54 @@
+# Controller part 2 leaves Classic as it is (part 1): a classic gump takes no window actions, so
+# the pad's buttons stay the world's key actions over it (B closes it as CLOSE_OR_MENU), while the
+# same gumps in Enhanced and Modern take them. Run with tools/mui/tests/run.sh.
+# mod: uicq
+# timeout: 200
+display 1280 800
+wait 1500
+inv-gump free-avatar
+pause-world on
+inv-clear 0
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new sword 599 0 1 bag:pack
+pad attach
+wait 600
+inv-gump container-view list
+# --- Classic: the gumps are not pad windows; B closes them as in part 1
+style classic
+wait 300
+inv-gump open-classic bag:pack
+wait 500
+inv-gump expect-pad-navigable bag:pack no
+pad tap B
+wait 500
+inv-gump expect-classic bag:pack no
+inv-gump open-classic npc:0
+wait 500
+inv-gump expect-pad-navigable npc:0 no
+pad tap B
+wait 500
+inv-gump expect-classic npc:0 no
+# --- Enhanced and Modern: the same gumps take the d-pad and B
+style ultima
+wait 300
+inv-gump open-classic bag:pack
+wait 500
+inv-gump expect-pad-navigable bag:pack yes
+pad cursor-mark
+pad tap DOWN
+expect-pad cursor-moved yes
+pad tap B
+wait 500
+inv-gump expect-classic bag:pack no
+style modern
+wait 300
+inv-gump open-classic npc:0
+wait 500
+inv-gump expect-pad-navigable npc:0 yes
+pad tap B
+wait 500
+inv-gump expect-classic npc:0 no
+inv-gump container-view picture
+pad detach
+quit

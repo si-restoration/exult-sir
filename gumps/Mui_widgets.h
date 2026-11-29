@@ -32,6 +32,10 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <string>
 #include <vector>
 
+namespace Pad_logic {
+	enum class Win_action : unsigned char;
+	enum class Dir : unsigned char;
+}    // namespace Pad_logic
 class Mui_window;
 
 /*
@@ -118,6 +122,18 @@ public:
 	}
 	// Called when the widget loses keyboard focus.
 	virtual void on_blur() {}
+
+	// Gamepad focus (Controller part 2): a widget that uses Up and Down
+	// itself (a tree, a list, a grid), and, for a direction, whether it is
+	// at its edge so the focus should move on to a neighbour instead.
+	virtual bool pad_owns_vertical() const {
+		return false;
+	}
+
+	virtual bool pad_leaves(Pad_logic::Dir d) {
+		ignore_unused(d);
+		return false;
+	}
 
 	// The pointer is over the widget (x, y in layer pixels) or left it
 	// (-1, -1). Return true when the widget needs painting again.
@@ -299,6 +315,8 @@ public:
 class Mui_toggle : public Mui_widget {
 public:
 	Mui_toggle(std::string id_, bool value_, std::function<void(bool)> change = {});
+	// On a pad A flips it; Left and Right move on to the neighbours.
+	bool pad_leaves(Pad_logic::Dir d) override;
 
 	bool                      value;
 	std::function<void(bool)> on_change;
@@ -324,6 +342,7 @@ public:
 class Mui_segmented : public Mui_widget {
 public:
 	Mui_segmented(std::string id_, std::vector<std::string> options_, int index_, std::function<void(int)> change = {});
+	bool pad_leaves(Pad_logic::Dir d) override;
 
 	std::vector<std::string> options;
 	std::vector<std::string> keys;    // Optional part names for find_part().
@@ -352,6 +371,11 @@ private:
 
 class Mui_list : public Mui_widget {
 public:
+	bool pad_owns_vertical() const override {
+		return true;
+	}
+
+	bool pad_leaves(Pad_logic::Dir d) override;
 	Mui_list(std::string id_, std::vector<std::string> rows_, int sel = -1);
 
 	std::vector<std::string> rows;
@@ -398,6 +422,8 @@ private:
 class Mui_dropdown : public Mui_widget {
 public:
 	Mui_dropdown(std::string id_, std::vector<std::string> options_, int index_, std::function<void(int)> change = {});
+	// On a pad A opens the list; Left and Right move on to the neighbours.
+	bool pad_leaves(Pad_logic::Dir d) override;
 
 	std::vector<std::string> options;
 	int                      index;
@@ -522,6 +548,11 @@ private:
 // Grid of cards painted by a callback.
 class Mui_grid : public Mui_widget {
 public:
+	bool pad_owns_vertical() const override {
+		return true;
+	}
+
+	bool pad_leaves(Pad_logic::Dir d) override;
 	Mui_grid(std::string id_, int count_, float card_w_ref, float card_h_ref);
 
 	int                                                           count;
@@ -637,6 +668,11 @@ private:
 // its space.
 class Mui_tree : public Mui_widget {
 public:
+	bool pad_owns_vertical() const override {
+		return true;
+	}
+
+	bool pad_leaves(Pad_logic::Dir d) override;
 	Mui_tree(std::string id_, std::vector<Mui_tree_node> nodes_, std::function<void(const std::string&)> select = {});
 
 	Mui_tree_state                          state;
