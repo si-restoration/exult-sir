@@ -227,3 +227,18 @@ Larger, better rain and snow. Branch `feature/weather-drops`, cut from `sir-inte
 | Save files | none | |
 | `flx.in` entries | none | |
 | Patch-folder data files | none | |
+---
+## 13. tools-bar and quick-slots block (30 Nov 2026, Screens stream)
+One strip, one branch: `feature/tools-bar`, cut from `sir-batch3`. The two cards share it. The machine-readable row `tools-bar | feature/tools-bar | 0xEC0-0xEFF` in section 9 covers both halves; the block is split here.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | tools-bar 0xEC0-0xEDF, quick-slots 0xEE0-0xEFF | 32 ids each, from the 0xEC0-0xEFF block reserved in section 1. Labels, tooltips, readout formats, headings, "Assign to slot", the Options rows; slot tooltips, "no spellbook", "none left". |
+| Key actions | `QUICK_SLOT` 0xEE0 | The id of its description string. The slot number is the key line's parameter 0-7 (as `move_selected` takes parameters in `defaultkeys.txt`). `TOOLS_USE_1..9` and `QUICK_HEAL` from the tools-bar card are released (dropped by the provisional answers P5 and Q1). |
+| Config prefix | `config/video/toolbar/*` | Keys: `enabled` (default `no`), `opacity` (60-100, default 100). Each key goes in `data/mui_config_keys.txt`. The card's `dock`, `orientation`, `autohide`, `readouts` and `potions` keys are dropped (P4, P5). |
+| Usecode intrinsics | none | The planned claim in section 3 is released. |
+| Save files | `<GAMEDAT>/toolbar.dat` | Holds the quick-slot assignments (the drag-reorder it was reserved for is dropped). Written only when the bar is enabled and a slot was assigned. Stock Exult ignores it. |
+| `flx.in` entries | `toolbar_items.txt` | Appended after `item_categories.txt` in `data/bg/flx.in` and `data/si/flx.in`. |
+| Patch-folder data files | `toolbar_items.txt` | Missing means the bundled table. |
+Contract for `feature/controller-windows` (read-only use; signatures fixed on `feature/tools-bar`):
+- `Mui_tools_bar* Mui_tools_bar::get()`, `const std::vector<Tools_slot>& slots() const`, `bool use_slot(int index)`, `bool use_quick(int slot)`.
+- `Quick_slots::view(Actor*)` returns per slot `{ref, count, usable, reason}`; `Quick_slots::use(Actor*, int slot)` uses the slot for that character. `quick_slot_count` is 8.
