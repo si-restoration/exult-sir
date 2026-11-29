@@ -27,7 +27,7 @@ This document describes the themed conversation screen on the `feature/modern-di
 |---|---|
 | `follow` (default, also when the key is missing) | Use `config/gameplay/menu_style`, so the default stays classic and one switch changes menus and conversations together. |
 | `classic` | The classic faces and text, exactly as before. |
-| `ultima` (shown as Classic: Enhanced) | Parchment panel in a stone frame, gold accents, serif type. |
+| `ultima` (shown as Enhanced) | Parchment panel in a stone frame, gold accents, serif type. |
 | `modern` | Dark flat panel, rounded corners, blue accent, sans type. |
 | any other name | A theme file of that name (the same lookup as `menu_style`). |
 

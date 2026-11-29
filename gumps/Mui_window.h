@@ -36,7 +36,7 @@ class Shape_frame;
  *  Shell of a themed menu screen: a modal gump that paints itself into its
  *  own display-resolution layer (UiLayerMenus) over a translucent scrim.
  *  It draws the frame, title bar, tabs (top or left, per theme), the body
- *  built by the subclass, and a footer with the help line, the Classic: Enhanced/Modern
+ *  built by the subclass, and a footer with the help line, the Enhanced/Modern
  *  theme switch and the page buttons. Dropdown lists and dialogs are
  *  overlays inside the window, not new modal loops.
  */

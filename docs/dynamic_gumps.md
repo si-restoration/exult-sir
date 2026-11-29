@@ -462,11 +462,11 @@ When `GUMP_DEBUG_CONSOLE` is active, detailed logging is emitted from:
 
 ### Themes
 
-When `config/gameplay/menu_style` is a themed style (Ultima, Modern or a theme file), a dynamic container gump with dynamic widgets is drawn with the menu theme at display resolution; in classic style it draws exactly as before. The full description is in [modern_ui.md](modern_ui.md#themed-dynamic-gumps); in short:
+When `config/gameplay/menu_style` is a themed style (Enhanced, Modern or a theme file), a dynamic container gump with dynamic widgets is drawn with the menu theme at display resolution; in classic style it draws exactly as before. The full description is in [modern_ui.md](modern_ui.md#themed-dynamic-gumps); in short:
 
 - `Dynamic_container_gump::themable()` returns `Gump_theme::wants(info, false)`: the `gump_theme` entry of the gump's shape if there is one, else themed when the gump has a dynamic widget and no snap zones (see [gump_theme](#gump_theme)).
 - In a skin pass (`skin_pass` set by `Gump_manager::render_gump_part_to_layer`), `paint()` draws only the art into the game layer: contained objects, button art, `Dynamic_shape_widget`s, list row icons (`Dynamic_list_widget::paint_art()`), the debug grid and snap-zone overlays and the selection outlines. There is no background, tab, text, slider or checkmark in that pass.
-- `paint_skin(Gump_skin&)` then draws the themed panel over the art's opaque bounding box (with the Ultima close tab), a well for a container area with a size, and each widget's own `paint_skin()`; the `Checkmark_button` becomes the theme's close control. The art is composited on top.
+- `paint_skin(Gump_skin&)` then draws the themed panel over the art's opaque bounding box (with the Enhanced close tab), a well for a container area with a size, and each widget's own `paint_skin()`; the `Checkmark_button` becomes the theme's close control. The art is composited on top.
 - Layout, hit-testing, dragging, drops and the usecode interface do not change: every position in `gump_info.txt` is scaled to the skin, and the game layer stays (transparent) for input.
 
 Snap-zone gumps stay classic by default, because their art is part of the ritual the player works with; set `gump_theme` mode 1 to theme one anyway.
@@ -832,7 +832,7 @@ Sets a custom name displayed in the status bar when the player clicks inside the
 ```
 :gump_shape/mode
 ```
-Whether the gump is drawn with the menu theme when a themed `menu_style` (Ultima, Modern or a theme file) is chosen. Optional; Exult's own `gump_info.txt` files have no entries.
+Whether the gump is drawn with the menu theme when a themed `menu_style` (Enhanced, Modern or a theme file) is chosen. Optional; Exult's own `gump_info.txt` files have no entries.
 
 | `mode` | Effect |
 |--------|--------|
@@ -1011,4 +1011,4 @@ The frame management fix assumes that `default_frame` (frame 0) has the correct 
 | 2026-04-04 | theGreyWanderer-uc | Keyboard input, mousewheel dispatch, and auto-repeat for `Dynamic_container_gump` — enables `handle_kbd_event()`, `mousewheel_up/down()`, `update_gump()` overrides; added `Gump_manager::handle_mouse_wheel()` and `exult.cc` event routing; mousewheel forwards to all child widgets without per-widget hit test |
 | 2026-11-13 | lucky-git-repo | Dynamic lists (`dynamic_lists` section, `Dynamic_list_widget` reusing `Dynamic_slider`), selection-bound and boxed `dynamic_shapes`, list intrinsics and `UI_open_gump` at provisional slots |
 | 2026-11-13 | lucky-git-repo | Container list view rebuilt on `Dynamic_list_widget`, laid out by the new `list_layout` section (per-gump overrides, `off`, on-open/select/row-text hooks) |
-| 2026-11-14 | lucky-git-repo | Themed dynamic gumps and list view in the Ultima/Modern menu styles (skin layer, widget `paint_skin()`), `gump_theme` section |
+| 2026-11-14 | lucky-git-repo | Themed dynamic gumps and list view in the Enhanced/Modern menu styles (skin layer, widget `paint_skin()`), `gump_theme` section |

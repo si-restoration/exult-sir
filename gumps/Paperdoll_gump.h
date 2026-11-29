@@ -76,7 +76,7 @@ public:
 	// Paint it and its contents.
 	void paint() override;
 
-	// Classic: Enhanced and Modern: the standard title bar (the character's
+	// Enhanced and Modern: the standard title bar (the character's
 	// name and the X) above the doll, in place of the checkmark and its strip.
 	bool themable() const override {
 		return true;

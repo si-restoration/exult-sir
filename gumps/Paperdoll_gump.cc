@@ -294,7 +294,7 @@ Checkmark_button* Paperdoll_gump::checkmark() const {
 }
 
 /*
- *  Themed (Classic: Enhanced and Modern): the standard title bar above the
+ *  Themed (Enhanced and Modern): the standard title bar above the
  *  doll, as wide as the doll's frame, with the character's name and the X.
  */
 
