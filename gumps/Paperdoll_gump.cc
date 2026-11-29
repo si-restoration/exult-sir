@@ -1166,3 +1166,6 @@ const Paperdoll_npc* Shape_info::get_npc_paperdoll_safe(bool sex) const {
 	const Shape_info& inf   = ShapeID::get_info(shape);
 	return inf.get_npc_paperdoll();
 }
+bool Paperdoll_gump::pad_navigable() const {
+	return themable() && Gump_theme::current() != nullptr;
+}

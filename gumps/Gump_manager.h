@@ -143,6 +143,8 @@ public:
 	// The gump that takes pad actions (the keyboard-focus one, if it is a
 	// themed window), or null.
 	Gump* pad_gump() const;
+	// A point of a gump (its own coordinates) in game coordinates.
+	bool gump_to_game(const Gump* g, int lx, int ly, int& gx, int& gy) const;
 	// Sends a pad action to pad_gump(); false when there is none.
 	bool send_pad_action(Pad_logic::Win_action a);
 	bool handle_mouse_wheel(float y, float x, int mx, int my);

@@ -79,6 +79,13 @@ namespace Controller {
 	// An action as the plain key a key-only loop understands (Up, Down,
 	// Left, Right, Return, Escape, PageUp, PageDown); false for the rest.
 	bool window_key(Pad_logic::Win_action a, SDL_Keycode& key);
+	// The pointer for gumps that are driven like a mouse (paperdoll, list
+	// view): put the cursor at a game position, double-click there, press or
+	// release the left button there (a drag while it is down).
+	void pointer_to(int gx, int gy);
+	void pointer_double_click();
+	void pointer_button(bool down);
+	bool pointer_held();
 	// True when the last input was from a pad (for hints).
 	bool last_input_was_pad();
 	// Name of a button for hints and the Options page: "A", "LB", "Cross",

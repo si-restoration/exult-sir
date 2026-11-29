@@ -86,6 +86,12 @@ public:
 	TileRect get_rect() const override;
 	bool     has_point(int sx, int sy) const override;
 	bool     frame_metrics(Mui_frame_rects& out) const override;
+	// Gamepad (themed only; Classic stays as part 1): a pointer between the
+	// items and buttons (Gump::pad_pointer_action).
+	bool pad_navigable() const override;
+	bool pad_action(Pad_logic::Win_action a) override {
+		return pad_pointer_action(a);
+	}
 
 	//
 	// Painting Helpers

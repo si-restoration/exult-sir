@@ -1002,11 +1002,25 @@ Gump* Gump_manager::pad_gump() const {
 	for (Gump_list* g = open_gumps; g; g = g->next) {
 		if (g->gump->pad_navigable() && !g->gump->is_modal()) {
 			top = g->gump;
-		} else if (top) {
+		} else if (top && !g->gump->is_persistent()) {
 			top = nullptr;    // Something else is above it.
 		}
 	}
 	return top;
+}
+bool Gump_manager::gump_to_game(const Gump* g, int lx, int ly, int& gx, int& gy) const {
+	if (!g || g->render_layer < 0 || !gwin->layer_is_visible(g->render_layer)) {
+		gx = lx;
+		gy = ly;
+		return true;
+	}
+	int sx;
+	int sy;
+	if (!gwin->get_win()->layer_to_screen(g->render_layer, lx - g->layer_bounds.x, ly - g->layer_bounds.y, sx, sy)) {
+		return false;
+	}
+	gwin->get_win()->screen_to_game(sx, sy, false, gx, gy);
+	return true;
 }
 bool Gump_manager::send_pad_action(Pad_logic::Win_action a) {
 	Gump* g = pad_gump();

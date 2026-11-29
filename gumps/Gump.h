@@ -419,6 +419,14 @@ public:
 		ignore_unused_variable_warning(a);
 		return false;
 	}
+protected:
+	// For gumps used with the mouse only (paperdoll, list view): the d-pad
+	// moves the cursor to the next item or button in that direction, found
+	// with the gump's own find_object and on_button (else a short step), A
+	// double-clicks, X presses the button and a second X lets it go (a drag),
+	// B closes the gump, the page buttons turn the mouse wheel.
+	bool pad_pointer_action(Pad_logic::Win_action a);
+public:
 };
 
 /*

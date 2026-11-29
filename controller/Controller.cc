@@ -885,6 +885,23 @@ namespace Controller {
 		}
 		return false;
 	}
+	void pointer_to(int gx, int gy) {
+		put_cursor(gx, gy);
+	}
+	void pointer_double_click() {
+		ActionPadDoubleClick(nullptr);
+	}
+	void pointer_button(bool down) {
+		State& s = st();
+		if (down != s.click_on) {
+			s.click_on  = down;
+			s.click_btn = Pad_button::X;
+			push_mouse_button(down);
+		}
+	}
+	bool pointer_held() {
+		return st().click_on;
+	}
 	bool window_key(Pad_logic::Win_action a, SDL_Keycode& key) {
 		using Pad_logic::Win_action;
 		switch (a) {

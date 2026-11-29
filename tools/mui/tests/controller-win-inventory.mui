@@ -131,8 +131,56 @@ pad tap Y
 inv-gump expect-pad pick show
 pad tap A
 wait 500
+inv-gump expect-classic bag:pack yes
+inv-gump close-classic bag:pack
+wait 200
 inv-gump close
 wait 300
+# --- the list view: the d-pad goes to an item, X and X move it into a bag, A opens a bag, B closes
+inv-clear 0
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new sword 599 0 1 bag:pack
+inv-new key 641 0 1 bag:bag
+inv-gump container-view list
+inv-gump open-classic bag:pack
+wait 500
+inv-gump expect-classic bag:pack yes
+inv-gump pointer-to bag:pack sword
+pad tap X
+wait 200
+inv-gump pointer-to bag:pack bag
+pad tap X
+wait 400
+inv-expect-where sword bag:bag
+inv-gump pointer-to bag:pack bag
+pad tap A
+wait 500
+inv-gump expect-classic bag:bag yes
+pad tap RT
+pad tap B
+wait 400
+inv-gump expect-classic bag:bag no
+inv-gump expect-classic bag:pack yes
+pad tap B
+wait 400
+inv-gump expect-classic bag:pack no
+# --- the paperdoll: the d-pad goes to the backpack, A opens it, B closes it, B closes the doll
+inv-gump open-classic npc:0
+wait 500
+inv-gump expect-classic npc:0 yes
+inv-gump pointer-to npc:0 pack
+pad tap A
+wait 500
+inv-gump expect-classic bag:pack yes
+pad tap B
+wait 400
+inv-gump expect-classic bag:pack no
+inv-gump expect-classic npc:0 yes
+pad tap B
+wait 400
+inv-gump expect-classic npc:0 no
+inv-gump container-view picture
 # ===== ultima 1280x800
 display 1280 800
 wait 500
@@ -249,8 +297,56 @@ pad tap Y
 inv-gump expect-pad pick show
 pad tap A
 wait 500
+inv-gump expect-classic bag:pack yes
+inv-gump close-classic bag:pack
+wait 200
 inv-gump close
 wait 300
+# --- the list view: the d-pad goes to an item, X and X move it into a bag, A opens a bag, B closes
+inv-clear 0
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new sword 599 0 1 bag:pack
+inv-new key 641 0 1 bag:bag
+inv-gump container-view list
+inv-gump open-classic bag:pack
+wait 500
+inv-gump expect-classic bag:pack yes
+inv-gump pointer-to bag:pack sword
+pad tap X
+wait 200
+inv-gump pointer-to bag:pack bag
+pad tap X
+wait 400
+inv-expect-where sword bag:bag
+inv-gump pointer-to bag:pack bag
+pad tap A
+wait 500
+inv-gump expect-classic bag:bag yes
+pad tap RT
+pad tap B
+wait 400
+inv-gump expect-classic bag:bag no
+inv-gump expect-classic bag:pack yes
+pad tap B
+wait 400
+inv-gump expect-classic bag:pack no
+# --- the paperdoll: the d-pad goes to the backpack, A opens it, B closes it, B closes the doll
+inv-gump open-classic npc:0
+wait 500
+inv-gump expect-classic npc:0 yes
+inv-gump pointer-to npc:0 pack
+pad tap A
+wait 500
+inv-gump expect-classic bag:pack yes
+pad tap B
+wait 400
+inv-gump expect-classic bag:pack no
+inv-gump expect-classic npc:0 yes
+pad tap B
+wait 400
+inv-gump expect-classic npc:0 no
+inv-gump container-view picture
 # ===== modern 960x600
 display 960 600
 wait 500
@@ -367,8 +463,56 @@ pad tap Y
 inv-gump expect-pad pick show
 pad tap A
 wait 500
+inv-gump expect-classic bag:pack yes
+inv-gump close-classic bag:pack
+wait 200
 inv-gump close
 wait 300
+# --- the list view: the d-pad goes to an item, X and X move it into a bag, A opens a bag, B closes
+inv-clear 0
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new sword 599 0 1 bag:pack
+inv-new key 641 0 1 bag:bag
+inv-gump container-view list
+inv-gump open-classic bag:pack
+wait 500
+inv-gump expect-classic bag:pack yes
+inv-gump pointer-to bag:pack sword
+pad tap X
+wait 200
+inv-gump pointer-to bag:pack bag
+pad tap X
+wait 400
+inv-expect-where sword bag:bag
+inv-gump pointer-to bag:pack bag
+pad tap A
+wait 500
+inv-gump expect-classic bag:bag yes
+pad tap RT
+pad tap B
+wait 400
+inv-gump expect-classic bag:bag no
+inv-gump expect-classic bag:pack yes
+pad tap B
+wait 400
+inv-gump expect-classic bag:pack no
+# --- the paperdoll: the d-pad goes to the backpack, A opens it, B closes it, B closes the doll
+inv-gump open-classic npc:0
+wait 500
+inv-gump expect-classic npc:0 yes
+inv-gump pointer-to npc:0 pack
+pad tap A
+wait 500
+inv-gump expect-classic bag:pack yes
+pad tap B
+wait 400
+inv-gump expect-classic bag:pack no
+inv-gump expect-classic npc:0 yes
+pad tap B
+wait 400
+inv-gump expect-classic npc:0 no
+inv-gump container-view picture
 # ===== modern 1280x800
 display 1280 800
 wait 500
@@ -485,7 +629,55 @@ pad tap Y
 inv-gump expect-pad pick show
 pad tap A
 wait 500
+inv-gump expect-classic bag:pack yes
+inv-gump close-classic bag:pack
+wait 200
 inv-gump close
 wait 300
+# --- the list view: the d-pad goes to an item, X and X move it into a bag, A opens a bag, B closes
+inv-clear 0
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new sword 599 0 1 bag:pack
+inv-new key 641 0 1 bag:bag
+inv-gump container-view list
+inv-gump open-classic bag:pack
+wait 500
+inv-gump expect-classic bag:pack yes
+inv-gump pointer-to bag:pack sword
+pad tap X
+wait 200
+inv-gump pointer-to bag:pack bag
+pad tap X
+wait 400
+inv-expect-where sword bag:bag
+inv-gump pointer-to bag:pack bag
+pad tap A
+wait 500
+inv-gump expect-classic bag:bag yes
+pad tap RT
+pad tap B
+wait 400
+inv-gump expect-classic bag:bag no
+inv-gump expect-classic bag:pack yes
+pad tap B
+wait 400
+inv-gump expect-classic bag:pack no
+# --- the paperdoll: the d-pad goes to the backpack, A opens it, B closes it, B closes the doll
+inv-gump open-classic npc:0
+wait 500
+inv-gump expect-classic npc:0 yes
+inv-gump pointer-to npc:0 pack
+pad tap A
+wait 500
+inv-gump expect-classic bag:pack yes
+pad tap B
+wait 400
+inv-gump expect-classic bag:pack no
+inv-gump expect-classic npc:0 yes
+pad tap B
+wait 400
+inv-gump expect-classic npc:0 no
+inv-gump container-view picture
 pad detach
 quit

@@ -22,6 +22,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 #include "Inv_test.h"
 
+#include "Pad_logic.h"
+
 #include "Configuration.h"
 #include "Container_list_gump.h"
 #include "Gump.h"
@@ -616,6 +618,48 @@ namespace {
 			} else {
 				Mui_selftest::wheel_window(wx, wy, dy);
 			}
+			return;
+		}
+		if (sub == "pointer-to") {
+			// pointer-to SPEC LABEL: press the pad's d-pad over the classic gump, each time towards
+			// the labelled item, until the pointer is on it; fails after 24 presses.
+			std::string spec;
+			std::string label;
+			args >> spec >> label;
+			Gump*        cg   = classic_gump(spec);
+			Game_object* want = labelled(label);
+			bool         ok   = false;
+			// Where the item is: the gump's own hit test on a grid.
+			int        wx = 0;
+			int        wy = 0;
+			bool       found = false;
+			const auto r     = cg ? cg->get_rect() : TileRect(0, 0, 0, 0);
+			for (int py = r.y; cg && want && py < r.y + r.h && !found; py += 2) {
+				for (int px = r.x; px < r.x + r.w && !found; px += 2) {
+					if (cg->find_object(px, py) == want) {
+						wx    = px;
+						wy    = py;
+						found = true;
+					}
+				}
+			}
+			// Then the d-pad, always towards it.
+			for (int i = 0; found && i < 24; i++) {
+				int lx = 0;
+				int ly = 0;
+				gm->map_game_to_gump(cg, Mouse::mouse()->get_mousex(), Mouse::mouse()->get_mousey(), lx, ly);
+				if (cg->find_object(lx, ly) == want) {
+					ok = true;
+					break;
+				}
+				const int dx = wx - lx;
+				const int dy = wy - ly;
+				using Pad_logic::Win_action;
+				cg->pad_action(
+						std::abs(dy) >= std::abs(dx) ? (dy < 0 ? Win_action::up : Win_action::down)
+													 : (dx < 0 ? Win_action::left : Win_action::right));
+			}
+			report(ok, "inv-gump pointer-to " + spec + " " + label, ok ? "on it" : "not reached");
 			return;
 		}
 		if (sub == "expect-pointer-over") {
