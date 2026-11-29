@@ -101,9 +101,8 @@ namespace {
 	constexpr int        num_option_keys = int(sizeof(option_keys)) - 1;
 
 	// Reference sizes (pixels at scale 1). The window is about a third of the
-	// display wide, kept between these.
+	// display wide, floored at these.
 	constexpr float win_min_ref  = 360;
-	constexpr float win_max_ref  = 560;
 	constexpr float card_ref     = 136;
 	constexpr float card_pad_ref = 6;
 
@@ -523,8 +522,15 @@ void Mui_dialogue::layout(Mui_painter& p) {
 	L.line_h         = body ? std::max(1, body->height()) : p.px(20);
 	L.gap            = p.px(m.gap);
 	const int margin = p.px(Mui_window::margin_ref);
-	const int w      = std::max(1, std::min(layer_w - 2 * margin, std::clamp(layer_w / 3, p.px(win_min_ref), p.px(win_max_ref))));
-	const int h      = std::max(1, layer_h - 2 * margin);
+	// The proportion rule for a side panel (Mui_window::panel_size): the main window's height, and its width in
+	// the panel : main ratio, floored at win_min_ref and at a 4.5th of the display width (so an ultrawide display
+	// keeps a usable window), and kept inside the display margins.
+	int pw      = 0;
+	int panel_h = 0;
+	Mui_window::panel_size(layer_w, layer_h, scale, pw, panel_h);
+	const int floor_w = std::max(p.px(win_min_ref), int(std::lround(float(layer_w) / 4.5f)));
+	const int w       = std::max(1, std::min(layer_w - 2 * margin, std::max(pw, floor_w)));
+	const int h = std::max(1, std::min(panel_h, layer_h - 2 * margin));
 	L.panel          = TileRect(0, 0, w, h);
 	place_window(L, margin);
 	L.fr          = Mui_window::frame_layout(*theme, scale, L.panel, 0);
