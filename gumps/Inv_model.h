@@ -44,7 +44,9 @@ struct Inv_row {
 	int                    quantity = 1;
 	int                    weight   = 0;    // Of the whole stack, in the engine's units (tenths of a stone).
 	bool                   is_bag   = false;
+	bool                   nearby   = false;    // In a container on the ground near the party: listed, never acted on.
 	Inv_tab                tab      = Inv_tab::other;
+	std::string            subgroup;    // Key within the tab (see Inv_categories::subgroup_of), "" if the tab has none.
 	std::string            name;
 };
 
@@ -62,6 +64,8 @@ struct Inv_filter {
 	Inv_tab                tab        = Inv_tab::all;
 	std::string            search;    // Case-insensitive part of the name.
 	bool                   carried_only = false;    // Only what a member holds itself, not what is in a bag.
+	std::string            subgroup;                // With tab: only this subgroup of it ("" for the whole tab).
+	bool                   nearby = false;          // Only what is in the containers near the party (and no party item).
 };
 
 // How the sidebar tree groups the items.
@@ -112,16 +116,31 @@ struct Inv_member {
 	int    max_weight = 0;    // Stones.
 };
 
+// A container on the ground within reach of the party.
+struct Inv_nearby {
+	Container_game_object* cont     = nullptr;
+	int                    distance = 0;    // Tiles from the nearest member who can reach it.
+};
+
 class Inv_model {
 	std::vector<Inv_row>    rows_;
 	std::vector<Inv_member> members_;
+	std::vector<Inv_nearby> nearby_;
+	int                     nearby_radius_ = 0;
 	// Expires when the model is destroyed. Game code that an action runs
 	// (usecode, a gump the engine opens) may close the screen that owns it.
 	std::shared_ptr<char> life_ = std::make_shared<char>();
 
-	void collect_from(Actor* member, Container_game_object* cont, int depth);
+	void collect_from(Actor* member, Container_game_object* cont, int depth, bool nearby = false);
+	void collect_nearby();
 
 public:
+	// Things the player never sees: the usecode container (the engine's own bookkeeping
+	// container, found the way Container_game_object::add_quantity finds it, by the ready
+	// type of its shape) and any item marked invisible. The model leaves them, and what
+	// they hold, out of every view and count.
+	static bool is_hidden(const Game_object* obj);
+
 	Inv_model()                            = default;
 	Inv_model(const Inv_model&)            = delete;
 	Inv_model& operator=(const Inv_model&) = delete;
@@ -130,6 +149,19 @@ public:
 	// still exists after running game code.
 	std::weak_ptr<char> life() const {
 		return life_;
+	}
+
+	// How far from a member (tiles) containers count as nearby; 0 lists none.
+	void set_nearby_radius(int tiles) {
+		nearby_radius_ = tiles < 0 ? 0 : tiles;
+	}
+
+	int nearby_radius() const {
+		return nearby_radius_;
+	}
+
+	const std::vector<Inv_nearby>& nearby() const {
+		return nearby_;
 	}
 
 	// Rebuild the rows and the member list from the party now.
@@ -157,18 +189,25 @@ public:
 	 *  row belongs to exactly one top-level node: Companion = a node per member
 	 *  (its bags nested as they are), Item = a node per category, Container =
 	 *  "carried" (what the members hold themselves) and a node per bag a member
-	 *  holds, bags inside bags nested. `base` (the search text) narrows the
-	 *  counts. `all_label` and `carried_label` name the two nodes that are not
-	 *  members, bags or categories.
+	 *  holds, bags inside bags nested, and, when the nearby radius is above 0,
+	 *  "nearby" with a node per container within reach. A category that has
+	 *  subgroups lists them as its children ("t<category>.<key>"). `base`
+	 *  (the search text) narrows the counts. `all_label` and `carried_label`
+	 *  name the two nodes that are not members, bags or categories;
+	 *  `nearby_label` names the Nearby group and `tiles_format` ("%s (%d tiles)")
+	 *  a nearby container with its distance.
 	 */
 	std::vector<Inv_node> tree(
-			Inv_group group, const Inv_filter& base, const std::string& all_label, const std::string& carried_label) const;
-	// What selecting a node shows: sets member_npc, bag, tab and carried_only of `out`
+			Inv_group group, const Inv_filter& base, const std::string& all_label, const std::string& carried_label,
+			const std::string& nearby_label = "Nearby", const std::string& tiles_format = "%s (%d tiles)") const;
+	// What selecting a node shows: sets member_npc, bag, tab, subgroup, nearby and carried_only of `out`
 	// (and leaves its search alone). False if the id is not in the model.
 	bool node_filter(const std::string& id, Inv_filter& out) const;
 	// The node ids of a bag and of a member.
 	static std::string bag_node_id(const Game_object* bag);
 	static std::string member_node_id(int npc);
+	// The node ids of a category's subgroup and of the Nearby group.
+	static std::string subgroup_node_id(Inv_tab tab, const std::string& subgroup);
 
 	/*
 	 *  Actions. Each goes through the same engine paths as dragging, with the

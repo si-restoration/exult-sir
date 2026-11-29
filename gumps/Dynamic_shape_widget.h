@@ -64,6 +64,12 @@ public:
 		return displayed.get_shapefile();
 	}
 
+	// Place and size the box the shape is centred and enlarged in (game pixels, relative to the gump).
+	void set_box(int bx, int by, int bw, int bh) {
+		set_pos(bx, by);
+		box_w = bw;
+		box_h = bh;
+	}
 	void set_shape(int shnum, int frnum) {
 		displayed.set_shape(shnum, frnum);
 	}

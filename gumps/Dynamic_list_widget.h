@@ -137,6 +137,32 @@ public:
 		return first;
 	}
 
+	// Place and size the rows (game pixels, relative to the gump); the scroll
+	// controls follow. For a host that lays the list out itself.
+	void set_geometry(int px, int py, int width, int rows_, int row_h);
+
+	// Show the "N-M of T" paging line (default yes); a host that scrolls turns it off.
+	void set_show_count(bool on) {
+		show_count = on;
+	}
+
+	// Leave out what the player never sees (Inv_model::is_hidden); the themed container view turns it on.
+	void set_hide_hidden(bool on) {
+		hide_hidden = on;
+	}
+
+	bool count_line_shown() const {
+		return show_count && (def.flags & DYNLIST_COUNT_LINE);
+	}
+
+	int get_row_height() const {
+		return def.row_height;
+	}
+
+	int get_width() const {
+		return def.width;
+	}
+
 	int get_rows() const {
 		return def.rows;
 	}
@@ -195,6 +221,9 @@ private:
 	bool other_list_focused() const;
 	int  row_under(int mx, int my) const;    // 0-based or -1, no sync
 	void update_slider();
+	void make_slider();
+	bool show_count  = true;
+	bool hide_hidden = false;
 	void dirty();
 	bool call_fn(int fn);    // true if usecode ran: `this` may be gone
 	bool activate_selected();

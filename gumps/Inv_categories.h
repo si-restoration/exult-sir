@@ -20,6 +20,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #define INV_CATEGORIES_H
 
 #include <string>
+#include <vector>
 
 class Game_object;
 
@@ -43,6 +44,11 @@ enum class Inv_tab : int {
 	count_
 };
 
+// A subgroup of a tab ("swords" in weapons), from the `subgroups` section of item_categories.txt.
+struct Inv_subgroup {
+	std::string key;      // Lower case, unique over all tabs.
+	std::string label;    // As the data file spells it.
+};
 namespace Inv_categories {
 	constexpr int tab_count = static_cast<int>(Inv_tab::count_);
 
@@ -68,6 +74,19 @@ namespace Inv_categories {
 	// The tab the engine's data alone gives (no table).
 	Inv_tab from_engine_data(int shape, int frame);
 
+	/*
+	 *  Subgroups. item_categories.txt may define, per tab, an ordered list of
+	 *  subgroups (`%%section subgroups`, rows `:tab/key/Label`) and place items
+	 *  in them (`%%section subitems`, rows `:shape/frame/key`). The patch copy
+	 *  replaces a shipped row for the same key, shape and frame; the label
+	 *  `none` and the key `none` remove a shipped definition or row. A tab
+	 *  with no definitions has no subgroups. Otherwise an item of the tab that
+	 *  no row places is in the subgroup `other_subgroup`.
+	 */
+	extern const char* const  other_subgroup;
+	std::vector<Inv_subgroup> subgroups(Inv_tab tab);
+	// The subgroup key of an item of `tab`: "" when the tab has no subgroups.
+	std::string subgroup_of(int shape, int frame, Inv_tab tab);
 	// Forget the tables; the next use reads them again.
 	void reload();
 	// Number of rows read from the shipped table and from the patch table.

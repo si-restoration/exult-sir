@@ -187,6 +187,7 @@ public:
 		int keep_l = 0;
 		int keep_r = 0;
 		int w      = 0;    // Frame width (the mask's row length).
+		int leftover = 0;    // Pixels of the strip's colours still in its rows after the strip is cleared (should be 0).
 		// The strip's pixels (1), frame-sized, rows top to bottom - 1 used.
 		std::shared_ptr<const std::vector<unsigned char>> mask;
 	};

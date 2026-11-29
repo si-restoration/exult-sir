@@ -1,0 +1,372 @@
+# mod: uicq
+# timeout: 600
+# One proportion rule for every main window (C and its Save / Load addendum of
+# brief-container-view-r3): at 960x600, 1146x480 and 1280x800, in Enhanced and Modern, the Quest
+# Journal, Options, Save / Load, Cheats, Doctor, the party inventory and the container list view
+# have the Journal's aspect ratio (3%; the container view 4%, it rounds to game pixels), the same
+# title bar, X and search box (frame-metrics-same), a size within 5% of the Journal's (the
+# container view shrinks, keeping its aspect, to leave its picture room), and the container view
+# the column rule and control-height rows. The conversation panel's size follows the panel rule
+# (the main window's height, 360/900 of its width). Run with run.sh.
+wait 1500
+inv-gump free-avatar
+pause-world on
+inv-party 1 2
+inv-gather 1 2
+inv-clear 0
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new sword 599 0 1 bag:bag
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/inventory_group_by none
+inv-gump container-view list
+# ===== Enhanced 960x600
+display 960 600
+wait 600
+style ultima
+wait 300
+expect-panel-rule
+open quests
+wait 500
+expect-frame-metrics search
+frame-metrics-store journal
+close
+wait 300
+open options
+wait 500
+expect-frame-metrics search
+frame-metrics-same journal
+expect-aspect-near journal 3
+expect-window-size-near journal 5
+close
+wait 300
+open journey
+wait 500
+expect-frame-metrics search
+frame-metrics-same journal
+expect-aspect-near journal 3
+expect-window-size-near journal 5
+close
+wait 300
+open cheats
+wait 500
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-aspect-near journal 3
+expect-window-size-near journal 5
+close
+wait 300
+open doctor
+wait 500
+frame-metrics-same journal
+expect-aspect-near journal 3
+expect-window-size-near journal 5
+close
+wait 300
+inv-gump open
+wait 500
+expect-frame-metrics inventory search
+frame-metrics-same journal inventory
+expect-aspect-near journal 3 inventory
+expect-window-size-near journal 5 inventory
+inv-gump close
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+frame-metrics-same journal bag:pack
+expect-aspect-near journal 4 bag:pack
+inv-gump cv-expect bag:pack proportions
+inv-gump close-classic bag:pack
+wait 300
+# ===== Modern 960x600
+display 960 600
+wait 600
+style modern
+wait 300
+expect-panel-rule
+open quests
+wait 500
+expect-frame-metrics search
+frame-metrics-store journal
+close
+wait 300
+open options
+wait 500
+expect-frame-metrics search
+frame-metrics-same journal
+expect-aspect-near journal 3
+expect-window-size-near journal 5
+close
+wait 300
+open journey
+wait 500
+expect-frame-metrics search
+frame-metrics-same journal
+expect-aspect-near journal 3
+expect-window-size-near journal 5
+close
+wait 300
+open cheats
+wait 500
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-aspect-near journal 3
+expect-window-size-near journal 5
+close
+wait 300
+open doctor
+wait 500
+frame-metrics-same journal
+expect-aspect-near journal 3
+expect-window-size-near journal 5
+close
+wait 300
+inv-gump open
+wait 500
+expect-frame-metrics inventory search
+frame-metrics-same journal inventory
+expect-aspect-near journal 3 inventory
+expect-window-size-near journal 5 inventory
+inv-gump close
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+frame-metrics-same journal bag:pack
+expect-aspect-near journal 4 bag:pack
+inv-gump cv-expect bag:pack proportions
+inv-gump close-classic bag:pack
+wait 300
+# ===== Enhanced 1146x480
+display 1146 480
+wait 600
+style ultima
+wait 300
+expect-panel-rule
+open quests
+wait 500
+expect-frame-metrics search
+frame-metrics-store journal
+close
+wait 300
+open options
+wait 500
+expect-frame-metrics search
+frame-metrics-same journal
+expect-aspect-near journal 3
+expect-window-size-near journal 5
+close
+wait 300
+open journey
+wait 500
+expect-frame-metrics search
+frame-metrics-same journal
+expect-aspect-near journal 3
+expect-window-size-near journal 5
+close
+wait 300
+open cheats
+wait 500
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-aspect-near journal 3
+expect-window-size-near journal 5
+close
+wait 300
+open doctor
+wait 500
+frame-metrics-same journal
+expect-aspect-near journal 3
+expect-window-size-near journal 5
+close
+wait 300
+inv-gump open
+wait 500
+expect-frame-metrics inventory search
+frame-metrics-same journal inventory
+expect-aspect-near journal 3 inventory
+expect-window-size-near journal 5 inventory
+inv-gump close
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+frame-metrics-same journal bag:pack
+expect-aspect-near journal 4 bag:pack
+inv-gump cv-expect bag:pack proportions
+inv-gump close-classic bag:pack
+wait 300
+# ===== Modern 1146x480
+display 1146 480
+wait 600
+style modern
+wait 300
+expect-panel-rule
+open quests
+wait 500
+expect-frame-metrics search
+frame-metrics-store journal
+close
+wait 300
+open options
+wait 500
+expect-frame-metrics search
+frame-metrics-same journal
+expect-aspect-near journal 3
+expect-window-size-near journal 5
+close
+wait 300
+open journey
+wait 500
+expect-frame-metrics search
+frame-metrics-same journal
+expect-aspect-near journal 3
+expect-window-size-near journal 5
+close
+wait 300
+open cheats
+wait 500
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-aspect-near journal 3
+expect-window-size-near journal 5
+close
+wait 300
+open doctor
+wait 500
+frame-metrics-same journal
+expect-aspect-near journal 3
+expect-window-size-near journal 5
+close
+wait 300
+inv-gump open
+wait 500
+expect-frame-metrics inventory search
+frame-metrics-same journal inventory
+expect-aspect-near journal 3 inventory
+expect-window-size-near journal 5 inventory
+inv-gump close
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+frame-metrics-same journal bag:pack
+expect-aspect-near journal 4 bag:pack
+inv-gump cv-expect bag:pack proportions
+inv-gump close-classic bag:pack
+wait 300
+# ===== Enhanced 1280x800
+display 1280 800
+wait 600
+style ultima
+wait 300
+expect-panel-rule
+open quests
+wait 500
+expect-frame-metrics search
+frame-metrics-store journal
+close
+wait 300
+open options
+wait 500
+expect-frame-metrics search
+frame-metrics-same journal
+expect-aspect-near journal 3
+expect-window-size-near journal 5
+close
+wait 300
+open journey
+wait 500
+expect-frame-metrics search
+frame-metrics-same journal
+expect-aspect-near journal 3
+expect-window-size-near journal 5
+close
+wait 300
+open cheats
+wait 500
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-aspect-near journal 3
+expect-window-size-near journal 5
+close
+wait 300
+open doctor
+wait 500
+frame-metrics-same journal
+expect-aspect-near journal 3
+expect-window-size-near journal 5
+close
+wait 300
+inv-gump open
+wait 500
+expect-frame-metrics inventory search
+frame-metrics-same journal inventory
+expect-aspect-near journal 3 inventory
+expect-window-size-near journal 5 inventory
+inv-gump close
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+frame-metrics-same journal bag:pack
+expect-aspect-near journal 4 bag:pack
+inv-gump cv-expect bag:pack proportions
+inv-gump close-classic bag:pack
+wait 300
+# ===== Modern 1280x800
+display 1280 800
+wait 600
+style modern
+wait 300
+expect-panel-rule
+open quests
+wait 500
+expect-frame-metrics search
+frame-metrics-store journal
+close
+wait 300
+open options
+wait 500
+expect-frame-metrics search
+frame-metrics-same journal
+expect-aspect-near journal 3
+expect-window-size-near journal 5
+close
+wait 300
+open journey
+wait 500
+expect-frame-metrics search
+frame-metrics-same journal
+expect-aspect-near journal 3
+expect-window-size-near journal 5
+close
+wait 300
+open cheats
+wait 500
+expect-frame-metrics nosearch
+frame-metrics-same journal
+expect-aspect-near journal 3
+expect-window-size-near journal 5
+close
+wait 300
+open doctor
+wait 500
+frame-metrics-same journal
+expect-aspect-near journal 3
+expect-window-size-near journal 5
+close
+wait 300
+inv-gump open
+wait 500
+expect-frame-metrics inventory search
+frame-metrics-same journal inventory
+expect-aspect-near journal 3 inventory
+expect-window-size-near journal 5 inventory
+inv-gump close
+wait 300
+inv-gump open-classic bag:pack
+wait 700
+frame-metrics-same journal bag:pack
+expect-aspect-near journal 4 bag:pack
+inv-gump cv-expect bag:pack proportions
+inv-gump close-classic bag:pack
+wait 300
+inv-gump container-view picture
+quit

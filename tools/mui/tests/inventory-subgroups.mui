@@ -1,0 +1,159 @@
+# Party inventory, Group by Item: a category lists its subgroups (Weapons > Swords, Axes, Bows; Tools >
+# Light, Instruments, Navigation; Valuables > Coins, Gems, Ingots) from item_categories.txt, an item that
+# no row places is under Other, selecting a subgroup shows just it, and a mod's file can rename, add and
+# remove subgroups. Run with tools/mui/tests/run.sh.
+display 1280 800
+wait 2500
+inv-gump free-avatar
+inv-party 1 2
+inv-gather 1 2
+inv-clear 0
+inv-clear 1
+inv-clear 2
+inv-new pack 801 0 1 npc:0
+inv-new sword 599 0 1 bag:pack
+inv-new bow 597 0 1 bag:pack
+inv-new dagger 594 0 1 bag:pack
+inv-new whip 622 0 1 bag:pack
+inv-new torch 595 0 1 bag:pack
+inv-new lute 692 0 1 bag:pack
+inv-new sextant 650 0 1 bag:pack
+inv-new pick 624 0 1 bag:pack
+inv-new gold 644 0 100 bag:pack
+inv-new gem 760 0 1 bag:pack
+inv-new nugget 645 0 1 bag:pack
+inv-new key 641 0 1 bag:pack
+inv-new bread 377 0 1 npc:1
+set-config config/gameplay/inventory_group_by item
+# ===== the data: which subgroup an item is in (the shipped table)
+inv-set-patch none
+inv-expect-subgroup 599 0 weapons swords
+inv-expect-subgroup 594 0 weapons daggers
+inv-expect-subgroup 593 0 weapons axes
+inv-expect-subgroup 597 0 weapons ranged
+inv-expect-subgroup 622 0 weapons other
+inv-expect-subgroup 595 0 tools light
+inv-expect-subgroup 692 0 tools instruments
+inv-expect-subgroup 650 0 tools navigation
+inv-expect-subgroup 675 21 tools navigation
+inv-expect-subgroup 675 11 tools other
+inv-expect-subgroup 624 0 tools farm
+inv-expect-subgroup 644 0 valuables coins
+inv-expect-subgroup 760 0 valuables gems
+inv-expect-subgroup 645 0 valuables ingots
+inv-expect-subgroup 641 0 keys none
+inv-expect-subgroup 377 0 food none
+# ===== style ultima
+style ultima
+inv-gump open
+wait 400
+inv-gump expect-group item
+inv-gump expect-tree-top 12
+inv-gump expect-tree item:weapons count 4
+inv-gump expect-tree item:weapons.swords count 1
+inv-gump expect-tree item:weapons.daggers count 1
+inv-gump expect-tree item:weapons.ranged count 1
+inv-gump expect-tree item:weapons.axes count 0
+inv-gump expect-tree item:weapons.other count 1
+inv-gump expect-tree item:tools count 4
+inv-gump expect-tree item:tools.light count 1
+inv-gump expect-tree item:tools.instruments count 1
+inv-gump expect-tree item:tools.navigation count 1
+inv-gump expect-tree item:tools.farm count 1
+inv-gump expect-tree item:valuables count 3
+inv-gump expect-tree item:valuables.coins count 1
+inv-gump expect-tree item:valuables.gems count 1
+inv-gump expect-tree item:valuables.ingots count 1
+# a category with no subgroups has no children
+inv-gump expect-tree item:food.other missing
+inv-gump expect-tree item:keys.other missing
+inv-gump expect-group-once
+inv-expect-label-fits
+shot ${SHOTS}/inventory-subgroups-ultima.png
+# selecting a category shows all of it; a subgroup shows just its own items
+inv-gump tree-click item:weapons
+wait 300
+inv-gump expect-node item:weapons
+inv-gump expect-subgroup none
+inv-gump expect-rows 4
+inv-gump tree-select item:weapons.swords
+wait 300
+inv-gump expect-node item:weapons.swords
+inv-gump expect-subgroup swords
+inv-gump expect-current-tab weapons
+inv-gump expect-rows 1
+inv-gump expect-first sword
+inv-gump tree-select item:weapons.other
+wait 300
+inv-gump expect-subgroup other
+inv-gump expect-rows 1
+inv-gump expect-first whip
+inv-gump tree-select item:weapons.axes
+wait 300
+inv-gump expect-rows 0
+shot ${SHOTS}/inventory-subgroups-axes-ultima.png
+# a real click on a category node then a subgroup under it (the tree opens it)
+inv-gump tree-select item:valuables
+wait 300
+inv-gump expect-rows 3
+inv-gump tree-select item:valuables.gems
+wait 300
+inv-gump expect-rows 1
+inv-gump expect-first gem
+# the search narrows the subgroup counts
+inv-gump tree-click all
+wait 200
+inv-gump search sword
+wait 300
+inv-gump expect-tree item:weapons count 1
+inv-gump expect-tree item:weapons.swords count 1
+inv-gump expect-tree item:weapons.ranged count 0
+inv-gump search none
+wait 200
+# the other groupings are not changed: no subgroup nodes in Companion or Container
+inv-gump click group
+wait 200
+inv-gump click group-entry 0
+wait 300
+inv-gump expect-group companion
+inv-gump expect-tree-top 4
+inv-gump expect-group-once
+# ===== a mod's file renames, adds and removes subgroups
+inv-set-patch ${TESTS}/inventory-subgroups-patch.txt
+inv-expect-subgroup 599 0 weapons other
+inv-expect-subgroup 622 0 weapons whips
+inv-expect-subgroup 593 0 weapons other
+inv-expect-subgroup 594 0 weapons daggers
+inv-expect-subgroup 595 0 tools other
+inv-expect-subgroup 692 0 tools instruments
+inv-gump click group
+wait 200
+inv-gump click group-entry 1
+wait 300
+inv-gump expect-group item
+inv-gump expect-tree item:weapons.swords count 0
+inv-gump expect-tree item:weapons.whips count 1
+inv-gump expect-tree item:weapons.axes missing
+inv-gump expect-tree item:tools.light missing
+inv-gump expect-tree item:weapons.other count 1
+inv-gump expect-group-once
+inv-gump tree-select item:weapons.whips
+wait 300
+inv-gump expect-rows 1
+inv-gump expect-first whip
+shot ${SHOTS}/inventory-subgroups-patched-ultima.png
+inv-set-patch default
+inv-gump close
+# ===== style modern: the same tree
+style modern
+inv-gump open
+wait 400
+inv-gump expect-group item
+inv-gump expect-tree item:weapons.swords count 1
+inv-gump tree-select item:tools.navigation
+wait 300
+inv-gump expect-rows 1
+inv-gump expect-first sextant
+inv-expect-label-fits
+shot ${SHOTS}/inventory-subgroups-modern.png
+inv-gump close

@@ -355,8 +355,10 @@ namespace {
 				y += ch + g;
 			}
 			const int ph = std::max(1, rect.y + rect.h - y);
-			const int lw = std::max(1, (rect.w - g) * 46 / 100);
-			const int rw = std::max(1, rect.w - g - lw);
+			int       tree_w = 0;
+			int       lw     = 0;
+			int       rw     = 0;
+			Mui_window::columns(rect.w, g, false, true, tree_w, lw, rw);
 			for (size_t i = 2; i < 4; i++) {
 				const int cwant = i == 2 ? lw : rw;
 				int       cw    = 0;

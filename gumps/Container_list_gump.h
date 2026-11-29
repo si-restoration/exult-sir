@@ -28,6 +28,10 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <vector>
 
 class Dynamic_list_widget;
+class Dynamic_shape_widget;
+class Mui_tree;
+struct Mui_tree_node;
+class Container_tree_hit;
 
 // Gump_skin::Art_band without the header: top, bottom, keep_l, keep_r.
 struct Gump_skin_band {
@@ -101,6 +105,45 @@ public:
 	std::string title_text() const;
 	// Themed: the picture's centre and the list window's, display pixels (for the tests).
 	bool picture_centres(int& picture_cx, int& window_cx) const;
+	// Themed: the picture's vertical centre and the window's, game pixels (for the tests).
+	bool picture_centres_y(int& picture_cy, int& window_cy) const;
+
+	// Themed: is the picture on the left of the window, and its body's and the window's game rectangles (tests).
+	bool picture_side_left() const {
+		return pic_left;
+	}
+
+	bool picture_rects(TileRect& body, TileRect& window) const;
+	// The tree (themed): node of a container ("" if none), the node ids showing, and the shown node's.
+	std::string tree_node_of(const Game_object* cont) const;
+	int         tree_node_count() const;
+	bool        tree_is_open(const std::string& id) const;
+	std::string tree_selected() const;
+	// Centre of a node's row or its +/- box, game pixels (false when scrolled out or not themed).
+	bool tree_centre(const std::string& id, bool box, int& gx, int& gy) const;
+	// Select a node as a click on it would.
+	void tree_select(const std::string& id);
+
+	// Is the tree's own keyboard focus on (Tab moves it between the tree and the list)?
+	bool tree_focused() const {
+		return tree_focus;
+	}
+
+	// The rectangles of the themed columns, game pixels relative to the window (tests).
+	bool column_rects(TileRect& tree, TileRect& list, TileRect& detail, int& row_h) const;
+	void queue_tree_click(int mx, int my);
+	// Tests: do the columns follow the column rule and the rows the control height (within a game pixel)? why says how not.
+	bool proportions_ok(std::string& why) const;
+	// Tests: the pixels of the checkmark's strip colours left in a container gump picture after its strip is cleared
+	// (-1: no such picture); has_strip tells whether it has one.
+	static int strip_leftover(int gump_shape, bool& has_strip);
+	// Tests: items in the list, a "N-M of T" line showing, the old arrows still reachable, the rows' scroll controls.
+	int          list_count() const;
+	bool         paging_text_shown() const;
+	bool         arrows_reachable();
+	bool         list_scrolls() const;
+	bool         key_down(SDL_Keycode chr, SDL_Keycode unicode) override;
+	Gump_widget* forward_mouse_down(int mx, int my, MouseButton button) override;
 
 	bool mousewheel_up(int mx, int my) override;
 	bool mousewheel_down(int mx, int my) override;
@@ -130,13 +173,41 @@ private:
 	bool                             themed      = false;       // Laid out for the skin (picture centred, title bar).
 	int                              check_dx    = 0;           // The checkmark's place on the picture, from its hotspot.
 	int                              check_dy    = 0;
-	int                              title_extra = 0;    // Game pixels the title bar adds above the panel.
 	std::unique_ptr<Mui_frame_rects> last_frame;         // The frame last painted (themed).
 	// Object last found in the picture by find_object(), or null.
 	Game_object* picture_hit = nullptr;
 	// The container the gump was opened for; the arrows step through the
 	// containers inside it.
 	std::weak_ptr<Game_object> root;
+	// The themed window's size in game pixels (main window size, whole game pixels).
+	int  win_w      = 0;
+	int  win_h      = 0;
+	bool pic_left   = true;    // Themed: the picture is on the left of the window.
+	int  pic_body_l = 0;       // Themed: the picture's columns without its strip, from the frame's left.
+	int  pic_body_r = 0;
+	// The nesting tree (themed) and where the columns are, relative to the window.
+	std::unique_ptr<Mui_tree>                                       tree;
+	std::string                                                     tree_sig;
+	std::string                                                     tree_shown;    // Node of the container the tree last revealed.
+	std::string                                                     tree_state;
+	bool                                                            tree_seen = false;
+	std::vector<std::pair<std::string, std::weak_ptr<Game_object>>> tree_conts;
+	std::vector<std::pair<int, int>>                                tree_clicks;
+	std::string                                                     pending_node;
+	bool                                                            tree_focus  = false;
+	int                                                             tree_scroll = 0;    // Skin pixels.
+	TileRect                                                        col_tree{0, 0, 0, 0};
+	TileRect                                                        col_list{0, 0, 0, 0};
+	TileRect                                                        col_detail{0, 0, 0, 0};
+	int                                                             col_row_h  = 0;
+	int                                                             skin_k     = 1;    // Skin pixels per game pixel (last paint).
+	Container_tree_hit*                                             hit_widget = nullptr;
+	Dynamic_shape_widget*                                           preview    = nullptr;
+	Gump_widget*                                                    nav_prev   = nullptr;
+	Gump_widget*                                                    nav_next   = nullptr;
+	void                                                            window_size(int& gw, int& gh) const;
+	void                                                            sync_tree();
+	void tree_node_fill(Container_game_object* cont, Mui_tree_node& node, std::string& sig, int depth);
 
 	static int  background_shape(const List_layout& L);
 	static void collect_nested(Container_game_object* cont, std::vector<Container_game_object*>& out);
@@ -146,6 +217,7 @@ private:
 	// The strip the picture's checkmark sits on (Gump_skin::find_band).
 	Gump_skin_band picture_band() const;
 	bool        on_picture(int sx, int sy) const;
+	TileRect       picture_body_rect() const;
 	void        paint_background();
 	void        paint_title();
 	void        paint_panel();

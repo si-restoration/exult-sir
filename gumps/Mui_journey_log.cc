@@ -277,8 +277,6 @@ namespace {
 	constexpr float card_w_ref    = 216;
 	constexpr float card_h_ref    = 212;
 	constexpr float thumb_h_ref   = 124;
-	constexpr float row_h_ref     = 68;
-	constexpr float details_w_ref = 330;
 
 	std::string lower(std::string s) {
 		for (auto& c : s) {
@@ -546,8 +544,9 @@ namespace {
 
 	private:
 		void widths(Mui_painter& p, int avail_w, int& lw, int& rw) const {
-			rw = std::min(p.px(details_w_ref), avail_w / 2);
-			lw = std::max(1, avail_w - rw - gap_px(p));
+			// The column rule of the main windows (Mui_window::columns): list and details 46 : 54.
+			int tree_w = 0;
+			Mui_window::columns(avail_w, gap_px(p), false, true, tree_w, lw, rw);
 		}
 	};
 
@@ -1106,7 +1105,7 @@ void Mui_journey_window::build(Mui_box& body) {
 			rows.push_back(card_title(c));
 		}
 		auto* list         = left->add<Mui_list>("journey.list", rows, sel);
-		list->row_ref      = row_h_ref;
+		list->row_ref      = 0;    // The theme's row height, as every list.
 		list->visible_rows = std::max(1, int(rows.size()));
 		list->on_select    = on_select;
 		list->on_activate  = on_activate;
@@ -1119,8 +1118,8 @@ void Mui_journey_window::build(Mui_box& body) {
             const uint8 ink = p.col(is_sel ? Mui_colour::text_on_accent : Mui_colour::text);
             const uint8 dim = is_sel ? ink : p.col(Mui_colour::text_dim);
             const int   pad = p.px(6);
-            TileRect    tr(r.x + pad, r.y + pad, p.px(row_h_ref * 1.6f), r.h - 2 * pad);
-            paint_thumb(p, s, tr, 2);
+			TileRect    tr(r.x + pad, r.y + pad, (r.h - 2 * pad) * 8 / 5, r.h - 2 * pad);
+			paint_thumb(p, s, tr, 2);
             const int x   = tr.x + tr.w + p.px(12);
             const int w   = r.x + r.w - pad - x;
             const int bd  = p.line_height(Mui_font_role::body);
@@ -1148,6 +1147,7 @@ void Mui_journey_window::build(Mui_box& body) {
 		};
 	} else {
 		auto* grid        = left->add<Mui_grid>("journey.grid", int(cards.size()), card_w_ref, card_h_ref);
+		grid->fill_width  = true;    // The cards fill the saves column (proportion rule).
 		grid->selected    = sel;
 		grid->on_select   = on_select;
 		grid->on_activate = on_activate;

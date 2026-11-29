@@ -1481,6 +1481,48 @@ namespace {
 							   + name,
 					   std::to_string(a.w) + "x" + std::to_string(a.h) + " vs " + std::to_string(b.w) + "x" + std::to_string(b.h));
 			}
+		} else if (cmd == "expect-aspect-near") {
+			// expect-aspect-near NAME PCT [TARGET]: width : height within PCT percent of the stored frame's
+			// (the proportion rule: windows share an aspect ratio, not a size).
+			std::string name;
+			int         pct = 3;
+			std::string spec;
+			args >> name >> pct >> spec;
+			Mui_frame_rects f;
+			std::string     why;
+			const auto      it = st.frames.find(name);
+			if (it == st.frames.end()) {
+				expect(false, "expect-aspect-near " + rest, "nothing stored as " + name);
+			} else if (!target_frame(win, spec, f, why)) {
+				expect(false, "expect-aspect-near " + rest, why);
+			} else {
+				const TileRect& a = f.frame;
+				const TileRect& b = it->second.frame;
+				// a.w / a.h against b.w / b.h, cross-multiplied.
+				const long lhs = long(a.w) * b.h;
+				const long rhs = long(b.w) * a.h;
+				const bool ok  = std::labs(lhs - rhs) * 100 <= long(pct) * rhs;
+				expect(ok,
+					   "aspect " + (spec.empty() ? std::string("window") : spec) + " within " + std::to_string(pct) + "% of "
+							   + name,
+					   std::to_string(a.w) + "x" + std::to_string(a.h) + " vs " + std::to_string(b.w) + "x" + std::to_string(b.h));
+			}
+		} else if (cmd == "expect-panel-rule") {
+			// expect-panel-rule: the side panel size (Mui_window::panel_size) is the main window's height
+			// and panel_w_ref : main_w_ref of its width, clamped as the main size is.
+			int           mw = 0;
+			int           mh = 0;
+			int           pw = 0;
+			int           ph = 0;
+			Image_window* iw = Game_window::get_instance()->get_win();
+			const float   s  = Mui_theme::ui_scale(iw->get_display_width(), iw->get_display_height(), Mui::menu_scale());
+			Mui_window::main_size(iw->get_display_width(), iw->get_display_height(), s, mw, mh);
+			Mui_window::panel_size(iw->get_display_width(), iw->get_display_height(), s, pw, ph);
+			const int  want = int(std::lround(float(mw) * Mui_window::panel_w_ref / Mui_window::main_w_ref));
+			const bool ok   = ph == mh && std::abs(pw - want) <= 1;
+			expect(ok, "panel size follows the rule",
+				   "main " + std::to_string(mw) + "x" + std::to_string(mh) + " panel " + std::to_string(pw) + "x"
+						   + std::to_string(ph));
 		} else if (cmd == "expect-standard") {
 			// The shell conventions hold for the window on top.
 			if (!win) {

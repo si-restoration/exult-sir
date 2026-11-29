@@ -1,0 +1,75 @@
+# E of brief-container-view-r3: the usecode container (the engine's hidden bookkeeping container,
+# found by the ready type of its shape, as Container_game_object::add_quantity does) and what it
+# holds never show. Kiro carries one with four items; every Group by mode, Everything, the carried
+# group, search, the counts and the container list view are exactly what they were without it.
+# Run with tools/mui/tests/run.sh.
+display 1280 800
+wait 2500
+inv-gump free-avatar
+inv-party 1 2
+inv-gather 1 2
+inv-clear 0
+inv-clear 1
+inv-clear 2
+inv-new pack 801 0 1 npc:0
+inv-new bag 802 0 1 bag:pack
+inv-new sword 599 0 1 bag:pack
+inv-new dagger 594 0 1 bag:bag
+inv-new shield 543 0 1 npc:0
+set-config config/gameplay/inventory_group_by none
+style modern
+inv-gump open
+wait 400
+inv-gump expect-group companion
+inv-gump expect-tree all count 5
+inv-gump expect-tree npc:0 count 5
+inv-gump tree-click all
+wait 300
+inv-gump expect-rows 5
+inv-gump close
+wait 200
+inv-gump container-view list
+inv-gump open-classic bag:pack
+wait 600
+inv-gump cv-expect bag:pack rows 2
+inv-gump cv-expect bag:pack nodes 2
+inv-gump close-classic bag:pack
+wait 200
+# --- Kiro now carries the usecode container, with four items in it
+inv-new ucont 486 0 1 npc:0
+inv-new u1 594 0 1 bag:ucont
+inv-new u2 594 0 1 bag:ucont
+inv-new u3 594 0 1 bag:ucont
+inv-new u4 594 0 1 bag:ucont
+inv-gump open
+wait 400
+inv-gump expect-tree all count 5
+inv-gump expect-tree npc:0 count 5
+inv-gump tree-click all
+wait 300
+inv-gump expect-rows 5
+inv-expect-count all 5
+inv-expect-count all 1 search dagger
+inv-gump group-by item
+wait 300
+inv-gump expect-tree all count 5
+inv-gump group-by container
+wait 300
+inv-gump expect-tree carried count 2
+inv-gump expect-tree bag:pack count 3
+inv-gump expect-tree bag:bag count 1
+inv-gump tree-click carried
+wait 300
+inv-gump expect-rows 2
+inv-gump group-by companion
+wait 300
+inv-gump close
+wait 200
+# --- the other containers open and work as before
+inv-gump open-classic bag:pack
+wait 600
+inv-gump cv-expect bag:pack rows 2
+inv-gump cv-expect bag:pack nodes 2
+inv-gump close-classic bag:pack
+inv-gump container-view picture
+quit

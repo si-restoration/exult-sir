@@ -700,6 +700,25 @@ void Mui_window::main_size(int lw, int lh, float scale, int& w, int& h) {
 	h                = std::min(px(main_h_ref), lh - 2 * margin);
 }
 
+void Mui_window::columns(int body_w, int gap, bool with_tree, bool with_detail, int& tree_w, int& list_w, int& detail_w) {
+	tree_w   = with_tree ? body_w * tree_pct / 100 : 0;
+	int rest = body_w - tree_w - (with_tree ? gap : 0);
+	if (!with_detail) {
+		list_w   = std::max(1, rest);
+		detail_w = 0;
+		return;
+	}
+	rest -= gap;
+	list_w   = std::max(1, rest * list_pct / 100);
+	detail_w = std::max(1, rest - list_w);
+}
+
+void Mui_window::panel_size(int lw, int lh, float scale, int& w, int& h) {
+	int mw = 0;
+	main_size(lw, lh, scale, mw, h);
+	w = std::max(1, int(std::lround(float(mw) * panel_w_ref / main_w_ref)));
+}
+
 void Mui_window::paint_title_text(Mui_painter& p, const Frame_rects& fr, const std::string& text, Mui_font_role role) {
 	const Mui_theme& th       = *fr.theme;
 	const uint8      title_bg = th.bevelled() ? th.colour(Mui_colour::frame) : th.colour(Mui_colour::window);

@@ -146,6 +146,34 @@ public:
 		return tab_;
 	}
 
+	const std::string& get_subgroup() const {
+		return subgroup_;
+	}
+
+	bool get_nearby() const {
+		return nearby_only_;
+	}
+
+	// Tiles around a member where containers on the ground are listed (0: none).
+	void set_nearby_radius(int tiles) {
+		model_.set_nearby_radius(tiles);
+		refresh();
+	}
+
+	// Whether the selected row allows the action (for the tests).
+	bool selected_allows(Action action) const {
+		const Inv_row* row = row_of_selection();
+		return row && action_enabled(action, *row);
+	}
+
+	void refresh_now() {
+		refresh();
+	}
+
+	const Inv_model& get_model() const {
+		return model_;
+	}
+
 	int get_member() const {
 		return member_npc_;
 	}
@@ -333,6 +361,8 @@ private:
 	std::array<int, Inv_categories::tab_count> counts_{};
 	Inv_tab                                    tab_        = Inv_tab::all;
 	bool                                       carried_only_ = false;
+	std::string                                subgroup_;                // With tab_: only this subgroup of it.
+	bool                                       nearby_only_  = false;    // Showing the containers on the ground near the party.
 	Inv_group                                  group_        = Inv_group::companion;
 	std::unique_ptr<Mui_tree>                  tree_;
 	std::string                                tree_sig_;    // What the tree was built from.
