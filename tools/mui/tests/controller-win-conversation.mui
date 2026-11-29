@@ -1,0 +1,291 @@
+# Controller part 2: a conversation with the Xbox pad only (docs/controller.md, "Windows").
+# Uses only the shared conversation API (talk, expect-conv-*), so it runs on the dialogue panel
+# layout as well. Stefano (Serpent Isle): A continues a page; the d-pad moves the focus over the
+# answers and A takes the focused one; LB, or the left trigger with RT, opens the scroll-back; Up and
+# Down scroll it; B closes it; B on a choice is Escape (the conversation ends).
+# mod: uicq
+# timeout: 400
+wait 1500
+inv-gump free-avatar
+pause-world on
+set-config config/gameplay/menu_opacity none
+pad attach
+wait 800
+# ===== ultima 960x600
+display 960 600
+wait 500
+style ultima
+talk Stefano
+wait 800
+expect-conv-wait continue
+pad tap A
+wait 400
+expect-conv-wait choice
+expect-conv-answers join|Moonshade|rarities|bye
+# d-pad: Down, Down, Up puts the focus on the second answer; scroll-back must not move it
+pad tap DOWN
+pad tap DOWN
+pad tap UP
+# scroll-back: LB opens it, Up and Down scroll it, B closes it and not the conversation
+pad tap LB
+wait 300
+expect-conv-history-open yes
+pad tap UP
+pad tap DOWN
+pad tap DOWN
+expect-conv-history-open yes
+pad tap B
+wait 300
+expect-conv-history-open no
+expect-conv-wait choice
+# the left trigger with RT is Page Up: scroll-back again
+pad axis LT 32767
+wait 100
+pad tap RT
+wait 300
+pad axis LT 0
+wait 100
+expect-conv-history-open yes
+pad tap B
+wait 300
+expect-conv-history-open no
+expect-conv-wait choice
+# Down, Down and A take the last answer (the focus was on the second one)
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap A
+wait 600
+expect-conv-chosen bye
+pad tap A
+wait 500
+pad tap A
+wait 500
+pad tap A
+wait 800
+expect-gump none
+# B on a choice is Escape: the conversation says goodbye
+talk Stefano
+wait 800
+pad tap A
+wait 400
+expect-conv-wait choice
+pad tap B
+wait 600
+expect-conv-chosen bye
+pad tap A
+wait 500
+pad tap A
+wait 500
+pad tap A
+wait 800
+expect-gump none
+# ===== ultima 1280x800
+display 1280 800
+wait 500
+style ultima
+talk Stefano
+wait 800
+expect-conv-wait continue
+pad tap A
+wait 400
+expect-conv-wait choice
+expect-conv-answers join|Moonshade|rarities|bye
+# d-pad: Down, Down, Up puts the focus on the second answer; scroll-back must not move it
+pad tap DOWN
+pad tap DOWN
+pad tap UP
+# scroll-back: LB opens it, Up and Down scroll it, B closes it and not the conversation
+pad tap LB
+wait 300
+expect-conv-history-open yes
+pad tap UP
+pad tap DOWN
+pad tap DOWN
+expect-conv-history-open yes
+pad tap B
+wait 300
+expect-conv-history-open no
+expect-conv-wait choice
+# the left trigger with RT is Page Up: scroll-back again
+pad axis LT 32767
+wait 100
+pad tap RT
+wait 300
+pad axis LT 0
+wait 100
+expect-conv-history-open yes
+pad tap B
+wait 300
+expect-conv-history-open no
+expect-conv-wait choice
+# Down, Down and A take the last answer (the focus was on the second one)
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap A
+wait 600
+expect-conv-chosen bye
+pad tap A
+wait 500
+pad tap A
+wait 500
+pad tap A
+wait 800
+expect-gump none
+# B on a choice is Escape: the conversation says goodbye
+talk Stefano
+wait 800
+pad tap A
+wait 400
+expect-conv-wait choice
+pad tap B
+wait 600
+expect-conv-chosen bye
+pad tap A
+wait 500
+pad tap A
+wait 500
+pad tap A
+wait 800
+expect-gump none
+# ===== modern 960x600
+display 960 600
+wait 500
+style modern
+talk Stefano
+wait 800
+expect-conv-wait continue
+pad tap A
+wait 400
+expect-conv-wait choice
+expect-conv-answers join|Moonshade|rarities|bye
+# d-pad: Down, Down, Up puts the focus on the second answer; scroll-back must not move it
+pad tap DOWN
+pad tap DOWN
+pad tap UP
+# scroll-back: LB opens it, Up and Down scroll it, B closes it and not the conversation
+pad tap LB
+wait 300
+expect-conv-history-open yes
+pad tap UP
+pad tap DOWN
+pad tap DOWN
+expect-conv-history-open yes
+pad tap B
+wait 300
+expect-conv-history-open no
+expect-conv-wait choice
+# the left trigger with RT is Page Up: scroll-back again
+pad axis LT 32767
+wait 100
+pad tap RT
+wait 300
+pad axis LT 0
+wait 100
+expect-conv-history-open yes
+pad tap B
+wait 300
+expect-conv-history-open no
+expect-conv-wait choice
+# Down, Down and A take the last answer (the focus was on the second one)
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap A
+wait 600
+expect-conv-chosen bye
+pad tap A
+wait 500
+pad tap A
+wait 500
+pad tap A
+wait 800
+expect-gump none
+# B on a choice is Escape: the conversation says goodbye
+talk Stefano
+wait 800
+pad tap A
+wait 400
+expect-conv-wait choice
+pad tap B
+wait 600
+expect-conv-chosen bye
+pad tap A
+wait 500
+pad tap A
+wait 500
+pad tap A
+wait 800
+expect-gump none
+# ===== modern 1280x800
+display 1280 800
+wait 500
+style modern
+talk Stefano
+wait 800
+expect-conv-wait continue
+pad tap A
+wait 400
+expect-conv-wait choice
+expect-conv-answers join|Moonshade|rarities|bye
+# d-pad: Down, Down, Up puts the focus on the second answer; scroll-back must not move it
+pad tap DOWN
+pad tap DOWN
+pad tap UP
+# scroll-back: LB opens it, Up and Down scroll it, B closes it and not the conversation
+pad tap LB
+wait 300
+expect-conv-history-open yes
+pad tap UP
+pad tap DOWN
+pad tap DOWN
+expect-conv-history-open yes
+pad tap B
+wait 300
+expect-conv-history-open no
+expect-conv-wait choice
+# the left trigger with RT is Page Up: scroll-back again
+pad axis LT 32767
+wait 100
+pad tap RT
+wait 300
+pad axis LT 0
+wait 100
+expect-conv-history-open yes
+pad tap B
+wait 300
+expect-conv-history-open no
+expect-conv-wait choice
+# Down, Down and A take the last answer (the focus was on the second one)
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap A
+wait 600
+expect-conv-chosen bye
+pad tap A
+wait 500
+pad tap A
+wait 500
+pad tap A
+wait 800
+expect-gump none
+# B on a choice is Escape: the conversation says goodbye
+talk Stefano
+wait 800
+pad tap A
+wait 400
+expect-conv-wait choice
+pad tap B
+wait 600
+expect-conv-chosen bye
+pad tap A
+wait 500
+pad tap A
+wait 500
+pad tap A
+wait 800
+expect-gump none
+pad detach
+quit

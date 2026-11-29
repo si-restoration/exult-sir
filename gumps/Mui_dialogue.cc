@@ -22,6 +22,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "Mui_dialogue.h"
 
+#include "Controller.h"
+
 #include "Configuration.h"
 #include "Mui_font.h"
 #include "Mui_painter.h"
@@ -1205,8 +1207,42 @@ int Mui_dialogue::wait_input(Wait mode) {
 			}
 		}
 		SDL_Event event;
-		while (!done && SDL_PollEvent(&event)) {
-			SDL_ConvertEventToRenderCoordinates(renderer, &event);
+		// A held d-pad direction repeats as its key (gamepad, conversation map).
+		bool pad_key = false;    // The event below is a key made from a pad button.
+		{
+			Pad_logic::Win_action act;
+			SDL_Keycode           key;
+			if (Controller::window_repeat(ticks, Pad_context::conversation, act, false) && Controller::window_key(act, key)) {
+				SDL_zero(event);
+				event.type     = SDL_EVENT_KEY_DOWN;
+				event.key.key  = key;
+				event.key.down = true;
+				pad_key        = true;
+			}
+		}
+		while (!done && (pad_key || SDL_PollEvent(&event))) {
+			if (!pad_key) {
+				SDL_ConvertEventToRenderCoordinates(renderer, &event);
+				// The pad's buttons are the keys the loop below already knows: A is
+				// Enter, B is Escape, the d-pad the arrows, LB and the left trigger
+				// with RT page up (the history). Keys and clicks take the hints back.
+				Pad_logic::Win_action act;
+				SDL_Keycode           key;
+				if (event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_MOTION) {
+					Controller::observe(event, false);
+				} else if (
+						(event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || event.type == SDL_EVENT_GAMEPAD_AXIS_MOTION)
+						&& Controller::window_event(event, Pad_context::conversation, act, false)) {
+					if (!Controller::window_key(act, key)) {
+						continue;
+					}
+					SDL_zero(event);
+					event.type     = SDL_EVENT_KEY_DOWN;
+					event.key.key  = key;
+					event.key.down = true;
+				}
+			}
+			pad_key = false;
 			switch (event.type) {
 			case SDL_EVENT_MOUSE_BUTTON_DOWN: {
 				if (event.button.button == 3) {
