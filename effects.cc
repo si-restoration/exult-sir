@@ -1719,20 +1719,42 @@ public:
 		field.step(drop_kind, set, view, field_count);
 	}
 
-	void paint_field(const Weather_drops::Settings& set, int scrolltx, int scrollty) {
+	void paint_field(const Weather_drops::Settings& set, int scrolltx, int scrollty, int w, int h) {
 		const int   reach = Weather_drops::Field::reach(drop_kind, set);
 		const int   ax    = scrolltx * c_tilesize;
 		const int   ay    = scrollty * c_tilesize;
 		const auto& all   = field.all();
-		Particle    pixel;
+		// The sprite frames once per paint, not per pixel.
+		Shape_manager* sman                                      = Shape_manager::get_instance();
+		Shape_frame*   frames[Weather_drops::snow_dim_frame + 3] = {};
+		bool           trans[Weather_drops::snow_dim_frame + 3]  = {};
+		Particle       pixel;
+		for (int f = Weather_drops::rain_dim_frame; f <= Weather_drops::snow_dim_frame + 2; f++) {
+			pixel.set_frame(f);
+			frames[f] = pixel.get_shape();
+			trans[f]  = pixel.is_translucent();
+		}
+		// Every falling rain drop has the same streak.
+		Weather_drops::Stamp streak[Weather_drops::max_stamps];
+		const int            nstreak = Weather_drops::Field::stamps(drop_kind, set, Weather_drops::Drop(), streak);
 		for (int i = 0; i < field_count && i < static_cast<int>(all.size()); i++) {
-			Weather_drops::Stamp stamps[Weather_drops::max_stamps];
-			const int            n = Weather_drops::Field::stamps(drop_kind, set, all[i], stamps);
-			const int            x = all[i].x16 / 16 - ax;
-			const int            y = all[i].y16 / 16 - ay;
+			const int x = all[i].x16 / 16 - ax;
+			const int y = all[i].y16 / 16 - ay;
+			if (x + reach < 0 || y + reach < 0 || x - reach >= w || y - reach >= h) {
+				continue;
+			}
+			Weather_drops::Stamp        own[Weather_drops::max_stamps];
+			const Weather_drops::Stamp* stamps = streak;
+			int                         n      = nstreak;
+			if (drop_kind == Weather_drops::Kind::snow || all[i].splash >= 0) {
+				n      = Weather_drops::Field::stamps(drop_kind, set, all[i], own);
+				stamps = own;
+			}
 			for (int k = 0; k < n; k++) {
-				pixel.set_frame(stamps[k].frame);
-				pixel.paint_shape(x + stamps[k].dx, y + stamps[k].dy);
+				const int f = stamps[k].frame;
+				if (frames[f]) {
+					sman->paint_shape(x + stamps[k].dx, y + stamps[k].dy, frames[f], trans[f]);
+				}
 			}
 			dirty_drop(x, y, reach);
 		}
@@ -1785,7 +1807,7 @@ public:
 		Shaded_light&  shaded   = Shaded_light::get();
 		shaded.begin_particles(lamp_lit);
 		if (const Weather_drops::Settings* larger = larger_drops()) {
-			paint_field(*larger, scrolltx, scrollty);
+			paint_field(*larger, scrolltx, scrollty, w, h);
 		} else {
 			for (int i = 0; i < num_drops; i++) {
 				do_drop.paint(drops[i], scrolltx, scrollty, w, h);
