@@ -251,6 +251,7 @@ static void test_category_table() {
 	CHECK(cat(Sfx_event::Script) == Sfx_category::World);
 	CHECK(cat(Sfx_event::Shape_sfx) == Sfx_category::World);
 	CHECK(cat(Sfx_event::Usecode_call) == Sfx_category::World);
+	CHECK(cat(Sfx_event::Usecode_click) == Sfx_category::World);
 	CHECK(cat(Sfx_event::Engine) == Sfx_category::Ambience);    // no site: ambient engine sound
 	CHECK(cat(Sfx_event::Engine, static_cast<int>(Sfx_site::Gump_button)) == Sfx_category::Interface);
 	CHECK(cat(Sfx_event::Engine, static_cast<int>(Sfx_site::Drop_map)) == Sfx_category::Interface);
@@ -375,6 +376,45 @@ static void test_usecode_call() {
 	CHECK(!Sound_map::has_call_rules());
 	CHECK(std::string(Sound_map::event_name(Sfx_event::Usecode_call)) == "usecode_call");
 }
+
+static Sfx_ctx click(int fn, int target, int shape = 810) {
+	Sfx_ctx c = ctx(Sfx_event::Usecode_click, -1);
+	c.fn      = fn;
+	c.shape   = shape;
+	c.target  = target;
+	return c;
+}
+
+static void test_usecode_click() {
+	Sound_map::clear();
+	CHECK(!Sound_map::has_click_rules());
+	CHECK(load("rule event=usecode_call fn=1 -> 2\n") == 1);
+	CHECK(!Sound_map::has_click_rules());    // a usecode_call rule does not turn the click hook on
+	// fn is required; the bad rule is dropped and the rest loads.
+	CHECK(load("define surface wells 471 617 958\n"
+			   "rule event=usecode_click target=802 -> 40\n"
+			   "rule event=usecode_click fn=0x889 surface=wells -> 41\n"
+			   "rule event=usecode_click fn=0x889 target=741 -> 42\n")
+		  == 2);
+	CHECK(Sound_map::has_click_rules());
+	CHECK(!Sound_map::has_call_rules());
+	// The well is chosen: plays. A bag, or no target, does not.
+	Sfx_result r = Sound_map::resolve(click(0x889, 471));
+	CHECK(r.mapped && !r.silent && r.sfx == 41);
+	CHECK(Sound_map::resolve(click(0x889, 617)).sfx == 41);
+	CHECK(Sound_map::resolve(click(0x889, 741)).sfx == 42);
+	CHECK(!Sound_map::resolve(click(0x889, 802)).mapped);
+	CHECK(!Sound_map::resolve(click(0x889, -1)).mapped);
+	CHECK(!Sound_map::resolve(click(0x88A, 471)).mapped);
+	// The caller (bucket) shape is not needed, and a usecode_call context does not match a click rule.
+	CHECK(Sound_map::resolve(click(0x889, 471, 5)).sfx == 41);
+	CHECK(!Sound_map::resolve(call(0x889, 810)).mapped);
+	CHECK(std::string(Sound_map::event_name(Sfx_event::Usecode_click)) == "usecode_click");
+	CHECK(load("game bg\nrule event=usecode_click fn=1 -> 2\n", "si") == 0);
+	CHECK(!Sound_map::has_click_rules());
+	Sound_map::clear();
+	CHECK(!Sound_map::has_click_rules());
+}
 int main() {
 	test_fallback();
 	test_parse();
@@ -386,6 +426,7 @@ int main() {
 	test_category_table();
 	test_category_rules();
 	test_usecode_call();
+	test_usecode_click();
 	std::cout << passed << " pass, " << failed << " fail" << std::endl;
 	return failed == 0 ? 0 : 1;
 }

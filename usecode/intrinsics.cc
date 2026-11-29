@@ -1104,6 +1104,18 @@ USECODE_INTRINSIC(click_on_item) {
 			}
 		}
 	}
+	// Sound map event usecode_click: the player (or an intercept) has chosen a target (docs/sound_map.md).
+	if (Sound_map::has_click_rules() && obj) {
+		Sfx_ctx ctx;
+		ctx.event  = Sfx_event::Usecode_click;
+		ctx.fn     = frame->function->id;
+		ctx.target = obj->get_shapenum();
+		if (caller_item) {
+			ctx.shape = caller_item->get_shapenum();
+			ctx.frame = caller_item->get_framenum();
+		}
+		Audio::get_ptr()->play_mapped_sfx(ctx);
+	}
 	Usecode_value oval(obj);    // Ret. array with obj as 1st elem.
 	Usecode_value ret(4, &oval);
 	Usecode_value xval(t.tx);

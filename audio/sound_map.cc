@@ -77,8 +77,8 @@ namespace {
 	State state;
 
 	const char* const event_names[]
-			= {"any",       "usecode", "usecode_item", "script",     "egg",       "shape_sfx", "swing",       "hit",
-			   "hit_layer", "deflect", "gump_open",    "gump_close", "page_turn", "engine",    "usecode_call"};
+			= {"any",       "usecode", "usecode_item", "script",     "egg",       "shape_sfx", "swing",        "hit",
+			   "hit_layer", "deflect", "gump_open",    "gump_close", "page_turn", "engine",    "usecode_call", "usecode_click"};
 	const char* const site_names[]  = {"gump_button", "pickup_refused", "drop_refused", "drop_gump",     "drop_map",
 									   "ready_drop",  "schedule",       "guard_hammer", "deflect_actor", "deflect_object"};
 	const char* const gump_names[]  = {"container", "paperdoll", "stats", "combat_stats", "spellbook", "spellscroll",
@@ -328,6 +328,9 @@ namespace {
 		if (r.event == Sfx_event::Usecode_call && r.fn < 0) {
 			return "event=usecode_call needs fn=<function number>";
 		}
+		if (r.event == Sfx_event::Usecode_click && r.fn < 0) {
+			return "event=usecode_click needs fn=<function number>";
+		}
 		for (i++; i < tok.size(); i++) {
 			if (tok[i].compare(0, 9, "category=") == 0) {
 				r.category = category_from_name(tok[i].c_str() + 9);
@@ -349,6 +352,7 @@ void Sound_map::clear() {
 	state          = State();
 	state.enabled  = ena;
 	call_rules     = false;
+	click_rules    = false;
 }
 
 int Sound_map::load_text(const std::string& text, const std::string& game_name, const Target_check& check, const std::string& source) {
@@ -436,6 +440,7 @@ int Sound_map::load_text(const std::string& text, const std::string& game_name, 
 		state          = State();
 		state.enabled  = ena;
 		call_rules     = false;
+		click_rules    = false;
 		return 0;
 	}
 	state.rules = std::move(rules);
@@ -443,6 +448,9 @@ int Sound_map::load_text(const std::string& text, const std::string& game_name, 
 	for (const Rule& r : state.rules) {
 		if (r.event == Sfx_event::Usecode_call) {
 			call_rules = true;
+		}
+		if (r.event == Sfx_event::Usecode_click) {
+			click_rules = true;
 		}
 	}
 	return static_cast<int>(state.rules.size());

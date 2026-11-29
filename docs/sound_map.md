@@ -13,7 +13,7 @@ With no `sound_map.txt` nothing changes. Every sound plays the number the engine
 3. [Keys](#keys)
 4. [Which rule wins](#which-rule-wins)
 5. [Volume categories](#volume-categories)
-6. [usecode_call](#usecode_call)
+6. [usecode_call](#usecode_call), [usecode_click](#usecode_click)
 7. [Examples](#examples)
 8. [Black Gate and Serpent Isle](#black-gate-and-serpent-isle)
 9. [Choosing original or mod sounds](#choosing-original-or-mod-sounds)
@@ -55,6 +55,7 @@ A target number must have a loose `sfx/NNN.wav` file or exist in the stock sound
 | `gump_close` | A window closes. Stock plays nothing, except for the checkmark button. |
 | `page_turn` | A page of a spell book or a book is turned. Stock plays nothing. |
 | `engine` | Other numbered sounds the engine chooses itself (drag and drop, schedules such as forging and weaving, thunder, earthquakes, ambient sounds, monster spells). |
+| `usecode_click` | A usecode function asked the player to click on something (`click_on_item`) and the click returned an object. See [usecode_click](#usecode_click). |
 | `usecode_call` | The engine enters usecode function `fn`. Plays no sound by itself; a rule gives it one. See [usecode_call](#usecode_call). |
 | `any` | Matches every event. The least specific rule. |
 
@@ -128,6 +129,14 @@ Sound calls that do not go through the sound map (speech, music, and a few direc
 rule event=usecode_call fn=0x889 shape=810 -> 30
 ```
 With no `usecode_call` rule loaded the cost is one boolean test for each function entry. To find which function runs at the moment you want, add a `usecode_call` rule for any function and run with `EXULT_SFX_TRACE=1`: every function entry then prints a `SFX-MAP event=usecode_call` line with its number and the caller's shape.
+## usecode_click
+`event=usecode_click` fires when a usecode function calls `click_on_item` and gets an object back, that is, when the player has chosen a target (or a script has set one). It needs `fn=`, the function that asked. `shape` and `frame` are those of the `itemref` (the bucket), and `target` (or `surface`) is the shape of the object chosen. A click on bare ground (no object) does not fire it. Use it when the sound belongs to the moment of choosing, which `usecode_call` cannot know because it fires on entry to the function, before the click.
+```
+# A bucket used on a well: retail fn 0x889 asks for the target first, then fills the bucket.
+define surface wells 471 617 958
+rule event=usecode_click fn=0x889 surface=wells -> 30
+```
+With no `usecode_click` rule loaded the cost is one boolean test for each `click_on_item`. `EXULT_SFX_TRACE=1` prints a `SFX-MAP event=usecode_click` line with `fn`, the caller's `shape` and the `target` for every click, once any `usecode_click` rule is loaded.
 ## Examples
 ```
 # sound_map.txt

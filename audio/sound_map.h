@@ -45,6 +45,7 @@ enum class Sfx_event {
 	Page_turn,
 	Engine,          // other numbered engine sounds
 	Usecode_call,    // the engine enters usecode function fn (no sound call needed); see docs/sound_map.md
+	Usecode_click,    // click_on_item returns a chosen target to usecode function fn; target is its shape
 	Count_
 };
 // Volume categories: one player volume each (see sound_categories.h). The names are the config keys
@@ -149,11 +150,17 @@ public:
 	static bool has_call_rules() {
 		return call_rules;
 	}
+
+	// True when at least one event=usecode_click rule is loaded. One inline test per click_on_item.
+	static bool has_click_rules() {
+		return click_rules;
+	}
 	static const char* event_name(Sfx_event e);
 	static const char*        site_name(Sfx_site s);
 
 private:
-	static inline bool call_rules = false;
+	static inline bool call_rules  = false;
+	static inline bool click_rules = false;
 };
 
 #endif
