@@ -77,6 +77,9 @@ public:
 	void menu_style();
 
 	static void  do_exult_menu();
+	// Label of an options screen button (0 video, 1 audio, 2 UI, 3 engine, 4 display, 5 input).
+	// The themed game menu reads its labels from here so both menus share one set of ids.
+	static const char* option_label(int which);
 	Gump_button* on_button(int mx, int my) override;
 };
 

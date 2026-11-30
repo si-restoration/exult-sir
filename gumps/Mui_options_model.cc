@@ -258,7 +258,7 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 				row("android_autolaunch", G::id_android_autolaunch, 0x5D2, 0xC6A, "", Apply::restart),
 				row("language", G::id_language, 0x5D3, 0xC6B, "config/gameplay/language"),
 				row("fonts", G::id_fonts, 0x5D8, 0xC6C, "config/gameplay/fonts"),
-				row("container_view", G::id_container_view, 0x5DC, 0xD94, "config/gameplay/container_view"),
+				row("container_view", G::id_container_view, 0x6D6, 0xD94, "config/gameplay/container_view"),
 		};
 		// Shaded light has no classic screen: these rows keep their own
 		// config key. Only the on/off option waits for a restart; the
