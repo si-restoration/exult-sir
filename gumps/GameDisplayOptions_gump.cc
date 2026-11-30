@@ -229,15 +229,15 @@ public:
 	}
 
 	static auto Containers_() {
-		return get_text_msg(0x5DC - msg_file_start);
+		return get_text_msg(0x6D6 - msg_file_start);
 	}
 
 	static auto Picture() {
-		return get_text_msg(0x5DD - msg_file_start);
+		return get_text_msg(0x6D7 - msg_file_start);
 	}
 
 	static auto List() {
-		return get_text_msg(0x5DE - msg_file_start);
+		return get_text_msg(0x6D8 - msg_file_start);
 	}
 
 	static auto ModernView() {

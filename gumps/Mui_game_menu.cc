@@ -25,6 +25,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "AudioOptions_gump.h"
 #include "GameDisplayOptions_gump.h"
 #include "GameEngineOptions_gump.h"
+#include "Gamemenu_gump.h"
 #include "Gump_manager.h"
 #include "InputOptions_gump.h"
 #include "Mui_router.h"
@@ -97,10 +98,9 @@ namespace {
 			return get_text_msg(0xC1F - msg_file_start);
 		}
 
-		// Classic option screen names (Gamemenu_gump).
+		// Classic option screen names, shared with Gamemenu_gump.
 		static auto ClassicOption(int which) {
-			static const unsigned ids[] = {0x5E1, 0x5E2, 0x5E7, 0x5E4, 0x5E3, 0x5E5};
-			return get_text_msg(ids[which] - msg_file_start);
+			return Gamemenu_gump::option_label(which);
 		}
 	};
 }    // namespace

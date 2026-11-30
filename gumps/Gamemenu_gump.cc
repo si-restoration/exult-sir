@@ -247,6 +247,22 @@ void Gamemenu_gump::do_exult_menu() {
 	Game_window::get_instance()->get_gump_man()->do_modal_gump(&gmenu, Mouse::hand);
 }
 
+const char* Gamemenu_gump::option_label(int which) {
+	switch (which) {
+	case 0:
+		return Strings::VideoOptions();
+	case 1:
+		return Strings::AudioOptions();
+	case 2:
+		return Strings::UIOptions();
+	case 3:
+		return Strings::GameEngine();
+	case 4:
+		return Strings::GameDisplay();
+	default:
+		return Strings::GameInput();
+	}
+}
 Gump_button* Gamemenu_gump::on_button(int mx, int my) {
 	for (auto& btn : buttons) {
 		auto found = btn ? btn->on_button(mx, my) : nullptr;

@@ -220,9 +220,6 @@
 0x5D8:Built-in fonts:
 0x5D9:Original
 0x5DA:Serif
-0x5DC:Containers:
-0x5DD:Classic
-0x5DE:Enhanced
 
 # Gamemenu_gump.cc
 0x5E0:Load/Save Game
@@ -444,6 +441,10 @@
 0x6D3:Empty
 0x6D4:Double-click to use.
 0x6D5:Drag it out to take it.
+# Containers option (GameDisplayOptions_gump.cc)
+0x6D6:Containers:
+0x6D7:Classic
+0x6D8:Enhanced
 
 #Misc
 # SI copy protection failed
