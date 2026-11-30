@@ -1,4 +1,5 @@
-# A mod's item_categories.txt for inventory-subgroups.mui: renames Swords, adds Whips, removes Axes and Light.
+# A mod's item_categories.txt for inventory-subgroups.mui: renames Swords, adds Whips, removes Axes and Light,
+# files earrings with rings, takes boots out of their spot row and puts scroll quality 187 under Deeds.
 %%section subgroups
 :weapons/swords/Blades
 :weapons/whips/Whips
@@ -8,4 +9,11 @@
 %%section subitems
 :622/*/whips
 :599/*/none
+%%endsection
+%%section subspots
+:earrings/rings
+:feet/none
+%%endsection
+%%section subquality
+:797/187/deeds
 %%endsection

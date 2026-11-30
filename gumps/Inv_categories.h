@@ -38,7 +38,7 @@ enum class Inv_tab : int {
 	keys,
 	valuables,
 	tools,    // Things you use: lights, instruments, digging and farm tools, lockpicks.
-	books,
+	books,    // Shown as Documents: books, scrolls, maps, letters.
 	quest,
 	other,
 	count_
@@ -85,8 +85,14 @@ namespace Inv_categories {
 	 */
 	extern const char* const  other_subgroup;
 	std::vector<Inv_subgroup> subgroups(Inv_tab tab);
-	// The subgroup key of an item of `tab`: "" when the tab has no subgroups.
-	std::string subgroup_of(int shape, int frame, Inv_tab tab);
+	/*
+	 *  The subgroup key of an item of `tab`: "" when the tab has no subgroups.
+	 *  A `subquality` row (:shape/quality/key) for the item's quality wins,
+	 *  then a `subitems` row, then a `subspots` row (:spot/key, a ready spot
+	 *  name such as head, torso, legs) for the shape's ready spot. A key that
+	 *  is not a subgroup of the tab gives `other`. quality -1: not known.
+	 */
+	std::string subgroup_of(int shape, int frame, Inv_tab tab, int quality = -1);
 	// Forget the tables; the next use reads them again.
 	void reload();
 	// Number of rows read from the shipped table and from the patch table.

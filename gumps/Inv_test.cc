@@ -194,7 +194,9 @@ namespace {
 				const bool in_table = Inv_categories::table_lookup(shape, frame, shipped);
 				out << shape << '\t' << frame << '\t' << name << '\t' << ShapeID::get_info(shape).get_weight() << '\t'
 					<< Inv_categories::key(Inv_categories::categorise(shape, frame)) << '\t' << (in_table ? "table" : "engine")
-					<< '\n';
+					<< '\t' << int(ShapeID::get_info(shape).get_ready_type()) << '\t'
+					<< int(ShapeID::get_info(shape).get_shape_class()) << '\t'
+					<< Inv_categories::subgroup_of(shape, frame, Inv_categories::categorise(shape, frame)) << '\n';
 			}
 		}
 		std::cout << "MUI-TEST info inv-list wrote " << path << std::endl;
@@ -1543,18 +1545,22 @@ bool Inv_test::run(const std::string& cmd, const std::string& rest) {
 		const Inv_tab got = Inv_categories::categorise(shape, frame);
 		report(got == want, "category " + rest, Inv_categories::key(got));
 	} else if (cmd == "inv-expect-subgroup") {
-		// inv-expect-subgroup SHAPE FRAME TAB KEY: the subgroup the data gives an item ("none": the tab has none).
+		// inv-expect-subgroup SHAPE FRAME TAB KEY [QUALITY]: the subgroup the data gives an item ("none": the tab has none).
 		int         shape = 0;
 		int         frame = 0;
+		int         quality = -1;
 		std::string tab_text;
 		std::string key;
 		args >> shape >> frame >> tab_text >> key;
+		if (!(args >> quality)) {
+			quality = -1;
+		}
 		Inv_tab tab = Inv_tab::other;
 		if (!tab_from_text(tab_text, tab)) {
 			report(false, "inv-expect-subgroup " + rest, "unknown tab");
 			return true;
 		}
-		const std::string got = Inv_categories::subgroup_of(shape, frame, tab);
+		const std::string got = Inv_categories::subgroup_of(shape, frame, tab, quality);
 		report(got == (key == "none" ? std::string() : key), "subgroup " + rest, got.empty() ? "none" : got);
 	} else if (cmd == "inv-check-all-classes") {
 		check_all_classes();
@@ -1720,6 +1726,16 @@ bool Inv_test::run(const std::string& cmd, const std::string& rest) {
 		const bool   here = obj && obj->get_owner() != nullptr;
 		const int    got  = here ? obj->get_quantity() : 0;
 		report(got == want, "inv quantity of " + label + " is " + std::to_string(want), std::to_string(got));
+	} else if (cmd == "inv-set-quality") {
+		// inv-set-quality LABEL Q: set an item's quality (a scroll's text, a book's title).
+		std::string label;
+		int         quality = 0;
+		args >> label >> quality;
+		Game_object* obj = labelled(label);
+		if (obj) {
+			obj->set_quality(quality);
+		}
+		report(obj != nullptr, "inv-set-quality " + label, obj ? std::to_string(obj->get_quality()) : "no such item");
 	} else {
 		return false;
 	}
