@@ -42,6 +42,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "items.h"
 #include "keyactions.h"
 #include "keys.h"
+#include "mouse.h"
 #include "party.h"
 #include "questlog.h"
 #include "shapeid.h"
@@ -309,6 +310,30 @@ bool Custom_bar::quick_keys_active() {
 	return b && visible() && b->quick_on;
 }
 
+bool Custom_bar::capture_spell(int spell) {
+	Custom_bar* bar = get();
+	if (!bar || !quick_keys_active() || (SDL_GetModState() & SDL_KMOD_CTRL) == 0) {
+		return false;
+	}
+	const auto view = bar->quick_view();
+	for (int i = 0; i < static_cast<int>(view.size()); ++i) {
+		if (view[i].ref.kind == Quick_ref::empty) {
+			bar->assign_spell(i, spell);
+			return true;
+		}
+	}
+	Mouse::mouse()->flash_shape(Mouse::redx);
+	return true;
+}
+
+bool Custom_bar::capture_drop(int x, int y, int shape, int frame) {
+	Custom_bar* bar = get();
+	if (!bar || !quick_keys_active()) {
+		return false;
+	}
+	const int slot = bar->slot_at(x, y);
+	return slot >= 0 && bar->assign_item(slot, shape, frame);
+}
 void Custom_bar::sync() {
 	Game_window* gwin = window();
 	if (!gwin || gwin->is_in_exult_menu() || !gwin->get_main_actor()) {
@@ -1468,6 +1493,37 @@ bool Custom_bar::run_command(const std::string& cmd, const std::string& rest) {
 		}
 		const bool ok = hitslot >= 0 && bar->assign_item(hitslot, shape, frame);
 		report(ok, rest, ok ? "assigned" : "no such slot");
+	} else if (sub == "ctrl-spell") {
+		// ctrl-spell SPELL yes|no: a Ctrl-click on a spell, as Spellbook_gump::do_spell sees it; yes if a slot took it.
+		int         spell = 0;
+		std::string want;
+		args >> spell >> want;
+		const SDL_Keymod old = SDL_GetModState();
+		SDL_SetModState(static_cast<SDL_Keymod>(old | SDL_KMOD_LCTRL));
+		const bool took = capture_spell(spell);
+		SDL_SetModState(old);
+		report(took == (want == "yes"), rest, took ? "captured" : "stock cast");
+	} else if (sub == "drop-on") {
+		// drop-on menu|game|play|quick INDEX SHAPE FRAME yes|no: an item dropped on the INDEXth button of a zone (1-based),
+		// as drag.cc offers it; yes if a quick slot took it.
+		std::string zone;
+		int         index = 0;
+		int         shape = 0;
+		int         frame = 0;
+		std::string want;
+		args >> zone >> index >> shape >> frame >> want;
+		const int z    = zone == "menu" ? zone_menu : zone == "game" ? zone_game : zone == "play" ? zone_play : zone_quick;
+		int       seen = 0;
+		bool      took = false;
+		bool      hit  = false;
+		for (const auto& b : bar->all) {
+			if (b.zone == z && b.index >= 0 && ++seen == index) {
+				hit  = true;
+				took = capture_drop(b.rect.x + b.rect.w / 2, b.rect.y + b.rect.h / 2, shape, frame);
+				break;
+			}
+		}
+		report(hit && took == (want == "yes"), rest, !hit ? "no such button" : took ? "slot took it" : "stock drop");
 	} else if (sub == "select") {
 		int npc = -1;
 		args >> npc;

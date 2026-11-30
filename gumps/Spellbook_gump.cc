@@ -336,17 +336,8 @@ ShapeID Spellbook_gump::spell_icon(int spell) {
  *  Perform a spell.
  */
 void Spellbook_gump::do_spell(int spell) {
-	// Ctrl-click with the custom shortcut bar on screen puts the spell in the first free quick slot instead of casting it.
-	if (Custom_bar* tools_bar = Custom_bar::get();
-		tools_bar && Custom_bar::quick_keys_active() && (SDL_GetModState() & SDL_KMOD_CTRL) != 0) {
-		const auto view = tools_bar->quick_view();
-		for (int i = 0; i < static_cast<int>(view.size()); ++i) {
-			if (view[i].ref.kind == Quick_ref::empty) {
-				tools_bar->assign_spell(i, spell);
-				return;
-			}
-		}
-		Mouse::mouse()->flash_shape(Mouse::redx);
+	// Ctrl-click while the custom shortcut bar shows its quick slots puts the spell in a slot instead of casting it.
+	if (Custom_bar::capture_spell(spell)) {
 		return;
 	}
 #ifdef USE_EXULTSTUDIO

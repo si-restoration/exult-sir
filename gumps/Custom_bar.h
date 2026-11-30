@@ -79,6 +79,12 @@ public:
 	// The bar is on screen with its quick slots showing, so keys 1-8 are the slots.
 	static bool quick_keys_active();
 	static bool visible();
+	// Ctrl-click on a spell while the quick slots show: the spell fills the first free slot (true). Otherwise false,
+	// and the spellbook casts as in stock Exult.
+	static bool capture_spell(int spell);
+	// An item dropped at gump point (x, y) on a quick slot while the quick slots show: the slot takes it (true).
+	// Otherwise false, and the drop goes on as in stock Exult.
+	static bool capture_drop(int x, int y, int shape, int frame);
 	// Load or save the quick slot assignments (<GAMEDAT>/shortcutbar.dat).
 	static void         load_slots();
 	static void         save_slots();
@@ -174,7 +180,7 @@ private:
 	int                     laid_out   = 0;    // the same, of the last layout
 	// The player's choices, read from the config.
 	std::vector<std::string> zone_items[Bar_layout::icon_zones];
-	bool                     quick_on = true;
+	bool                     quick_on = false;
 	Bar_layout::Place        place    = Bar_layout::Place::own;
 	Bar_layout::Point        own_pos;    // game pixels relative to the area, when the player placed it
 	bool                     has_own = false;

@@ -148,10 +148,33 @@ shortbar assign 6 item 340 1
 shortbar key 6
 wait 800
 shortbar expect-slot 6 item 340 count 0 usable no
-# with the quick slots off, the digits are the stock "inventory N" again
+# ---- quick slots off (the default): the digits, Ctrl-click on a spell and a drop on the bar are stock
+inv-new potion3 340 1 1 npc:0
+shortbar assign 3 item 340 1
+shortbar expect-slot 3 item 340 count 1 usable yes
+# with them on, Ctrl-click on a spell fills the first free slot and a drop on a slot fills it; an icon takes no drop
+shortbar ctrl-spell 7 yes
+shortbar expect-slot 4 spell 7
+shortbar drop-on quick 7 644 0 yes
+shortbar expect-slot 7 item 644
+shortbar clear 7
+shortbar drop-on game 1 650 0 no
 set-config config/shortcutbar/si/quick no
+shortbar expect-zone quick 0
+# (1) the digits are the stock "inventory N": key 3 is handled by its stock binding and the slot's potion is not drunk
 expect-binding 1 inventory 0
+expect-binding 3 inventory 2
+shortbar key 3
+wait 800
+# (2) Ctrl-click on a spell casts as stock: no slot takes it
+shortbar ctrl-spell 9 no
+# (3) a drop on the bar is a stock drop
+shortbar drop-on game 1 650 0 no
+shortbar drop-on play 1 650 0 no
 set-config config/shortcutbar/si/quick yes
+shortbar expect-slot 3 item 340 count 1 usable yes
+shortbar expect-slot 7 empty
+shortbar expect-slot 8 empty
 # ---- drag by the grip, clamped on the game area, remembered per game area (320x200 here)
 set-config config/shortcutbar/si/place none
 set-config config/shortcutbar/si/pos_320x200 none
