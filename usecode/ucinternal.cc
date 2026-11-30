@@ -1688,6 +1688,9 @@ const char* Usecode_internal::get_user_choice() {
 int Usecode_internal::get_user_choice_num() {
 	delete[] user_choice;
 	user_choice = nullptr;
+	if (getenv("H_TRACE")) {    // TEST ONLY
+		cerr << "NESTED-CHECK choice answers " << conv->get_num_answers() << " faces " << conv->get_num_faces_on_screen() << endl;
+	}
 	conv->show_avatar_choices();
 	int x;
 	int y;    // Get click.

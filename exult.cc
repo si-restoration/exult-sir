@@ -80,10 +80,12 @@
 #endif
 
 #include <cctype>
+#include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <iomanip>
 #include <sstream>
+#include <thread>
 
 #ifdef __GNUC__
 #	pragma GCC diagnostic push
@@ -213,6 +215,12 @@ static bool   arg_verify_files = false;    // Verify a game's files.
 
 static string arg_installmod  = {};
 static string arg_installdata = {};
+// Automated testing, see Autotest_tick().
+static string arg_autotest;                   // Usecode function number (decimal or 0x hex).
+static int    arg_autotest_delay   = 3000;    // ms after the first game frame.
+static int    arg_autotest_timeout = 60;      // Seconds after the first game frame.
+static int    arg_h_nested         = 0;       // 1: explosion + conversation, 2: conversation only (control)
+static int    arg_h_npc            = 1;
 
 static bool                 dragging      = false;    // Object or gump being moved.
 static bool                 dragged       = false;    // Flag for when obj. moved.
@@ -310,6 +318,11 @@ int main(int argc, char* argv[]) {
 	parameters.declare("--verify-files", &arg_verify_files, true);
 	parameters.declare("--installdata", &arg_installdata);
 	parameters.declare("--installmod", &arg_installmod);
+	parameters.declare("--autotest", &arg_autotest, "");
+	parameters.declare("--autotest-delay", &arg_autotest_delay, 3000);
+	parameters.declare("--autotest-timeout", &arg_autotest_timeout, 60);
+	parameters.declare("--h-nested", &arg_h_nested, 0);
+	parameters.declare("--h-npc", &arg_h_npc, 1);
 #if defined _WIN32
 	bool portable = false;
 	parameters.declare("-p", &portable, true);
@@ -379,6 +392,15 @@ int main(int argc, char* argv[]) {
 			 << endl
 			 << "\t\tor '--game <game>'; you cannot specify a mod with this "
 				"flag"
+			 << endl
+			 << "--autotest <function>\tAfter the game starts, run this usecode "
+				"function once"
+			 << endl
+			 << "\t\t(decimal or 0x hex), then quit. See "
+				"'--autotest-delay <ms>'"
+			 << endl
+			 << "\t\t(default 3000) and '--autotest-timeout <seconds>' "
+				"(default 60)"
 			 << endl
 			 << "--edit\t\tStart in map-edit mode" << endl;
 #if defined _WIN32
@@ -1323,6 +1345,141 @@ static void Select_for_combo(
 #endif
 
 /*
+ *  Automated testing (--autotest <function>): once the game is running, call
+ *  the usecode function after --autotest-delay ms, as a key binding's
+ *  call_usecode would, and quit cleanly after --autotest-timeout seconds.
+ *  The test reports through the usual console output (e.g. UI_error_message);
+ *  the caller decides pass or fail from it. Does nothing without --autotest.
+ */
+static void Autotest_tick(uint32 ticks) {
+	static int    function = -2;    // -2: not parsed yet; -1: disabled.
+	static uint32 start    = 0;
+	static bool   ran      = false;
+	if (function == -2) {
+		function = -1;
+		if (!arg_autotest.empty()) {
+			try {
+				function = std::stoi(arg_autotest, nullptr, 0);
+			} catch (const std::exception&) {
+				cerr << "AUTOTEST: bad function number '" << arg_autotest << "'" << endl;
+				quitting_time = QUIT_TIME_YES;
+				return;
+			}
+			start = ticks;
+			cout << "AUTOTEST: function 0x" << std::hex << function << std::dec << " in " << arg_autotest_delay
+				 << " ms, quit after " << arg_autotest_timeout << " s" << endl;
+			// A modal loop (a conversation, a gump) runs its own event loop,
+			// so this tick may never come back to quit. Ten seconds after
+			// the timeout, end the process from a watchdog thread instead.
+			const int hard_limit = arg_autotest_timeout + 10;
+			std::thread([hard_limit]() {
+				std::this_thread::sleep_for(std::chrono::seconds(hard_limit));
+				cerr << "AUTOTEST: still running after " << hard_limit << " s (blocked in a modal loop?), forcing exit" << endl;
+				std::_Exit(124);
+			}).detach();
+		}
+	}
+	if (function < 0) {
+		return;
+	}
+	if (!ran && ticks - start >= static_cast<uint32>(arg_autotest_delay)) {
+		ran = true;
+		cout << "AUTOTEST: running 0x" << std::hex << function << std::dec << endl;
+		gwin->get_usecode()->call_usecode(function, nullptr, Usecode_machine::double_click);
+		cout << "AUTOTEST: returned from 0x" << std::hex << function << std::dec << endl;
+	}
+	if (ticks - start >= static_cast<uint32>(arg_autotest_timeout) * 1000) {
+		cout << "AUTOTEST: timeout reached, quitting" << endl;
+		quitting_time = QUIT_TIME_YES;
+	}
+}
+
+/*
+ *  LOCAL HARNESS ONLY. Explosion next to a destructible object, then a conversation with an NPC.
+ *  A timer presses space so the conversation pages go by.
+ */
+static Uint32 Harness_space_timer(void*, SDL_TimerID, Uint32 interval) {
+	// Esc moves past a page and picks "bye" at a choice. One Ctrl+Alt+S takes a screenshot.
+	static int n = 0;
+	SDL_Event  e;
+	SDL_zero(e);
+	e.type    = SDL_EVENT_KEY_DOWN;
+	e.key.key = SDLK_ESCAPE;
+	if (++n == 3) {
+		e.key.key = SDLK_S;
+		e.key.mod = SDL_KMOD_ALT | SDL_KMOD_CTRL;
+	}
+	SDL_PushEvent(&e);
+	return interval;
+}
+
+static void Harness_nested(uint32 ticks) {
+	static uint32 start = 0;
+	static bool   done  = false;
+	if (!arg_h_nested || done) {
+		return;
+	}
+	if (!start) {
+		start = ticks;
+	}
+	if (ticks - start < static_cast<uint32>(arg_autotest_delay)) {
+		return;
+	}
+	done       = true;
+	Actor* npc = arg_h_npc >= 0 ? gwin->get_npc(arg_h_npc) : nullptr;
+	if (arg_h_npc < 0) {
+		// Nearest named NPC to the Avatar.
+		Game_object_vector near;
+		Game_object::find_nearby(near, gwin->get_main_actor()->get_tile(), c_any_shapenum, 20, 8);
+		npc = nullptr;
+		for (auto* o : near) {
+			Actor* a = o->as_actor();
+			if (a && a->get_npc_num() > 0 && !a->is_dead()) {
+				cout << "NESTED near npc " << a->get_npc_num() << " shape " << a->get_shapenum() << " usecode 0x" << std::hex
+					 << a->get_usecode() << std::dec << endl;
+				if (!npc) {
+					npc = a;
+				}
+			}
+		}
+	}
+	if (!npc) {
+		cout << "NESTED no npc " << arg_h_npc << endl;
+		quitting_time = QUIT_TIME_YES;
+		return;
+	}
+	const Tile_coord at = gwin->get_main_actor()->get_tile();
+	if (arg_h_nested == 1) {
+		int shape = -1;
+		for (int s = 150; s < 1024; s++) {
+			const Shape_info& inf = ShapeID::get_info(s);
+			if (inf.get_shape_class() == Shape_info::has_hp && !inf.is_explosive() && ShapeID(s, 0).get_num_frames() > 0) {
+				shape = s;
+				break;
+			}
+		}
+		Game_object_shared obj = gwin->get_map()->create_ireg_object(shape, 0);
+		const Tile_coord   ot(at.tx + 7, at.ty, at.tz);    // Out of the blast's reach of the Avatar.
+		obj->set_quality(1);
+		obj->move(ot);
+		cout << "NESTED object shape " << shape << " hp " << obj->get_effective_obj_hp() << " at " << ot.tx << "," << ot.ty << ","
+			 << ot.tz << endl;
+		gwin->get_effects()->add_effect(std::make_unique<Explosion_effect>(ot, nullptr, 0, -1, -1, nullptr));
+		obj.reset();
+	}
+	cout << "NESTED start conversation with npc " << arg_h_npc << " (usecode 0x" << std::hex << npc->get_usecode() << std::dec
+		 << ")" << endl;
+	SDL_AddTimer(500, Harness_space_timer, nullptr);
+	gwin->get_usecode()->call_usecode(npc->get_usecode(), npc, Usecode_machine::chat);
+	cout << "NESTED conversation returned" << endl;
+	quitting_time = QUIT_TIME_YES;
+}
+
+static void Harness_tick(uint32 ticks) {
+	Harness_nested(ticks);
+}
+
+/*
  *  Handle events until a flag is set.
  */
 
@@ -1371,6 +1528,8 @@ static void Handle_events() {
 		}
 #endif
 		Game::set_ticks(ticks);
+		Autotest_tick(ticks);
+		Harness_tick(ticks);
 #ifdef DEBUG
 		if (last_fps == 0 || ticks >= last_fps + 10000) {
 			const double fps = (gwin->blits * 1000.0) / (ticks - last_fps);
