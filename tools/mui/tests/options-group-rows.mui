@@ -1,0 +1,49 @@
+# A group with its own rows and a child group shows both: Sound > Sound effects has the SFX rows
+# and the Volume by type sub-group, and the tree lists the sub-group. (SFX pack and the
+# Original / Mod version row only show with a pack or a sound mod, which the test mod lacks; they
+# are in the same row list and take the same path as SFX on/off.)
+display 1280 800
+wait 1500
+style modern
+set-config config/gameplay/options_tree none
+open options
+wait 400
+# Audio is off in the test config: turn it on (not applied) so the sound rows show.
+tree-select options.tree sound/output
+wait 300
+click opt.audio.audio
+wait 300
+tree-select options.tree sound/effects
+wait 300
+expect-tree options.tree sound/effects selected
+expect-has options.group.sound/effects
+expect-has opt.audio.sfx
+expect-has options.group.sound/effects/volumes
+expect-has opt.audio.cat_combat
+expect-has opt.audio.cat_magic
+# The sub-group is in the tree under Sound effects (open it with +), and selecting it shows its sliders.
+click options.tree.sound.box
+wait 200
+click options.tree.sound/effects
+wait 300
+key right
+wait 200
+expect-tree options.tree sound/effects open
+expect-tree options.tree sound/effects/volumes visible
+tree-select options.tree sound/effects/volumes
+wait 300
+expect-tree options.tree sound/effects/volumes selected
+expect-has opt.audio.cat_combat
+expect-no-widget opt.audio.sfx
+# The Sound section shows every group under a header, the sub-group included.
+tree-select options.tree sound
+wait 300
+expect-has options.group.sound/effects
+expect-has opt.audio.sfx
+expect-has options.group.sound/effects/volumes
+expect-has opt.audio.cat_ambience
+click mui.btn.revert
+wait 500
+click mui.close
+wait 300
+quit

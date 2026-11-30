@@ -71,7 +71,7 @@ click options.tree.sound/output
 wait 300
 close
 wait 300
-expect-config config/gameplay/options_tree advanced advanced/config/gameplay picture sound > sound/output
+expect-config config/gameplay/options_tree advanced advanced/config/gameplay picture sound sound/effects > sound/output
 open options
 wait 400
 expect-tree options.tree sound open

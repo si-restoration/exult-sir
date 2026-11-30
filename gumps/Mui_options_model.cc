@@ -508,7 +508,16 @@ std::string Mui_options_model::group_label(const Group& g) {
 std::vector<std::string> Mui_options_model::rows_under(const std::string& group_id) {
 	std::vector<std::string> out;
 	for (const auto& g : tree()) {
-		if (g.id == group_id || g.parent == group_id) {
+		// The group, its children and their children.
+		bool in = g.id == group_id;
+		for (const Group* p = &g; !in && !p->parent.empty();) {
+			in = p->parent == group_id;
+			p  = find_group(p->parent);
+			if (!p) {
+				break;
+			}
+		}
+		if (in) {
 			out.insert(out.end(), g.rows.cbegin(), g.rows.cend());
 		}
 	}
