@@ -63,6 +63,8 @@ class Spellbook_gump : public Spelltype_gump {
 public:
 	friend class Bookmark_button;
 	Spellbook_gump(Spellbook_object* b);
+	// The art of a spell, as its spellbook button shows it (the quick slots use it).
+	static ShapeID spell_icon(int spell);
 	~Spellbook_gump() override;
 	void         do_spell(int spell) override;        // Perform spell.
 	void         change_page(int delta);              // Page forward/backward.

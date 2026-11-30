@@ -218,6 +218,23 @@ bool Spellbook_object::can_do_spell(Actor* act, int spell) {
 }
 
 /*
+ *  How many casts do the carried reagents allow?
+ */
+int Spellbook_object::casts_possible(Actor* act, int spell) {
+	if (cheat.in_wizard_mode() || has_ring(act)) {
+		return 99;
+	}
+	int            casts = 99;
+	unsigned short flags = reagents[spell];
+	for (int r = 0; flags; r++, flags = flags >> 1) {
+		if (flags & 1) {
+			const int have = act->count_objects(REAGENTS, c_any_qual, r);
+			casts          = have < casts ? have : casts;
+		}
+	}
+	return casts;
+}
+/*
  *  Perform a spell.
  *
  *  Output: False if unsuccessful.

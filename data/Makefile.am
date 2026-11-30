@@ -122,7 +122,8 @@ EXULT_BG_FLX_OBJECTS = \
 	bg/global_flags.txt \
 	bg/shaded_light.txt \
 	bg/doctor_rules.txt \
-	bg/item_categories.txt
+	bg/item_categories.txt \
+	bg/shortcut_items.txt
 
 EXULT_BG_INTROSFX_MT32_OBJECTS = \
 	bg/introsfx_mt.in \
@@ -180,7 +181,8 @@ EXULT_SI_FLX_OBJECTS = \
 	si/global_flags.txt \
 	si/shaded_light.txt \
 	si/doctor_rules.txt \
-	si/item_categories.txt
+	si/item_categories.txt \
+	si/shortcut_items.txt
 
 EXULT_BG_PAPERDOL_VGA_OBJECTS = \
 	bg/amulets.shp \

@@ -34,6 +34,7 @@
 #endif    // __GNUC__
 
 #include "Audio.h"
+#include "Custom_bar.h"
 #include "Gump_button.h"
 #include "Gump_manager.h"
 #include "Spellbook_gump.h"
@@ -325,10 +326,20 @@ Spellbook_gump::~Spellbook_gump() {
 }
 
 /*
+ *  The art of a spell, as its spellbook button shows it.
+ */
+ShapeID Spellbook_gump::spell_icon(int spell) {
+	return ShapeID(SPELLS + spell % 8, spell / 8, SF_GUMPS_VGA);
+}
+
+/*
  *  Perform a spell.
  */
-
 void Spellbook_gump::do_spell(int spell) {
+	// Ctrl-click while the custom shortcut bar shows its quick slots puts the spell in a slot instead of casting it.
+	if (Custom_bar::capture_spell(spell)) {
+		return;
+	}
 #ifdef USE_EXULTSTUDIO
 	if (cheat.in_map_editor()) {
 		if (book->has_spell(spell)) {

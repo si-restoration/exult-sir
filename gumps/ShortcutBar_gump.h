@@ -35,6 +35,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Gamemenu_gump.h"
 #include "Modal_gump.h"
 #include "gamewin.h"
+#include "ignore_unused_variable_warning.h"
 #include "misc_buttons.h"
 #include "objs.h"
 
@@ -59,7 +60,13 @@ class ShortcutBar_gump : public Gump {
 public:
 	ShortcutBar_gump(int placex = 0, int placey = 0);
 	~ShortcutBar_gump() override;
-	int      handle_event(SDL_Event* event);
+	virtual int handle_event(SDL_Event* event);
+
+	// A mouse motion event; true when the bar took it (the stock bar never does).
+	virtual bool handle_motion(SDL_Event* event) {
+		ignore_unused_variable_warning(event);
+		return false;
+	}
 	void     paint() override;
 	TileRect get_rect() const override;
 	bool     has_point(int x, int y) const override;
@@ -106,13 +113,24 @@ public:
 		has_changed = true;
 	}
 
-	void check_for_updates(int shnum);
+	// An item of this shape entered or left a pack (contain.cc).
+	virtual void check_for_updates(int shnum);
+
+	// Whether the layer renderer has to draw the bar this frame (the stock bar: always), and a note that it did.
+	virtual bool needs_layer_render() const {
+		return true;
+	}
+
+	virtual void layer_rendered() {}
 	// True when the bar is drawn in the translucent style (config + on-screen).
 	// Used by the layer renderer to composite the whole bar semi-transparently.
 	bool        wants_translucent() const;
 	static void HideGump();
 	static void ShowGump();
 	static bool Visible();
+
+protected:
+	bool has_changed;
 
 private:
 	ShortcutBarButtonItem buttonItems[MAX_SHORTCUT_BAR_ITEMS];
@@ -123,7 +141,6 @@ private:
 	void                  onItemClicked(int index, bool doubleClicked);
 	void                  sdl_mouse_down(SDL_Event* event, int mx, int my);
 	void                  sdl_mouse_up(SDL_Event* event, int mx, int my);
-	bool                  has_changed;
 
 	int locx;
 	int locy;

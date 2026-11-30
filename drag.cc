@@ -25,6 +25,7 @@
 #include "drag.h"
 
 #include "Audio.h"
+#include "Custom_bar.h"
 #include "Dynamic_container_gump.h"
 #include "Gump.h"
 #include "Gump_button.h"
@@ -730,6 +731,16 @@ bool Dragging_info::drop(
 	// Being liberal about taking stuff:
 	const bool okay_to_move = to_drop->get_flag(Obj_flags::okay_to_take);
 	const int  old_top      = old_pos.tz + obj->get_info().get_3d_height();
+	// Dropped on a quick slot of the custom shortcut bar: the slot remembers the item, which goes back where it was.
+	// Only while the quick slots show; otherwise the drop is stock.
+	if (Custom_bar* bar = Custom_bar::get(); bar && Custom_bar::quick_keys_active()) {
+		int bx = x;
+		int by = y;
+		gumpman->map_game_to_gump(bar, x, y, bx, by);
+		if (Custom_bar::capture_drop(bx, by, obj->get_shapenum(), obj->get_framenum())) {
+			return false;    // put_back(): the item is never moved or used up.
+		}
+	}
 	// First see if it's a gump.
 	Gump* on_gump = gumpman->find_gump(x, y);
 	// Don't prompt if within same gump

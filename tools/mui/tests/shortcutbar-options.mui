@@ -1,0 +1,103 @@
+# The Shortcut bar section of Options (feature/shortcut-bar): the only place the bar is customised. Customise,
+# Quick slots, Bar place, and one row per icon slot of the Menu, Game functions and Gameplay zones; each change
+# applies at once, is saved for this game and reaches the bar. Enhanced and Modern (the themed Options).
+# Run with tools/mui/tests/run.sh.
+display 1280 800
+wait 2500
+inv-gump free-avatar
+shortbar stock on
+set-config config/shortcutbar/si/custom none
+set-config config/shortcutbar/si/quick none
+set-config config/shortcutbar/si/place none
+set-config config/shortcutbar/si/game_1 none
+set-config config/shortcutbar/si/game_2 none
+set-config config/shortcutbar/si/play_1 none
+style modern
+open options shortcutbar/bar
+wait 400
+expect-has opt.display.sb_custom
+expect-has opt.display.sb_quick
+expect-has opt.display.sb_place
+expect-widget opt.display.sb_custom 0
+expect-standard
+shot ${SHOTS}/after/shortcutbar-options-modern.png
+# Customise on: the custom bar replaces the stock bar at once, saved under this game's key
+select opt.display.sb_custom 1
+wait 400
+expect-config config/shortcutbar/si/custom yes
+shortbar expect-present yes
+# Quick slots on
+select opt.display.sb_quick 1
+wait 400
+expect-config config/shortcutbar/si/quick yes
+shortbar expect-zone quick 8
+# Bar place: Docked to top, then Default
+select opt.display.sb_place 1
+wait 400
+expect-config config/shortcutbar/si/place dock
+shortbar expect-pos-top
+select opt.display.sb_place 2
+wait 400
+shortbar expect-pos-default
+# the zones: choose and order the icons slot by slot
+click mui.close
+wait 400
+open options shortcutbar/game
+wait 400
+expect-has opt.display.sb_game_1
+expect-has opt.display.sb_game_6
+expect-widget opt.display.sb_game_1 Map
+select opt.display.sb_game_1 4
+wait 300
+select opt.display.sb_game_2 1
+wait 300
+expect-config config/shortcutbar/si/game_1 combat
+expect-config config/shortcutbar/si/game_2 map
+shortbar expect-zone game combat,map,inventory
+shot ${SHOTS}/after/shortcutbar-options-game-modern.png
+select opt.display.sb_game_4 0
+wait 300
+expect-config config/shortcutbar/si/game_4 empty
+shortbar expect-zone game combat,map,inventory
+click mui.close
+wait 400
+open options shortcutbar/play
+wait 400
+select opt.display.sb_play_1 5
+wait 300
+expect-config config/shortcutbar/si/play_1 abacus
+shortbar expect-zone play abacus,sextant,keyring,spellbook
+click mui.close
+wait 400
+open options shortcutbar/menu
+wait 400
+expect-has opt.display.sb_menu_3
+click mui.close
+wait 400
+# Enhanced: the same section
+style ultima
+open options shortcutbar/bar
+wait 400
+expect-widget opt.display.sb_custom 1
+expect-standard
+shot ${SHOTS}/after/shortcutbar-options-enhanced.png
+click mui.close
+wait 400
+# Customise off from Options: the stock bar is back
+style modern
+open options shortcutbar/bar
+wait 400
+select opt.display.sb_custom 0
+wait 400
+click mui.close
+wait 400
+shortbar expect-present no
+shortbar expect-stock yes
+set-config config/shortcutbar/si/custom none
+set-config config/shortcutbar/si/quick none
+set-config config/shortcutbar/si/place none
+set-config config/shortcutbar/si/game_1 none
+set-config config/shortcutbar/si/game_2 none
+set-config config/shortcutbar/si/game_4 none
+set-config config/shortcutbar/si/play_1 none
+quit

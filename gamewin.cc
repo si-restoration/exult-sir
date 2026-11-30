@@ -34,6 +34,7 @@
 #include "Audio.h"
 #include "AudioMixer.h"
 #include "Configuration.h"
+#include "Custom_bar.h"
 #include "Face_stats.h"
 #include "Flex.h"
 #include "Gump.h"
@@ -962,6 +963,7 @@ void Game_window::clear_world(bool restoremapedit) {
 	Monster_actor::delete_all();    // To be safe, del. any still around.
 	Notebook_gump::clear();
 	Quest_log::get_instance().clear();
+	Custom_bar::slot_store().clear_all();
 	main_actor   = nullptr;
 	camera_actor = nullptr;
 	num_npcs1    = 0;
@@ -1148,6 +1150,9 @@ void Game_window::set_camera_actor(Actor* a) {
 		emulate_cache(camera_actor->get_chunk(), main_actor->get_chunk());
 	}
 	camera_actor       = a;
+	if (g_shortcutBar) {
+		g_shortcutBar->set_changed();    // The custom bar follows the camera's character.
+	}
 	const Tile_coord t = a->get_tile();
 	set_scrolls(t);    // Set scrolling around position,
 	// and read in map there.
@@ -1439,6 +1444,7 @@ void Game_window::write(bool nopaint) {
 	usecode->write();          // Usecode.dat (party, global flags).
 	Notebook_gump::write();    // Write out journal.
 	Quest_log::get_instance().write();    // Quest journal state (if the game has quests).
+	Custom_bar::save_slots();             // Quick slots (only when the custom shortcut bar is on and a slot is set).
 	write_gwin();              // Write our data.
 	write_saveinfo(!nopaint);
 }
@@ -2930,6 +2936,7 @@ void Game_window::setup_game(bool map_editing) {
 
 	usecode->read();    // Read the usecode flags
 	Quest_log::get_instance().load();    // Needs the flags and statics.
+	Custom_bar::load_slots();            // Quick slots; none without a shortcutbar.dat.
 	cycle_load_palette();
 
 	if (GAME_BG && !map_editing) {
@@ -2991,7 +2998,7 @@ void Game_window::setup_game(bool map_editing) {
 	gump_man->close_all_gumps(true);    // Kill gumps.
 	Face_stats::load_config(config);
 	if (using_shortcutbar()) {
-		g_shortcutBar = new ShortcutBar_gump(0, 0);
+		g_shortcutBar = Custom_bar::wanted() ? new Custom_bar() : new ShortcutBar_gump(0, 0);
 	}
 	if (touchui != nullptr) {
 		touchui->showButtonControls();
@@ -3330,7 +3337,7 @@ void Game_window::set_shortcutbar(uint8 s) {
 	use_shortcutbar = s;
 	if (!is_in_exult_menu()) {
 		if (using_shortcutbar()) {
-			g_shortcutBar = new ShortcutBar_gump(0, 0);
+			g_shortcutBar = Custom_bar::wanted() ? new Custom_bar() : new ShortcutBar_gump(0, 0);
 		} else {
 			gump_man->close_gump(g_shortcutBar);
 			g_shortcutBar = nullptr;

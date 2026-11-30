@@ -275,3 +275,10 @@ config/video/weather_drops/density|int|100|25..300|now|Rain and snow: number of 
 config/video/weather_drops/speed|int|100|25..300|now|Rain and snow: fall speed in per cent of the game's own.
 config/video/weather_drops/wind|int|100|0..200|now|Rain and snow: sideways slant in per cent of the game's own. 0 falls straight down.
 config/video/weather_drops/splashes|bool|no||now|Rain lands in small splashes (needs size larger or large).
+config/shortcutbar/*/custom|bool|no||now|Customise this game's shortcut bar: three zones of chosen icons and eight quick slots, draggable. Off keeps the stock bar exactly. Needs the shortcut bar turned on.
+config/shortcutbar/*/quick|bool|no||now|Show the eight quick slots (keys 1-8) on the customised shortcut bar. Off by default, so the bar stays one row.
+config/shortcutbar/*/place|enum|own|own,dock,reset|now|Where the customised shortcut bar sits: where the player dragged it, docked to the top edge, or the default place.
+config/shortcutbar/*/menu_*|string|||now|The icon of one slot of the Menu zone: save, options, cheats or empty. Defaults to the first icons.
+config/shortcutbar/*/game_*|string|||now|The icon of one slot of the Game functions zone: map, journal, inventory, combat, target, feed or empty.
+config/shortcutbar/*/play_*|string|||now|The icon of one slot of the Gameplay zone: watch, sextant, keyring, spellbook, abacus, jawbone or empty.
+config/shortcutbar/*/pos_*|string|||now|Where the customised bar was dragged to for one game area size (pos_<width>x<height>), as x,y in game pixels.

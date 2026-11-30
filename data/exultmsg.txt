@@ -1926,3 +1926,54 @@
 0x112B:    Rain splashes:
 0x112C:Rain lands in small splashes. Needs the Larger or Large size.
 0x1160:%s (%d)
+# Customisable shortcut bar (feature/shortcut-bar), block 0xEC0-0xEFF (renamed from tools-bar)
+0xEC0:Shortcut bar
+0xEC1:The bar
+0xEC2:Menu zone
+0xEC3:Game functions zone
+0xEC4:Gameplay zone
+0xEC8:Customise the bar:
+0xEC9:Choose the icons, their order and the place of the shortcut bar. Needs the shortcut bar turned on under Screen. Saved for this game.
+0xECA:Quick slots:
+0xECB:Eight slots on keys 1-8 for the selected party member, on a second row. Drag an item onto a slot to fill it, right-click a slot to empty it.
+0xECC:Bar place:
+0xECD:Drag the bar by its grip to put it anywhere. Docked puts it against the top edge, Default is the usual place below it.
+0xECE:Where I put it
+0xECF:Docked to top
+0xED0:Default
+0xED1:Menu, first icon:
+0xED2:Menu, second icon:
+0xED3:Menu, third icon:
+0xED4:Game functions, first icon:
+0xED5:Game functions, second icon:
+0xED6:Game functions, third icon:
+0xED7:Game functions, fourth icon:
+0xED8:Game functions, fifth icon:
+0xED9:Game functions, sixth icon:
+0xEDA:Gameplay, first icon:
+0xEDB:Gameplay, second icon:
+0xEDC:Gameplay, third icon:
+0xEDD:Gameplay, fourth icon:
+0xEDE:Gameplay, fifth icon:
+0xEDF:Gameplay, sixth icon:
+0xEE0:Use quick slot
+0xEE1:Shortcut bar focus
+0xEE2:Save / Load, Options and Cheats (Cheats shows only with cheats on). The slots are the order of the icons.
+0xEE3:Map, journal, inventory, combat and the rest of the game's own functions, in this order.
+0xEE4:Watch, sextant, keyring, spellbook and abacus. Each shows when the party carries it, or is greyed out.
+0xEE5:Save / Load
+0xEE6:Options
+0xEE7:Cheats
+0xEE8:Map
+0xEE9:Journal
+0xEEA:Inventory
+0xEEB:Combat
+0xEEC:Target
+0xEED:Feed
+0xEEE:Watch
+0xEEF:Sextant
+0xEF0:Keyring
+0xEF1:Spellbook
+0xEF2:Abacus
+0xEF3:Jawbone
+0xEF4:(none)

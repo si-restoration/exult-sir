@@ -1,0 +1,54 @@
+# Stock unchanged (feature/shortcut-bar): with config/shortcutbar/<game>/custom missing or no, Exult's own
+# shortcut bar is the one on screen and looks exactly as in the base build, in Classic, Enhanced and Modern,
+# solid and translucent. Uses only commands the base build has, so tools/sir/shortcutbar-stock.sh (in the
+# feature doc) runs it with both binaries and compares the shots byte for byte. Run with tools/mui/tests/run.sh.
+display 1280 800
+wait 2500
+inv-gump free-avatar
+pause-world on
+set-config config/shortcutbar/si/custom none
+set-config config/shortcutbar/bg/custom none
+style modern
+open options screen/hud
+wait 400
+select opt.display.shortcut_bar 2
+wait 400
+click mui.close
+wait 400
+expect-binding 1 inventory 0
+expect-binding 8 inventory 7
+style classic
+wait 300
+shot ${SHOTS}/sbstock-classic-yes.png
+style ultima
+wait 300
+shot ${SHOTS}/sbstock-enhanced-yes.png
+style modern
+wait 300
+shot ${SHOTS}/sbstock-modern-yes.png
+open options screen/hud
+wait 400
+select opt.display.shortcut_bar 1
+wait 400
+click mui.close
+wait 400
+style classic
+wait 300
+shot ${SHOTS}/sbstock-classic-trans.png
+set-config config/shortcutbar/si/custom no
+style ultima
+wait 300
+shot ${SHOTS}/sbstock-enhanced-trans.png
+style modern
+wait 300
+shot ${SHOTS}/sbstock-modern-trans.png
+open options screen/hud
+wait 400
+select opt.display.shortcut_bar 0
+wait 400
+click mui.close
+wait 400
+set-config config/shortcutbar/si/custom none
+style none
+pause-world off
+quit

@@ -26,6 +26,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "AudioOptions_gump.h"
 #include "Configuration.h"
 #include "Controller.h"
+#include "Custom_bar.h"
 #include "Enabled_button.h"
 #include "GameDisplayOptions_gump.h"
 #include "GameEngineOptions_gump.h"
@@ -35,6 +36,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_font.h"
 #include "Mui_router.h"
 #include "Mui_theme.h"
+#include "Shortcut_layout.h"
 #include "Tts.h"
 #include "UIOptions_gump.h"
 #include "VideoOptions_gump.h"
@@ -333,6 +335,33 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		rows.push_back(percent("weather_drop_speed", 0x1127, 0x1128, "config/video/weather_drops/speed", 25, 300, 25));
 		rows.push_back(percent("weather_drop_wind", 0x1129, 0x112A, "config/video/weather_drops/wind", 0, 200, 25));
 		rows.push_back(on_off("weather_drop_splashes", 0x112B, 0x112C, "config/video/weather_drops/splashes", Apply::now, "no"));
+		// The shortcut bar section: Customise, the quick slots, the place, and one choice per icon slot of
+		// each zone (the order of the slots is the order of the icons). Saved per game.
+		{
+			const std::string g = Custom_bar::game_name();
+			rows.push_back(on_off("sb_custom", 0xEC8, 0xEC9, Bar_layout::game_key(g, "custom").c_str(), Apply::now, "no"));
+			rows.push_back(on_off("sb_quick", 0xECA, 0xECB, Bar_layout::game_key(g, "quick").c_str(), Apply::now, "no"));
+			rows.push_back(config_row(
+					"sb_place", 0xECC, 0xECD, Bar_layout::game_key(g, "place").c_str(), Apply::now,
+					{msg(0xECE), msg(0xECF), msg(0xED0)}, {"own", "dock", "reset"}, "own"));
+			unsigned label = 0xED1;
+			for (int z = 0; z < Bar_layout::icon_zones; z++) {
+				for (int i = 0; i < Bar_layout::slot_count(z); i++, label++) {
+					std::vector<std::string> labels{msg(0xEF4)};
+					std::vector<std::string> values{"empty"};
+					for (const auto& it : Bar_layout::catalogue()) {
+						if (it.zone == z) {
+							labels.push_back(msg(it.name_msg));
+							values.emplace_back(it.id);
+						}
+					}
+					const std::string id = std::string("sb_") + Bar_layout::zone_name(z) + "_" + std::to_string(i + 1);
+					rows.push_back(config_row(
+							id.c_str(), label, 0xEE2 + z, Bar_layout::slot_key(g, z, i).c_str(), Apply::now, std::move(labels),
+							std::move(values), Bar_layout::default_slot(z, i).c_str()));
+				}
+			}
+		}
 		break;
 	}
 	case Tab::input: {
@@ -472,6 +501,13 @@ const std::vector<Mui_options_model::Group>& Mui_options_model::tree() {
 			"display/hide_missing", "display/text_bg"}},
 		{"screen/look", 0x1063, "screen", {"display/smooth_scrolling", "display/paperdolls", "display/fonts",
 			"display/language"}},
+		{"shortcutbar", 0xEC0, "", {}},
+		{"shortcutbar/bar", 0xEC1, "shortcutbar", {"display/sb_custom", "display/sb_quick", "display/sb_place"}},
+		{"shortcutbar/menu", 0xEC2, "shortcutbar", {"display/sb_menu_1", "display/sb_menu_2", "display/sb_menu_3"}},
+		{"shortcutbar/game", 0xEC3, "shortcutbar", {"display/sb_game_1", "display/sb_game_2", "display/sb_game_3",
+			"display/sb_game_4", "display/sb_game_5", "display/sb_game_6"}},
+		{"shortcutbar/play", 0xEC4, "shortcutbar", {"display/sb_play_1", "display/sb_play_2", "display/sb_play_3",
+			"display/sb_play_4", "display/sb_play_5", "display/sb_play_6"}},
 		{"startup", 0x104D, "", {"display/skip_intro", "display/skip_first_scene", "display/extended_intro",
 			"display/android_autolaunch"}},
 		{"menus", 0x104E, "", {"ui/menu_style", "ui/menu_scale", "ui/menu_opacity", "ui/conversation_scale",
@@ -1081,6 +1117,7 @@ void Mui_options_model::apply(int keep_seconds) {
 		Shaded_light::get().reload_sliders();
 		reload_weather_drop_settings();
 	}
+	Custom_bar::sync();    // The shortcut bar section's rows (and the bar's own on/off) are in the config now.
 	Game_window::get_instance()->set_all_dirty();
 	refresh();
 	mark_baseline();

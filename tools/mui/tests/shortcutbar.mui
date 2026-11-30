@@ -1,0 +1,298 @@
+# The customisable shortcut bar (feature/shortcut-bar): four zones (Menu, Game functions, Gameplay, Quick
+# slots), icons and order chosen per slot, saved per game, dragged by a grip and clamped, its place kept per
+# game area, Dock to top and Default, carried or greyed out, keyboard and pad focus, the three styles.
+# Off by default: the stock bar. Run with tools/mui/tests/run.sh.
+display 1280 800
+wait 2500
+inv-gump free-avatar
+inv-party 1
+inv-clear 0
+inv-clear 1
+shortbar game si
+# the stock shortcut bar is on (its own option); customise is off by default
+shortbar stock on
+shortbar expect-present no
+shortbar expect-stock yes
+# on for the wrong game does nothing: the choices are saved per game
+set-config config/shortcutbar/bg/custom yes
+shortbar expect-present no
+set-config config/shortcutbar/bg/custom none
+# on: the custom bar replaces the stock one, in every style
+set-config config/shortcutbar/si/custom yes
+style classic
+wait 300
+shortbar expect-present yes
+shortbar expect-stock no
+shortbar expect-style classic
+style ultima
+wait 300
+shortbar expect-style ultima
+style modern
+wait 300
+shortbar expect-style modern
+# the stock bar option off takes it away, on brings it back
+shortbar stock off
+shortbar expect-present no
+shortbar stock on
+shortbar expect-present yes
+shortbar clear-all
+# the zones with their default icons (cheats are on in the test config)
+shortbar expect-zone menu save,options,cheats
+shortbar expect-zone game map,journal,inventory,combat
+shortbar expect-zone play watch,sextant,keyring,spellbook,abacus
+# the quick slots are off by default: one row, no larger than the stock bar's 320x25 strip
+shortbar expect-zone quick 0
+shortbar expect-rows 1
+shortbar expect-area-at-most 8000
+shot ${SHOTS}/after/shortcutbar-default.png
+set-config config/shortcutbar/si/quick yes
+shortbar expect-zone quick 8
+shortbar expect-grip
+shortbar expect-no-overlap
+shortbar expect-inside
+# Cheats only shows with cheats on
+shortbar cheats off
+shortbar expect-zone menu save,options
+shortbar cheats on
+shortbar expect-zone menu save,options,cheats
+# choose and reorder: one choice per slot. Combat first, the map second, a hole, then inventory
+set-config config/shortcutbar/si/game_1 combat
+set-config config/shortcutbar/si/game_2 map
+set-config config/shortcutbar/si/game_3 empty
+set-config config/shortcutbar/si/game_4 inventory
+shortbar expect-zone game combat,map,inventory
+# a repeat is shown once, an icon of another zone is ignored
+set-config config/shortcutbar/si/game_5 combat
+set-config config/shortcutbar/si/game_6 watch
+shortbar expect-zone game combat,map,inventory
+set-config config/shortcutbar/si/menu_1 empty
+set-config config/shortcutbar/si/menu_2 save
+shortbar expect-zone menu save,cheats
+# an empty zone is simply gone
+set-config config/shortcutbar/si/play_1 empty
+set-config config/shortcutbar/si/play_2 empty
+set-config config/shortcutbar/si/play_3 empty
+set-config config/shortcutbar/si/play_4 empty
+set-config config/shortcutbar/si/play_5 empty
+shortbar expect-zone play -
+set-config config/shortcutbar/si/play_1 abacus
+set-config config/shortcutbar/si/play_2 sextant
+shortbar expect-zone play abacus,sextant
+# another game's choices do not touch this one
+set-config config/shortcutbar/bg/game_1 empty
+shortbar expect-zone game combat,map,inventory
+# the quick slots zone on and off
+set-config config/shortcutbar/si/quick no
+shortbar expect-zone quick 0
+set-config config/shortcutbar/si/quick yes
+shortbar expect-zone quick 8
+# carried, or greyed out
+set-config config/shortcutbar/si/play_3 watch
+set-config config/shortcutbar/si/play_4 keyring
+shortbar expect-greyed sextant yes
+shortbar expect-greyed abacus yes
+shortbar expect-greyed watch yes
+inv-new sextant 650 0 1 npc:0
+inv-new abacus 675 11 1 npc:1
+inv-new coins 644 0 60 npc:0
+shortbar expect-greyed sextant no
+shortbar expect-greyed abacus no
+shortbar expect-greyed watch yes
+shortbar expect-count abacus 60
+inv-clear 1
+shortbar expect-greyed abacus yes
+inv-new watch 675 21 1 npc:1
+shortbar expect-greyed watch no
+inv-clear 1
+# a click on a greyed tool does nothing
+shortbar expect-greyed watch yes
+# ---- quick slots: per character, keys 1-8, drag an item onto a slot
+shortbar select 0
+shortbar drop 1 650 -1
+shortbar expect-slot 1 item 650 count 1 usable yes
+shortbar assign 2 item 644 -1
+shortbar expect-slot 2 item 644 usable yes
+shortbar expect-slot 3 empty
+shortbar select 1
+shortbar expect-slot 1 empty
+inv-new potion 340 0 1 npc:1
+shortbar assign 1 item 340 -1
+shortbar expect-slot 1 item 340 count 1 usable yes
+shortbar next-member
+shortbar expect-selected 0
+shortbar expect-slot 1 item 650
+# a slot whose item is gone is greyed out and refused
+shortbar assign 4 item 947 -1
+shortbar expect-slot 4 item 947 count 0 usable no
+shortbar use-quick 4 refused
+shortbar clear 4
+shortbar expect-slot 4 empty
+# a spell slot is usable only while the spellbook is carried
+shortbar assign 5 spell 5
+shortbar expect-slot 5 spell 5 usable no
+inv-new book 761 0 1 npc:0
+shortbar expect-slot 5 spell 5 usable yes
+# the potion is drunk by the slot's character (frame 0 is the sleep potion)
+shortbar select 1
+shortbar expect-npc-flag 1 1 off
+shortbar use-quick 1
+wait 1500
+shortbar expect-slot 1 item 340 count 0 usable no
+shortbar expect-npc-flag 1 1 on
+shortbar expect-npc-flag 0 1 off
+set-npc-flag 1 1 off
+# keys 1-8 use the slots of the selected character (the stock "inventory N" digits yield)
+shortbar select 0
+inv-new potion2 340 1 1 npc:0
+shortbar assign 6 item 340 1
+shortbar key 6
+wait 800
+shortbar expect-slot 6 item 340 count 0 usable no
+# ---- quick slots off (the default): the digits, Ctrl-click on a spell and a drop on the bar are stock
+inv-new potion3 340 1 1 npc:0
+shortbar assign 3 item 340 1
+shortbar expect-slot 3 item 340 count 1 usable yes
+# with them on, Ctrl-click on a spell fills the first free slot and a drop on a slot fills it; an icon takes no drop
+shortbar ctrl-spell 7 yes
+shortbar expect-slot 4 spell 7
+shortbar drop-on quick 7 644 0 yes
+shortbar expect-slot 7 item 644
+shortbar clear 7
+shortbar drop-on game 1 650 0 no
+set-config config/shortcutbar/si/quick no
+shortbar expect-zone quick 0
+# (1) the digits are the stock "inventory N": key 3 is handled by its stock binding and the slot's potion is not drunk
+expect-binding 1 inventory 0
+expect-binding 3 inventory 2
+shortbar key 3
+wait 800
+# (2) Ctrl-click on a spell casts as stock: no slot takes it
+shortbar ctrl-spell 9 no
+# (3) a drop on the bar is a stock drop
+shortbar drop-on game 1 650 0 no
+shortbar drop-on play 1 650 0 no
+set-config config/shortcutbar/si/quick yes
+shortbar expect-slot 3 item 340 count 1 usable yes
+shortbar expect-slot 7 empty
+shortbar expect-slot 8 empty
+# ---- drag by the grip, clamped on the game area, remembered per game area (320x200 here)
+set-config config/shortcutbar/si/place none
+set-config config/shortcutbar/si/pos_320x200 none
+set-config config/shortcutbar/si/pos_400x250 none
+shortbar update
+shortbar expect-saved-pos none
+shortbar expect-pos-default
+shortbar dump
+shortbar move 50 90
+shortbar expect-pos 50 90
+shortbar expect-saved-pos 50 90
+shortbar expect-inside
+shortbar move -50 -50
+shortbar expect-pos 0 0
+shortbar move 5000 5000
+shortbar expect-inside
+shortbar move 40 100
+shortbar expect-pos 40 100
+shot ${SHOTS}/after/shortcutbar-moved.png
+# another game area size has its own place (the default until dragged there)
+shortbar game-area 400 250
+wait 600
+shortbar update
+shortbar expect-inside
+shortbar expect-saved-pos none
+shortbar expect-pos-default
+shortbar move 30 120
+shortbar expect-saved-pos 30 120
+shortbar game-area 320 200
+wait 600
+shortbar update
+shortbar expect-pos 40 100
+# Dock to top and Default (reset) from the place setting; a drag makes it the player's place again
+set-config config/shortcutbar/si/place dock
+shortbar expect-pos-top
+set-config config/shortcutbar/si/place reset
+shortbar expect-pos-default
+shortbar move 60 80
+expect-config config/shortcutbar/si/place own
+shortbar expect-pos 60 80
+# with the quick slots on, a 320 pixel game area wraps the bar by zone, never off screen and never overlapping
+shortbar game-area 320 200
+shortbar update
+shortbar expect-rows 2
+shortbar expect-inside
+shortbar expect-no-overlap
+shortbar expect-min-hit 20
+shortbar game-area 640 400
+wait 400
+shortbar update
+shortbar expect-rows 1
+shortbar expect-inside
+shortbar game-area 320 200
+wait 400
+# ---- keyboard and pad focus
+shortbar update
+shortbar focus expect-walk
+shortbar focus enter
+shortbar focus expect-pad yes
+shortbar focus key right
+shortbar focus key left
+shortbar focus pad right
+shortbar focus pad left
+shortbar focus pad back
+shortbar focus expect-pad no
+shortbar focus enter
+shortbar focus key escape
+shortbar focus expect-pad no
+# ---- held and untouched it does not repaint; a change repaints it once (the world held, so no passer-by
+# starts a conversation, which hides the bar as it hides the stock one)
+pause-world on
+wait 300
+shortbar update
+shortbar paint
+shortbar expect-dirty no
+shortbar paints store
+shortbar paint
+shortbar paint
+wait 1000
+shortbar paint
+shortbar paints expect-same
+inv-new sextant3 650 0 1 npc:0
+shortbar update
+shortbar paint
+shortbar paints expect-more
+shortbar expect-dirty no
+pause-world off
+# ---- the backing follows the window opacity; Classic has none
+shortbar expect-backing-alpha classic 100
+shortbar expect-backing-alpha ultima 80
+shortbar expect-backing-alpha modern 60
+style classic
+wait 300
+shortbar update
+shot ${SHOTS}/after/shortcutbar-classic.png
+style ultima
+wait 300
+shortbar update
+shot ${SHOTS}/after/shortcutbar-enhanced.png
+style modern
+wait 300
+shortbar update
+shot ${SHOTS}/after/shortcutbar-modern.png
+# ---- a save writes the slots to <GAMEDAT>/shortcutbar.dat and a load reads them back (the calls
+# Game_window::write and setup_game make; a full save-game would rewrite the scratch game the next script uses)
+shortbar select 0
+shortbar write-slots
+shortbar expect-saved yes
+shortbar clear 1
+shortbar expect-slot 1 empty
+shortbar load-slots
+shortbar expect-slot 1 item 650 usable yes
+# no slot set: the next save removes the file, so stock Exult never sees it
+shortbar clear-all
+shortbar write-slots
+shortbar expect-saved no
+# ---- off: the stock bar is back
+set-config config/shortcutbar/si/custom no
+shortbar expect-present no
+shortbar expect-stock yes
+quit

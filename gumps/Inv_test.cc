@@ -33,10 +33,12 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "Mui_selftest.h"
 #include "Mui_widgets.h"
 #include "Pad_logic.h"
+#include "ShortcutBar_gump.h"
 #include "Valuables_purse.h"
 #include "actors.h"
 #include "chunks.h"
 #include "contain.h"
+#include "exult.h"
 #include "flags.h"
 #include "game.h"
 #include "gamemap.h"
@@ -1519,6 +1521,9 @@ Gump* Inv_test::gump_of(const std::string& spec) {
 	Gump_manager* gm = Game_window::get_instance()->get_gump_man();
 	if (spec == "inventory") {
 		return gm->find_inventory();
+	}
+	if (spec == "shortcutbar") {    // The bar on screen: the stock shortcut bar or the custom one.
+		return g_shortcutBar;
 	}
 	return classic_gump(spec);
 }

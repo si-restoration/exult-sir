@@ -1,0 +1,23 @@
+# Shortcut bar items (the Gameplay zone), Serpent Isle.
+#
+# One row per line; '#' starts a comment. Shapes are decimal or 0x hex; a frame
+# is a number, or * (or left out) for every frame.
+#   tool <id> <shape> [frame]   an instrument the bar shows, greyed out until
+#                               a party member carries it
+#   readout <id> <kind>         text beside that tool while it is carried:
+#                               position, time or gold
+#   tool-extra <shape> [frame]  an extra shape that is shown without a readout
+#   currency <shape>            a shape the gold readout adds up
+#
+# A mod can add its own <PATCH>/shortcut_items.txt with the same layout. If it
+# has any rows it replaces this file.
+tool sextant 650
+tool watch 675 21
+tool abacus 675 11
+# The Hound's whistle is shape 649 (plot items), frame 4.
+tool whistle 649 4
+tool keyring 485
+readout sextant position
+readout watch time
+readout abacus gold
+currency 644

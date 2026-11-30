@@ -23,6 +23,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_router.h"
 
 #include "Configuration.h"
+#include "Custom_bar.h"
 #include "Gamemenu_gump.h"
 #include "Gump_button.h"
 #include "Gump_manager.h"
@@ -170,6 +171,7 @@ namespace Mui {
 			next = "modern";
 		}
 		config->set("config/gameplay/menu_style", next, true);
+		Custom_bar::sync();
 		return next;
 	}
 }    // namespace Mui
