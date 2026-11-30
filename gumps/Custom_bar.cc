@@ -876,6 +876,9 @@ void Custom_bar::paint() {
 	Game_window*   gwin = window();
 	Shape_manager* sman = Shape_manager::get_instance();
 	++paints;
+	if (bar.w <= 0 || bar.h <= 0) {
+		return;    // not laid out yet: nothing to draw
+	}
 	const uint32* base  = sman->get_translucency_argb();
 	int           first = -1;
 	int           last  = -1;

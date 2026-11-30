@@ -1,7 +1,8 @@
 # The Shortcut bar section of Options (feature/shortcut-bar): the only place the bar is customised. Customise,
 # Quick slots, Bar place, and one row per icon slot of the Menu, Game functions and Gameplay zones; each change
 # applies at once, is saved for this game and reaches the bar. Enhanced and Modern (the themed Options).
-# Run with tools/mui/tests/run.sh.
+# Run with tools/mui/tests/run.sh. Also run it with an -fsanitize=undefined build (UBSAN_OPTIONS=halt_on_error=1): the bar is
+# painted while this window is open, before its first layout, and that must stay free of runtime errors.
 display 1280 800
 wait 2500
 inv-gump free-avatar

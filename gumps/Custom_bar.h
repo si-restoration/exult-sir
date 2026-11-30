@@ -161,8 +161,8 @@ private:
 	std::vector<Tools_slot> tools;
 	std::vector<Button>     all;
 	Tools_table             table;
-	TileRect                bar;
-	TileRect                grip;
+	TileRect                bar{0, 0, 0, 0};
+	TileRect                grip{0, 0, 0, 0};
 	std::vector<TileRect>   dividers;
 	Bar_layout::Area        area;
 	std::string             style_name;
