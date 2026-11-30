@@ -33,6 +33,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
+#include <functional>
 #include <map>
 
 namespace {
@@ -407,10 +408,19 @@ std::vector<Mui_tree_node> Mui_options_window::tree_nodes() const {
 		if (g.parent.empty()) {
 			out.push_back(std::move(n));
 		} else {
-			auto parent = std::find_if(out.begin(), out.end(), [&](const Mui_tree_node& x) {
-				return x.id == g.parent;
-			});
-			if (parent != out.end()) {
+			// The parent may itself be a child (sound/effects/volumes under sound/effects).
+			std::function<Mui_tree_node*(std::vector<Mui_tree_node>&)> find = [&](std::vector<Mui_tree_node>& v) -> Mui_tree_node* {
+				for (auto& x : v) {
+					if (x.id == g.parent) {
+						return &x;
+					}
+					if (auto* f = find(x.children)) {
+						return f;
+					}
+				}
+				return nullptr;
+			};
+			if (Mui_tree_node* parent = find(out)) {
 				parent->children.push_back(std::move(n));
 			}
 		}
@@ -658,16 +668,32 @@ void Mui_options_window::build_group(Mui_box& body, const std::string& id) {
 	if (!g) {
 		return;
 	}
-	const bool leaf = !std::any_of(Model::tree().begin(), Model::tree().end(), [&](const Model::Group& x) {
-		return x.parent == id;
-	});
-	if (leaf) {
+	// A group shows its own rows (if any), then each child group under a header, to any depth.
+	const auto has_children = [](const std::string& gid) {
+		return std::any_of(Model::tree().begin(), Model::tree().end(), [&](const Model::Group& x) {
+			return x.parent == gid;
+		});
+	};
+	std::function<void(const Model::Group&)> show = [&](const Model::Group& grp) {
+		if (!has_children(grp.id) || !grp.rows.empty()) {
+			build_rows(body, grp, grp.id != "controls/keys");
+		}
+		for (const auto& child : Model::tree()) {
+			if (child.parent == grp.id) {
+				show(child);
+			}
+		}
+	};
+	if (!has_children(id)) {
 		build_rows(body, *g, id != "controls/keys");
 		return;
 	}
+	if (!g->rows.empty()) {
+		build_rows(body, *g, true);
+	}
 	for (const auto& child : Model::tree()) {
 		if (child.parent == id) {
-			build_rows(body, child, child.id != "controls/keys");
+			show(child);
 		}
 	}
 }
