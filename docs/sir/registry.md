@@ -10,13 +10,13 @@ Contents: 1 exultmsg.txt ids, 2 key actions, 3 usecode intrinsics, 4 config keys
 
 ## 1. `data/exultmsg.txt` string ids
 
-Upstream uses 0x500 to 0xB1A. The highest upstream id is 0xB1A (`UIOptions_gump.cc`, 0xB00-0xB1A). Upstream's own gaps are left alone: the SIR blocks below sit in 0x5DC-0x5DE, 0x6D0-0x6DF, 0x859-0x85A and 0xC00 upward. Upstream has one duplicate id, 0xA3F; it is not ours.
+Upstream uses 0x500 to 0xB1A. The highest upstream id is 0xB1A (`UIOptions_gump.cc`, 0xB00-0xB1A). Upstream's own gaps are left alone: the SIR blocks below sit in 0x6D0-0x6DF, 0x859-0x85A and 0xC00 upward. Upstream has one duplicate id, 0xA3F; it is not ours. 0x5DB-0x5EF is reserved for upstream: open PR #1042 takes 0x5DB-0x5E4 and moves 0x5E0-0x5E7 to 0x5E8-0x5EF, and #1017 takes 0x5DB. Never allocate there.
 
 The ids below are "observed use": they were read from `sir-local-preview` and are kept as they are, so nothing already installed or already in an upstream PR moves. Ids of different features interleave inside 0xDC0-0xE4F (see the notes), so the blocks are listed by exact range, not by file section.
 
 | Feature | Ids | Observed use |
 |---|---|---|
-| dynamic-list-widget | 0x5DC-0x5DE, 0x6D0-0x6DF | 0x5DC-0x5DE Containers option (Classic, Classic: Lists). 0x6D0-0x6D5 list gump text. 0x6D6-0x6DF free. |
+| dynamic-list-widget | 0x6D0-0x6DF | 0x6D0-0x6D5 list gump text. 0x6D6-0x6D8 Containers option (moved from 0x5DC-0x5DE by fix/exultmsg-ids-1042, 2 Dec, to clear upstream #1042). 0x6D9-0x6DF free. |
 | quest-journal | 0x85A, 0xE27-0xE3F, 0xE4B-0xE4F, 0xE90-0xE9F, 0xEB0-0xEBF | 0x85A is the `QUEST_JOURNAL` key action text. 0xE27-0xE3F window, 0xE4B-0xE4F help, 0xE90-0xE9A window and messages (0xE97 is read by `ActionQuestJournal`). 0xE9B-0xE9F and 0xEB0-0xEBF free (main and side quests). |
 | shaded-light | 0x859, 0xD95-0xDBF, 0xDFF-0xE22 | 0x859 `SHADED_LIGHT_VIEW` key action text. 0xD95-0xDA6 brightness, shadows, night tint rows (moved here by `c766d3df9`; corrected from 0xD98 on the C6 rebuild: the rows start at 0xD95). 0xDFF-0xE22 sun, roof cover, coloured light, weather light rows. 0xDA7-0xDBF free. |
 | modern-ui | 0xC00-0xD3F, 0xDC0-0xDC5 | 0xC01-0xC0A themed menus and `MENU_STYLE`, 0xC10-0xC1F game menu, 0xC20-0xC3A Options window, 0xC40-0xCC5 Options help, 0xCC6-0xD3F themed cheat window and early rows. Block ends at 0xD3F. |
@@ -172,7 +172,7 @@ Machine-readable block (`tools/sir/check-feature.sh` reads it; one row per featu
 
 ```sir-registry
 # name | branches (comma separated) | exultmsg id ranges (comma separated) | depends on (feature names)
-dynamic-list-widget | pr/framework-list-widget,feature/dynamic-list-widget,feature/list-widget-sir | 0x5DC-0x5DE,0x6D0-0x6DF |
+dynamic-list-widget | pr/framework-list-widget,feature/dynamic-list-widget,feature/list-widget-sir | 0x6D0-0x6DF |
 container-list-view | feature/container-list-view-v2 | 0xD94 | dynamic-list-widget
 shop-kit | pr/shop-kit,feature/shop-kit-sir | | dynamic-list-widget
 themed-gumps | pr/modern-ui-themed-gumps,feature/themed-gumps-sir | | dynamic-list-widget,modern-ui
