@@ -616,6 +616,9 @@ void Conversation::show_npc_message(const char* msg) {
 	}
 	// Make sure we don't write into a freed face_info slot.
 	if (last_face_shown < 0 || size_t(last_face_shown) >= face_info.size() || !face_info[last_face_shown]) {
+		if (getenv("H_TRACE")) {    // TEST ONLY
+			std::cerr << "NESTED-CHECK text dropped: " << msg << std::endl;
+		}
 		return;
 	}
 	if (view) {    // Themed: the view pages the text itself.
