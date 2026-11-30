@@ -1877,9 +1877,11 @@ void Shaded_cpu::light_rows(
 	// Height under the fog at pixel (x, y), smoothed over a few pixels so the
 	// fog thins with height as a soft ramp, not a step along every object's edge.
 	auto fog_height_at = [&](int x, int y) {
+		// Clamp to the buffers' game-area bounds (they start at -origin, not 0).
 		constexpr int d     = 4;
-		const int     xs[3] = {std::max(x - d, 0), x, std::min(x + d, buf.width - 1)};
-		const int     ys[3] = {std::max(y - d, 0), y, std::min(y + d, buf.height - 1)};
+		const auto    bb    = buf.bounds();
+		const int     xs[3] = {std::max(x - d, bb.x), x, std::min(x + d, bb.x + bb.w - 1)};
+		const int     ys[3] = {std::max(y - d, bb.y), y, std::min(y + d, bb.y + bb.h - 1)};
 		float         sum   = 0.0f;
 		for (const int yy : ys) {
 			for (const int xx : xs) {
