@@ -256,3 +256,12 @@ restore-game 9
 wait 500
 expect-map-count 0 0
 expect-map-pins 0
+# ---- Options: the two rows, in their own World map group.
+style modern
+open options worldmap
+wait 400
+expect-has opt.ui.worldmap_enabled
+expect-has opt.ui.worldmap_markers
+close
+wait 300
+options-roundtrip

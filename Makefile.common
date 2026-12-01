@@ -36,6 +36,7 @@ MAIN_OBJS:=actions.o \
 	paths.o \
 	playscene.o \
 	questlog.o \
+	worldmap.o \
 	readnpcs.o \
 	schedule.o \
 	shadedlight.o \
@@ -129,7 +130,9 @@ AUDIO_OBJS:=\
 QUEST_OBJS:=\
 	quests/quest_defs.o \
 	quests/quest_expr.o \
-	quests/quest_state.o
+	quests/quest_state.o \
+	quests/worldmap_places.o \
+	quests/worldmap_store.o
 CONTROLLER_OBJS:=\
 	controller/Controller.o \
 	controller/Controller_map.o \
@@ -206,6 +209,7 @@ GUMPS_OBJS:= \
 	gumps/Mui_options_model.o \
 	gumps/Mui_painter.o \
 	gumps/Mui_quest_journal.o \
+	gumps/Mui_world_map.o \
 	gumps/Mui_router.o \
 	gumps/Mui_selftest.o \
 	gumps/Mui_theme.o \

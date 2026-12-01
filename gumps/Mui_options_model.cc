@@ -438,6 +438,11 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		// Run-time TrueType fonts for the themed menus (feature/runtime-ttf).
 		rows.push_back(row("ttf", -1, 0x10D0, 0x10D1, "config/video/ttf/enabled"));
 		rows.back().native_key = rows.back().keys;
+		// The world map (feature/world-map) and its quest markers.
+		rows.push_back(row("worldmap_enabled", -1, 0x11E1, 0x11E2, "config/video/worldmap/enabled"));
+		rows.back().native_key = rows.back().keys;
+		rows.push_back(row("worldmap_markers", -1, 0x11E3, 0x11E4, "config/video/worldmap/quest_markers"));
+		rows.back().native_key = rows.back().keys;
 		break;
 	}
 	default:
@@ -512,6 +517,7 @@ const std::vector<Mui_options_model::Group>& Mui_options_model::tree() {
 			"display/android_autolaunch"}},
 		{"menus", 0x104E, "", {"ui/menu_style", "ui/menu_scale", "ui/menu_opacity", "ui/conversation_scale",
 			"ui/conversation_text", "ui/quest_journal_show_all", "display/container_view", "ui/inventory_group_by", "ui/ttf"}},
+		{"worldmap", 0x11E0, "", {"ui/worldmap_enabled", "ui/worldmap_markers"}},
 		{"advanced", 0x104F, "", {}},
 	};
 	// clang-format on
