@@ -9,7 +9,7 @@ inv-pd expect-slot 3 4 6 6
 inv-pd expect-slot 6 0 55 66
 inv-pd expect-slot 6 1 84 105
 inv-pd expect-slot 5 1 80 80
-inv-pd expect-slot 5 4 6 0
+inv-pd expect-slot 5 4 2 1
 inv-pd expect-stats 2,0,3
 inv-pd expect-blocked 887 0 yes
 inv-pd expect-blocked 887 1 yes

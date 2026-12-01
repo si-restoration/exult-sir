@@ -78,22 +78,22 @@ inv-pd expect-slot 17 1 0 0
 inv-pd expect-slot 17 2 0 0
 inv-pd expect-slot 17 3 none
 inv-pd expect-slot 0 4 0 0
-inv-pd expect-slot 1 4 0 2
-inv-pd expect-slot 2 4 4 1
-inv-pd expect-slot 3 4 0 1
-inv-pd expect-slot 4 4 2 1
-inv-pd expect-slot 5 4 6 0
-inv-pd expect-slot 6 4 6 1
-inv-pd expect-slot 7 4 3 1
-inv-pd expect-slot 8 4 1 1
-inv-pd expect-slot 9 4 4 0
+inv-pd expect-slot 1 4 2 3
+inv-pd expect-slot 2 4 0 3
+inv-pd expect-slot 3 4 0 2
+inv-pd expect-slot 4 4 2 2
+inv-pd expect-slot 5 4 2 1
+inv-pd expect-slot 6 4 3 1
+inv-pd expect-slot 7 4 3 2
+inv-pd expect-slot 8 4 1 2
+inv-pd expect-slot 9 4 0 1
 inv-pd expect-slot 10 4 1 0
-inv-pd expect-slot 11 4 5 1
-inv-pd expect-slot 12 4 1 2
-inv-pd expect-slot 13 4 2 2
+inv-pd expect-slot 11 4 1 3
+inv-pd expect-slot 12 4 3 3
+inv-pd expect-slot 13 4 0 4
 inv-pd expect-slot 14 4 2 0
 inv-pd expect-slot 15 4 3 0
-inv-pd expect-slot 16 4 5 0
+inv-pd expect-slot 16 4 1 1
 inv-pd expect-slot 17 4 none
 inv-pd expect-stats 0,1,2,3
 inv-pd expect-blocked 296 0 yes

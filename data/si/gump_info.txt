@@ -566,10 +566,10 @@
 #        13 back_shield, 14 earrings, 15 cloak, 16 gloves, 17 usecode container.
 # set  = 0 Paperdoll_gump drop spots, 1 its item positions, 2 the same for
 #        the blue gump, 3 Actor_gump (no paperdolls), 4 the themed paperdoll's
-#        tile cell (x = column, y = row of the tile grid under the doll).
+#        tile cell (x = column, y = row of the tile grid right of the doll).
 # Sets 0 to 3 are the classic values, kept here for reference and tests;
 # the classic gumps still use their built-in numbers. A missing set 4 row
-# leaves that spot without a tile. The tile grid is 7 columns wide.
+# leaves that spot without a tile. The tile grid is 4 columns wide, right of the doll.
 # head
 :0/0/76/20
 :0/1/76/20
@@ -581,55 +581,55 @@
 :1/1/115/27
 :1/2/64/27
 :1/3/115/24
-:1/4/0/2
+:1/4/2/3
 # belt
 :2/0/92/61
 :2/1/105/65
 :2/2/54/56
 :2/3/115/37
-:2/4/4/1
+:2/4/0/3
 # lhand
 :3/0/38/55
 :3/1/38/55
 :3/2/30/58
 :3/3/115/55
-:3/4/0/1
+:3/4/0/2
 # lfinger
 :4/0/55/62
 :4/1/55/62
 :4/2/55/62
 :4/3/115/71
-:4/4/2/1
+:4/4/2/2
 # legs
 :5/0/80/80
 :5/1/80/80
 :5/2/80/80
 :5/3/114/85
-:5/4/6/0
+:5/4/2/1
 # feet
 :6/0/84/105
 :6/1/84/105
 :6/2/84/105
 :6/3/76/98
-:6/4/6/1
+:6/4/3/1
 # rfinger
 :7/0/90/50
 :7/1/90/50
 :7/2/90/50
 :7/3/35/70
-:7/4/3/1
+:7/4/3/2
 # rhand
 :8/0/117/55
 :8/1/117/55
 :8/2/68/50
 :8/3/37/56
-:8/4/1/1
+:8/4/1/2
 # torso
 :9/0/83/43
 :9/1/45/35
 :9/2/45/37
 :9/3/37/37
-:9/4/4/0
+:9/4/0/1
 # amulet
 :10/0/76/41
 :10/1/44/26
@@ -641,17 +641,17 @@
 :11/1/69/59
 :11/2/69/59
 :11/3/37/11
-:11/4/5/1
+:11/4/1/3
 # back_2h
 :12/0/59/19
 :12/1/59/19
 :12/2/59/19
-:12/4/1/2
+:12/4/3/3
 # back_shield
 :13/0/94/20
 :13/1/94/20
 :13/2/94/20
-:13/4/2/2
+:13/4/0/4
 # earrings
 :14/0/76/26
 :14/1/76/26
@@ -666,7 +666,7 @@
 :16/0/73/53
 :16/1/73/53
 :16/2/73/53
-:16/4/5/0
+:16/4/1/1
 # ucont
 :17/0/0/0
 :17/1/0/0

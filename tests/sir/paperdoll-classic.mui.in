@@ -1,0 +1,322 @@
+# mod: uic
+# timeout: 600
+# Classic stays as it was (feature/paperdolls): the stock paperdoll of the Avatar and of the other characters,
+# dressed alike, dumped (gump layer, palette indices) with the option off in every menu style, and in Classic
+# with the option on. tools/mui/tests/classic-compare.py compares the .pgm files of this build with those of the
+# base build (tests/sir/paperdoll_classic_test.sh runs both). Only commands the base build has are used.
+display 1280 800
+wait 1500
+pause-world on
+inv-gump free-avatar
+inv-party 1 2 3 4
+inv-gather 1 2 3 4
+inv-clear 0
+inv-clear 1
+inv-clear 2
+inv-clear 3
+inv-clear 4
+inv-clear 5
+inv-clear 6
+inv-clear 7
+inv-clear 8
+inv-clear 9
+inv-new sw0 599 0 1 npc:0
+inv-new hm0 541 0 1 npc:0
+inv-new ar0 569 0 1 npc:0
+inv-new lg0 574 0 1 npc:0
+inv-new bt0 587 0 1 npc:0
+inv-new gl0 579 0 1 npc:0
+inv-new bl0 584 0 1 npc:0
+inv-new cl0 403 0 1 npc:0
+inv-new r0a 887 0 1 npc:0
+inv-new r0b 887 0 1 npc:0
+inv-new sw1 599 0 1 npc:1
+inv-new hm1 541 0 1 npc:1
+inv-new ar1 569 0 1 npc:1
+inv-new lg1 574 0 1 npc:1
+inv-new bt1 587 0 1 npc:1
+inv-new gl1 579 0 1 npc:1
+inv-new bl1 584 0 1 npc:1
+inv-new cl1 403 0 1 npc:1
+inv-new r1a 887 0 1 npc:1
+inv-new r1b 887 0 1 npc:1
+inv-new sw2 599 0 1 npc:2
+inv-new hm2 541 0 1 npc:2
+inv-new ar2 569 0 1 npc:2
+inv-new lg2 574 0 1 npc:2
+inv-new bt2 587 0 1 npc:2
+inv-new gl2 579 0 1 npc:2
+inv-new bl2 584 0 1 npc:2
+inv-new cl2 403 0 1 npc:2
+inv-new r2a 887 0 1 npc:2
+inv-new r2b 887 0 1 npc:2
+inv-new sw3 599 0 1 npc:3
+inv-new hm3 541 0 1 npc:3
+inv-new ar3 569 0 1 npc:3
+inv-new lg3 574 0 1 npc:3
+inv-new bt3 587 0 1 npc:3
+inv-new gl3 579 0 1 npc:3
+inv-new bl3 584 0 1 npc:3
+inv-new cl3 403 0 1 npc:3
+inv-new r3a 887 0 1 npc:3
+inv-new r3b 887 0 1 npc:3
+inv-new sw4 599 0 1 npc:4
+inv-new hm4 541 0 1 npc:4
+inv-new ar4 569 0 1 npc:4
+inv-new lg4 574 0 1 npc:4
+inv-new bt4 587 0 1 npc:4
+inv-new gl4 579 0 1 npc:4
+inv-new bl4 584 0 1 npc:4
+inv-new cl4 403 0 1 npc:4
+inv-new r4a 887 0 1 npc:4
+inv-new r4b 887 0 1 npc:4
+inv-new sw5 599 0 1 npc:5
+inv-new hm5 541 0 1 npc:5
+inv-new ar5 569 0 1 npc:5
+inv-new lg5 574 0 1 npc:5
+inv-new bt5 587 0 1 npc:5
+inv-new gl5 579 0 1 npc:5
+inv-new bl5 584 0 1 npc:5
+inv-new cl5 403 0 1 npc:5
+inv-new r5a 887 0 1 npc:5
+inv-new r5b 887 0 1 npc:5
+inv-new sw6 599 0 1 npc:6
+inv-new hm6 541 0 1 npc:6
+inv-new ar6 569 0 1 npc:6
+inv-new lg6 574 0 1 npc:6
+inv-new bt6 587 0 1 npc:6
+inv-new gl6 579 0 1 npc:6
+inv-new bl6 584 0 1 npc:6
+inv-new cl6 403 0 1 npc:6
+inv-new r6a 887 0 1 npc:6
+inv-new r6b 887 0 1 npc:6
+inv-new sw7 599 0 1 npc:7
+inv-new hm7 541 0 1 npc:7
+inv-new ar7 569 0 1 npc:7
+inv-new lg7 574 0 1 npc:7
+inv-new bt7 587 0 1 npc:7
+inv-new gl7 579 0 1 npc:7
+inv-new bl7 584 0 1 npc:7
+inv-new cl7 403 0 1 npc:7
+inv-new r7a 887 0 1 npc:7
+inv-new r7b 887 0 1 npc:7
+inv-new sw8 599 0 1 npc:8
+inv-new hm8 541 0 1 npc:8
+inv-new ar8 569 0 1 npc:8
+inv-new lg8 574 0 1 npc:8
+inv-new bt8 587 0 1 npc:8
+inv-new gl8 579 0 1 npc:8
+inv-new bl8 584 0 1 npc:8
+inv-new cl8 403 0 1 npc:8
+inv-new r8a 887 0 1 npc:8
+inv-new r8b 887 0 1 npc:8
+inv-new th9 602 0 1 npc:9
+inv-new ar9 571 0 1 npc:9
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/paperdoll/style classic
+style none
+inv-gump open-classic npc:0
+inv-gump move-classic npc:0 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-none-off-0.pgm npc:0
+inv-gump close-classic npc:0
+inv-gump open-classic npc:1
+inv-gump move-classic npc:1 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-none-off-1.pgm npc:1
+inv-gump close-classic npc:1
+inv-gump open-classic npc:2
+inv-gump move-classic npc:2 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-none-off-2.pgm npc:2
+inv-gump close-classic npc:2
+inv-gump open-classic npc:3
+inv-gump move-classic npc:3 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-none-off-3.pgm npc:3
+inv-gump close-classic npc:3
+inv-gump open-classic npc:4
+inv-gump move-classic npc:4 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-none-off-4.pgm npc:4
+inv-gump close-classic npc:4
+inv-gump open-classic npc:5
+inv-gump move-classic npc:5 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-none-off-5.pgm npc:5
+inv-gump close-classic npc:5
+inv-gump open-classic npc:6
+inv-gump move-classic npc:6 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-none-off-6.pgm npc:6
+inv-gump close-classic npc:6
+inv-gump open-classic npc:7
+inv-gump move-classic npc:7 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-none-off-7.pgm npc:7
+inv-gump close-classic npc:7
+inv-gump open-classic npc:8
+inv-gump move-classic npc:8 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-none-off-8.pgm npc:8
+inv-gump close-classic npc:8
+inv-gump open-classic npc:9
+inv-gump move-classic npc:9 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-none-off-9.pgm npc:9
+inv-gump close-classic npc:9
+style ultima
+inv-gump open-classic npc:0
+inv-gump move-classic npc:0 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-ultima-off-0.pgm npc:0
+inv-gump close-classic npc:0
+inv-gump open-classic npc:1
+inv-gump move-classic npc:1 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-ultima-off-1.pgm npc:1
+inv-gump close-classic npc:1
+inv-gump open-classic npc:2
+inv-gump move-classic npc:2 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-ultima-off-2.pgm npc:2
+inv-gump close-classic npc:2
+inv-gump open-classic npc:3
+inv-gump move-classic npc:3 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-ultima-off-3.pgm npc:3
+inv-gump close-classic npc:3
+inv-gump open-classic npc:4
+inv-gump move-classic npc:4 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-ultima-off-4.pgm npc:4
+inv-gump close-classic npc:4
+inv-gump open-classic npc:5
+inv-gump move-classic npc:5 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-ultima-off-5.pgm npc:5
+inv-gump close-classic npc:5
+inv-gump open-classic npc:6
+inv-gump move-classic npc:6 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-ultima-off-6.pgm npc:6
+inv-gump close-classic npc:6
+inv-gump open-classic npc:7
+inv-gump move-classic npc:7 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-ultima-off-7.pgm npc:7
+inv-gump close-classic npc:7
+inv-gump open-classic npc:8
+inv-gump move-classic npc:8 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-ultima-off-8.pgm npc:8
+inv-gump close-classic npc:8
+inv-gump open-classic npc:9
+inv-gump move-classic npc:9 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-ultima-off-9.pgm npc:9
+inv-gump close-classic npc:9
+style modern
+inv-gump open-classic npc:0
+inv-gump move-classic npc:0 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-modern-off-0.pgm npc:0
+inv-gump close-classic npc:0
+inv-gump open-classic npc:1
+inv-gump move-classic npc:1 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-modern-off-1.pgm npc:1
+inv-gump close-classic npc:1
+inv-gump open-classic npc:2
+inv-gump move-classic npc:2 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-modern-off-2.pgm npc:2
+inv-gump close-classic npc:2
+inv-gump open-classic npc:3
+inv-gump move-classic npc:3 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-modern-off-3.pgm npc:3
+inv-gump close-classic npc:3
+inv-gump open-classic npc:4
+inv-gump move-classic npc:4 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-modern-off-4.pgm npc:4
+inv-gump close-classic npc:4
+inv-gump open-classic npc:5
+inv-gump move-classic npc:5 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-modern-off-5.pgm npc:5
+inv-gump close-classic npc:5
+inv-gump open-classic npc:6
+inv-gump move-classic npc:6 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-modern-off-6.pgm npc:6
+inv-gump close-classic npc:6
+inv-gump open-classic npc:7
+inv-gump move-classic npc:7 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-modern-off-7.pgm npc:7
+inv-gump close-classic npc:7
+inv-gump open-classic npc:8
+inv-gump move-classic npc:8 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-modern-off-8.pgm npc:8
+inv-gump close-classic npc:8
+inv-gump open-classic npc:9
+inv-gump move-classic npc:9 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-modern-off-9.pgm npc:9
+inv-gump close-classic npc:9
+set-config config/gameplay/paperdoll/style themed
+style none
+inv-gump open-classic npc:0
+inv-gump move-classic npc:0 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-none-on-0.pgm npc:0
+inv-gump close-classic npc:0
+inv-gump open-classic npc:1
+inv-gump move-classic npc:1 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-none-on-1.pgm npc:1
+inv-gump close-classic npc:1
+inv-gump open-classic npc:2
+inv-gump move-classic npc:2 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-none-on-2.pgm npc:2
+inv-gump close-classic npc:2
+inv-gump open-classic npc:3
+inv-gump move-classic npc:3 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-none-on-3.pgm npc:3
+inv-gump close-classic npc:3
+inv-gump open-classic npc:4
+inv-gump move-classic npc:4 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-none-on-4.pgm npc:4
+inv-gump close-classic npc:4
+inv-gump open-classic npc:5
+inv-gump move-classic npc:5 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-none-on-5.pgm npc:5
+inv-gump close-classic npc:5
+inv-gump open-classic npc:6
+inv-gump move-classic npc:6 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-none-on-6.pgm npc:6
+inv-gump close-classic npc:6
+inv-gump open-classic npc:7
+inv-gump move-classic npc:7 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-none-on-7.pgm npc:7
+inv-gump close-classic npc:7
+inv-gump open-classic npc:8
+inv-gump move-classic npc:8 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-none-on-8.pgm npc:8
+inv-gump close-classic npc:8
+inv-gump open-classic npc:9
+inv-gump move-classic npc:9 120 80
+wait 200
+dump-gump ${SHOTS}/classic/pd-none-on-9.pgm npc:9
+inv-gump close-classic npc:9
+quit

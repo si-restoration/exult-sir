@@ -1560,6 +1560,24 @@ namespace {
 			Game_object* obj = labelled(label);
 			const bool   ok  = npc && obj && npc->wear_extra_ring(obj, slot);
 			report(sub == "wear" ? ok : !ok, "inv-pd " + rest, ok ? "worn" : "refused");
+		} else if (sub == "wear-pack") {
+			// wear-pack SLOT npc:N: the first ring of the pack that is not worn yet goes to the extra slot
+			std::string who;
+			int         slot = 0;
+			args >> slot >> who;
+			Actor* npc = member_of(who);
+			bool   ok  = false;
+			if (npc) {
+				Game_object_vector items;
+				npc->get_objects(items, c_any_shapenum, c_any_qual, c_any_framenum);
+				for (Game_object* obj : items) {
+					if (npc->find_readied(obj) < 0 && npc->find_extra_ring_slot(obj) < 0 && npc->wear_extra_ring(obj, slot)) {
+						ok = true;
+						break;
+					}
+				}
+			}
+			report(ok, "inv-pd " + rest, ok ? "worn" : "no ring to wear");
 		} else if (sub == "unwear") {
 			std::string who;
 			int         slot = 0;

@@ -45,7 +45,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 namespace {
 	constexpr int slot_spots = 17;    // Head to gloves; the usecode container has no tile.
 	constexpr int pad        = 4;     // Game pixels round the tile grid.
-	constexpr int grid_cols  = 7;     // The tile grid is this wide (see paperdoll_slot, set 4).
+	constexpr int grid_cols  = 4;     // The tile grid is this wide (see paperdoll_slot, set 4).
 
 	const char* const spot_names[slot_spots]
 			= {"Head",  "Back", "Belt", "Left hand",         "Left finger",   "Legs", "Feet",  "Right finger", "Right hand",
@@ -148,11 +148,16 @@ std::vector<Mui_paperdoll::Tile> Mui_paperdoll::layout() const {
 		used.insert({col, row});
 		all.push_back(t);
 	}
-	const int left  = x - art->get_xleft();
-	const int top   = y - art->get_yabove() + art->get_height() + 2;
-	const int pitch = std::max(8, (art->get_width() - 2 * pad) / grid_cols);
+	int rows = 1;
+	for (const Tile& t : all) {
+		rows = std::max(rows, t.row + 1);
+	}
+	// The panel stands right of the art and is as tall as the art: the tiles' size follows the rows.
+	const int left  = x - art->get_xleft() + art->get_width() + pad;
+	const int top   = y - art->get_yabove();
+	const int pitch = std::clamp((art->get_height() - pad) / rows, 8, 26);
 	for (Tile& t : all) {
-		t.rect = TileRect(left + pad + t.col * pitch, top + t.row * pitch, pitch, pitch);
+		t.rect = TileRect(left + t.col * pitch, top + pad / 2 + t.row * pitch, pitch, pitch);
 	}
 	return all;
 }
@@ -161,21 +166,31 @@ std::vector<Mui_paperdoll::Tile> Mui_paperdoll::tiles() const {
 	return layout();
 }
 
-// The whole panel under the art: the tiles and the strip.
-TileRect Mui_paperdoll::band_rect() const {
+// The tile panel right of the art.
+TileRect Mui_paperdoll::side_rect() const {
 	Shape_frame*            art = get_shape();
 	const std::vector<Tile> all = layout();
 	if (!art || all.empty()) {
 		return TileRect(0, 0, 0, 0);
 	}
-	int rows = 0;
-	for (const Tile& t : all) {
-		rows = std::max(rows, t.row + 1);
-	}
 	const int pitch = all[0].rect.h;
-	const int left  = x - art->get_xleft();
-	const int top   = y - art->get_yabove() + art->get_height();
-	return TileRect(left, top, art->get_width(), 2 + rows * pitch + strip_h_ + pad);
+	return TileRect(x - art->get_xleft() + art->get_width(), y - art->get_yabove(), grid_cols * pitch + 2 * pad, art->get_height());
+}
+
+// The stats strip under the art and the panel.
+TileRect Mui_paperdoll::strip_rect() const {
+	const TileRect side = side_rect();
+	Shape_frame*   art  = get_shape();
+	if (side.w == 0 || !art) {
+		return TileRect(0, 0, 0, 0);
+	}
+	return TileRect(x - art->get_xleft(), side.y + side.h, art->get_width() + side.w, strip_h_ + 2);
+}
+
+// Everything the panel adds to the gump (its bounding box).
+TileRect Mui_paperdoll::band_rect() const {
+	const TileRect side = side_rect();
+	return side.w > 0 ? side.add(strip_rect()) : side;
 }
 
 TileRect Mui_paperdoll::get_rect() const {
@@ -185,7 +200,7 @@ TileRect Mui_paperdoll::get_rect() const {
 }
 
 bool Mui_paperdoll::has_point(int sx, int sy) const {
-	return Paperdoll_gump::has_point(sx, sy) || band_rect().has_point(sx, sy);
+	return Paperdoll_gump::has_point(sx, sy) || side_rect().has_point(sx, sy) || strip_rect().has_point(sx, sy);
 }
 
 TileRect Mui_paperdoll::get_dirty() {
@@ -354,8 +369,7 @@ bool Mui_paperdoll::drop_on_tile(const Tile& tile, Game_object* obj, bool combin
  */
 bool Mui_paperdoll::add(Game_object* obj, int mx, int my, int sx, int sy, bool dont_check, bool combine) {
 	const std::vector<Tile> all = layout();
-	const TileRect          b   = band_rect();
-	if (all.empty() || !b.has_point(mx, my)) {
+	if (all.empty() || !(side_rect().has_point(mx, my) || strip_rect().has_point(mx, my))) {
 		return Paperdoll_gump::add(obj, mx, my, sx, sy, dont_check, combine);
 	}
 	do {
@@ -414,9 +428,12 @@ void Mui_paperdoll::paint_skin(Gump_skin& skin) {
 		strip_h_ = want;
 		gwin->set_all_dirty();
 	}
-	const TileRect band = skin.to_skin(band_rect());
+	const TileRect band  = skin.to_skin(side_rect());
+	const TileRect strip = skin.to_skin(strip_rect());
 	p.fill_rect(band, th.colour(Mui_colour::panel));
 	p.frame_rect(band, 1, th.colour(Mui_colour::frame));
+	p.fill_rect(strip, th.colour(Mui_colour::panel));
+	p.frame_rect(strip, 1, th.colour(Mui_colour::frame));
 	const int radius = p.px(3);
 	for (const Tile& t : all) {
 		const TileRect cell   = skin.to_skin(TileRect(t.rect.x + 1, t.rect.y + 1, t.rect.w - 2, t.rect.h - 2));
@@ -441,9 +458,8 @@ void Mui_paperdoll::paint_skin(Gump_skin& skin) {
 		}
 	}
 	// The strip: the stats, then the name of the focused tile.
-	const TileRect strip = skin.to_skin(TileRect(band_rect().x, band_rect().y + band_rect().h - strip_h_, band_rect().w, strip_h_));
-	const int      m     = p.px(4);
-	const int      lh    = p.line_height(Mui_font_role::small);
+	const int m  = p.px(4);
+	const int lh = p.line_height(Mui_font_role::small);
 	p.text_in(
 			stats_text(), TileRect(strip.x + m, strip.y + p.px(1), strip.w - 2 * m, lh), Mui_font_role::small, Mui_colour::text,
 			Mui_colour::panel, Mui_align::left);

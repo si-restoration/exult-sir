@@ -105,6 +105,8 @@ private:
 
 	// The tile grid under the doll, from the paperdoll_slot rows and the ring slot count.
 	std::vector<Tile> layout() const;
+	TileRect          side_rect() const;
+	TileRect          strip_rect() const;
 	TileRect          band_rect() const;
 	const Tile*       tile_at(const std::vector<Tile>& all, int mx, int my) const;
 	int               nearest_empty(const std::vector<Tile>& all, int mx, int my, Game_object* obj) const;
