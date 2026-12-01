@@ -351,10 +351,13 @@ void Game_window::save_gamedat(
 	// First map outputs IREG's directly to
 	// gamedat flex, while all others have a flex
 	// of their own contained in gamedat flex.
-	size_t count
-			= savefiles.size() + 12 * 12 + 5;    // +1 for questlog.txt, +1 for shortcutbar.dat, +1 for paperdoll.dat (see below)
+	size_t count = savefiles.size() + 12 * 12 + 4;    // +1 for questlog.txt, +1 for shortcutbar.dat (see below)
 	if (U7exists(QUESTHINTSTXT)) {
 		count++;    // qhints.txt, only when something was revealed.
+	}
+	// The extra ring slots' file has no placeholder: a save without extra rings is unchanged.
+	if (U7exists(GAMEDAT_PAPERDOLL)) {
+		count++;
 	}
 	// The world map's file has no placeholder: a save made with the map off is unchanged.
 	if (U7exists(GAMEDAT_WORLDMAP)) {
@@ -403,8 +406,6 @@ void Game_window::save_gamedat(
 	// The extra ring slots (written only when a ring is worn in one).
 	if (U7exists(GAMEDAT_PAPERDOLL)) {
 		Savefile(flex, GAMEDAT_PAPERDOLL);
-	} else {
-		flex.empty_object();
 	}
 	// The world map's explored areas and pins (written only when it is on).
 	if (U7exists(GAMEDAT_WORLDMAP)) {
