@@ -17,7 +17,7 @@ The ids below are "observed use": they were read from `sir-local-preview` and ar
 | Feature | Ids | Observed use |
 |---|---|---|
 | dynamic-list-widget | 0x6D0-0x6DF | 0x6D0-0x6D5 list gump text. 0x6D6-0x6D8 Containers option (moved from 0x5DC-0x5DE by fix/exultmsg-ids-1042, 2 Dec, to clear upstream #1042). 0x6D9-0x6DF free. |
-| quest-journal | 0x85A, 0xE27-0xE3F, 0xE4B-0xE4F, 0xE90-0xE9F, 0xEB0-0xEBF | 0x85A is the `QUEST_JOURNAL` key action text. 0xE27-0xE3F window, 0xE4B-0xE4F help, 0xE90-0xE9A window and messages (0xE97 is read by `ActionQuestJournal`). 0xE9B-0xE9F and 0xEB0-0xEBF free (main and side quests). |
+| quest-journal | 0x85A, 0xE27-0xE3F, 0xE4B-0xE4F, 0xE90-0xE9F, 0xEB0-0xEBF | 0x85A is the `QUEST_JOURNAL` key action text. 0xE27-0xE3F window, 0xE4B-0xE4F help, 0xE90-0xE9A window and messages (0xE97 is read by `ActionQuestJournal`). 0xEB0-0xEB7 journal hints (`feature/journal-hints`: Hints heading, option label and help, Hint 1, Hint 2, Solution, Click to reveal, Reveal the one above first). 0xE9B-0xE9F and 0xEB8-0xEBF free. |
 | shaded-light | 0x859, 0xD95-0xDBF, 0xDFF-0xE22 | 0x859 `SHADED_LIGHT_VIEW` key action text. 0xD95-0xDA6 brightness, shadows, night tint rows (moved here by `c766d3df9`; corrected from 0xD98 on the C6 rebuild: the rows start at 0xD95). 0xDFF-0xE22 sun, roof cover, coloured light, weather light rows. 0xDA7-0xDBF free. |
 | modern-ui | 0xC00-0xD3F, 0xDC0-0xDC5 | 0xC01-0xC0A themed menus and `MENU_STYLE`, 0xC10-0xC1F game menu, 0xC20-0xC3A Options window, 0xC40-0xCC5 Options help, 0xCC6-0xD3F themed cheat window and early rows. Block ends at 0xD3F. |
 | game-doctor | 0xD40-0xD93 | 0xD45 is the `GAME_DOCTOR` key action text. Free: none seen, 0xD93 is the last row. |
@@ -107,6 +107,7 @@ Planned: no feature has claimed an intrinsic yet. When one does, take the first 
 | `config/video/ttf/{enabled,sans,serif}` | runtime-ttf | no, empty, empty | `enabled` yes or no. `sans` and `serif` are optional face path overrides. |
 | `config/audio/soundscape/{enabled,background,volume}` | soundscape | yes, soundscapes, 70 | Only in `sir-soundscape`. Defaults are not "off": see the card. |
 | `config/gameplay/quest_journal_show_all` | quest-journal | no | |
+| `config/gameplay/quest_journal_hints` | quest-journal (journal-hints) | no | Hint 1, Hint 2 and Solution entries in the Quest Journal, from `<PATCH>/quest_hints.txt`. |
 | `config/video/worldmap/{enabled,quest_markers}` | world-map | no, yes | `enabled` is off until a playtest. `quest_markers` hides the markers only. Both keys go in `data/mui_config_keys.txt`. |
 | `config/gameplay/container_view` | dynamic-list-widget | classic | |
 | `config/gameplay/dialogue_style`, `dialogue_text_size`, `dialogue_auto_advance`, `conversation_scale` | modern-dialogue | | |
@@ -153,6 +154,7 @@ Planned: `item_categories` for Black Gate is in the bg flx already. New data fil
 | File | Written by | Rule |
 |---|---|---|
 | `<GAMEDAT>/questlog.txt` | quest-journal | Written only when the game has a `quests.txt`. |
+| `<GAMEDAT>/qhints.txt` | quest-journal (journal-hints) | Revealed journal hints, `id|rank|mask` per line. Written only when at least one hint was revealed; the flex or zip entry is added only when the file exists (no empty placeholder), so a save without reveals is byte-identical. Stock Exult ignores the entry. |
 | `<GAMEDAT>/worldmap.dat` | world-map | Written only when `config/video/worldmap/enabled` is on and something was discovered or pinned. The flex entry is added only when the file exists (no empty placeholder), so a save made with the option off is byte-identical to one without this feature. Stock Exult ignores the entry. |
 | `gamewin.dat` (weather block appended) | weather-in-saves | Written with the existing gamewin data; not written to `initgame.dat`. |
 | `gamewin.dat` (palette mood byte appended after infravision) | mod-palettes | One byte, written only when the mood is non-zero, so a stock save is byte-identical. Stock Exult ignores the trailing byte. |
