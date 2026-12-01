@@ -104,8 +104,20 @@ namespace {
 			return Msg(0xE3D);
 		}
 
-		static auto Hint() {
+		static auto Hints() {
 			return Msg(0xEB0);
+		}
+
+		static auto HintLabel(int tier) {
+			return Msg(unsigned(0xEB3 + tier));    // Hint 1, Hint 2, Solution.
+		}
+
+		static auto ClickToReveal() {
+			return Msg(0xEB6);
+		}
+
+		static auto RevealFirst() {
+			return Msg(0xEB7);
 		}
 		static auto Nothing() {
 			return Msg(0xE3E);
@@ -292,7 +304,9 @@ struct Mui_quest_window::Row {
 	std::string      hay;              // Lower case text the search looks at.
 	int              face     = -1;    // Face shape of the giver, -1 = none.
 	int              cur_step = -1;    // Started quests only.
-	std::string      hint;             // Hint text now, empty = none (option off, no file or no hint).
+	int              hint_rank = -1;    // Stage rank of the hints, -1 = none (option off, no file or no hint).
+	std::string      hint[Quest_hints::tier_total];    // Hint 1, Hint 2, Solution at this stage; empty = none.
+	bool             hint_shown[Quest_hints::tier_total] = {false, false, false};    // Revealed by the player.
 };
 
 namespace {
@@ -415,13 +429,170 @@ namespace {
 }    // namespace
 
 /*
+ *  One hint of the details pane: hidden until the player clicks it (or
+ *  activates it with Enter, Space or the pad), then the text.
+ */
+namespace {
+	class Hint_entry : public Mui_widget {
+	public:
+		Hint_entry(std::string id_, int tier_) : Mui_widget(std::move(id_)), tier(tier_) {
+			focusable = true;
+			visible   = false;
+		}
+
+		int                   tier;
+		std::string           text;
+		bool                  shown  = false;    // Revealed.
+		bool                  locked = false;    // An earlier hint is still hidden.
+		std::function<void()> on_reveal;
+
+		void measure(Mui_painter& p, int avail_w, int& w, int& h) override {
+			w = avail_w;
+			h = p.px(8) * 2 + p.line_height(Mui_font_role::body);
+			if (shown) {
+				const int tw = std::max(1, avail_w - 2 * p.px(10));
+				h += p.px(4) + int(p.font(Mui_font_role::body)->wrap(text, tw).size()) * p.line_height(Mui_font_role::body);
+			}
+		}
+
+		void paint(Mui_painter& p) override {
+			const bool  hot  = is_live() && is_hover() && !shown && !locked;
+			const uint8 bg   = hot ? Mui_theme::blend_index(p.col(Mui_colour::panel), p.col(Mui_colour::accent), 1, 4)
+								   : p.col(Mui_colour::panel);
+			const uint8 ink  = p.col(locked ? Mui_colour::text_dim : Mui_colour::text);
+			const uint8 dim  = p.col(Mui_colour::text_dim);
+			const int   pad  = p.px(10);
+			const int   vpad = p.px(8);
+			const int   lh   = p.line_height(Mui_font_role::body);
+			if (p.get_theme().panel_parchment) {
+				p.fill_rect(rect, bg);
+				p.bevel(rect, std::max(1, p.px(1)), p.col(Mui_colour::frame_light), p.col(Mui_colour::frame_dark));
+			} else {
+				p.rounded_fill(rect, p.px(p.get_theme().metrics.radius), bg);
+			}
+			const std::string label = Strings::HintLabel(tier);
+			p.text_in_idx(
+					label, TileRect(rect.x + pad, rect.y + vpad, rect.w - 2 * pad, lh), Mui_font_role::body, ink, bg,
+					Mui_align::left);
+			if (!shown) {
+				p.text_in_idx(
+						locked ? Strings::RevealFirst() : Strings::ClickToReveal(),
+						TileRect(rect.x + pad, rect.y + vpad, rect.w - 2 * pad, lh), Mui_font_role::small, dim, bg,
+						Mui_align::right);
+			} else {
+				int y = rect.y + vpad + lh + p.px(4);
+				for (const auto& line : p.font(Mui_font_role::body)->wrap(text, std::max(1, rect.w - 2 * pad))) {
+					p.text_in_idx(
+							line, TileRect(rect.x + pad, y, rect.w - 2 * pad, lh), Mui_font_role::body, p.col(Mui_colour::hint), bg,
+							Mui_align::left);
+					y += lh;
+				}
+			}
+			if (is_focus()) {
+				p.focus_ring(rect, p.get_theme().panel_parchment ? 0 : p.px(p.get_theme().metrics.radius));
+			}
+		}
+
+		bool on_mouse_down(int x, int y, int button) override {
+			ignore_unused(x, y);
+			return button == 1;
+		}
+
+		bool on_mouse_up(int x, int y, int button, bool inside) override {
+			ignore_unused(x, y);
+			if (button == 1 && inside) {
+				activate();
+			}
+			return true;
+		}
+
+		bool activate() override {
+			if (!is_live() || shown || locked || !on_reveal) {
+				return false;
+			}
+			auto cb = on_reveal;
+			cb();
+			return true;
+		}
+
+		void on_focus() override {
+			for (Mui_widget* a = parent; a; a = a->parent) {
+				if (auto* sv = dynamic_cast<Mui_scroll_view*>(a)) {
+					sv->ensure_visible(rect);
+					break;
+				}
+			}
+		}
+
+		// For the test driver: hidden, locked or the text.
+		std::string value_text() const override {
+			return shown ? text : locked ? "<locked>" : "<hidden>";
+		}
+	};
+}    // namespace
+
+/*
  *  The details of the selected quest, painted directly.
  */
 
 namespace {
 	class Quest_details : public Mui_widget {
 	public:
-		explicit Quest_details(Mui_quest_window& w) : Mui_widget("quests.details"), owner(w) {}
+		explicit Quest_details(Mui_quest_window& w) : Mui_widget("quests.details"), owner(w) {
+			static const char* ids[] = {"quests.hint1", "quests.hint2", "quests.hint3"};
+			for (int t = 0; t < Quest_hints::tier_total; t++) {
+				hint_w[t]            = std::make_unique<Hint_entry>(ids[t], t);
+				hint_w[t]->parent    = this;
+				hint_w[t]->on_reveal = [this, t] {
+					owner.reveal_hint(t);
+				};
+			}
+		}
+
+		void layout(Mui_painter& p) override {
+			run(p, nullptr, rect.w);    // Places the hint entries.
+		}
+
+		Mui_widget* hit(int x, int y) override {
+			if (!visible || !rect.has_point(x, y)) {
+				return nullptr;
+			}
+			for (auto& h : hint_w) {
+				if (Mui_widget* w = h->hit(x, y)) {
+					return w;
+				}
+			}
+			return this;
+		}
+
+		void collect(std::vector<Mui_widget*>& out) override {
+			if (!visible) {
+				return;
+			}
+			out.push_back(this);
+			for (auto& h : hint_w) {
+				h->collect(out);
+			}
+		}
+
+		Mui_widget* find(const std::string& want) override {
+			if (Mui_widget* w = Mui_widget::find(want)) {
+				return w;
+			}
+			for (auto& h : hint_w) {
+				if (Mui_widget* w = h->find(want)) {
+					return w;
+				}
+			}
+			return nullptr;
+		}
+
+		void attach(Mui_window* w) override {
+			win = w;
+			for (auto& h : hint_w) {
+				h->attach(w);
+			}
+		}
 
 		void measure(Mui_painter& p, int avail_w, int& w, int& h) override {
 			w = avail_w;
@@ -436,6 +607,11 @@ namespace {
 				p.rounded_fill(rect, p.px(p.get_theme().metrics.radius), p.col(Mui_colour::panel_alt));
 			}
 			run(p, &p, rect.w);
+			for (auto& h : hint_w) {
+				if (h->visible) {
+					h->paint(p);
+				}
+			}
 		}
 
 		uint8 surface(const Mui_painter& p) const override {
@@ -449,7 +625,8 @@ namespace {
 		}
 
 	private:
-		Mui_quest_window& owner;
+		Mui_quest_window&           owner;
+		std::unique_ptr<Hint_entry> hint_w[Quest_hints::tier_total];
 
 		// Lay out (and paint when out is set); returns the height.
 		int run(Mui_painter& p, Mui_painter* out, int width) {
@@ -517,10 +694,6 @@ namespace {
 				heading(Strings::CurrentStep());
 				para(r->def->steps[size_t(r->cur_step)].text, Mui_font_role::body, ink, x, w);
 			}
-			if (!r->hint.empty()) {
-				heading(Strings::Hint());
-				para(r->hint, Mui_font_role::body, p.col(Mui_colour::hint), x, w);
-			}
 			const std::string& fin = r->status == Quest_status::completed ? r->def->final_completed
 									 : r->status == Quest_status::failed  ? r->def->final_failed
 																		  : std::string();
@@ -538,6 +711,30 @@ namespace {
 					}
 					para(r->def->steps[size_t(i)].text, Mui_font_role::body, ink, x + ic + p.px(8), w - ic - p.px(8));
 					y += p.px(2);
+				}
+			}
+			// Hints for the stage the quest is in: each hidden until the player reveals it, in order.
+			for (auto& h : hint_w) {
+				h->visible = false;
+			}
+			if (r->hint_rank >= 0) {
+				heading(Strings::Hints());
+				bool prev_open = true;
+				for (int t = 0; t < Quest_hints::tier_total; t++) {
+					if (r->hint[t].empty()) {
+						continue;
+					}
+					Hint_entry& e = *hint_w[t];
+					e.visible     = true;
+					e.text        = r->hint[t];
+					e.shown       = r->hint_shown[t];
+					e.locked      = !e.shown && !prev_open;
+					prev_open     = e.shown;
+					int ew        = 0;
+					int eh        = 0;
+					e.measure(p, w, ew, eh);
+					e.rect = TileRect(x, rect.y + y - (out ? rect.y : 0), w, eh);
+					y += eh + p.px(6);
 				}
 			}
 			y += pad;
@@ -645,8 +842,9 @@ void Mui_quest_window::load_rows() {
 		if (r.status == Quest_status::started) {
 			r.cur_step = d.current_step(log.world());
 		}
-		if (const std::string* h = log.hint_for(d)) {
-			r.hint = *h;
+		r.hint_rank = log.hints_for(d, r.hint);
+		for (int t = 0; t < Quest_hints::tier_total; t++) {
+			r.hint_shown[t] = r.hint_rank >= 0 && !r.hint[t].empty() && log.hint_revealed(d, r.hint_rank, t);
 		}
 		// What the Avatar can read for this state: the search looks at no more.
 		std::string hay = d.title + " " + r.giver + " " + r.region + " " + d.text_for(r.status);
@@ -796,9 +994,33 @@ std::string Mui_quest_window::selected_id() const {
 	return selected;
 }
 
-std::string Mui_quest_window::selected_hint() const {
+std::string Mui_quest_window::selected_hint(int tier) const {
+	// <none> no such hint, <hidden> a hint waiting to be revealed, <locked> an earlier one is still hidden, else its text.
 	const Row* r = selected_row();
-	return r && !r->hint.empty() ? r->hint : std::string("<none>");
+	if (!r || tier < 0 || tier >= Quest_hints::tier_total || r->hint[tier].empty()) {
+		return "<none>";
+	}
+	if (r->hint_shown[tier]) {
+		return r->hint[tier];
+	}
+	const Mui_widget* w = const_cast<Mui_quest_window*>(this)->find(std::string("quests.hint") + char('1' + tier));
+	return w ? w->value_text() : "<hidden>";
+}
+
+void Mui_quest_window::reveal_hint(int tier) {
+	Row* r = const_cast<Row*>(selected_row());
+	if (!r || r->hint_rank < 0 || r->hint[tier].empty() || r->hint_shown[tier]) {
+		return;
+	}
+	Quest_log::get_instance().reveal_hint(*r->def, r->hint_rank, tier);
+	r->hint_shown[tier] = true;
+	relayout();
+	if (details_view) {
+		if (Mui_widget* e = find(std::string("quests.hint") + char('1' + tier))) {
+			details_view->ensure_visible(e->rect);
+		}
+	}
+	set_dirty();
 }
 bool Mui_quest_window::select_by_title(const std::string& title) {
 	for (size_t i = 0; i < shown.size(); i++) {

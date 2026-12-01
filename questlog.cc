@@ -93,6 +93,7 @@ void Quest_log::clear() {
 	defs.clear();
 	state.clear();
 	hints.clear();
+	reveals.clear();
 	hints_tried = false;
 	loaded      = false;
 	legacy_save = false;
@@ -136,6 +137,21 @@ void Quest_log::load() {
 		// No log. A new game is at day 0; a later day means a save made before
 		// the journal, so changes found now have no known day.
 		legacy_save = Game_window::get_instance()->get_clock()->get_day() > 0;
+	}
+	if (U7exists(QUESTHINTSTXT)) {
+		try {
+			auto in = U7open_in(QUESTHINTSTXT, true);
+			if (in) {
+				std::vector<std::string> errors;
+				reveals.read(*in, &errors);
+				for (const std::string& e : errors) {
+					std::cerr << "Quest hints: " << e << std::endl;
+				}
+			}
+		} catch (const std::exception& e) {
+			std::cerr << "Quest hints: cannot read qhints.txt: " << e.what() << std::endl;
+			reveals.clear();
+		}
 	}
 	evaluate();
 	if (std::getenv("EXULT_QUEST_TRACE") != nullptr) {
@@ -209,6 +225,13 @@ void Quest_log::write() {
 	// A header keeps the file non-empty even when nothing is known yet.
 	*out << "# quest journal log: id|state|day|seq\n";
 	state.write(*out);
+	out.reset();    // Close the log before the next file.
+	// Revealed hints: a file only when there is one, so a save without reveals is unchanged.
+	if (!reveals.empty()) {
+		if (auto hout = U7open_out(QUESTHINTSTXT, true)) {
+			reveals.write(*hout);
+		}
+	}
 }
 
 bool Quest_log::hints_enabled() {
@@ -216,9 +239,13 @@ bool Quest_log::hints_enabled() {
 	config->value("config/gameplay/quest_journal_hints", yn, "no");
 	return yn == "yes";
 }
-const std::string* Quest_log::hint_for(const Quest_def& def) {
+
+int Quest_log::hints_for(const Quest_def& def, std::string (&texts)[Quest_hints::tier_total]) {
+	for (auto& t : texts) {
+		t.clear();
+	}
 	if (!available() || !hints_enabled()) {
-		return nullptr;
+		return -1;
 	}
 	if (!hints_tried) {
 		hints_tried = true;
@@ -239,16 +266,31 @@ const std::string* Quest_log::hint_for(const Quest_def& def) {
 		}
 	}
 	if (hints.empty()) {
-		return nullptr;
+		return -1;
 	}
 	const Quest_entry* e    = state.find(def.id);
 	const Quest_status st   = e ? e->state : Quest_status::unknown;
-	int                days = -1;
-	if (e && e->day >= 0) {
-		days = std::max(0, Game_window::get_instance()->get_clock()->get_day() - e->day);
+	const int          step = st == Quest_status::started ? def.current_step(game_world) : -1;
+	const int          rank = Quest_hints::stage_rank(st, step);
+	if (rank < 0) {
+		return -1;
 	}
-	const int step = st == Quest_status::started ? def.current_step(game_world) : -1;
-	return hints.pick(def.id, st, step, days);
+	bool any = false;
+	for (int t = 0; t < Quest_hints::tier_total; t++) {
+		if (const std::string* s = hints.pick(def.id, st, step, t)) {
+			texts[t] = *s;
+			any      = true;
+		}
+	}
+	return any ? rank : -1;
+}
+
+bool Quest_log::hint_revealed(const Quest_def& def, int rank, int tier) const {
+	return reveals.revealed(def.id, rank, tier);
+}
+
+bool Quest_log::reveal_hint(const Quest_def& def, int rank, int tier) {
+	return reveals.reveal(def.id, rank, tier);
 }
 bool Quest_log::show_all() {
 	std::string yn;

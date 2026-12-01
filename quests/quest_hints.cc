@@ -96,9 +96,6 @@ namespace {
 }    // namespace
 void Quest_hints::clear() {
 	blocks.clear();
-	reveal[nudge]     = 0;
-	reveal[direction] = 1;
-	reveal[answer]    = 3;
 }
 bool Quest_hints::has(std::string_view id) const {
 	return std::any_of(blocks.begin(), blocks.end(), [&](const Block& b) {
@@ -223,15 +220,14 @@ int Quest_hints::parse(std::istream& in, const std::string& name, std::vector<st
 			// reveal: DIRECTION_DAYS ANSWER_DAYS
 			std::istringstream ss(value);
 			std::string        a, b, extra;
-			int                d = 0, n = 0;
+			int                d = 0, n = 0;    // Read only to check the line.
 			ss >> a >> b >> extra;
 			if (seen_reveal) {
 				report(lineno, "reveal: repeated");
 			} else if (!parse_count(a, d) || !parse_count(b, n) || !extra.empty() || n < d) {
 				report(lineno, "reveal: expected two day counts, direction then answer (answer not earlier)");
 			} else {
-				reveal[direction] = d;
-				reveal[answer]    = n;
+				// Valid, and ignored: the days no longer gate anything.
 			}
 			seen_reveal = true;
 			continue;
@@ -274,13 +270,20 @@ int Quest_hints::parse(std::istream& in, const std::string& name, std::vector<st
 	finish();
 	return kept;
 }
-const std::string* Quest_hints::pick(std::string_view id, Quest_status status, int cur_step, int days) const {
-	int rank = 0;
+
+int Quest_hints::stage_rank(Quest_status status, int cur_step) {
 	if (status == Quest_status::known) {
-		rank = 0;
-	} else if (status == Quest_status::started) {
-		rank = cur_step >= 0 ? 2 + cur_step : 1;
-	} else {
+		return 0;
+	}
+	if (status == Quest_status::started) {
+		return cur_step >= 0 ? 2 + cur_step : 1;
+	}
+	return -1;
+}
+
+const std::string* Quest_hints::pick(std::string_view id, Quest_status status, int cur_step, int tier) const {
+	const int rank = stage_rank(status, cur_step);
+	if (rank < 0 || tier < 0 || tier >= tier_total) {
 		return nullptr;
 	}
 	const auto it = std::find_if(blocks.begin(), blocks.end(), [&](const Block& b) {
@@ -289,22 +292,85 @@ const std::string* Quest_hints::pick(std::string_view id, Quest_status status, i
 	if (it == blocks.end()) {
 		return nullptr;
 	}
-	int top = nudge;
-	if (days >= 0) {
-		for (int t = direction; t < tier_total; t++) {
-			if (days >= reveal[t]) {
-				top = t;
-			}
-		}
-	}
 	for (int r = rank; r >= 0; r--) {
-		for (int t = top; t >= nudge; t--) {
-			for (const Hint& h : it->hints) {
-				if (h.rank == r && h.tier == t) {
-					return &h.text;
-				}
+		for (const Hint& h : it->hints) {
+			if (h.rank == r && h.tier == tier) {
+				return &h.text;
 			}
 		}
 	}
 	return nullptr;
+}
+
+bool Quest_hint_reveals::revealed(std::string_view id, int rank, int tier) const {
+	if (tier < 0 || tier >= Quest_hints::tier_total) {
+		return false;
+	}
+	return std::any_of(list.begin(), list.end(), [&](const Entry& e) {
+		return e.id == id && e.rank == rank && (e.mask & (1 << tier)) != 0;
+	});
+}
+
+bool Quest_hint_reveals::reveal(std::string_view id, int rank, int tier) {
+	if (tier < 0 || tier >= Quest_hints::tier_total || rank < 0 || revealed(id, rank, tier)) {
+		return false;
+	}
+	for (Entry& e : list) {
+		if (e.id == id && e.rank == rank) {
+			e.mask |= 1 << tier;
+			return true;
+		}
+	}
+	list.push_back({std::string(id), rank, 1 << tier});
+	return true;
+}
+
+void Quest_hint_reveals::write(std::ostream& out) const {
+	out << "# quest journal hints revealed: id|stage rank|mask (1 = Hint 1, 2 = Hint 2, 4 = Solution)\n";
+	for (const Entry& e : list) {
+		out << e.id << '|' << e.rank << '|' << e.mask << '\n';
+	}
+}
+
+int Quest_hint_reveals::read_text(std::string_view text, std::vector<std::string>* errors) {
+	std::istringstream in{std::string(text)};
+	return read(in, errors);
+}
+
+int Quest_hint_reveals::read(std::istream& in, std::vector<std::string>* errors) {
+	list.clear();
+	std::string raw;
+	int         lineno = 0;
+	while (std::getline(in, raw)) {
+		lineno++;
+		if (!raw.empty() && raw.back() == '\r') {
+			raw.pop_back();
+		}
+		const std::string line = trim(raw);
+		if (line.empty() || line[0] == '#') {
+			continue;
+		}
+		const size_t b1 = line.find('|');
+		const size_t b2 = b1 == std::string::npos ? b1 : line.find('|', b1 + 1);
+		std::string  id;
+		int          rank = 0;
+		int          mask = 0;
+		bool         ok   = b2 != std::string::npos;
+		if (ok) {
+			id = trim(line.substr(0, b1));
+			ok = valid_id(id) && parse_count(trim(line.substr(b1 + 1, b2 - b1 - 1)), rank)
+				 && parse_count(trim(line.substr(b2 + 1)), mask) && mask >= 1 && mask <= 7
+				 && std::none_of(list.begin(), list.end(), [&](const Entry& e) {
+						return e.id == id && e.rank == rank;
+					});
+		}
+		if (!ok) {
+			if (errors) {
+				errors->push_back("qhints:" + std::to_string(lineno) + ": bad or repeated line skipped");
+			}
+			continue;
+		}
+		list.push_back({id, rank, mask});
+	}
+	return int(list.size());
 }

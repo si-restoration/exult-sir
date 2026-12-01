@@ -123,6 +123,9 @@ public:
 	// Called when the widget loses keyboard focus.
 	virtual void on_blur() {}
 
+	// Called when the widget gains keyboard focus.
+	virtual void on_focus() {}
+
 	// Gamepad focus (Controller part 2): a widget that uses Up and Down
 	// itself (a tree, a list, a grid), and, for a direction, whether it is
 	// at its edge so the focus should move on to a neighbour instead.

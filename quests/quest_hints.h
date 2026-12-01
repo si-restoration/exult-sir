@@ -19,12 +19,14 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <string>
 #include <string_view>
 #include <vector>
+
 /*
  *  Hints for the Quest Journal, read from <PATCH>/quest_hints.txt (a separate
  *  file, so an engine without hints still loads quests.txt unchanged).
  *
- *      reveal: 1 3                       (optional, once: game days before the
- *                                         direction and the answer tier show)
+ *      reveal: 1 3                       (optional, accepted and ignored: the
+ *                                         earlier day gate; the player reveals
+ *                                         each hint by hand now)
  *      hints hawk_tales
  *        hint: started/nudge     => Hawk likes company.
  *        hint: step:2/direction  => His next tale comes on a later visit.
@@ -32,8 +34,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  *
  *  A stage is 'known', 'started' (no step true yet) or 'step:N' (the Nth step
  *  line of the quest is the current one, as Quest_def::current_step counts).
- *  A tier is 'nudge', 'direction' or 'answer'. No new condition syntax: the
- *  stage follows the conditions already in quests.txt.
+ *  A tier is 'nudge' (Hint 1), 'direction' (Hint 2) or 'answer' (Solution).
+ *  No new condition syntax: the stage follows the conditions already in
+ *  quests.txt.
  *  Pure logic: no game or window types.
  */
 class Quest_hints {
@@ -54,16 +57,14 @@ public:
 	}
 	// True if the file has a block for this quest.
 	bool has(std::string_view id) const;
-	// The hint to show, or null. 'cur_step' is Quest_def::current_step (-1 =
-	// none). Only a known or started quest has hints. 'days' is the whole game
-	// days the quest has been in its state; -1 (not known) shows the nudge only.
-	// The highest revealed tier of the nearest stage that has one wins; a stage
-	// with none falls back to the nearest earlier stage.
-	const std::string* pick(std::string_view id, Quest_status status, int cur_step, int days) const;
-	// Days before a tier is revealed (the nudge is always 0).
-	int reveal_days(int tier) const {
-		return tier <= nudge ? 0 : reveal[tier];
-	}
+	// The stage a quest is in, as a rank: 0 known, 1 started, 1+N step:N;
+	// -1 when it has no hints (not known or started, e.g. completed).
+	static int stage_rank(Quest_status status, int cur_step);
+	// The text of one tier at a stage, or null. 'cur_step' is
+	// Quest_def::current_step (-1 = none). A stage with no text for the tier
+	// falls back to the nearest earlier stage that has one.
+	const std::string* pick(std::string_view id, Quest_status status, int cur_step, int tier) const;
+
 private:
 	struct Hint {
 		int         rank = 0;    // 0 known, 1 started, 1+N step:N.
@@ -75,6 +76,42 @@ private:
 		std::vector<Hint> hints;
 	};
 	std::vector<Block> blocks;
-	int                reveal[tier_total] = {0, 1, 3};
+};
+
+/*
+ *  Which hints the player has revealed: per quest, stage rank and tier. Saved
+ *  in <GAMEDAT>/qhints.txt, one line "id|rank|mask" (bit 0 = Hint 1, bit 1 =
+ *  Hint 2, bit 2 = Solution), written only when something was revealed. A new
+ *  stage has a new rank, so its hints start hidden.
+ *  Pure logic: no game or window types.
+ */
+class Quest_hint_reveals {
+public:
+	bool revealed(std::string_view id, int rank, int tier) const;
+	// Mark a hint revealed. Returns false if it was already.
+	bool reveal(std::string_view id, int rank, int tier);
+
+	bool empty() const {
+		return list.empty();
+	}
+
+	void clear() {
+		list.clear();
+	}
+
+	void write(std::ostream& out) const;
+	// Replace the set with the file's content. Blank and '#' lines are ignored;
+	// bad lines are skipped and reported in 'errors' if given.
+	int read(std::istream& in, std::vector<std::string>* errors = nullptr);
+	int read_text(std::string_view text, std::vector<std::string>* errors = nullptr);
+
+private:
+	struct Entry {
+		std::string id;
+		int         rank = 0;
+		int         mask = 0;
+	};
+
+	std::vector<Entry> list;
 };
 #endif

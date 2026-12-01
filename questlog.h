@@ -47,11 +47,16 @@ public:
 
 	// config/gameplay/quest_journal_hints (missing = no).
 	static bool hints_enabled();
-	// The hint for a quest as it stands now, or null: the option is off, there
-	// is no <PATCH>/quest_hints.txt, the quest has none, or it is not known or
-	// started. <PATCH>/quest_hints.txt is read on the first call with the
-	// option on, never before and never with it off.
-	const std::string* hint_for(const Quest_def& def);
+	// The hint texts of a quest for the stage it is in now, by tier (empty = none).
+	// Returns the stage rank (Quest_hints::stage_rank), or -1 with all texts
+	// empty: the option is off, there is no <PATCH>/quest_hints.txt, the quest
+	// has none or is not known or started. quest_hints.txt is read on the first
+	// call with the option on, never before and never with it off.
+	int hints_for(const Quest_def& def, std::string (&texts)[Quest_hints::tier_total]);
+	// Whether the player revealed a tier at a stage, and reveal it (false if it
+	// already was). Saved in <GAMEDAT>/qhints.txt, only when something was.
+	bool              hint_revealed(const Quest_def& def, int rank, int tier) const;
+	bool              reveal_hint(const Quest_def& def, int rank, int tier);
 	const Quest_defs& get_defs() const {
 		return defs;
 	}
@@ -68,6 +73,7 @@ private:
 	Quest_defs  defs;
 	Quest_state state;
 	Quest_hints hints;
+	Quest_hint_reveals reveals;
 	bool        hints_tried = false;    // quest_hints.txt was looked for.
 	bool        loaded = false;
 	// A save from before the journal: derive states but leave the day blank.
