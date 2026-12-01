@@ -1,0 +1,18 @@
+# mod: uic
+# timeout: 120
+# Run by tests/sir/paperdoll_layout_test.sh with the patch gump_info.txt it writes: a good row (slot 3's
+# tile cell, slot 6's drop spot) replaces the bundled one, an unknown position set and a bad stats field
+# are ignored, a repeated stats field is listed once, an added blocked ring is blocked, and the rest of
+# the bundled rows stay.
+wait 1500
+inv-pd expect-slot 3 4 6 6
+inv-pd expect-slot 6 0 55 66
+inv-pd expect-slot 6 1 84 105
+inv-pd expect-slot 5 1 80 80
+inv-pd expect-slot 5 4 6 0
+inv-pd expect-stats 2,0,3
+inv-pd expect-blocked 887 0 yes
+inv-pd expect-blocked 887 1 yes
+inv-pd expect-blocked 296 2 yes
+inv-pd expect-blocked 297 0 no
+quit

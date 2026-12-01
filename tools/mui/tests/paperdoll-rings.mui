@@ -1,0 +1,85 @@
+# mod: uic
+# timeout: 300
+# Extra ring slots (feature/paperdolls): the model and the save sidecar. A worn extra ring stays in
+# the pack, so the save file is the stock one. Eight plain rings go to the Avatar: the first four fill
+# the stock ring and hand spots, four stay in the pack. With 4 ring slots two of those are worn in the extra slots.
+#   1. rings that stock usecode watches (Serpent Ring 887/1, Invisibility 296) are refused, a ring
+#      already worn in a slot is refused, a fifth extra slot does not exist;
+#   2. save with 4 slots: paperdoll.dat exists; load with 4 slots: both rings tagged again, the pack
+#      still holds all four; load with 2 slots: nothing tagged, pack unchanged, no file rewritten;
+#   3. an old save (made with 2 slots, no paperdoll.dat) loads with the fingers as they were;
+#   4. with 2 slots no sidecar is ever written.
+# paperdoll-stock-load.mui then loads save 1 in a build without the feature (run.sh with EXULT_BIN).
+wait 1500
+pause-world on
+inv-gump free-avatar
+inv-clear 0
+inv-new r1 887 0 1 npc:0
+inv-new r2 887 0 1 npc:0
+inv-new r3 887 0 1 npc:0
+inv-new r4 887 0 1 npc:0
+inv-new r5 887 0 1 npc:0
+inv-new r6 887 0 1 npc:0
+inv-new r7 887 0 1 npc:0
+inv-new r8 887 0 1 npc:0
+inv-new serp 887 1 1 npc:0
+inv-new invis 296 0 1 npc:0
+inv-pd expect-pack npc:0 887 0 4
+# ===== 2 slots (stock): nothing can be worn in an extra slot, no sidecar
+inv-pd slots 2
+inv-pd expect-refused r5 0 npc:0
+inv-pd expect-tagged npc:0 0
+save-game 3 Old save, two ring slots
+inv-pd expect-sidecar no
+# ===== 4 slots
+inv-pd slots 4
+inv-pd expect-refused serp 0 npc:0
+inv-pd expect-refused invis 0 npc:0
+inv-pd expect-refused r1 0 npc:0
+inv-pd wear r5 0 npc:0
+inv-pd expect-refused r5 1 npc:0
+inv-pd wear r6 1 npc:0
+inv-pd expect-refused r7 2 npc:0
+inv-pd expect-refused r7 -1 npc:0
+inv-pd expect-ring npc:0 0 r5
+inv-pd expect-ring npc:0 1 r6
+inv-pd expect-tagged npc:0 2
+inv-pd expect-pack npc:0 887 0 4
+save-game 1 Four ring slots
+inv-pd expect-sidecar yes
+# the same game state with the tags dropped: the stock files must be byte for byte the same
+inv-pd slots 2
+save-game 2 Same state, tags dropped
+inv-pd expect-sidecar no
+inv-pd slots 4
+inv-pd wear r5 0 npc:0
+inv-pd wear r6 1 npc:0
+# ===== load with 4 slots: the same two rings are worn, the pack still holds them
+restore-game 1
+inv-pd expect-sidecar yes
+inv-pd expect-tagged npc:0 2
+inv-pd expect-ring-shape npc:0 0 887 0
+inv-pd expect-ring-shape npc:0 1 887 0
+inv-pd expect-ring-shape npc:0 2 -1 0
+inv-pd expect-pack npc:0 887 0 4
+# ===== load with 2 slots: the rings are plain pack items again and nothing is lost
+inv-pd slots 2
+inv-pd expect-tagged npc:0 0
+restore-game 1
+inv-pd expect-tagged npc:0 0
+inv-pd expect-pack npc:0 887 0 4
+inv-pd expect-pack npc:0 887 1 1
+inv-pd expect-pack npc:0 296 0 1
+save-game 4 Back to two slots
+inv-pd expect-sidecar no
+# ===== an old save loads with 4 slots: rings on the fingers as they were, no tags, no stale file
+inv-pd slots 4
+restore-game 3
+inv-pd expect-sidecar no
+inv-pd expect-tagged npc:0 0
+inv-pd expect-pack npc:0 887 0 4
+# ===== a save made with 4 slots but no ring worn in an extra slot writes no sidecar
+save-game 5 Four slots, none worn
+inv-pd expect-sidecar no
+inv-pd slots 2
+quit

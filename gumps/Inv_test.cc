@@ -39,10 +39,13 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "chunks.h"
 #include "contain.h"
 #include "exult.h"
+#include "files/utils.h"
 #include "flags.h"
+#include "fnames.h"
 #include "game.h"
 #include "gamemap.h"
 #include "gamewin.h"
+#include "gumpinf.h"
 #include "misc_buttons.h"
 #include "mouse.h"
 #include "party.h"
@@ -1515,6 +1518,137 @@ namespace {
 			fail("unknown subcommand");
 		}
 	}
+
+	// How many pack items of a shape and frame an actor carries (readied ones do not count).
+	int pack_count(Actor* npc, int shape, int frame) {
+		Game_object_vector items;
+		npc->get_objects(items, shape, c_any_qual, frame);
+		int n = 0;
+		for (Game_object* obj : items) {
+			n += npc->find_readied(obj) < 0 ? 1 : 0;
+		}
+		return n;
+	}
+
+	int tagged_count(Actor* npc) {
+		int n = 0;
+		for (int i = 0; i < npc->extra_ring_count(); i++) {
+			n += npc->extra_ring(i) != nullptr ? 1 : 0;
+		}
+		return n;
+	}
+
+	// inv-pd SUB ...: the paperdoll's ring slots and its screen.
+	void paperdoll_command(const std::string& rest) {
+		std::istringstream args(rest);
+		std::string        sub;
+		args >> sub;
+		if (sub == "slots") {
+			// slots N: the ring slot count (as the Options row sets it).
+			int n = 2;
+			args >> n;
+			Actor::set_ring_slots(n);
+			config->set("config/gameplay/paperdoll/ring_slots", n, false);
+		} else if (sub == "wear" || sub == "expect-refused") {
+			// wear LABEL SLOT npc:N / expect-refused LABEL SLOT npc:N
+			std::string label;
+			std::string who;
+			int         slot = 0;
+			args >> label >> slot >> who;
+			Actor*       npc = member_of(who);
+			Game_object* obj = labelled(label);
+			const bool   ok  = npc && obj && npc->wear_extra_ring(obj, slot);
+			report(sub == "wear" ? ok : !ok, "inv-pd " + rest, ok ? "worn" : "refused");
+		} else if (sub == "unwear") {
+			std::string who;
+			int         slot = 0;
+			args >> slot >> who;
+			if (Actor* npc = member_of(who)) {
+				npc->unwear_extra_ring(slot);
+			}
+		} else if (sub == "expect-ring") {
+			// expect-ring npc:N SLOT LABEL|none
+			std::string who;
+			std::string label;
+			int         slot = 0;
+			args >> who >> slot >> label;
+			Actor*       npc = member_of(who);
+			Game_object* got = npc ? npc->extra_ring(slot) : nullptr;
+			report(label == "none" ? got == nullptr : (got != nullptr && got == labelled(label)), "inv-pd " + rest,
+				   got ? std::to_string(got->get_shapenum()) + "/" + std::to_string(got->get_framenum()) : "none");
+		} else if (sub == "expect-ring-shape") {
+			// expect-ring-shape npc:N SLOT SHAPE FRAME (SHAPE -1: none); works after a load, when labels are stale
+			std::string who;
+			int         slot  = 0;
+			int         shape = -1;
+			int         frame = -1;
+			args >> who >> slot >> shape >> frame;
+			Actor*       npc = member_of(who);
+			Game_object* got = npc ? npc->extra_ring(slot) : nullptr;
+			const bool   ok  = shape < 0 ? got == nullptr : (got && got->get_shapenum() == shape && got->get_framenum() == frame);
+			report(ok, "inv-pd " + rest,
+				   got ? std::to_string(got->get_shapenum()) + "/" + std::to_string(got->get_framenum()) : "none");
+		} else if (sub == "expect-tagged") {
+			std::string who;
+			int         want = 0;
+			args >> who >> want;
+			Actor*    npc = member_of(who);
+			const int got = npc ? tagged_count(npc) : -1;
+			report(got == want, "inv-pd " + rest, std::to_string(got));
+		} else if (sub == "expect-pack") {
+			// expect-pack npc:N SHAPE FRAME COUNT: items of that kind in the pack (not readied)
+			std::string who;
+			int         shape = 0;
+			int         frame = 0;
+			int         want  = 0;
+			args >> who >> shape >> frame >> want;
+			Actor*    npc = member_of(who);
+			const int got = npc ? pack_count(npc, shape, frame) : -1;
+			report(got == want, "inv-pd " + rest, std::to_string(got));
+		} else if (sub == "expect-sidecar") {
+			std::string want;
+			args >> want;
+			const bool have = U7exists(GAMEDAT_PAPERDOLL);
+			report(have == (want == "yes"), "inv-pd sidecar " + want, have ? "present" : "absent");
+		} else if (sub == "expect-slot") {
+			// expect-slot SPOT SET X Y (X Y = none: the row is not there)
+			int         spot = 0;
+			int         set  = 0;
+			std::string xs;
+			std::string ys;
+			args >> spot >> set >> xs >> ys;
+			const Paperdoll_slot_info* info = Gump_info::get_paperdoll_slot(spot);
+			const bool                 have = info && set >= 0 && set < Paperdoll_slot_info::set_count && info->pos[set].valid;
+			bool                       ok   = false;
+			if (xs == "none") {
+				ok = !have;
+			} else {
+				ok = have && info->pos[set].x == std::atoi(xs.c_str()) && info->pos[set].y == std::atoi(ys.c_str());
+			}
+			report(ok, "inv-pd " + rest, have ? std::to_string(info->pos[set].x) + "," + std::to_string(info->pos[set].y) : "none");
+		} else if (sub == "expect-stats") {
+			// expect-stats F,F,...: the stats strip fields in order
+			std::string want;
+			args >> want;
+			std::string got;
+			for (const int f : Gump_info::get_paperdoll_stats_fields()) {
+				got += (got.empty() ? "" : ",") + std::to_string(f);
+			}
+			report(got == want, "inv-pd " + rest, got);
+		} else if (sub == "expect-blocked") {
+			// expect-blocked SHAPE FRAME yes|no
+			int         shape = 0;
+			int         frame = 0;
+			std::string want;
+			args >> shape >> frame >> want;
+			const bool got = Gump_info::is_paperdoll_ring_blocked(shape, frame);
+			report(got == (want == "yes"), "inv-pd " + rest, got ? "yes" : "no");
+		} else if (sub == "write-sidecar") {
+			Actor::write_ring_sidecar();
+		} else {
+			report(false, "inv-pd " + rest, "unknown subcommand");
+		}
+	}
 }    // namespace
 
 Gump* Inv_test::gump_of(const std::string& spec) {
@@ -1722,6 +1856,8 @@ bool Inv_test::run(const std::string& cmd, const std::string& rest) {
 		expect_first(rest);
 	} else if (cmd == "inv-gump") {
 		gump_command(rest);
+	} else if (cmd == "inv-pd") {
+		paperdoll_command(rest);
 	} else if (cmd == "inv-expect-quantity") {
 		// inv-expect-quantity LABEL N
 		std::string label;
