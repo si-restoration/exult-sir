@@ -40,6 +40,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Tts.h"
 #include "UIOptions_gump.h"
 #include "VideoOptions_gump.h"
+#include "actors.h"
 #include "effects.h"
 #include "gamewin.h"
 #include "ibuf8.h"
@@ -298,6 +299,11 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 			}
 			return config_row(id, label, help, key, Apply::now, std::move(labels), std::move(values), def);
 		};
+		// The modern paperdoll (feature/paperdolls): its style and the number of ring slots. Classic and 2 are stock.
+		rows.push_back(config_row(
+				"paperdoll_style", 0xF00, 0xF01, "config/gameplay/paperdoll/style", Apply::now, {msg(0xF04), msg(0xF05)},
+				{"classic", "themed"}, "classic"));
+		rows.push_back(count("ring_slots", 0xF02, 0xF03, "config/gameplay/paperdoll/ring_slots", 2, 6, 1, "2"));
 		rows.push_back(on_off("shaded_light", 0xD95, 0xD96, "config/video/shaded_light/enabled", Apply::restart, "no"));
 		rows.push_back(percent("shaded_brightness", 0xD97, 0xD98, "config/video/shaded_light/brightness", 0, 200, 10));
 		rows.push_back(percent("shaded_radius", 0xD99, 0xD9A, "config/video/shaded_light/radius", 50, 200, 10));
@@ -499,7 +505,7 @@ const std::vector<Mui_options_model::Group>& Mui_options_model::tree() {
 		{"screen", 0x104C, "", {}},
 		{"screen/hud", 0x1062, "screen", {"display/status_bars", "display/shortcut_bar", "display/outline",
 			"display/hide_missing", "display/text_bg"}},
-		{"screen/look", 0x1063, "screen", {"display/smooth_scrolling", "display/paperdolls", "display/fonts",
+		{"screen/look", 0x1063, "screen", {"display/smooth_scrolling", "display/paperdolls", "display/paperdoll_style", "display/ring_slots", "display/fonts",
 			"display/language"}},
 		{"shortcutbar", 0xEC0, "", {}},
 		{"shortcutbar/bar", 0xEC1, "shortcutbar", {"display/sb_custom", "display/sb_quick", "display/sb_place"}},
@@ -1061,6 +1067,11 @@ bool Mui_options_model::apply_config_rows() {
 			}
 		}
 		shaded |= r.keys.rfind("config/video/shaded_light/", 0) == 0;
+		if (r.keys == "config/gameplay/paperdoll/ring_slots") {
+			// Takes effect at once: extra ring tiles of an open paperdoll appear or go.
+			Actor::set_ring_slots(std::atoi(r.config_values[size_t(it->second)].c_str()));
+			Game_window::get_instance()->set_all_dirty();
+		}
 	}
 	config_pending.clear();
 	return shaded;
