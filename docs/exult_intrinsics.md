@@ -5894,3 +5894,29 @@ resurrect
 ```
 
 Exult only. If the actor is the **body of** a dead NPC, the NPC is resurrected. All items in the body are transferred over to the NPC.
+
+## World map intrinsics
+Exult only (SIR Edition, provisional ids). They uncover parts of the world map's fog (`docs/world_map.md`), for example when an oracle shows the Avatar the land. Each has no effect and returns 0 while `config/video/worldmap/enabled` is off.
+| Intrinsic | BG | SI | SI beta |
+| --- | --- | --- | --- |
+| `UI_world_map_reveal_area` | `0xf6` | `0xf7` | `0xf6` |
+| `UI_world_map_reveal_place` | `0xf7` | `0xf8` | `0xf7` |
+| `UI_world_map_reveal_marks` | `0xf8` | `0xf9` | `0xf8` |
+
+### UI_world_map_reveal_area
+```usecode
+var count = UI_world_map_reveal_area(map, x0, y0, x1, y1);
+```
+Uncovers every chunk the tile rectangle touches on map `map` (corners in any order, clamped to the map). Returns the number of chunks newly uncovered.
+
+### UI_world_map_reveal_place
+```usecode
+var found = UI_world_map_reveal_place("Fawn");
+```
+Marks the named place of `quest_places.txt` (a `region` row) as visited, so its name shows on the map, and uncovers its rectangle. Returns 1 if the place exists, 0 if not.
+
+### UI_world_map_reveal_marks
+```usecode
+var count = UI_world_map_reveal_marks();
+```
+Uncovers the land within 3 chunks of every quest marker that is showing (the markers themselves already follow the journal's rule). Returns the number of chunks newly uncovered.

@@ -432,6 +432,9 @@ class Usecode_internal : public Usecode_machine {
 	USECODE_INTRINSIC_DECL(doctor_find_items, 1);
 	USECODE_INTRINSIC_DECL(doctor_dump, 1);
 	USECODE_INTRINSIC_DECL(doctor_checkup, 0);
+	USECODE_INTRINSIC_DECL(world_map_reveal_area, 5);
+	USECODE_INTRINSIC_DECL(world_map_reveal_place, 1);
+	USECODE_INTRINSIC_DECL(world_map_reveal_marks, 0);
 
 	/*
 	 *  Other private methods:

@@ -276,9 +276,9 @@ USECODE_INTRINSIC_PTR(get_random),                               // 0x00
 		USECODE_INTRINSIC_PTR(doctor_find_items),         // 0xf4 (Exult, provisional)
 		USECODE_INTRINSIC_PTR(doctor_dump),               // 0xf5 (Exult, provisional)
 		USECODE_INTRINSIC_PTR(doctor_checkup),            // 0xf6 (Exult, provisional)
-		USECODE_INTRINSIC_PTR(UNKNOWN),                   // 0xf7
-		USECODE_INTRINSIC_PTR(UNKNOWN),                   // 0xf8
-		USECODE_INTRINSIC_PTR(UNKNOWN),                   // 0xf9
+		USECODE_INTRINSIC_PTR(world_map_reveal_area),     // 0xf7 (Exult, provisional)
+		USECODE_INTRINSIC_PTR(world_map_reveal_place),    // 0xf8 (Exult, provisional)
+		USECODE_INTRINSIC_PTR(world_map_reveal_marks),    // 0xf9 (Exult, provisional)
 		USECODE_INTRINSIC_PTR(UNKNOWN),                   // 0xfa
 		USECODE_INTRINSIC_PTR(UNKNOWN),                   // 0xfb
 		USECODE_INTRINSIC_PTR(UNKNOWN),                   // 0xfc

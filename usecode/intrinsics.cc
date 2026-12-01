@@ -77,6 +77,7 @@
 #include "useval.h"
 #include "utils.h"
 #include "virstone.h"
+#include "worldmap.h"
 
 #include <algorithm>
 #include <array>
@@ -3001,6 +3002,28 @@ USECODE_INTRINSIC(doctor_checkup) {
 	return result;
 }
 
+/*
+ *  World map (Exult, provisional slots; see docs/world_map.md). No effect
+ *  while config/video/worldmap/enabled is off: each returns 0.
+ */
+USECODE_INTRINSIC(world_map_reveal_area) {
+	// world_map_reveal_area(map, x0, y0, x1, y1): chunks newly revealed.
+	return Usecode_value(World_map::get().reveal_area(
+			parms[0].get_int_value(), parms[1].get_int_value(), parms[2].get_int_value(), parms[3].get_int_value(),
+			parms[4].get_int_value()));
+}
+
+USECODE_INTRINSIC(world_map_reveal_place) {
+	// world_map_reveal_place(name): 1 if the place exists (visited and revealed), else 0.
+	const char* name = doctor_string_parm(parms[0]);
+	return Usecode_value(name != nullptr ? World_map::get().reveal_place(name) : 0);
+}
+
+USECODE_INTRINSIC(world_map_reveal_marks) {
+	// world_map_reveal_marks(): chunks newly revealed round every quest marker showing.
+	ignore_unused_variable_warning(parms);
+	return Usecode_value(World_map::get().reveal_quests());
+}
 USECODE_INTRINSIC(run_endgame) {
 	Audio::get_ptr()->stop_sound_effects();
 	game->end_game(parms[0].get_int_value() != 0, true);
