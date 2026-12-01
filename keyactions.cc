@@ -58,6 +58,10 @@
 #include "shadedlight.h"
 #include "ucmachine.h"
 #include "version.h"
+#include "worldmap.h"
+
+#include <cstring>
+#include <string>
 
 namespace {
 	class Strings {
@@ -242,6 +246,41 @@ void ActionQuestJournal(const int* params) {
 	if (Quest_log::get_instance().available()) {
 		Game_window::get_instance()->get_effects()->center_text(get_text_msg(0xE97 - msg_file_start));
 	}
+}
+
+// A message of exultmsg.txt with %1 replaced, or the English when it is missing.
+static std::string world_map_text(int id, const char* english, const std::string& arg = {}) {
+	const char* t = get_text_msg(unsigned(id) - unsigned(msg_file_start));
+	std::string s = t && *t && std::strcmp(t, "Missing String") != 0 ? t : english;
+	const auto  p = s.find("%1");
+	if (p != std::string::npos) {
+		s.replace(p, 2, arg);
+	}
+	return s;
+}
+
+// The world map (docs/world_map.md). Does nothing while it is off.
+void ActionWorldMap(const int* params) {
+	ignore_unused_variable_warning(params);
+	Mui::open_world_map();
+}
+
+// Drop a pin at the Avatar, named after the place it is in.
+void ActionWorldMapPin(const int* params) {
+	ignore_unused_variable_warning(params);
+	World_map& wm = World_map::get();
+	wm.refresh_config();
+	Game_window* gwin = Game_window::get_instance();
+	Actor*       av   = gwin->get_main_actor();
+	if (!World_map::enabled() || !av) {
+		return;
+	}
+	const Tile_coord  t     = av->get_tile();
+	const Region_row* here  = wm.place_at(av->get_map_num(), t.tx, t.ty);
+	const std::string label = here ? here->name : world_map_text(0x11DB, "Pin %1", std::to_string(wm.store().pins().size() + 1));
+	const std::string shown = wm.add_pin(av->get_map_num(), t.tx, t.ty, label) ? world_map_text(0x11DE, "Pinned: %1", label)
+																			   : world_map_text(0x11DC, "Too many pins");
+	gwin->get_effects()->center_text(shown.c_str());
 }
 //  { ActionScreenshot, 0, "Take screenshot", normal_keys, NONE },
 void ActionScreenshot(const int* params) {

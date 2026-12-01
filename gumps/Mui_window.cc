@@ -435,7 +435,7 @@ void Mui_window::layout_all() {
 	Mui_painter p(buf, *theme_ptr, scale);
 	const auto& m      = theme_ptr->metrics;
 	const bool  stone  = theme_ptr->bevelled();
-	const int   margin = p.px(16);
+	const int   margin = fills_display() ? 0 : p.px(16);
 	float       wref;
 	float       href;
 	preferred_size(wref, href);

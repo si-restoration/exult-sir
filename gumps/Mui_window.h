@@ -384,6 +384,12 @@ protected:
 		w = main_w_ref;
 		h = main_h_ref;
 	}
+
+	// True for a window that takes the whole display (the world map): no
+	// margin is kept free at the display edges.
+	virtual bool fills_display() const {
+		return false;
+	}
 	// Hint shown in the help line when nothing is hovered or focused.
 	virtual std::string default_help() const;
 	// Small dialogs have no help line.

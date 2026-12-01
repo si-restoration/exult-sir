@@ -70,6 +70,7 @@
 #include "ucscriptop.h"
 #include "usefuns.h"
 #include "weaponinf.h"
+#include "worldmap.h"
 
 #include <algorithm> /* swap. */
 #include <cstdlib>
@@ -4842,6 +4843,9 @@ void Main_actor::switched_chunks(
 
 	// If change in Superchunk number, apply Old Style caching emulation
 	gwin->emulate_cache(olist, nlist);
+	// The world map reveals round the Avatar (returns at once when it is off).
+	const Tile_coord at = get_tile();
+	World_map::get().on_move(nlist->get_map()->get_num(), at.tx, at.ty);
 }
 
 /*

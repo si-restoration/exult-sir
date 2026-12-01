@@ -153,6 +153,7 @@
 #define NOTEBOOKXML "<GAMEDAT>/notebook.xml"
 #define QUESTLOGTXT "<GAMEDAT>/questlog.txt"
 #define GAMEDAT_SHORTCUTBAR "<GAMEDAT>/shortcutbar.dat"
+#define GAMEDAT_WORLDMAP    "<GAMEDAT>/worldmap.dat"
 
 #define TEXTMSGS       "<STATIC>/textmsg.txt"
 #define PATCH_TEXTMSGS "<PATCH>/textmsg.txt"
@@ -190,6 +191,7 @@
 #define GLOBAL_FLAGS       "global_flags.txt"
 #define PATCH_GLOBAL_FLAGS "<PATCH>/global_flags.txt"
 #define PATCH_QUESTS       "<PATCH>/quests.txt"
+#define PATCH_QUEST_PLACES    "<PATCH>/quest_places.txt"
 #define DOCTOR_RULES       "doctor_rules.txt"
 #define PATCH_DOCTOR_RULES "<PATCH>/doctor_rules.txt"
 #define ITEM_CATEGORIES       "item_categories.txt"

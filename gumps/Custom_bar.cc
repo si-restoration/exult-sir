@@ -1030,7 +1030,10 @@ bool Custom_bar::click_button(int index) {
 		return false;
 	}
 	leave_focus();
-	dispatch(b.action, b.activate_shape);
+	// The map item opens the world map when it is on; otherwise its stock action runs.
+	if (b.id != "map" || !Mui::open_world_map()) {
+		dispatch(b.action, b.activate_shape);
+	}
 	has_changed = true;
 	return true;
 }

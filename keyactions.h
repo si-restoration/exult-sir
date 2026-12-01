@@ -31,6 +31,8 @@ void ActionCloseOrMenu(const int* params);
 void ActionMenuGump(const int* params);
 void ActionMenuStyle(const int* params);
 void ActionQuestJournal(const int* params);
+void ActionWorldMap(const int* params);
+void ActionWorldMapPin(const int* params);
 void ActionOldFileGump(const int* params);
 
 void ActionScreenshot(const int* params);

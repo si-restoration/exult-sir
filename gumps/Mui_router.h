@@ -45,6 +45,10 @@ namespace Mui {
 	// The Quest Journal. False in the classic style or when no quest file
 	// is loaded (Quest_log::available()), so the caller can say why.
 	bool open_quest_journal();
+	// The world map (docs/world_map.md). False when config/video/worldmap/enabled
+	// is off or no game is loaded, so the caller keeps its stock action. Opens
+	// in every menu style; Classic uses the Modern theme, as the game doctor does.
+	bool open_world_map();
 	bool open_cheats();
 	// The cheat window on a game doctor section (e.g. "doctor_checkup") in
 	// any menu style; classic uses the Modern theme. Needs cheats on.

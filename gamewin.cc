@@ -88,6 +88,7 @@
 #include "utils.h"
 #include "version.h"
 #include "virstone.h"
+#include "worldmap.h"
 
 #include <algorithm>
 #include <cstdarg>
@@ -963,6 +964,7 @@ void Game_window::clear_world(bool restoremapedit) {
 	Monster_actor::delete_all();    // To be safe, del. any still around.
 	Notebook_gump::clear();
 	Quest_log::get_instance().clear();
+	World_map::get().clear();
 	Custom_bar::slot_store().clear_all();
 	main_actor   = nullptr;
 	camera_actor = nullptr;
@@ -1444,6 +1446,7 @@ void Game_window::write(bool nopaint) {
 	usecode->write();          // Usecode.dat (party, global flags).
 	Notebook_gump::write();    // Write out journal.
 	Quest_log::get_instance().write();    // Quest journal state (if the game has quests).
+	World_map::get().write();             // Explored areas and pins (only when the world map is on).
 	Custom_bar::save_slots();             // Quick slots (only when the custom shortcut bar is on and a slot is set).
 	write_gwin();              // Write our data.
 	write_saveinfo(!nopaint);
@@ -2936,6 +2939,7 @@ void Game_window::setup_game(bool map_editing) {
 
 	usecode->read();    // Read the usecode flags
 	Quest_log::get_instance().load();    // Needs the flags and statics.
+	World_map::get().load();             // After the quests: markers need their state.
 	Custom_bar::load_slots();            // Quick slots; none without a shortcutbar.dat.
 	cycle_load_palette();
 
