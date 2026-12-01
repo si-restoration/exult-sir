@@ -229,7 +229,7 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		using G = GameEngineOptions_gump;
 		rows    = {
 				row("autonotes", G::id_allow_autonotes, 0x62A, 0xC55, "config/gameplay/allow_autonotes"),
-				row("gumps_pause", G::id_gumps_pause, 0x62B, 0xC56, "config/gameplay/gumps_dont_pause_game"),
+				row("gumps_pause", G::id_gumps_pause, 0x11C0, 0x11C1, "config/gameplay/gumps_dont_pause_game"),
 				row("alternate_drop", G::id_alternate_drop, 0x62C, 0xC57, "config/gameplay/alternate_drop"),
 				row("speed", G::id_frames, 0x62D, 0xC58, "config/video/fps"),
 				row("show_hits", G::id_show_hits, 0x62E, 0xC59, "config/gameplay/combat/show_hits"),

@@ -92,6 +92,16 @@ inv-gump close
 wait 2000
 expect-clock-advanced
 pause-world on
+# ===== The themed Options row of the option reads "Pause while windows are open"
+open options
+wait 400
+click options.search
+wait 100
+type Pause while windows
+wait 300
+expect-has options.result.engine.gumps_pause
+close
+wait 300
 # ===== Classic (no menu style): the themed journal does not open, so nothing is live
 style none
 pause-gumps off

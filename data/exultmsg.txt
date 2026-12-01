@@ -1977,3 +1977,6 @@
 0xEF2:Abacus
 0xEF3:Jawbone
 0xEF4:(none)
+# Live windows (feature/live-windows), block 0x11C0-0x11CF: themed Options label of gumps_dont_pause_game
+0x11C0:Pause while windows are open
+0x11C1:With this on, the game stops while the Inventory, Journal and containers are open. Turn it off to keep playing with them open.
