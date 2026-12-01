@@ -92,6 +92,8 @@ fi
 FAILED=0
 run_one() {	# script mod
 	cp "$RUN/exult.cfg" "$RUN/exult.run.cfg"
+	# Revealed hints are kept in gamedat and a new game does not clear them: start every script without any.
+	rm -f "$RUN/gamedat/qhints.txt"
 	echo "== $1 ${STYLE:+($STYLE $SIZE)}"
 	# A long script may say "# timeout: SECONDS" (the default is 120).
 	LIMIT=$(sed -n 's/^# timeout: *\([0-9]*\).*/\1/p' "$1" | head -1)
