@@ -912,6 +912,9 @@ bool Custom_bar::begin_move() {
 	}
 	if (!focused) {
 		enter_focus();
+	} else {
+		// A window opened since the bar took the keyboard (a live window does): take it back.
+		gumpman->set_kbd_focus(this);
 	}
 	moving       = true;
 	move_place   = place;
