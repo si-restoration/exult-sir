@@ -22,10 +22,6 @@
 #	include <config.h>
 #endif
 
-#include <algorithm>
-#include <chrono>
-#include <iostream>
-#include <vector>
 #include "Gump_manager.h"
 
 #include "Actor_gump.h"
@@ -40,6 +36,7 @@
 #include "Gump_skin.h"
 #include "Inventory_gump.h"
 #include "Jawbone_gump.h"
+#include "Mui_paperdoll.h"
 #include "Notebook_gump.h"
 #include "Paperdoll_gump.h"
 #include "Scroll_gump.h"
@@ -61,7 +58,10 @@
 #include "touchui.h"
 #include "ucmachine.h"
 
+#include <algorithm>
+#include <chrono>
 #include <iostream>
+#include <vector>
 
 // Gamepad window actions (Controller part 2).
 #include "Controller.h"
@@ -759,7 +759,12 @@ void Gump_manager::add_gump(
 	if (obj) {
 		Actor* npc = obj->as_actor();
 		if (npc && paperdoll) {
-			new_gump = new Paperdoll_gump(npc, x, y, npc->get_npc_num());
+			// The themed paperdoll (config/gameplay/paperdoll/style = themed, Enhanced or Modern) or the stock one.
+			if (Mui_paperdoll::wanted()) {
+				new_gump = new Mui_paperdoll(npc, x, y, npc->get_npc_num());
+			} else {
+				new_gump = new Paperdoll_gump(npc, x, y, npc->get_npc_num());
+			}
 		} else if (npc && actorgump) {
 			new_gump = new Actor_gump(npc, x, y, shapenum);
 		} else if (shapenum == game->get_shape("gumps/statsdisplay")) {

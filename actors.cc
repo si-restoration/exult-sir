@@ -3636,6 +3636,14 @@ void Actor::unwear_extra_ring(int i) {
 	}
 }
 
+void Actor::untag_extra_ring(Game_object* obj) {
+	for (auto& tag : extra_rings) {
+		if (tag.lock().get() == obj) {
+			tag.reset();
+		}
+	}
+}
+
 void Actor::clear_extra_rings() {
 	extra_rings.clear();
 }

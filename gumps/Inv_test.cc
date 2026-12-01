@@ -30,6 +30,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "Inv_categories.h"
 #include "Inv_model.h"
 #include "Inventory_gump.h"
+#include "Mui_paperdoll.h"
 #include "Mui_selftest.h"
 #include "Mui_widgets.h"
 #include "Pad_logic.h"
@@ -1643,6 +1644,199 @@ namespace {
 			args >> shape >> frame >> want;
 			const bool got = Gump_info::is_paperdoll_ring_blocked(shape, frame);
 			report(got == (want == "yes"), "inv-pd " + rest, got ? "yes" : "no");
+		} else if (sub == "sex") {
+			// sex npc:N female|male
+			std::string who;
+			std::string which;
+			args >> who >> which;
+			if (Actor* npc = member_of(who)) {
+				if (which == "female") {
+					npc->set_type_flag(Actor::tf_sex);
+				} else {
+					npc->clear_type_flag(Actor::tf_sex);
+				}
+				npc->set_actor_shape();
+			}
+		} else if (sub == "open") {
+			// open npc:N: the character's paperdoll, as the inventory key or a click on the portrait opens it
+			std::string who;
+			args >> who;
+			if (Actor* npc = member_of(who)) {
+				npc->show_inventory();
+			}
+		} else if (sub == "expect-themed") {
+			// expect-themed npc:N yes|no: the open paperdoll is the themed one
+			std::string who;
+			std::string want;
+			args >> who >> want;
+			Gump*      g   = classic_gump(who);
+			const bool got = dynamic_cast<Mui_paperdoll*>(g) != nullptr;
+			report(got == (want == "yes"), "inv-pd " + rest, g ? (got ? "themed" : "stock paperdoll") : "no gump");
+		} else if (sub == "expect-tiles") {
+			// expect-tiles npc:N COUNT [RINGS]: the equipment tiles (and how many are ring tiles)
+			std::string who;
+			int         want  = 0;
+			int         rings = -1;
+			args >> who >> want >> rings;
+			auto* pd = dynamic_cast<Mui_paperdoll*>(classic_gump(who));
+			int   n  = 0;
+			int   r  = 0;
+			if (pd) {
+				for (const auto& t : pd->tiles()) {
+					n++;
+					r += t.ring >= 0 ? 1 : 0;
+				}
+			}
+			report(pd && n == want && (rings < 0 || r == rings), "inv-pd " + rest,
+				   std::to_string(n) + " tiles, " + std::to_string(r) + " ring tiles");
+		} else if (sub == "expect-tile") {
+			// expect-tile npc:N ID LABEL|empty: ID is spotN (N = Ready_type_Exult) or ringN (extra slot N)
+			std::string who;
+			std::string id;
+			std::string label;
+			args >> who >> id >> label;
+			auto*       pd  = dynamic_cast<Mui_paperdoll*>(classic_gump(who));
+			bool        ok  = false;
+			std::string got = "no such tile";
+			if (pd) {
+				for (const auto& t : pd->tiles()) {
+					if ((t.ring >= 0 ? "ring" + std::to_string(t.ring) : "spot" + std::to_string(t.spot)) == id) {
+						Game_object* item = pd->tile_item(t);
+						got = item ? std::to_string(item->get_shapenum()) + "/" + std::to_string(item->get_framenum()) : "empty";
+						ok  = label == "empty" ? item == nullptr : (item != nullptr && item == labelled(label));
+					}
+				}
+			}
+			report(ok, "inv-pd " + rest, got);
+		} else if (sub == "drag-tile") {
+			// drag-tile npc:N FROM TO: a real drag from one tile to another (ids as expect-tile)
+			std::string who;
+			std::string from;
+			std::string to;
+			args >> who >> from >> to;
+			auto*    pd = dynamic_cast<Mui_paperdoll*>(classic_gump(who));
+			TileRect a(0, 0, 0, 0);
+			TileRect b(0, 0, 0, 0);
+			if (pd) {
+				Game_window::get_instance()->set_all_dirty();
+				Game_window::get_instance()->paint();
+				for (const auto& t : pd->tiles()) {
+					const std::string id = t.ring >= 0 ? "ring" + std::to_string(t.ring) : "spot" + std::to_string(t.spot);
+					if (id == from) {
+						a = t.rect;
+					}
+					if (id == to) {
+						b = t.rect;
+					}
+				}
+			}
+			if (!pd || a.w == 0 || b.w == 0 || !drag_between(pd, a.x + a.w / 2, a.y + a.h / 2, pd, b.x + b.w / 2, b.y + b.h / 2)) {
+				report(false, "inv-pd " + rest, "could not drag");
+			}
+		} else if (sub == "drop-tile") {
+			// drop-tile LABEL npc:N ID: the drop of an item held by the mouse on a tile (ring tiles take rings only).
+			// Reports whether the gump took it; a refused item goes back to where it came from.
+			std::string label;
+			std::string who;
+			std::string to;
+			args >> label >> who >> to;
+			auto*        pd  = dynamic_cast<Mui_paperdoll*>(classic_gump(who));
+			Game_object* obj = labelled(label);
+			bool         ok  = false;
+			if (pd && obj) {
+				for (const auto& t : pd->tiles()) {
+					const std::string id = t.ring >= 0 ? "ring" + std::to_string(t.ring) : "spot" + std::to_string(t.spot);
+					if (id != to) {
+						continue;
+					}
+					Container_game_object* from = obj->get_owner();
+					Game_object_shared     keep;
+					obj->remove_this(&keep);
+					ok = pd->add(obj, t.rect.x + t.rect.w / 2, t.rect.y + t.rect.h / 2);
+					if (!ok && from) {
+						from->add(obj, true, false);
+					}
+				}
+			}
+			report(ok, "inv-pd " + rest, ok ? "taken" : "refused");
+		} else if (sub == "expect-drop-refused") {
+			std::string label;
+			std::string who;
+			std::string to;
+			args >> label >> who >> to;
+			// Same as drop-tile but the refusal is the pass.
+			auto*        pd  = dynamic_cast<Mui_paperdoll*>(classic_gump(who));
+			Game_object* obj = labelled(label);
+			bool         ok  = true;
+			if (pd && obj) {
+				for (const auto& t : pd->tiles()) {
+					const std::string id = t.ring >= 0 ? "ring" + std::to_string(t.ring) : "spot" + std::to_string(t.spot);
+					if (id != to) {
+						continue;
+					}
+					Container_game_object* from = obj->get_owner();
+					Game_object_shared     keep;
+					obj->remove_this(&keep);
+					ok = pd->add(obj, t.rect.x + t.rect.w / 2, t.rect.y + t.rect.h / 2);
+					if (!ok && from) {
+						from->add(obj, true, false);
+					}
+				}
+			}
+			report(!ok, "inv-pd " + rest, ok ? "taken" : "refused");
+		} else if (sub == "expect-focus-walk") {
+			// expect-focus-walk npc:N: every tile and button is reached by the four directions from the first
+			std::string who;
+			args >> who;
+			auto* pd = dynamic_cast<Mui_paperdoll*>(classic_gump(who));
+			int   n  = 0;
+			if (pd) {
+				Game_window::get_instance()->set_all_dirty();
+				Game_window::get_instance()->paint();
+			}
+			const std::string missing = pd ? pd->pad_walk_missing(n) : "no themed paperdoll";
+			report(pd && n > 0 && missing.empty(), "inv-pd " + rest,
+				   missing.empty() ? std::to_string(n) + " targets" : "unreachable: " + missing);
+		} else if (sub == "pad") {
+			// pad npc:N up|down|left|right: the gamepad's direction on the paperdoll
+			std::string who;
+			std::string dir;
+			args >> who >> dir;
+			using Pad_logic::Win_action;
+			const Win_action a = dir == "up"     ? Win_action::up
+								 : dir == "down" ? Win_action::down
+								 : dir == "left" ? Win_action::left
+												 : Win_action::right;
+			if (auto* pd = dynamic_cast<Mui_paperdoll*>(classic_gump(who))) {
+				pd->pad_action(a);
+			} else {
+				report(false, "inv-pd " + rest, "no themed paperdoll");
+			}
+		} else if (sub == "focus") {
+			// focus npc:N ID: put the gamepad focus on a tile or button
+			std::string who;
+			std::string id;
+			args >> who >> id;
+			auto* pd = dynamic_cast<Mui_paperdoll*>(classic_gump(who));
+			report(pd && pd->focus_target(id), "inv-pd " + rest, pd ? "no such target" : "no themed paperdoll");
+		} else if (sub == "expect-focus") {
+			std::string who;
+			std::string id;
+			args >> who >> id;
+			auto*             pd  = dynamic_cast<Mui_paperdoll*>(classic_gump(who));
+			const std::string got = pd ? pd->focused_id() : "no themed paperdoll";
+			report(got == id, "inv-pd " + rest, got);
+		} else if (sub == "expect-stats-text") {
+			// expect-stats-text npc:N CONTAINS...: the strip's text contains the words
+			std::string who;
+			std::string text;
+			args >> who;
+			std::getline(args, text);
+			const auto b          = text.find_first_not_of(' ');
+			text                  = b == std::string::npos ? std::string() : text.substr(b);
+			auto*             pd  = dynamic_cast<Mui_paperdoll*>(classic_gump(who));
+			const std::string got = pd ? pd->stats_text() : "no themed paperdoll";
+			report(got.find(text) != std::string::npos, "inv-pd " + rest, got);
 		} else if (sub == "write-sidecar") {
 			Actor::write_ring_sidecar();
 		} else {

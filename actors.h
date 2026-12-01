@@ -245,6 +245,7 @@ public:
 	void         unwear_extra_ring(int i);
 	int          find_extra_ring_slot(Game_object* obj);    // Slot the ring is tagged for, or -1.
 	void         clear_extra_rings();
+	void         untag_extra_ring(Game_object* obj);    // Drop the tag of this ring, valid or not.
 	// Sidecar <GAMEDAT>/paperdoll.dat: which pack rings are worn in extra slots. Written
 	// only when some are (otherwise the file is removed), so stock never sees it.
 	static void write_ring_sidecar();
