@@ -226,7 +226,7 @@ void Game_clock::set_mood(int new_mood, int fade_minutes) {
  *  changed the palette the rules choose?
  */
 void Game_clock::check_palette_rules() {
-	if (palette_rules.empty() || rule_target < 0 || transition) {
+	if (palette_rules.empty() || rule_target < 0) {
 		return;
 	}
 	Game_window* gwin     = Game_window::get_instance();
@@ -323,17 +323,29 @@ void Game_clock::set_time_palette(bool force) {
 		apply_palette(new_palette);
 		return;
 	}
+	if (!force && prev_target >= 0 && prev_target != new_palette && old_palette == new_palette) {
+		// A rule (flag, region, mood) changed the palette. Cross-fade over its 'fade' minutes, from the
+		// palette on screen if another fade was running, or switch at once if it has no fade.
+		if (fade > 0) {
+			Palette* shown = transition ? transition->get_current_palette() : nullptr;
+			if (shown) {
+				transition = std::make_unique<Palette_transition>(
+						shown, new_palette, hour, minute, ticks, ticks_per_minute, fade, hour, minute, ticks);
+			} else {
+				transition = std::make_unique<Palette_transition>(
+						prev_target, new_palette, hour, minute, ticks, ticks_per_minute, fade, hour, minute, ticks);
+			}
+		} else {
+			transition.reset();
+			apply_palette(new_palette);
+		}
+		return;
+	}
 	if (transition) {
 		if (transition->set_step(hour, minute, ticks)) {
 			return;
 		}
 		transition.reset();
-	}
-	if (!force && fade > 0 && prev_target >= 0 && prev_target != new_palette && old_palette == new_palette) {
-		// A rule (flag, region, mood) changed the palette: cross-fade over its 'fade' minutes.
-		transition = std::make_unique<Palette_transition>(
-				prev_target, new_palette, hour, minute, ticks, ticks_per_minute, fade, hour, minute, ticks);
-		return;
 	}
 	if (force || old_palette != new_palette) {    // Do we have a transition?
 
