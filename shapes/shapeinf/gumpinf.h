@@ -94,6 +94,52 @@ struct Shortcutbar_action_entry {
 };
 
 /**
+ * Paperdoll layout of one equipment spot (gump_info.txt, section
+ * paperdoll_slot). The key is the spot (Ready_type_Exult, 0-17). Each row
+ * gives one position set:
+ *   0 = Paperdoll_gump drop spots (hot spots), 1 = where its items are drawn,
+ *   2 = the same for the blue gump, 3 = Actor_gump (no paperdolls),
+ *   4 = the themed paperdoll's tile cell (column, row).
+ * Sets 0-3 are the stock values; only set 4 is read by the themed window.
+ */
+struct Paperdoll_slot_info {
+	constexpr static int set_count = 5;
+	constexpr static int set_hot   = 0;
+	constexpr static int set_draw  = 1;
+	constexpr static int set_blue  = 2;
+	constexpr static int set_actor = 3;
+	constexpr static int set_cell  = 4;
+
+	struct Pos {
+		int  x     = 0;
+		int  y     = 0;
+		bool valid = false;
+	};
+
+	Pos pos[set_count];
+};
+
+/**
+ * One field of the themed paperdoll's stats strip (section paperdoll_stats).
+ * The key is the position in the strip, the field is 0 = armour, 1 = weight,
+ * 2 = strength, 3 = combat mode.
+ */
+struct Paperdoll_stats_entry {
+	constexpr static int field_count = 4;
+	int                  field       = -1;
+};
+
+/**
+ * Rings the themed paperdoll does not accept in its extra ring slots
+ * (section paperdoll_ring_blocked), because stock usecode or the engine
+ * reacts to them only on the two finger spots. The key is the shape; the
+ * frames are the blocked frames, -1 = every frame.
+ */
+struct Paperdoll_ring_blocked {
+	std::vector<int> frames;
+};
+
+/**
  * A snap zone defines an area in a container gump where objects
  * automatically snap to a specific position when placed nearby.
  * Used for ritual containers like pentagrams.
@@ -330,6 +376,9 @@ class Gump_info {
 	static std::map<int, Gump_info>                gump_info_map;
 	static std::map<int, Shortcutbar_icon_info>    shortcutbar_icon_map;
 	static std::map<int, Shortcutbar_action_entry> shortcutbar_action_map;
+	static std::map<int, Paperdoll_slot_info>      paperdoll_slot_map;
+	static std::map<int, Paperdoll_stats_entry>    paperdoll_stats_map;
+	static std::map<int, Paperdoll_ring_blocked>   paperdoll_ring_blocked_map;
 	// list_layout entries: own map, as the key may be -1.
 	static std::map<int, List_layout> list_layout_map;
 	static bool                       any_modified;
@@ -651,6 +700,12 @@ public:
 	static const Shortcutbar_icon_info*                get_shortcutbar_icon(int slot);
 	static const std::map<int, Shortcutbar_icon_info>& get_shortcutbar_icons();
 	static const Shortcutbar_action_entry*             get_shortcutbar_action(int slot);
+	// The themed paperdoll's data; nothing is there when the sections are missing.
+	static const Paperdoll_slot_info*                get_paperdoll_slot(int spot);
+	static const std::map<int, Paperdoll_slot_info>& get_paperdoll_slots();
+	// Stats strip fields in strip order (invalid or repeated ones left out).
+	static std::vector<int> get_paperdoll_stats_fields();
+	static bool             is_paperdoll_ring_blocked(int shape, int frame);
 };
 
 #endif

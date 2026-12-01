@@ -28,6 +28,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 std::map<int, Gump_info>                Gump_info::gump_info_map;
 std::map<int, Shortcutbar_icon_info>    Gump_info::shortcutbar_icon_map;
 std::map<int, Shortcutbar_action_entry> Gump_info::shortcutbar_action_map;
+std::map<int, Paperdoll_slot_info>      Gump_info::paperdoll_slot_map;
+std::map<int, Paperdoll_stats_entry>    Gump_info::paperdoll_stats_map;
+std::map<int, Paperdoll_ring_blocked>   Gump_info::paperdoll_ring_blocked_map;
 std::map<int, List_layout>              Gump_info::list_layout_map;
 bool                                    Gump_info::any_modified = false;
 
@@ -108,6 +111,9 @@ void Gump_info::clear() {
 	gump_info_map.clear();
 	shortcutbar_icon_map.clear();
 	shortcutbar_action_map.clear();
+	paperdoll_slot_map.clear();
+	paperdoll_stats_map.clear();
+	paperdoll_ring_blocked_map.clear();
 	list_layout_map.clear();
 	any_modified = false;
 }
@@ -144,4 +150,43 @@ const std::map<int, Shortcutbar_icon_info>& Gump_info::get_shortcutbar_icons() {
 const Shortcutbar_action_entry* Gump_info::get_shortcutbar_action(int slot) {
 	auto it = shortcutbar_action_map.find(slot);
 	return it != shortcutbar_action_map.end() && it->second.valid ? &it->second : nullptr;
+}
+
+const Paperdoll_slot_info* Gump_info::get_paperdoll_slot(int spot) {
+	auto it = paperdoll_slot_map.find(spot);
+	return it != paperdoll_slot_map.end() ? &it->second : nullptr;
+}
+
+const std::map<int, Paperdoll_slot_info>& Gump_info::get_paperdoll_slots() {
+	return paperdoll_slot_map;
+}
+
+std::vector<int> Gump_info::get_paperdoll_stats_fields() {
+	std::vector<int> out;
+	for (const auto& [order, entry] : paperdoll_stats_map) {
+		if (entry.field < 0 || entry.field >= Paperdoll_stats_entry::field_count) {
+			continue;
+		}
+		bool seen = false;
+		for (const int f : out) {
+			seen = seen || f == entry.field;
+		}
+		if (!seen) {
+			out.push_back(entry.field);
+		}
+	}
+	return out;
+}
+
+bool Gump_info::is_paperdoll_ring_blocked(int shape, int frame) {
+	auto it = paperdoll_ring_blocked_map.find(shape);
+	if (it == paperdoll_ring_blocked_map.end()) {
+		return false;
+	}
+	for (const int f : it->second.frames) {
+		if (f < 0 || f == frame) {
+			return true;
+		}
+	}
+	return false;
 }
