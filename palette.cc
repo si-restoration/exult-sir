@@ -30,6 +30,7 @@
 #include "gamewin.h"
 #include "ibuf8.h"
 #include "ignore_unused_variable_warning.h"
+#include "palette_rules.h"
 #include "shadedlight.h"
 #include "utils.h"
 
@@ -90,9 +91,9 @@ void Palette::fade(
 	}
 	palette = pal_num;
 
-	border255 = (palette >= 0 && palette <= 12) && palette != 9;
+	border255 = has_border(palette);
 
-	load(PALETTES_FLX, PATCH_PALETTES, pal_num);
+	load_index(pal_num);
 	shaded_world = true;
 	if (inout) {
 		fade_in(cycles);
@@ -123,7 +124,7 @@ void Palette::set(
 		int  pal_num,           // 0-11, or -1 to leave unchanged.
 		int  new_brightness,    // New percentage, or -1.
 		bool repaint) {
-	border255 = (pal_num >= 0 && pal_num <= 12) && pal_num != 9;
+	border255 = has_border(pal_num);
 
 	if ((palette == pal_num || pal_num == -1) && (brightness == new_brightness || new_brightness == -1)) {
 		// Already set.
@@ -140,7 +141,7 @@ void Palette::set(
 	}
 
 	// could throw!
-	load(PALETTES_FLX, PATCH_PALETTES, palette);
+	load_index(palette);
 	shaded_world = true;
 	set_brightness(brightness);
 	apply(repaint);
@@ -405,6 +406,33 @@ void Palette::load(
 	shaded_world = false;
 }
 
+/*
+ *  Palettes 0-12 (except 9) have the border colour in entry 255, and so do the
+ *  mod palettes (13 and up, or a blend) that palette_rules.txt can ask for.
+ */
+bool Palette::has_border(int pal_num) {
+	return (pal_num >= 0 && pal_num <= 12 && pal_num != 9) || pal_num > 12;
+}
+
+/*
+ *  Load a palettes.flx index, or a blend of two indices (palette_rules.h).
+ */
+void Palette::load_index(int index) {
+	if (!Palette_rules::is_mix(index)) {
+		load(PALETTES_FLX, PATCH_PALETTES, index);
+		return;
+	}
+	Palette   from_pal;
+	Palette   to_pal;
+	const int pct = Palette_rules::mix_pct(index);
+	from_pal.load(PALETTES_FLX, PATCH_PALETTES, Palette_rules::mix_a(index));
+	to_pal.load(PALETTES_FLX, PATCH_PALETTES, Palette_rules::mix_b(index));
+	for (int c = 0; c < 768; c++) {
+		pal1[c] = (from_pal.pal1[c] * (100 - pct) + to_pal.pal1[c] * pct) / 100;
+	}
+	memset(pal2, 0, sizeof(pal2));
+}
+
 void Palette::set_brightness(int bright) {
 	brightness = bright;
 }
@@ -459,7 +487,7 @@ void Palette::fade_in(int cycles) {
 		const uint8 g = pal1[255 * 3 + 1];
 		const uint8 b = pal1[255 * 3 + 2];
 
-		if ((palette >= 0 && palette <= 12) && palette != 9) {
+		if (has_border(palette)) {
 			pal1[255 * 3 + 0] = border[0] * 63 / 255;
 			pal1[255 * 3 + 1] = border[1] * 63 / 255;
 			pal1[255 * 3 + 2] = border[2] * 63 / 255;
@@ -750,8 +778,8 @@ void Palette::Generate_remap_xformtable(uint8 table[256], const int* remaps) {
 Palette_transition::Palette_transition(int from, int to, int ch, int cm, int ct, int r, int nsteps, int sh, int smin, int stick)
 		: current(nullptr), step(0), max_steps(nsteps), start_hour(sh), start_minute(smin), start_ticks(stick), rate(r),
 		  from_palette(from), to_palette(to) {
-	start.load(PALETTES_FLX, PATCH_PALETTES, from);
-	end.load(PALETTES_FLX, PATCH_PALETTES, to);
+	start.load_index(from);
+	end.load_index(to);
 	set_step(ch, cm, ct);
 }
 
@@ -759,7 +787,7 @@ Palette_transition::Palette_transition(
 		Palette* from, int to, int ch, int cm, int ct, int r, int nsteps, int sh, int smin, int stick)
 		: start(from), current(nullptr), step(0), max_steps(nsteps), start_hour(sh), start_minute(smin), start_ticks(stick),
 		  rate(r), from_palette(from->get_palette_index()), to_palette(to) {
-	end.load(PALETTES_FLX, PATCH_PALETTES, to);
+	end.load_index(to);
 	set_step(ch, cm, ct);
 }
 

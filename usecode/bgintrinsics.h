@@ -259,7 +259,7 @@ USECODE_INTRINSIC_PTR(get_random),                               // 0x00
 		USECODE_INTRINSIC_PTR(get_list_count),            // 0xe9 (Exult, provisional)
 		USECODE_INTRINSIC_PTR(get_list_object),           // 0xea (Exult, provisional)
 		USECODE_INTRINSIC_PTR(open_gump),                 // 0xeb (Exult, provisional)
-		USECODE_INTRINSIC_PTR(UNKNOWN),                   // 0xec
+		USECODE_INTRINSIC_PTR(set_palette_mood),          // 0xec (Exult)
 		USECODE_INTRINSIC_PTR(UNKNOWN),                   // 0xed
 		USECODE_INTRINSIC_PTR(UNKNOWN),                   // 0xee
 		USECODE_INTRINSIC_PTR(get_flag_number),           // 0xef (Exult, provisional)

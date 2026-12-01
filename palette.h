@@ -60,6 +60,8 @@ class Palette {
 	bool           shaded_transition = false;
 	void           set_loaded(const U7multiobject& pal, const char* xfname, int xindex);
 	void           loadxform(const unsigned char* buf, const char* xfname, int& xindex);
+	// True if the palette keeps the border colour in entry 255.
+	static bool has_border(int pal_num);
 	// Push fixed-palette overrides to the layers.
 	void update_ui_layer_palettes();
 	// The colours to display for src: buf filled by shaded light, or src.
@@ -104,6 +106,8 @@ public:
 	void load(
 			const File_spec& fname0, const File_spec& fname1, const File_spec& fname2, int index, const char* xfname = nullptr,
 			int xindex = -1);
+	// Load a palettes.flx index, or a blend of two (see palette_rules.h).
+	void load_index(int index);
 	void set_brightness(int bright);
 
 	void set_max_val(int max) {

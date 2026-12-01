@@ -31,6 +31,7 @@ MAIN_OBJS:=actions.o \
 	npcnear.o \
 	npctime.o \
 	palette.o \
+	palette_rules.o \
 	party.o \
 	perf.o \
 	paths.o \

@@ -22,9 +22,10 @@
 #define GAMECLK_H 1
 
 #include "palette.h"
-#include "tqueue.h"
+#	include "palette_rules.h"
+#	include "tqueue.h"
 
-#include <memory>
+#	include <memory>
 
 /*
  *  The number of times that the game clock ticks in one game minute.
@@ -50,7 +51,14 @@ class Game_clock : public Time_sensitive {
 	bool                                was_foggy;
 	std::unique_ptr<Palette_transition> transition;    // For smooth palette transitions.
 	unsigned short                      time_rate;
+	Palette_rules::Rules                palette_rules;    // From <PATCH>/palette_rules.txt; empty means stock.
+	int                                 mood;             // Usecode mood for the palette rules, 0 = none.
+	int                                 mood_fade;        // Minutes to fade the next mood change (0 = rule's own).
+	int                                 rule_target;      // Palette chosen at the last evaluation, -1 = none yet.
+	int                                 rule_fade;        // Fade of the rule that was last in force.
+	int                                 dim_max;          // Player's darkness limit, percent.
 	void                                set_time_palette(bool force);
+	int                                 apply_palette_rules(int slot, int hour, int weather, bool bypass, int* fade) const;
 	void                                set_light_source_level(int lev);
 	void                                check_hunger() const;
 
@@ -58,7 +66,7 @@ public:
 	Game_clock(Time_queue* tq)
 			: tqueue(tq), hour(6), minute(0), ticks(0), day(0), light_source_level(0), old_light_level(0), old_special_light(false),
 			  old_infravision(false), old_invisible(false), dungeon(255), overcast(0), was_overcast(false), fog(0),
-			  was_foggy(false), time_rate(1) {}
+			  was_foggy(false), time_rate(1), mood(0), mood_fade(0), rule_target(-1), rule_fade(0), dim_max(100) {}
 
 	int get_hour() const {
 		return hour;
@@ -118,8 +126,28 @@ public:
 		old_infravision          = false;
 		old_invisible            = false;
 		dungeon                  = 255;
+		mood                     = 0;
+		mood_fade                = 0;
+		rule_target              = -1;
+		rule_fade                = 0;
 		transition.reset();
 	}
+
+	// Palette rules (palette_rules.txt). Missing file or option off: stock.
+	void load_palette_rules();
+
+	bool has_palette_rules() const {
+		return !palette_rules.empty();
+	}
+
+	void check_palette_rules();    // Re-evaluate; called once per game minute.
+
+	int get_mood() const {
+		return mood;
+	}
+
+	void set_mood(int new_mood, int fade_minutes);
+	void restore_mood(int saved_mood);    // From a save: no palette evaluation.
 
 	void set_overcast(bool onoff);      // Start/end cloud cover.
 	void set_fog(bool onoff);           // Start/end cloud cover.

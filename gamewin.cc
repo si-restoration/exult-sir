@@ -596,6 +596,7 @@ void Game_window::init_files(bool cycle) {
 	srand(timer);    // Use time to seed rand. generator.
 	// Force clock to start.
 	tqueue->add(timer, clock, this);
+	clock->load_palette_rules();    // Optional mod palettes.
 	// Go to starting chunk
 	scrolltx_lp = scrolltx_l = scrolltx = game->get_start_tile_x();
 	scrollty_lp = scrollty_l = scrollty = game->get_start_tile_y();
@@ -1509,10 +1510,15 @@ void Game_window::write_gwin() {
 	gout.write1(combat ? 1 : 0);
 	gout.write1(infravision_active ? 1 : 0);
 	// A map save goes to initgame.dat, and new games would start with it.
-	if (std::exchange(saving_map, false)) {
+	const bool map_save = std::exchange(saving_map, false);
+	if (map_save) {
 		gout.write1(0);    // No weather.
 	} else {
 		effects->write_weather(gout);
+	}
+	// Palette mood, after the weather and only when set, so stock saves are unchanged.
+	if (!map_save && clock->get_mood()) {
+		gout.write1(static_cast<uint32>(clock->get_mood()));
 	}
 	if (!gout.good()) {
 		throw file_write_exception(GWINDAT);
@@ -1594,6 +1600,11 @@ void Game_window::read_gwin() {
 
 	// The weather, which setup_game() starts again.
 	effects->read_weather(gin);
+	// Palette mood, written only when set (stock saves end above).
+	const uint32 mood = gin.read1();
+	if (gin.good()) {
+		clock->restore_mood(static_cast<int>(mood));
+	}
 }
 
 /*

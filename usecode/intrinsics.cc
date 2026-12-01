@@ -2841,6 +2841,13 @@ namespace {
 
 }    // namespace
 
+USECODE_INTRINSIC(set_palette_mood) {
+	// set_palette_mood(mood, fade_minutes): 0 clears the mood. Only matters
+	// to mods that ship palette_rules.txt.
+	gclock->set_mood(parms[0].get_int_value(), parms[1].get_int_value());
+	return no_ret;
+}
+
 USECODE_INTRINSIC(get_shape_flag) {
 	if (parms.size() < 2) {
 		return Usecode_value(0);
