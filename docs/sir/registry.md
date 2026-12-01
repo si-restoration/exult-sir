@@ -154,7 +154,7 @@ Planned: `item_categories` for Black Gate is in the bg flx already. New data fil
 | File | Written by | Rule |
 |---|---|---|
 | `<GAMEDAT>/questlog.txt` | quest-journal | Written only when the game has a `quests.txt`. |
-| `<GAMEDAT>/qhints.txt` | quest-journal (journal-hints) | Revealed journal hints, `id|rank|mask` per line. Written only when at least one hint was revealed; the flex or zip entry is added only when the file exists (no empty placeholder), so a save without reveals is byte-identical. Stock Exult ignores the entry. |
+| `<GAMEDAT>/qhints.txt` | quest-journal (journal-hints) | Revealed journal hints, one `id, rank, mask` line per quest stage. Written only when at least one hint was revealed; the flex or zip entry is added only when the file exists (no empty placeholder), so a save without reveals is byte-identical. Stock Exult ignores the entry. |
 | `<GAMEDAT>/worldmap.dat` | world-map | Written only when `config/video/worldmap/enabled` is on and something was discovered or pinned. The flex entry is added only when the file exists (no empty placeholder), so a save made with the option off is byte-identical to one without this feature. Stock Exult ignores the entry. |
 | `gamewin.dat` (weather block appended) | weather-in-saves | Written with the existing gamewin data; not written to `initgame.dat`. |
 | `gamewin.dat` (palette mood byte appended after infravision) | mod-palettes | One byte, written only when the mood is non-zero, so a stock save is byte-identical. Stock Exult ignores the trailing byte. |
