@@ -1976,3 +1976,15 @@
 0xEF2:Abacus
 0xEF3:Jawbone
 0xEF4:(none)
+# Shortcut bar v2: floating, movable, dockable (feature/shortcut-bar-v2), the last ids of the shortcut-bar block
+0xEF5:Shortcut bar move
+0xEF6:Bar movement:
+0xEF7:Dock edge:
+0xEF8:Snap to edges:
+0xEF9:Fixed
+0xEFA:Floating
+0xEFB:Top
+0xEFC:Bottom
+0xEFD:Left
+0xEFE:Right
+0xEFF:Floating lets you drag the bar anywhere by its grip and dock it to the top, bottom, left or right edge (vertical on the left and right). Dock edge docks it there now. Snap docks it when you drop it near an edge. The Shortcut bar move key moves it with the arrows, Enter drops, Esc puts it back.

@@ -247,7 +247,8 @@ GUMPS_OBJS:= \
 	gumps/Custom_bar.o \
 	gumps/Shortcut_layout.o \
 	gumps/Tools_model.o \
-	gumps/Quick_slots.o
+	gumps/Quick_slots.o \
+	gumps/Bar_dock.o
 
 IMAGEWIN_OBJS:=\
 	imagewin/ibuf8.o \

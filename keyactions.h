@@ -51,6 +51,7 @@ void ActionInventory(const int* params);
 void ActionInventoryScreen(const int* params);
 void ActionQuickSlot(const int* params);
 void ActionShortcutBarFocus(const int* params);
+void ActionShortcutBarMove(const int* params);
 void ActionTryKeys(const int* params);
 void ActionStats(const int* params);
 void ActionCombatStats(const int* params);

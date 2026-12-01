@@ -57,6 +57,7 @@
 		5C0B5E7C1F00D00000B3 /* Shortcut_layout.cc in Sources */ = {isa = PBXBuildFile; fileRef = 5C0B5E7C1F00D00000B4 /* Shortcut_layout.cc */; };
 		5C0B5E7C1F00D00000B6 /* Tools_model.cc in Sources */ = {isa = PBXBuildFile; fileRef = 5C0B5E7C1F00D00000B7 /* Tools_model.cc */; };
 		5C0B5E7C1F00D00000B9 /* Quick_slots.cc in Sources */ = {isa = PBXBuildFile; fileRef = 5C0B5E7C1F00D00000BA /* Quick_slots.cc */; };
+		5C0B5E7C1F00D00000C0 /* Bar_dock.cc in Sources */ = {isa = PBXBuildFile; fileRef = 5C0B5E7C1F00D00000C1 /* Bar_dock.cc */; };
 		A6E0D804994BA68981E5C2D0 /* Inv_model.cc in Sources */ = {isa = PBXBuildFile; fileRef = 8B0F3974BB94773B96D755C7 /* Inv_model.cc */; };
 		CFB5291DD1D3EDCAF42AA65C /* Inv_test.cc in Sources */ = {isa = PBXBuildFile; fileRef = F05172B2854B0E6B90788145 /* Inv_test.cc */; };
 		3D7A19C25E0B4F6A8B1C2D01 /* Inventory_gump.cc in Sources */ = {isa = PBXBuildFile; fileRef = 3D7A19C25E0B4F6A8B1C2D02 /* Inventory_gump.cc */; };
@@ -480,6 +481,8 @@
 		5C0B5E7C1F00D00000B8 /* Tools_model.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Tools_model.h; path = ../gumps/Tools_model.h; sourceTree = "<group>"; };
 		5C0B5E7C1F00D00000BA /* Quick_slots.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Quick_slots.cc; path = ../gumps/Quick_slots.cc; sourceTree = "<group>"; };
 		5C0B5E7C1F00D00000BB /* Quick_slots.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Quick_slots.h; path = ../gumps/Quick_slots.h; sourceTree = "<group>"; };
+		5C0B5E7C1F00D00000C1 /* Bar_dock.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Bar_dock.cc; path = ../gumps/Bar_dock.cc; sourceTree = "<group>"; };
+		5C0B5E7C1F00D00000C2 /* Bar_dock.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Bar_dock.h; path = ../gumps/Bar_dock.h; sourceTree = "<group>"; };
 		8B0F3974BB94773B96D755C7 /* Inv_model.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Inv_model.cc; path = ../gumps/Inv_model.cc; sourceTree = "<group>"; };
 		F7EB4BA70655B0BCF5BC421F /* Inv_model.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Inv_model.h; path = ../gumps/Inv_model.h; sourceTree = "<group>"; };
 		F05172B2854B0E6B90788145 /* Inv_test.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Inv_test.cc; path = ../gumps/Inv_test.cc; sourceTree = "<group>"; };
@@ -1723,6 +1726,8 @@
 				5C0B5E7C1F00D00000B8 /* Tools_model.h */,
 				5C0B5E7C1F00D00000BA /* Quick_slots.cc */,
 				5C0B5E7C1F00D00000BB /* Quick_slots.h */,
+				5C0B5E7C1F00D00000C1 /* Bar_dock.cc */,
+				5C0B5E7C1F00D00000C2 /* Bar_dock.h */,
 				8B0F3974BB94773B96D755C7 /* Inv_model.cc */,
 				F7EB4BA70655B0BCF5BC421F /* Inv_model.h */,
 				F05172B2854B0E6B90788145 /* Inv_test.cc */,
@@ -2305,6 +2310,7 @@
 				5C0B5E7C1F00D00000B3 /* Shortcut_layout.cc in Sources */,
 				5C0B5E7C1F00D00000B6 /* Tools_model.cc in Sources */,
 				5C0B5E7C1F00D00000B9 /* Quick_slots.cc in Sources */,
+				5C0B5E7C1F00D00000C0 /* Bar_dock.cc in Sources */,
 				A6E0D804994BA68981E5C2D0 /* Inv_model.cc in Sources */,
 				CFB5291DD1D3EDCAF42AA65C /* Inv_test.cc in Sources */,
 				3D7A19C25E0B4F6A8B1C2D01 /* Inventory_gump.cc in Sources */,
