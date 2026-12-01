@@ -42,6 +42,7 @@
 #include "Gump_button.h"
 #include "Gump_manager.h"
 #include "Mui_selftest.h"
+#include "Mui_window.h"
 #include "Scroll_gump.h"
 #include "ShortcutBar_gump.h"
 #include "U7file.h"
@@ -1983,6 +1984,16 @@ static void Handle_event(SDL_Event& event) {
 	static uint32 last_b1down_click = 0;
 	// Gamepad buttons, triggers and the right stick (and the hint style).
 	Controller::observe(event, dragging);
+	// A live themed window (set up by Mui::open_quest_journal) takes the
+	// mouse, wheel and text events that belong to it; the game gets the rest.
+	if (!dragging) {
+		const auto& live = Mui_window::live_windows();
+		for (auto it = live.rbegin(); it != live.rend(); ++it) {
+			if ((*it)->live_event(event)) {
+				return;
+			}
+		}
+	}
 	switch (event.type) {
 	case SDL_EVENT_GAMEPAD_AXIS_MOTION: {
 		// Ignore axis changes on anything but a specific thumb-stick

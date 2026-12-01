@@ -123,6 +123,11 @@ namespace {
 	Image_window* iwin() {
 		return Game_window::get_instance()->get_win();
 	}
+
+	std::vector<Mui_window*>& live_list() {
+		static std::vector<Mui_window*> windows;
+		return windows;
+	}
 }    // namespace
 
 Mui_window::Mui_window(std::string title_) : Modal_gump(nullptr, -1), title(std::move(title_)) {
@@ -137,6 +142,10 @@ Mui_window::Mui_window(std::string title_) : Modal_gump(nullptr, -1), title(std:
 }
 
 Mui_window::~Mui_window() {
+	if (live_mode) {
+		auto& v = live_list();
+		v.erase(std::remove(v.begin(), v.end(), this), v.end());
+	}
 	if (--open_windows == 0) {
 		Yesno_gump::themed_ask           = nullptr;
 		Gump_manager::themed_number_hook = nullptr;
@@ -179,12 +188,15 @@ bool Mui_window::ensure_layers() {
 	opacity_pct = opa;
 	// Layers from the bottom: scrim, frame and fills (only below 100%), text
 	// and controls. At 100% the frame is painted into the top layer as before.
-	scrim = w->create_layer("mui scrim", 1, 1, 255, 0, z_hint - 2);
+	// A live window leaves the world undimmed: no scrim.
+	if (!live_mode) {
+		scrim = w->create_layer("mui scrim", 1, 1, 255, 0, z_hint - 2);
+	}
 	if (opacity_pct < 100) {
 		bg_layer = w->create_layer("mui bg", dw, dh, 255, 0, z_hint - 1);
 	}
 	layer   = w->create_layer("mui", dw, dh, 255, 0, z_hint);
-	if (layer < 0 || scrim < 0 || (opacity_pct < 100 && bg_layer < 0)) {
+	if (layer < 0 || (scrim < 0 && !live_mode) || (opacity_pct < 100 && bg_layer < 0)) {
 		destroy_layers();
 		return false;
 	}
@@ -195,11 +207,13 @@ bool Mui_window::ensure_layers() {
 		w->layer_set_dest(bg_layer, 0, 0, dw, dh);
 		w->layer_set_alpha(bg_layer, static_cast<unsigned char>(opacity_pct * 255 / 100));
 	}
-	w->layer_set_ui_kind(scrim, Image_window::UiLayerMenus);
-	w->layer_set_dest(scrim, 0, 0, dw, dh);
-	w->layer_set_alpha(scrim, static_cast<unsigned char>(theme_ptr->backdrop_alpha));
-	w->get_layer_ibuf(scrim)->fill8(theme_ptr->colour(Mui_colour::backdrop));
-	w->layer_set_dirty(scrim);
+	if (scrim >= 0) {
+		w->layer_set_ui_kind(scrim, Image_window::UiLayerMenus);
+		w->layer_set_dest(scrim, 0, 0, dw, dh);
+		w->layer_set_alpha(scrim, static_cast<unsigned char>(theme_ptr->backdrop_alpha));
+		w->get_layer_ibuf(scrim)->fill8(theme_ptr->colour(Mui_colour::backdrop));
+		w->layer_set_dirty(scrim);
+	}
 	scale_percent = pct;
 	scale         = Mui_theme::ui_scale(dw, dh, pct);
 	dirty         = true;
@@ -253,7 +267,9 @@ void Mui_window::set_layer_z_hint(int z) {
 	z_hint = z;
 	if (layer >= 0) {
 		iwin()->layer_set_z(layer, z);
-		iwin()->layer_set_z(scrim, z - 2);
+		if (scrim >= 0) {
+			iwin()->layer_set_z(scrim, z - 2);
+		}
 		if (bg_layer >= 0) {
 			iwin()->layer_set_z(bg_layer, z - 1);
 		}
@@ -272,7 +288,9 @@ bool Mui_window::display_to_local(int sx, int sy, int& lx, int& ly) const {
 
 bool Mui_window::has_point(int x, int y) const {
 	ignore_unused_variable_warning(x, y);
-	return true;
+	// A live window takes its mouse events from live_event() (display
+	// coordinates), so it never claims a game-coordinate point here.
+	return !live_mode;
 }
 
 TileRect Mui_window::get_rect() const {
@@ -834,7 +852,9 @@ void Mui_window::paint() {
 	}
 	Image_window* w = iwin();
 	w->layer_set_visible(layer, true);
-	w->layer_set_visible(scrim, true);
+	if (scrim >= 0) {
+		w->layer_set_visible(scrim, true);
+	}
 	if (bg_layer >= 0) {
 		w->layer_set_visible(bg_layer, true);
 	}
@@ -961,6 +981,140 @@ bool Mui_window::run() {
 
 void Mui_window::close() {
 	finish();
+}
+
+/*
+ *  Live mode.
+ */
+void Mui_window::set_live(bool on) {
+	if (on == live_mode) {
+		return;
+	}
+	live_mode = on;
+	auto& v   = live_list();
+	if (on) {
+		v.push_back(this);
+	} else {
+		v.erase(std::remove(v.begin(), v.end(), this), v.end());
+	}
+}
+
+const std::vector<Mui_window*>& Mui_window::live_windows() {
+	return live_list();
+}
+
+bool Mui_window::live_hit(int sx, int sy) const {
+	if (layer < 0) {
+		return false;
+	}
+	int lx;
+	int ly;
+	display_to_local(sx, sy, lx, ly);
+	if (frame_rect.has_point(lx, ly)) {
+		return true;
+	}
+	for (const Overlay& o : overlays) {
+		if (o.root->rect.has_point(lx, ly)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+void Mui_window::update_gump() {
+	if (!live_mode) {
+		return;
+	}
+	const bool repaint = run();    // What the modal loop does each frame.
+	if (done) {
+		// Not inside a widget callback: safe to delete. Deletes this.
+		gwin->get_gump_man()->close_gump(this);
+		return;
+	}
+	if (repaint) {
+		gwin->set_all_dirty();
+	}
+}
+
+bool Mui_window::handle_kbd_event(void* vev) {
+	if (!live_mode || !vev) {
+		return false;
+	}
+	SDL_Event&  ev      = *static_cast<SDL_Event*>(vev);
+	SDL_Keycode unicode = 0;
+	SDL_Keycode chr     = 0;
+	if (ev.type != SDL_EVENT_KEY_DOWN) {
+		return false;
+	}
+	Translate_keyboard(ev, chr, unicode, true);
+	// The game keeps the keys the window does not need (walking, hot keys):
+	// the window takes Escape, Tab, Enter and Space, everything while text or
+	// a key capture has the focus, and everything while a popup is open.
+	const bool text = focus && focus->is_live() && (focus->wants_text() || focus->wants_raw_keys());
+	const bool own  = chr == SDLK_ESCAPE || chr == SDLK_TAB || chr == SDLK_RETURN || chr == SDLK_KP_ENTER || chr == SDLK_SPACE;
+	if (!text && overlays.empty() && !own) {
+		return false;
+	}
+	if ((ev.key.mod & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI)) && !text) {
+		return false;
+	}
+	raw_key_event(ev);
+	return key_down(chr, unicode);
+}
+
+bool Mui_window::live_event(SDL_Event& ev) {
+	if (!live_mode || done) {
+		return false;
+	}
+	Gump_manager* gm = gwin->get_gump_man();
+	switch (ev.type) {
+	case SDL_EVENT_MOUSE_BUTTON_DOWN: {
+		SDL_Renderer* r    = SDL_GetRenderer(iwin()->get_screen_window());
+		SDL_Event     conv = ev;
+		SDL_ConvertEventToRenderCoordinates(r, &conv);
+		if (!live_hit(int(conv.button.x), int(conv.button.y))) {
+			return false;
+		}
+		live_capture = true;
+		gm->set_kbd_focus(this);
+		gm->handle_modal_gump_event(this, ev);
+		return true;
+	}
+	case SDL_EVENT_MOUSE_BUTTON_UP:
+	case SDL_EVENT_MOUSE_MOTION: {
+		if (!live_capture) {
+			return false;
+		}
+		if (ev.type == SDL_EVENT_MOUSE_BUTTON_UP) {
+			live_capture = false;
+		}
+		if (!gm->handle_modal_gump_event(this, ev)) {
+			finish();    // Right click outside the frame: classic close.
+		}
+		return true;
+	}
+	case SDL_EVENT_MOUSE_WHEEL: {
+		float fx;
+		float fy;
+		SDL_GetMouseState(&fx, &fy);
+		SDL_Renderer* r = SDL_GetRenderer(iwin()->get_screen_window());
+		float         rx;
+		float         ry;
+		if (!r || !SDL_RenderCoordinatesFromWindow(r, fx, fy, &rx, &ry) || !live_hit(int(rx), int(ry))) {
+			return false;
+		}
+		gm->handle_modal_gump_event(this, ev);
+		return true;
+	}
+	case SDL_EVENT_TEXT_INPUT:
+		if (focus && focus->is_live() && focus->wants_text()) {
+			text_input(ev.text.text);
+			return true;
+		}
+		return false;
+	default:
+		return false;
+	}
 }
 
 void Mui_window::finish() {

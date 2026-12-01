@@ -84,6 +84,32 @@ public:
 	void     close() override;
 	bool     has_point(int x, int y) const override;
 	TileRect get_rect() const override;
+
+	/*
+	 *  Live mode (feature/live-windows): the window is a non-modal gump
+	 *  that sits in the gump chain over the running game. Only the frame
+	 *  takes the mouse, there is no scrim, and the main loop steps the
+	 *  window through update_gump(). Off by default: every other window
+	 *  runs its own modal loop as before.
+	 */
+	void set_live(bool on);
+
+	bool is_live() const {
+		return live_mode;
+	}
+
+	bool is_modal() const override {
+		return !live_mode;
+	}
+
+	void update_gump() override;
+	bool handle_kbd_event(void* ev) override;
+	// True if a click at this display point lands on the window (frame or popup).
+	bool live_hit(int sx, int sy) const;
+	// A mouse, wheel or text event for a live window; true if it took it.
+	bool live_event(SDL_Event& ev);
+	// The live windows now open.
+	static const std::vector<Mui_window*>& live_windows();
 	bool     mouse_down(int mx, int my, MouseButton button) override;
 	bool     mouse_up(int mx, int my, MouseButton button) override;
 	bool     mouse_drag(int mx, int my) override;
@@ -479,6 +505,8 @@ private:
 
 	std::vector<std::function<void()>> pending;
 
+	bool                live_mode    = false;    // Non-modal (see set_live).
+	bool                live_capture = false;    // A press that began on the frame.
 	void process_pending();
 	void rebuild_now();
 	bool ensure_layers();

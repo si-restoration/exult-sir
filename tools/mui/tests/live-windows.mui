@@ -1,0 +1,110 @@
+# Live windows (docs/live_windows.md): with "Pause while windows are open" Off (config
+# gumps_dont_pause_game yes) the Inventory and the Quest Journal stay open over the running game:
+# the clock runs, NPCs walk and a held right button beside the window walks the Avatar. On (the
+# default) the world is held still while they are open, as in stock. Run with run.sh.
+# A new game runs Serpent Isle's opening a few seconds of world time in (usecode that closes every
+# gump, then a scene that holds the world), so the script holds the world with pause-world between
+# the timed checks and lets it run for about five seconds in all.
+# mod: uicq
+# timeout: 200
+display 960 600
+pause-world on
+wait 1500
+inv-gump free-avatar
+inv-party 1 2
+set-config config/gameplay/quest_journal_show_all yes
+set-config config/gameplay/menu_scale none
+set-config config/gameplay/menu_opacity none
+style ultima
+wait 300
+# ===== Pause On (the default): the Journal is modal and holds the world still
+pause-gumps on
+pause-world off
+open quests
+expect-live-windows 0
+expect-window open
+note-clock
+npc-walk 1 6 0
+note-npc-pos 1
+wait 2000
+expect-clock-still
+expect-npc-still 1
+pause-world on
+close
+wait 300
+# ===== Pause Off: Inventory and Journal are open and the world keeps running
+pause-gumps off
+inv-gump open
+wait 300
+open quests
+wait 300
+expect-live-windows 1
+expect-window open
+expect-title Quest Journal
+note-clock
+note-npc-pos 0
+note-npc-pos 1
+npc-walk 1 -6 0
+# A held right button beside the window walks the Avatar.
+expect-live-takes 4 100 no
+game-press 4 100 right
+pause-world off
+wait 3000
+pause-world on
+game-release 4 100 right
+wait 200
+expect-clock-advanced
+expect-npc-moved 1
+expect-npc-moved 0
+expect-live-windows 1
+expect-window open
+# A click in the frame goes to the window.
+expect-live-takes 160 100 yes
+# Keys go to the window: Tab moves its focus, Escape closes it.
+key tab
+wait 200
+expect-window open
+key escape
+wait 300
+expect-live-windows 0
+expect-window none
+# The key action that opens the journal closes it again.
+open quests
+wait 300
+expect-live-windows 1
+open quests
+wait 300
+expect-live-windows 0
+inv-gump close
+wait 300
+# ===== Pause On again: stock behaviour comes back
+pause-gumps on
+pause-world off
+inv-gump open
+wait 300
+note-clock
+note-npc-pos 1
+npc-walk 1 6 0
+wait 2000
+expect-clock-still
+expect-npc-still 1
+inv-gump close
+wait 2000
+expect-clock-advanced
+pause-world on
+# ===== The themed Options row of the option reads "Pause while windows are open"
+open options
+wait 400
+click options.search
+wait 100
+type Pause while windows
+wait 300
+expect-has options.result.engine.gumps_pause
+close
+wait 300
+# ===== Classic (no menu style): the themed journal does not open, so nothing is live
+style none
+pause-gumps off
+wait 300
+expect-live-windows 0
+quit

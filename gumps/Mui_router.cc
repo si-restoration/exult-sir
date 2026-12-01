@@ -132,8 +132,24 @@ namespace Mui {
 		if (!themed() || !Quest_log::get_instance().available()) {
 			return false;
 		}
+		Game_window* gwin = Game_window::get_instance();
+		if (gwin->get_gump_man()->gumps_dont_pause_game()) {
+			// "Pause while windows are open" is off: the journal stays open
+			// over the running game. The same key closes it again.
+			for (Mui_window* w : Mui_window::live_windows()) {
+				if (auto* open = dynamic_cast<Mui_quest_window*>(w)) {
+					open->close();
+					return true;
+				}
+			}
+			Quest_log::get_instance().evaluate();
+			auto* live = new Mui_quest_window;
+			live->set_live(true);
+			gwin->get_gump_man()->add_gump(live);
+			gwin->set_all_dirty();
+			return true;
+		}
 		Quest_log::get_instance().evaluate();
-		Game_window*     gwin = Game_window::get_instance();
 		Mui_quest_window journal;
 		gwin->get_gump_man()->do_modal_gump(&journal, Mouse::hand);
 		gwin->set_all_dirty();
