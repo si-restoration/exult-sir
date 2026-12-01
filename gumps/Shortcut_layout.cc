@@ -182,4 +182,13 @@ namespace Bar_layout {
 		f.h    = y + m.cell + m.pad;
 		return f;
 	}
+
+	Flow flow_vertical(const int counts[zone_count], const Metrics& m, int max_height) {
+		Flow f = flow(counts, m, max_height);
+		for (auto& c : f.cells) {
+			std::swap(c.x, c.y);
+		}
+		std::swap(f.w, f.h);
+		return f;
+	}
 }    // namespace Bar_layout

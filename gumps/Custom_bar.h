@@ -17,6 +17,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 #ifndef CUSTOM_BAR_H
 #define CUSTOM_BAR_H
+#include "Bar_dock.h"
 #include "Quick_slots.h"
 #include "ShortcutBar_gump.h"
 #include "Shortcut_layout.h"
@@ -40,6 +41,11 @@ class Actor;
  *  on keys 1-8 for the selected party member. The player picks the icon of
  *  each slot of the first three zones in Options. The bar is dragged by its
  *  grip, clamped to the game area, and its place is remembered per game area.
+ *
+ *  Floating (config/shortcutbar/<game>/mode, off by default): the bar docks to
+ *  any of four edges (vertical on the left and right), snaps to an edge when
+ *  dropped near it, and moves with the keyboard or pad (SHORTCUT_BAR_MOVE).
+ *  Fixed, the default, is the single top strip with its grip, as before.
  *
  *  It draws only on change. A change is an event: an item entering or leaving
  *  a pack, a party change, another character selected, a slot assigned, a
@@ -129,6 +135,29 @@ public:
 	}
 
 	void move_to(int gx, int gy, bool remember);
+
+	// Floating mode: the bar is docked to an edge (placing it, in the config, and laying it out again), and
+	// a drop snaps to an edge or keeps the place (a fixed bar just keeps it).
+	bool floating_mode() const {
+		return floating;
+	}
+
+	bool vertical() const {
+		return floating && Bar_dock::is_vertical(edge);
+	}
+
+	void dock_to(Bar_dock::Edge e);
+	void end_move();
+	// Keyboard and pad move mode (SHORTCUT_BAR_MOVE): arrows nudge by a cell, drop (and snap) or cancel.
+	bool begin_move();
+
+	bool moving_bar() const {
+		return moving;
+	}
+
+	void nudge_move(int dx, int dy);
+	void drop_move();
+	void cancel_move();
 	// Whether the next render has to repaint, and a note that it did.
 	bool needs_render() const;
 	void render_done();
@@ -184,6 +213,16 @@ private:
 	Bar_layout::Place        place    = Bar_layout::Place::own;
 	Bar_layout::Point        own_pos;    // game pixels relative to the area, when the player placed it
 	bool                     has_own = false;
+	// Floating mode (v2): settings, and the state kept while the keys or pad move the bar.
+	bool                     floating   = false;
+	bool                     snap_on    = true;
+	Bar_dock::Edge           edge       = Bar_dock::Edge::top;
+	int                      edge_seen  = -1;    // the edge last read from the config (-1: none yet)
+	bool                     moving     = false;
+	Bar_layout::Place        move_place = Bar_layout::Place::own;
+	Bar_dock::Edge           move_edge  = Bar_dock::Edge::top;
+	Bar_layout::Point        move_pos;
+	bool                     move_has_own = false;
 	void                     load_table();
 	void                     load_choices();
 	void                     rebuild();

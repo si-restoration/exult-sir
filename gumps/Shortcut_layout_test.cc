@@ -113,6 +113,33 @@ int main() {
 		// A tiny width still places every cell.
 		CHECK(flow(counts, m, 10).cells.size() == 20);
 	}
+	// Vertical flow (a bar docked left or right): the transpose, zones stacked in order, quick slots after them.
+	{
+		Metrics    m;
+		const int  counts[zone_count] = {3, 4, 5, 0};
+		const Flow h                  = flow(counts, m, 1000);
+		const Flow v                  = flow_vertical(counts, m, 1000);
+		CHECK(v.cells.size() == 12 && v.w == h.h && v.h == h.w && v.rows == 1);
+		for (size_t i = 0; i < v.cells.size(); ++i) {
+			CHECK(v.cells[i].x == h.cells[i].y && v.cells[i].y == h.cells[i].x);
+			CHECK(v.cells[i].zone == h.cells[i].zone && v.cells[i].index == h.cells[i].index);
+		}
+		// Zones keep their order from the top down.
+		for (size_t i = 1; i < v.cells.size(); ++i) {
+			CHECK(v.cells[i].y > v.cells[i - 1].y);
+		}
+		// The grip's room is at the top of the first column.
+		CHECK(v.cells[0].y == m.pad + m.grip);
+		// With the quick slots, a short area gives a second column and every cell stays inside it.
+		const int  all[zone_count] = {3, 4, 5, 8};
+		const Flow tall            = flow_vertical(all, m, 200);
+		CHECK(tall.rows >= 2 && tall.cells.size() == 20 && tall.h <= 200);
+		for (const auto& c : tall.cells) {
+			CHECK(c.x >= 0 && c.x + m.cell <= tall.w && c.y >= 0 && c.y + m.cell <= tall.h);
+		}
+		const int none[zone_count] = {0, 0, 0, 0};
+		CHECK(flow_vertical(none, m, 200).cells.empty());
+	}
 	if (failures == 0) {
 		std::printf("shortcut_layout_test: PASS\n");
 	}

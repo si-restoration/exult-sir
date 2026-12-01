@@ -59,7 +59,8 @@ extern bool g_waiting_for_click;
 using namespace Bar_layout;
 
 namespace {
-	constexpr int cell_size = 21;
+	constexpr int cell_size     = 21;
+	constexpr int snap_distance = 8;    // game pixels from an edge at which a dropped floating bar docks
 	Quick_slots   g_slots;
 
 	std::string cfg_string(const std::string& key, const char* fallback) {
@@ -437,6 +438,20 @@ void Custom_bar::load_choices() {
 	quick_on = cfg_string(game_key(g, "quick"), "no") == "yes";
 	place    = place_from(cfg_string(game_key(g, "place"), "own"));
 	has_own  = false;
+	// Floating mode (v2). Fixed ignores the edge and the snap, so the bar is the v1 bar.
+	floating = cfg_string(game_key(g, "mode"), "fixed") == "floating";
+	snap_on  = cfg_string(game_key(g, "snap"), "yes") != "no";
+	edge     = Bar_dock::edge_from(cfg_string(game_key(g, "edge"), "top"));
+	if (floating && edge_seen >= 0 && static_cast<int>(edge) != edge_seen) {
+		// The Dock edge row changed: the bar docks there.
+		place = Place::dock;
+		config->set(game_key(g, "place"), "dock", true);
+	} else if (floating && place == Place::reset && edge != Bar_dock::Edge::top) {
+		// Reset goes back to the usual place: the top, so the bar is horizontal again.
+		edge = Bar_dock::Edge::top;
+		config->set(game_key(g, "edge"), Bar_dock::edge_name(edge), true);
+	}
+	edge_seen = static_cast<int>(edge);
 }
 
 void Custom_bar::refresh() {
@@ -780,11 +795,12 @@ void Custom_bar::layout() {
 	}
 	Metrics m;
 	m.cell           = cell_size;
-	const Flow flow_ = flow(counts, m, gw);
+	const bool vert  = vertical();
+	const Flow flow_ = vert ? flow_vertical(counts, m, gh) : flow(counts, m, gw);
 	// Where the bar is: the player's place, docked, or the default; always kept on the area.
 	Point p = default_pos(flow_.w, Area{0, 0, gw, gh});
 	if (place == Place::dock) {
-		p = dock_pos(flow_.w, Area{0, 0, gw, gh});
+		p = floating ? Bar_dock::dock_at(edge, flow_.w, flow_.h, Area{0, 0, gw, gh}) : dock_pos(flow_.w, Area{0, 0, gw, gh});
 	} else if (place == Place::own) {
 		if (!has_own) {
 			Point saved;
@@ -801,7 +817,8 @@ void Custom_bar::layout() {
 	const int ox = sx + p.x;
 	const int oy = sy + p.y;
 	bar          = TileRect(ox, oy, flow_.w, flow_.h);
-	grip         = TileRect(ox + m.pad - 1, oy + m.pad, m.grip, flow_.h - 2 * m.pad);
+	grip         = vert ? TileRect(ox + m.pad, oy + m.pad - 1, flow_.w - 2 * m.pad, m.grip)
+						: TileRect(ox + m.pad - 1, oy + m.pad, m.grip, flow_.h - 2 * m.pad);
 	// Buttons in flow order: the flow places zone by zone, in the order the buttons were added.
 	dividers.clear();
 	int last_zone = -1;
@@ -821,7 +838,11 @@ void Custom_bar::layout() {
 			continue;
 		}
 		target->rect = TileRect(ox + c.x, oy + c.y, m.cell, m.cell);
-		if (c.zone != last_zone && last_zone >= 0 && c.index == 0 && c.x > m.pad) {
+		if (vert) {
+			if (c.zone != last_zone && last_zone >= 0 && c.index == 0 && c.y > m.pad) {
+				dividers.emplace_back(ox + c.x + 2, oy + c.y - m.zone_gap / 2, m.cell - 4, 1);
+			}
+		} else if (c.zone != last_zone && last_zone >= 0 && c.index == 0 && c.x > m.pad) {
 			dividers.emplace_back(ox + c.x - m.zone_gap / 2, oy + c.y + 2, 1, m.cell - 4);
 		}
 		last_zone = c.zone;
@@ -850,6 +871,81 @@ void Custom_bar::move_to(int gx, int gy, bool remember) {
 	update_gump();
 }
 
+static const char* place_name(Place p) {
+	return p == Place::dock ? "dock" : p == Place::reset ? "reset" : "own";
+}
+
+void Custom_bar::dock_to(Bar_dock::Edge e) {
+	edge      = e;
+	edge_seen = static_cast<int>(e);
+	place     = Place::dock;
+	config->set(game_key(game_name(), "edge"), Bar_dock::edge_name(e), true);
+	config->set(game_key(game_name(), "place"), "dock", true);
+	has_changed = true;
+	update_gump();    // Lays the bar out on the edge, in the shape the edge gives it.
+}
+
+// A drag or a move ends. Floating with snap on: near an edge the bar docks there. Otherwise it stays where it is,
+// remembered for this game area size.
+void Custom_bar::end_move() {
+	if (floating && snap_on) {
+		const Bar_dock::Snap s
+				= Bar_dock::snap({bar.x - area.x, bar.y - area.y}, bar.w, bar.h, Area{0, 0, area.w, area.h}, snap_distance);
+		if (s.edge) {
+			dock_to(*s.edge);
+			return;
+		}
+	}
+	move_to(bar.x, bar.y, true);
+}
+
+void Custom_bar::drop_move() {
+	if (moving) {
+		moving = false;
+		end_move();
+	}
+}
+
+bool Custom_bar::begin_move() {
+	if (!floating || !visible() || bar.w <= 0) {
+		return false;
+	}
+	if (!focused) {
+		enter_focus();
+	}
+	moving       = true;
+	move_place   = place;
+	move_edge    = edge;
+	move_pos     = {bar.x - area.x, bar.y - area.y};
+	move_has_own = has_own;
+	repaint      = true;
+	window()->add_dirty(bar);
+	return true;
+}
+
+void Custom_bar::nudge_move(int dx, int dy) {
+	if (!moving) {
+		return;
+	}
+	const Point p = Bar_dock::nudge({bar.x - area.x, bar.y - area.y}, dx, dy, bar.w, bar.h, Area{0, 0, area.w, area.h});
+	move_to(area.x + p.x, area.y + p.y, false);
+}
+
+void Custom_bar::cancel_move() {
+	if (!moving) {
+		return;
+	}
+	moving    = false;
+	place     = move_place;
+	edge      = move_edge;
+	edge_seen = static_cast<int>(edge);
+	config->set(game_key(game_name(), "place"), place_name(place), false);
+	config->set(game_key(game_name(), "edge"), Bar_dock::edge_name(edge), false);
+	own_pos     = move_pos;
+	has_own     = move_has_own;
+	has_changed = true;
+	update_gump();
+}
 TileRect Custom_bar::get_rect() const {
 	return bar.w > 0 ? bar : TileRect(startx, starty, 320, 28);
 }
@@ -915,7 +1011,11 @@ void Custom_bar::paint() {
 	// The grip: three short bars you can take hold of.
 	if (grip.w > 0) {
 		for (int g = 0; g < 3; ++g) {
-			fill(line, grip.x + 1, grip.y + grip.h / 2 - 4 + g * 3, grip.w - 2, 1);
+			if (vertical()) {
+				fill(line, grip.x + grip.w / 2 - 4 + g * 3, grip.y + 1, 1, grip.h - 2);
+			} else {
+				fill(line, grip.x + 1, grip.y + grip.h / 2 - 4 + g * 3, grip.w - 2, 1);
+			}
 		}
 	}
 	for (const auto& d : dividers) {
@@ -1068,6 +1168,7 @@ void Custom_bar::leave_focus() {
 	if (!focused) {
 		return;
 	}
+	cancel_move();
 	focused     = false;
 	handles_kbd = false;
 	gumpman->set_kbd_focus(nullptr);
@@ -1081,6 +1182,31 @@ bool Custom_bar::pad_navigable() const {
 
 bool Custom_bar::pad_action(Pad_logic::Win_action a) {
 	using W = Pad_logic::Win_action;
+	if (moving) {
+		// Move mode: the d-pad nudges by a cell, A drops (and snaps), B puts the bar back.
+		switch (a) {
+		case W::left:
+			nudge_move(-cell_size, 0);
+			return true;
+		case W::right:
+			nudge_move(cell_size, 0);
+			return true;
+		case W::up:
+			nudge_move(0, -cell_size);
+			return true;
+		case W::down:
+			nudge_move(0, cell_size);
+			return true;
+		case W::confirm:
+			drop_move();
+			return true;
+		case W::back:
+			cancel_move();
+			return true;
+		default:
+			return false;
+		}
+	}
 	switch (a) {
 	case W::left:
 	case W::up:
@@ -1105,6 +1231,32 @@ bool Custom_bar::handle_kbd_event(void* ev) {
 	const auto* e = static_cast<const SDL_Event*>(ev);
 	if (!focused || e->type != SDL_EVENT_KEY_DOWN) {
 		return focused;    // While focused the bar takes the keys, so the world does not walk.
+	}
+	if (moving) {
+		switch (e->key.key) {
+		case SDLK_LEFT:
+			nudge_move(-cell_size, 0);
+			return true;
+		case SDLK_RIGHT:
+			nudge_move(cell_size, 0);
+			return true;
+		case SDLK_UP:
+			nudge_move(0, -cell_size);
+			return true;
+		case SDLK_DOWN:
+			nudge_move(0, cell_size);
+			return true;
+		case SDLK_RETURN:
+		case SDLK_KP_ENTER:
+		case SDLK_SPACE:
+			drop_move();
+			return true;
+		case SDLK_ESCAPE:
+			cancel_move();
+			return true;
+		default:
+			return false;
+		}
 	}
 	switch (e->key.key) {
 	case SDLK_LEFT:
@@ -1145,7 +1297,7 @@ int Custom_bar::handle_event(SDL_Event* event) {
 	if (event->type == SDL_EVENT_MOUSE_BUTTON_UP && dragging) {
 		dragging = false;
 		if (moved) {
-			move_to(bar.x, bar.y, true);
+			end_move();
 		}
 		moved = false;
 		return 1;
@@ -1268,6 +1420,13 @@ bool Custom_bar::run_command(const std::string& cmd, const std::string& rest) {
 		load_slots();
 		return true;
 	}
+	if (sub == "reload") {
+		// What loading a game or restarting does: the bar is built again from the config alone.
+		window()->get_gump_man()->close_gump(g_shortcutBar);
+		g_shortcutBar = wanted() ? new Custom_bar() : new ShortcutBar_gump(0, 0);
+		window()->set_all_dirty();
+		return true;
+	}
 	if (sub == "game") {
 		// game NAME: the game key the choices are saved under.
 		std::string want;
@@ -1355,6 +1514,88 @@ bool Custom_bar::run_command(const std::string& cmd, const std::string& rest) {
 		bar->move_to(bar->area.x + x, bar->area.y + y, false);
 		bar->dragging = false;
 		bar->move_to(bar->bar.x, bar->bar.y, true);
+	} else if (sub == "drag") {
+		// drag X Y: take hold of the grip, move so the bar's top left is at X,Y of the game area, let go (it snaps
+		// to an edge in floating mode with snap on).
+		int x = 0;
+		int y = 0;
+		args >> x >> y;
+		bar->dragging = true;
+		bar->moved    = true;
+		bar->move_to(bar->area.x + x, bar->area.y + y, false);
+		bar->dragging = false;
+		bar->moved    = false;
+		bar->end_move();
+	} else if (sub == "dock") {
+		// dock EDGE: the Dock edge row (a config change and the sync the Options window makes).
+		std::string e;
+		args >> e;
+		bar->dock_to(Bar_dock::edge_from(e));
+	} else if (sub == "expect-mode") {
+		std::string want;
+		args >> want;
+		report(bar->floating == (want == "floating"), rest, bar->floating ? "floating" : "fixed");
+	} else if (sub == "expect-edge") {
+		std::string want;
+		args >> want;
+		report(want == Bar_dock::edge_name(bar->edge), rest, Bar_dock::edge_name(bar->edge));
+	} else if (sub == "expect-orient") {
+		std::string want;
+		args >> want;
+		report(bar->vertical() == (want == "vertical"), rest, bar->vertical() ? "vertical" : "horizontal");
+	} else if (sub == "expect-docked") {
+		// expect-docked EDGE: the bar is against that edge of the game area, centred along it.
+		std::string e;
+		args >> e;
+		const Bar_dock::Edge want = Bar_dock::edge_from(e);
+		const Point          at   = Bar_dock::dock_at(want, bar->bar.w, bar->bar.h, Area{0, 0, bar->area.w, bar->area.h});
+		const int            gx   = bar->bar.x - bar->area.x;
+		const int            gy   = bar->bar.y - bar->area.y;
+		report(bar->place == Place::dock && gx == at.x && gy == at.y, rest, std::to_string(gx) + "," + std::to_string(gy));
+	} else if (sub == "expect-place") {
+		std::string want;
+		args >> want;
+		report(want == place_name(bar->place), rest, place_name(bar->place));
+	} else if (sub == "expect-moving") {
+		std::string want;
+		args >> want;
+		report(bar->moving == (want == "yes"), rest, bar->moving ? "yes" : "no");
+	} else if (sub == "move-mode") {
+		// move-mode begin|key left|right|up|down|enter|escape|toggle: SHORTCUT_BAR_MOVE and its keys.
+		std::string what;
+		args >> what;
+		if (what == "begin") {
+			const bool ok = bar->begin_move();
+			report(ok == (rest.find("refused") == std::string::npos), rest, ok ? "moving" : "refused");
+		} else if (what == "action") {
+			const int params[c_maxparams] = {-1, -1, -1, -1};
+			if (auto func = GetExultAction("SHORTCUT_BAR_MOVE")) {
+				func(params);
+			}
+		} else if (what == "key") {
+			std::string k;
+			args >> k;
+			SDL_Event ev;
+			SDL_zero(ev);
+			ev.type    = SDL_EVENT_KEY_DOWN;
+			ev.key.key = k == "left"    ? SDLK_LEFT
+						 : k == "right" ? SDLK_RIGHT
+						 : k == "up"    ? SDLK_UP
+						 : k == "down"  ? SDLK_DOWN
+						 : k == "enter" ? SDLK_RETURN
+										: SDLK_ESCAPE;
+			gumpman->handle_kbd_event(&ev);
+		} else if (what == "pad") {
+			std::string a;
+			args >> a;
+			gumpman->send_pad_action(
+					a == "left"      ? Pad_logic::Win_action::left
+					: a == "right"   ? Pad_logic::Win_action::right
+					: a == "up"      ? Pad_logic::Win_action::up
+					: a == "down"    ? Pad_logic::Win_action::down
+					: a == "confirm" ? Pad_logic::Win_action::confirm
+									 : Pad_logic::Win_action::back);
+		}
 	} else if (sub == "expect-pos") {
 		// expect-pos X Y: relative to the game area.
 		int x = 0;
