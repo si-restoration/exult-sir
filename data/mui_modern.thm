@@ -49,6 +49,7 @@
 		<badge_restart>#e0a030</badge_restart>
 		<badge_changed>#3d7eff</badge_changed>
 		<cheat_accent>#e0483e</cheat_accent>
+		<hint>#e0c878</hint>
 	</colours>
 	<fonts>
 		<title>

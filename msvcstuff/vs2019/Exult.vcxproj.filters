@@ -392,6 +392,9 @@
     <ClCompile Include="..\..\quests\quest_expr.cc">
       <Filter>quests</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\quests\quest_hints.cc">
+      <Filter>quests</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\quests\quest_state.cc">
       <Filter>quests</Filter>
     </ClCompile>
@@ -1199,6 +1202,9 @@
       <Filter>quests</Filter>
     </ClInclude>
     <ClInclude Include="..\..\quests\quest_expr.h">
+      <Filter>quests</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\quests\quest_hints.h">
       <Filter>quests</Filter>
     </ClInclude>
     <ClInclude Include="..\..\quests\quest_state.h">

@@ -421,6 +421,11 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		show_all.config_values  = {"no", "yes"};
 		show_all.config_default = "no";
 		rows.insert(rows.begin() + 4, std::move(show_all));
+		R hints              = row("quest_journal_hints", -1, 0xEB1, 0xEB2, "config/gameplay/quest_journal_hints");
+		hints.config_labels  = {GumpStrings::Disabled(), GumpStrings::Enabled()};
+		hints.config_values  = {"no", "yes"};
+		hints.config_default = "no";
+		rows.insert(rows.begin() + 5, std::move(hints));
 		// How solid every themed window is (frame and background only).
 		R opacity = row("menu_opacity", -1, 0x1064, 0x1065, "config/gameplay/menu_opacity");
 		for (int v = 60; v <= 100; v += 5) {
@@ -511,7 +516,7 @@ const std::vector<Mui_options_model::Group>& Mui_options_model::tree() {
 		{"startup", 0x104D, "", {"display/skip_intro", "display/skip_first_scene", "display/extended_intro",
 			"display/android_autolaunch"}},
 		{"menus", 0x104E, "", {"ui/menu_style", "ui/menu_scale", "ui/menu_opacity", "ui/conversation_scale",
-			"ui/conversation_text", "ui/quest_journal_show_all", "display/container_view", "ui/inventory_group_by", "ui/ttf"}},
+			"ui/conversation_text", "ui/quest_journal_show_all", "ui/quest_journal_hints", "display/container_view", "ui/inventory_group_by", "ui/ttf"}},
 		{"advanced", 0x104F, "", {}},
 	};
 	// clang-format on

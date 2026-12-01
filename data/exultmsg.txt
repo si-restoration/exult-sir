@@ -1977,3 +1977,6 @@
 0xEF2:Abacus
 0xEF3:Jawbone
 0xEF4:(none)
+0xEB0:Hint
+0xEB1:Quest hints
+0xEB2:Show a hint under the current step of each started quest in the Quest Journal. Needs a quest_hints.txt next to the quest file. Spoilers, so it is off by default.

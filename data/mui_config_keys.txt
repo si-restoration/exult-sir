@@ -282,3 +282,4 @@ config/shortcutbar/*/menu_*|string|||now|The icon of one slot of the Menu zone: 
 config/shortcutbar/*/game_*|string|||now|The icon of one slot of the Game functions zone: map, journal, inventory, combat, target, feed or empty.
 config/shortcutbar/*/play_*|string|||now|The icon of one slot of the Gameplay zone: watch, sextant, keyring, spellbook, abacus, jawbone or empty.
 config/shortcutbar/*/pos_*|string|||now|Where the customised bar was dragged to for one game area size (pos_<width>x<height>), as x,y in game pixels.
+config/gameplay/quest_journal_hints|bool|no||now|Show a hint under the current step of each Known or Started quest in the Quest Journal (spoilers). The hints come from quest_hints.txt next to quests.txt; they step up over game days. Missing file means no hints and nothing is read.

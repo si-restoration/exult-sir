@@ -6,13 +6,17 @@ libquests_la_SOURCES =	\
 	quest_defs.h	\
 	quest_expr.cc	\
 	quest_expr.h	\
+	quest_hints.cc	\
+	quest_hints.h	\
 	quest_state.cc	\
 	quest_state.h
 # Pure logic with no game types; the test builds the sources directly.
-check_PROGRAMS = quests_test
-TESTS = quests_test
+check_PROGRAMS = quests_test quest_hints_test
+TESTS = quests_test quest_hints_test
 quests_test_SOURCES = quests_test.cc quest_defs.cc quest_defs.h quest_expr.cc quest_expr.h quest_state.cc quest_state.h
 quests_test_CPPFLAGS = $(AM_CPPFLAGS)
+quest_hints_test_SOURCES = quest_hints_test.cc quest_hints.cc quest_hints.h quest_defs.cc quest_defs.h quest_expr.cc quest_expr.h
+quest_hints_test_CPPFLAGS = $(AM_CPPFLAGS)
 EXTRA_DIST = 		\
 	module.mk
 endif
