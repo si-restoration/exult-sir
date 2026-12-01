@@ -1,0 +1,347 @@
+/*
+ *  Tests for the world map's explored-area store, the fog compositor and the
+ *  quest_places.txt reader. No game files, no window.
+ *  Build and run:  make -C quests check
+ *  Optional: worldmap_test --file PATH  parses a real quest_places.txt, prints
+ *  its counts and exits non-zero on any parse error.
+ */
+#include "quest_defs.h"
+#include "quest_state.h"
+#include "worldmap_places.h"
+#include "worldmap_store.h"
+
+#include <algorithm>
+#include <cstdlib>
+#include <fstream>
+#include <iostream>
+#include <map>
+#include <sstream>
+#include <string>
+#include <vector>
+
+static int passed = 0;
+static int failed = 0;
+#define CHECK(cond)                                                                    \
+	do {                                                                               \
+		if (cond) {                                                                    \
+			passed++;                                                                  \
+		} else {                                                                       \
+			failed++;                                                                  \
+			std::cerr << "FAIL line " << __LINE__ << ": " #cond << '\n' << std::flush; \
+		}                                                                              \
+	} while (0)
+
+class Fake_world : public Quest_world {
+public:
+	std::map<int, int> flags;
+
+	int flag(int n) override {
+		return flags.count(n) ? flags[n] : 0;
+	}
+
+	int npcflag(int, int) override {
+		return 0;
+	}
+
+	int have(int, int, int) override {
+		return 0;
+	}
+
+	int static_int(int) override {
+		return 0;
+	}
+};
+
+// ---------------------------------------------------------------- store
+
+static void test_disc() {
+	World_store s;
+	CHECK(s.empty());
+	// Radius 2 gives a rounded disc of 21 chunks.
+	CHECK(s.reveal_disc(0, 100, 100, 2) == 21);
+	CHECK(s.revealed_count(0) == 21);
+	CHECK(s.revealed(0, 100, 100) && s.revealed(0, 102, 101));
+	CHECK(!s.revealed(0, 102, 102) && !s.revealed(0, 103, 100));
+	CHECK(!s.revealed(1, 100, 100));
+	CHECK(!s.empty());
+	CHECK(s.reveal_disc(0, 100, 100, 2) == 0);    // Idempotent.
+	CHECK(s.revealed_count(0) == 21);
+	// Corners and edges write nothing out of range.
+	World_store c;
+	CHECK(c.reveal_disc(0, 0, 0, 2) == 8);
+	CHECK(c.revealed(0, 0, 0) && c.revealed(0, 2, 1) && c.revealed(0, 1, 2));
+	CHECK(c.reveal_disc(0, 191, 191, 2) == 8);
+	CHECK(c.revealed(0, 191, 191) && c.revealed(0, 190, 189));
+	World_store off;    // Entirely off the map: nothing, and no grid kept.
+	CHECK(off.reveal_disc(0, -50, 300, 2) == 0);
+	CHECK(off.empty());
+	CHECK(!off.revealed(0, -1, 0) && !off.revealed(0, 0, 192));
+	CHECK(off.reveal_disc(-1, 5, 5, 2) == 0);
+}
+
+static void test_rect() {
+	World_store s;
+	CHECK(s.reveal_rect_tiles(0, 0, 0, 31, 15) == 2);    // Chunks 0..1 x 0.
+	CHECK(s.revealed(0, 0, 0) && s.revealed(0, 1, 0) && !s.revealed(0, 2, 0) && !s.revealed(0, 0, 1));
+	// Corners in any order; tile 16 is the next chunk down.
+	CHECK(s.reveal_rect_tiles(0, 47, 16, 32, 0) == 2);    // Chunk column 2, rows 0..1.
+	CHECK(s.revealed(0, 2, 0) && s.revealed(0, 2, 1));
+	World_store t;    // Clamped to the map.
+	CHECK(t.reveal_rect_tiles(0, -100, -100, 5, 5) == 1);
+	CHECK(t.reveal_rect_tiles(0, 3000, 3000, 9000, 9000) == 25);    // Chunks 187..191 squared.
+	CHECK(t.revealed(0, 191, 191) && !t.revealed(0, 186, 191));
+	World_store w;    // The whole map.
+	CHECK(w.reveal_rect_tiles(0, 0, 0, 3071, 3071) == 192 * 192);
+	CHECK(w.revealed_count(0) == 192 * 192);
+	CHECK(w.reveal_rect_tiles(0, 0, 0, 99999, 99999) == 0);
+	World_store o;    // Fully outside.
+	CHECK(o.reveal_rect_tiles(0, 4000, 4000, 5000, 5000) == 0);
+	CHECK(o.empty());
+}
+
+static void test_places_pins() {
+	World_store s;
+	CHECK(!s.visited("Fawn"));
+	CHECK(s.visit_place("Fawn"));
+	CHECK(!s.visit_place("Fawn"));
+	CHECK(s.visited("Fawn"));
+	CHECK(!s.visit_place(""));
+	CHECK(!s.empty());
+	CHECK(s.add_pin(0, 10, 20, "Camp") == 0);
+	CHECK(s.add_pin(0, 30, 40, "Two\nlines") == 1);
+	CHECK(s.pins().size() == 2 && s.pins()[1].label == "Two lines");
+	CHECK(!s.remove_pin(5) && !s.remove_pin(-1));
+	CHECK(s.remove_pin(0));
+	CHECK(s.pins().size() == 1 && s.pins()[0].label == "Two lines");
+	s.clear();
+	CHECK(s.empty());
+}
+
+static void test_roundtrip() {
+	World_store s;
+	s.reveal_disc(0, 100, 100, 2);
+	s.reveal_disc(1, 5, 7, 1);
+	s.visit_place("Moonshade");
+	s.visit_place("Sleeping Bull");
+	s.add_pin(0, 1100, 2200, "Harbour at dusk");
+	s.add_pin(1, 3, 4, "x");
+	const std::string a = s.to_text();
+	CHECK(a.compare(0, 11, "worldmap 1\n") == 0);
+	World_store              r;
+	std::vector<std::string> errs;
+	r.read_text(a, &errs);
+	CHECK(errs.empty());
+	CHECK(r.to_text() == a);    // Byte-identical second write.
+	CHECK(r.revealed_count(0) == 21 && r.revealed(0, 100, 100) && r.revealed(1, 5, 7));
+	CHECK(r.visited("Moonshade") && r.visited("Sleeping Bull"));
+	CHECK(r.pins().size() == 2 && r.pins()[0].label == "Harbour at dusk" && r.pins()[0].tx == 1100 && r.pins()[1].map == 1);
+	World_store e;
+	CHECK(e.to_text() == "worldmap 1\n");
+	// Garbage lines are skipped and reported; the rest load.
+	const std::string g = "worldmap 1\nnonsense here\nplace Fawn\nmap 0 zz\npin a b\n\n# note\npin 0 5 6 Ok\nmap 3 12\n";
+	World_store       h;
+	errs.clear();
+	const int n = h.read_text(g, &errs);
+	CHECK(errs.size() == 4);
+	CHECK(n == 3);
+	CHECK(h.visited("Fawn") && h.pins().size() == 1 && h.pins()[0].label == "Ok");
+	CHECK(h.revealed_count(0) == 0 && h.revealed_count(3) == 0);
+	h.read_text("worldmap 1\n", nullptr);    // Reading replaces.
+	CHECK(h.empty());
+}
+
+static void test_fog() {
+	// 192x192 backdrop with no border: one pixel is one chunk.
+	std::vector<uint8_t> back(192 * 192, 7);
+	World_store          s;
+	s.reveal_disc(0, 10, 10, 0);
+	std::vector<uint8_t> out;
+	compose_fog(back.data(), 192, 192, 0, s, 0, 200, out);
+	CHECK(out.size() == 192u * 192u);
+	CHECK(out[10 * 192 + 10] == 7);
+	CHECK(out[10 * 192 + 11] == 200 && out[11 * 192 + 10] == 200 && out[0] == 200);
+	// With the cheat map's border of 2 the picture is 196 wide.
+	std::vector<uint8_t> back2(196 * 196, 9);
+	compose_fog(back2.data(), 196, 196, 2, s, 0, 255, out);
+	CHECK(out[12 * 196 + 12] == 9);    // Pixel 12 = chunk 10.
+	CHECK(out[12 * 196 + 13] == 255 && out[0] == 255 && out[195 * 196 + 195] == 255);
+	// Null backdrop: revealed pixels are index 0. Nothing revealed: all fog.
+	compose_fog(nullptr, 192, 192, 0, s, 0, 200, out);
+	CHECK(out[10 * 192 + 10] == 0 && out[0] == 200);
+	World_store none;
+	compose_fog(back.data(), 192, 192, 0, none, 0, 200, out);
+	CHECK(std::all_of(out.begin(), out.end(), [](uint8_t v) {
+		return v == 200;
+	}));
+	// Another map's reveal does not show.
+	compose_fog(back.data(), 192, 192, 0, s, 1, 200, out);
+	CHECK(out[10 * 192 + 10] == 200);
+	// A degenerate picture gives an empty or zero output without a crash.
+	compose_fog(back.data(), 4, 4, 2, s, 0, 200, out);
+	CHECK(out.size() == 16);
+}
+
+// ---------------------------------------------------------------- places
+
+static std::string slurp(const std::string& path) {
+	std::ifstream      f(path);
+	std::ostringstream o;
+	o << f.rdbuf();
+	return o.str();
+}
+
+static std::string src_dir() {
+	const char* d = std::getenv("srcdir");
+	return d ? d : ".";
+}
+
+static int file_report(const char* path) {
+	World_places             p;
+	std::vector<std::string> errs;
+	std::ifstream            in(path);
+	if (!in) {
+		std::cerr << "cannot open " << path << '\n';
+		return 2;
+	}
+	p.parse(in, path, errs);
+	for (const auto& e : errs) {
+		std::cout << e << '\n';
+	}
+	std::cout << "places " << p.rows().size() << " regions " << p.regions().size() << " unplaced " << p.unplaced().size()
+			  << " errors " << errs.size() << '\n';
+	return errs.empty() ? 0 : 1;
+}
+
+static int shown(const std::vector<const Place_row*>& v, const std::string& quest) {
+	int n = 0;
+	for (const Place_row* r : v) {
+		n += r->quest == quest ? 1 : 0;
+	}
+	return n;
+}
+
+static bool shows_stage(const std::vector<const Place_row*>& v, const std::string& quest, Place_stage st, int step = 0) {
+	for (const Place_row* r : v) {
+		if (r->quest == quest && r->stage == st && (st != Place_stage::step || r->step_no == step)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+static void test_places() {
+	Quest_defs               defs;
+	std::vector<std::string> errs;
+	defs.parse_text(slurp(src_dir() + "/mui/quests.txt"), "quests.txt", errs);
+	CHECK(errs.empty() && defs.quests().size() == 5);
+	World_places places;
+	errs.clear();
+	const int n = places.parse_text(slurp(src_dir() + "/mui/quest_places.txt"), "quest_places.txt", errs);
+	CHECK(errs.size() == 1);    // The deliberately malformed line.
+	CHECK(!errs.empty() && errs[0].find("quest_places.txt:14:") == 0);
+	CHECK(n == 10 + 2 + 1);
+	CHECK(places.rows().size() == 10 && places.regions().size() == 2 && places.unplaced().size() == 1);
+	CHECK(places.rows()[3].stage == Place_stage::step && places.rows()[3].step_no == 2);
+	CHECK(places.rows()[5].hide_when != nullptr && places.rows()[0].hide_when == nullptr);
+	CHECK(places.unplaced()[0].quest == "oar");
+
+	Fake_world  w;
+	Quest_state st;
+	auto        eval = [&]() {
+        st.evaluate(defs, w, 1);
+        return visible_markers(places, defs, st, w, false);
+	};
+	// Nothing heard: only the quests with no 'heard' line are known (ledger, spare).
+	auto v = eval();
+	CHECK(v.size() == 2 && shown(v, "ledger") == 1 && shown(v, "spare") == 1);
+	CHECK(shown(v, "tale") == 0 && shown(v, "oar") == 0 && shown(v, "hidden") == 0);
+	CHECK(shown(v, "ghost") == 0);    // Not in quests.txt: never shown.
+	w.flags[1990] = 1;                // Tale becomes known: its 'known' row only.
+	v             = eval();
+	CHECK(shown(v, "tale") == 1 && shows_stage(v, "tale", Place_stage::known));
+	// Started: known, started and step:1 (the first step line).
+	w.flags[1991] = 1;
+	v             = eval();
+	CHECK(shown(v, "tale") == 3);
+	CHECK(shows_stage(v, "tale", Place_stage::started) && shows_stage(v, "tale", Place_stage::step, 1));
+	CHECK(!shows_stage(v, "tale", Place_stage::step, 2));
+	w.flags[1994] = 1;    // Step 2 becomes current: step:1 goes, step:2 comes.
+	v             = eval();
+	CHECK(shown(v, "tale") == 3 && shows_stage(v, "tale", Place_stage::step, 2));
+	CHECK(!shows_stage(v, "tale", Place_stage::step, 1));
+	w.flags[1980] = 1;    // HIDE_WHEN true hides that row.
+	v             = eval();
+	CHECK(shown(v, "ledger") == 0 && shown(v, "spare") == 1);
+	w.flags[1980] = 0;
+	w.flags[1992] = 1;    // Completed hides every row.
+	v             = eval();
+	CHECK(shown(v, "tale") == 0);
+	w.flags[1997] = 1;    // Ledger completed, spare failed.
+	v             = eval();
+	CHECK(shown(v, "ledger") == 0 && shown(v, "spare") == 0 && v.empty());
+	w.flags[1998] = 1;    // Oar known.
+	v             = eval();
+	CHECK(shown(v, "oar") == 1);
+	// The cheat shows every row, even for unknown quests and ones that are done.
+	v = visible_markers(places, defs, st, w, true);
+	CHECK(v.size() == 10 && shown(v, "hidden") == 1 && shown(v, "ghost") == 1 && shown(v, "tale") == 5);
+	World_places none;
+	CHECK(visible_markers(none, defs, st, w, true).empty());
+}
+
+static void test_regions() {
+	World_places             p;
+	std::vector<std::string> errs;
+	p.parse_text(slurp(src_dir() + "/mui/quest_places.txt"), "quest_places.txt", errs);
+	const Region_row* r = p.region_at(0, 2200, 1900);
+	CHECK(r && r->name == "Moonshade" && r->cx == 2297 && r->cy == 1924);
+	CHECK(p.region_at(0, 2100, 1723) == r);    // Corner tiles are inside.
+	CHECK(p.region_at(0, 2494, 2126) == r);
+	CHECK(p.region_at(0, 2495, 1900) == nullptr && p.region_at(0, 2200, 2127) == nullptr);
+	CHECK(p.region_at(1, 2200, 1900) == nullptr);    // Regions are map 0.
+	r = p.region_at(0, 1022, 1770);
+	CHECK(r && r->name == "Fawn");
+	CHECK(p.find_region("Fawn") == r && p.find_region("Nowhere") == nullptr);
+	World_places q;    // Reversed corners are put in order.
+	q.parse_text("region Back | 20 | 40 | 10 | 30 | 15 | 35 | x\n", "t", errs);
+	CHECK(q.region_at(0, 15, 35) != nullptr);
+}
+
+static void test_real_lines() {
+	// Rows copied from mod/serpent_restored/src/quest_places.txt (content/quest-data 4256302).
+	std::string t;
+	t += "# --- Places ---\n";
+	t += "batlin_trail | known | region | 904 | 2616 | 0 | 0 | region | Monitor, where Batlin's trail is first"
+		 " marked | centre of Monitor (location_ids.uc)\n";
+	t += "batlin_trail | step:2 | step | 1890 | 999 | 0 | 0 | exact | Shamino's castle keep, where Batlin fled"
+		 " | hound.uc:710 (Hound lead)\n";
+	t += "aram_dols_lich | known | target | 3047 | 2523 | 2 | 0 | exact | Aram-Dol's lair, where the blue orb lies"
+		 " | silverseed.uc header: blue orb 450:10; U7IREG\n";
+	t += "region Monitor | 672 | 2432 | 1136 | 2800 | 904 | 2616 | vendor/sifixes/misc/location_ids.uc"
+		 " getLocationID\n";
+	t += "unplaced mosh_songs | Mosh by day | she moves between six shop posts on the clock; the home is used\n";
+	World_places             p;
+	std::vector<std::string> errs;
+	CHECK(p.parse_text(t, "real", errs) == 5);
+	CHECK(errs.empty());
+	CHECK(p.rows().size() == 3 && p.regions().size() == 1 && p.unplaced().size() == 1);
+	CHECK(p.rows()[0].label == "Monitor, where Batlin's trail is first marked");
+	CHECK(p.rows()[2].z == 2 && p.rows()[2].fix == "exact");
+	CHECK(p.region_at(0, 904, 2616) && p.region_at(0, 904, 2616)->name == "Monitor");
+}
+
+int main(int argc, char** argv) {
+	if (argc == 3 && std::string(argv[1]) == "--file") {
+		return file_report(argv[2]);
+	}
+	test_disc();
+	test_rect();
+	test_places_pins();
+	test_roundtrip();
+	test_fog();
+	test_places();
+	test_regions();
+	test_real_lines();
+	std::cout << "worldmap_test: " << passed << " passed, " << failed << " failed\n";
+	return failed ? 1 : 0;
+}
