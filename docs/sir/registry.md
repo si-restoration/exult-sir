@@ -81,7 +81,9 @@ The intrinsic tables are separate per game, and the SIR rows are not at the same
 |---|---|---|---|---|
 | list widget | 0xE5-0xEB | 0xE6-0xEC | dynamic-list-widget | `set_list_rows`, `set_list_row`, `get_list_selection`, `set_list_selection`, `get_list_count`, `get_list_object`, `open_gump` |
 | game doctor | 0xEF-0xF5 | 0xF0-0xF6 | game-doctor | `get_flag_number`, `get_flag_by_name`, `set_flag_by_name`, `doctor_find_npcs`, `doctor_find_items`, `doctor_dump`, `doctor_checkup` |
-| free | 0xEC-0xEE, 0xF6-0xFF | 0xED-0xEF, 0xF7-0xFF | | |
+| palette mood | 0xEC | 0xED | mod-palettes (Part A, upstream-bound) | `set_palette_mood`. Provisional: the upstream PR takes whatever number upstream assigns (next free is BG 0xE5 / SI 0xE6 at `c280e76db`, which this registry already gives to the list widget), and the Edition renumbers its copy to match once upstream decides. |
+| light dim | 0xED | 0xEE | mod-palettes (Part B, Edition only) | `set_light_dim`. Reserved, not built. |
+| free | 0xEE, 0xF6-0xFF | 0xEF, 0xF7-0xFF | | |
 
 BG and SI numbers differ by one for the list widget; both tables are checked on each branch that adds an intrinsic (`pr/framework-list-widget`, `pr/troubleshooting`). Any new intrinsic must be added to all three tables and listed here with its number in each.
 
@@ -93,6 +95,8 @@ Planned: no feature has claimed an intrinsic yet. When one does, take the first 
 
 | Prefix or key | Feature | Default | Notes |
 |---|---|---|---|
+| `config/video/palette_rules/{enabled,dim/max}` | mod-palettes | yes, 100 | `enabled` yes or no; with no `palette_rules.txt` nothing changes whatever it says. `dim/max` is the player's limit on how much darker than stock the rules may make a palette, percent 0-100 (100 = no limit). Upstream has no themed Options window: config only upstream (a stock Options gump row was judged not small, see the card); the Edition Options row is a later wiring item. |
+| `config/video/shaded_light/dim/{enabled,max}` | mod-palettes (Part B) | yes, 100 | Reserved for the Edition's local dimming; `max` is meant to be the same limit as `palette_rules/dim/max`. |
 | `config/video/shaded_light/*` (39 rows in `mui_config_keys.txt`, including `sun/*` and `weather/*`) | shaded-light | `enabled` per bundled table | Also `config/video/shaded_light_grid`. |
 | `config/audio/effects/mod_sounds` | sound-map | yes | Default yes is allowed because with no `sound_map.txt` nothing changes. |
 | `config/audio/categories/{combat,interface,ambience,world,magic}` | sound-categories | 100 | Percent 0-100. Default 100 leaves every sound unchanged. |
@@ -133,6 +137,7 @@ Planned: `item_categories` for Black Gate is in the bg flx already. New data fil
 | `item_categories.txt` | party-inventory | bundled table |
 | `doctor_rules.txt`, `global_flags.txt` | game-doctor | bundled table |
 | `shaded_light.txt`, `shaded_grid.txt` | shaded-light | bundled table |
+| `palette_rules.txt` | mod-palettes | stock palettes, no rules read (the file may also carry `dim=` for Part B) |
 | `gump_info.txt` section `gump_theme` | themed-gumps | stock gump skin |
 
 ---
@@ -143,6 +148,7 @@ Planned: `item_categories` for Black Gate is in the bg flx already. New data fil
 |---|---|---|
 | `<GAMEDAT>/questlog.txt` | quest-journal | Written only when the game has a `quests.txt`. |
 | `gamewin.dat` (weather block appended) | weather-in-saves | Written with the existing gamewin data; not written to `initgame.dat`. |
+| `gamewin.dat` (palette mood byte appended after infravision) | mod-palettes | One byte, written only when the mood is non-zero, so a stock save is byte-identical. Stock Exult ignores the trailing byte. |
 | save header play time (`gamedat.cc`, `Newfile_gump.h`) | play-time-in-saves | Extends the existing header. |
 | `<SAVEGAME>/doctor/undo-N.sav`, `report-tmp.sav`, `bug-reports/exult-report-*` | game-doctor | Written only on user action. |
 
