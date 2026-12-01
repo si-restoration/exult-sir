@@ -588,6 +588,7 @@ void Game_window::init_files(bool cycle) {
 	srand(timer);    // Use time to seed rand. generator.
 	// Force clock to start.
 	tqueue->add(timer, clock, this);
+	clock->load_palette_rules();    // Optional mod palettes.
 	// Go to starting chunk
 	scrolltx_lp = scrolltx_l = scrolltx = game->get_start_tile_x();
 	scrollty_lp = scrollty_l = scrollty = game->get_start_tile_y();
@@ -1498,6 +1499,9 @@ void Game_window::write_gwin() {
 	gout.write1(ambient_light ? 1 : 0);
 	gout.write1(combat ? 1 : 0);
 	gout.write1(infravision_active ? 1 : 0);
+	if (clock->get_mood()) {    // Only when set, so stock saves are unchanged.
+		gout.write1(static_cast<uint32>(clock->get_mood()));
+	}
 	if (!gout.good()) {
 		throw file_write_exception(GWINDAT);
 	}
@@ -1571,6 +1575,11 @@ void Game_window::read_gwin() {
 	infravision_active = gin.read1() == 1;
 	if (!gin.good()) {
 		infravision_active = false;
+	}
+	// Palette mood, written only when set (stock saves end above).
+	const uint32 mood = gin.read1();
+	if (gin.good()) {
+		clock->set_mood(static_cast<int>(mood), 0);
 	}
 }
 

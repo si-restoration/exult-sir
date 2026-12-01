@@ -24,12 +24,19 @@
 
 #include "gameclk.h"
 
+#include "Configuration.h"
 #include "actors.h"
 #include "cheat.h"
+#include "fnames.h"
 #include "game.h"
+#include "gamemap.h"
 #include "gamewin.h"
+#include "ucmachine.h"
+#include "utils.h"
 
+#include <algorithm>
 #include <iostream> /* Debugging. */
+#include <map>
 
 static inline bool is_dark_palette(int pal) {
 	return pal == PALETTE_DUSK || pal == PALETTE_NIGHT;
@@ -82,6 +89,161 @@ static inline int get_final_palette(int pal, bool cloudy, bool foggy, int light,
 }
 
 /*
+ *  Luminance of a palette choice (index or blend), for the player's darkness
+ *  limit. Cached, since palettes only change with the mod's files.
+ */
+static long get_palette_luminance(int choice) {
+	static std::map<int, long> cache;
+	const auto                 found = cache.find(choice);
+	if (found != cache.end()) {
+		return found->second;
+	}
+	Palette pal;
+	long    total = 0;
+	try {
+		pal.load_index(choice);
+		for (int i = 1; i < 255; i++) {
+			total += 299 * pal.get_red(i) + 587 * pal.get_green(i) + 114 * pal.get_blue(i);
+		}
+	} catch (...) {
+		total = 0;    // Palette missing: the limit is skipped for it.
+	}
+	cache[choice] = total;
+	return total;
+}
+
+/*
+ *  Keep a rule's palette from being darker than the player allows. 'cap' is the
+ *  most darkness, in percent of the stock palette's brightness, that rules may
+ *  add. A blend that is too dark falls back to its brighter end first.
+ */
+static int limit_darkness(int choice, int slot, int cap) {
+	if (cap >= 100 || choice == slot) {
+		return choice;
+	}
+	const long stock  = get_palette_luminance(slot);
+	const long target = stock * (100 - cap) / 100;
+	if (stock <= 0 || get_palette_luminance(choice) >= target) {
+		return choice;
+	}
+	if (Palette_rules::is_mix(choice)) {
+		const int a = Palette_rules::mix_a(choice);
+		const int b = Palette_rules::mix_b(choice);
+		choice      = get_palette_luminance(a) >= get_palette_luminance(b) ? a : b;
+		if (get_palette_luminance(choice) >= target) {
+			return choice;
+		}
+	}
+	const long dark = get_palette_luminance(choice);
+	if (dark >= stock) {
+		return choice;
+	}
+	// Blend towards the stock palette just enough to reach the limit.
+	const long pct = std::clamp((100 * (target - dark) + (stock - dark) - 1) / (stock - dark), 1L, 100L);
+	return pct >= 100 ? slot : Palette_rules::make_mix(choice, slot, static_cast<int>(pct));
+}
+
+static inline int get_weather_state(bool cloudy, bool foggy) {
+	return foggy ? Palette_rules::weather_fog : (cloudy ? Palette_rules::weather_overcast : Palette_rules::weather_clear);
+}
+
+/*
+ *  Ask the palette rules (if any) which palette to use for a clock slot.
+ *  Light spells, candles, infravision and invisibility keep their palettes.
+ *  Output: The palette to load, and the rule's fade in minutes if one matched.
+ */
+int Game_clock::apply_palette_rules(int slot, int hour_, int weather, bool bypass, int* fade) const {
+	if (palette_rules.empty() || bypass) {
+		return slot;
+	}
+	Game_window*           gwin = Game_window::get_instance();
+	const Actor*           av   = gwin->get_main_actor();
+	Palette_rules::Context ctx;
+	ctx.hour    = hour_;
+	ctx.map     = gwin->get_map()->get_num();
+	ctx.tx      = av ? av->get_tile().tx : 0;
+	ctx.ty      = av ? av->get_tile().ty : 0;
+	ctx.mood    = mood;
+	ctx.weather = weather;
+	ctx.flag    = [gwin](int n) {
+        const auto set = gwin->get_usecode()->get_global_flag(n);
+        return set && *set;
+	};
+	const Palette_rules::Result res = palette_rules.resolve(ctx, slot);
+	if (!res.matched) {
+		return slot;
+	}
+	if (fade) {
+		*fade = res.fade;
+	}
+	return limit_darkness(res.palette, slot, dim_max);
+}
+
+/*
+ *  Read <PATCH>/palette_rules.txt, unless the option is off. Without the file
+ *  there are no rules, and the clock behaves as in stock Exult.
+ */
+void Game_clock::load_palette_rules() {
+	palette_rules.clear();
+	rule_target         = -1;
+	rule_fade           = 0;
+	std::string enabled = "yes";
+	config->value("config/video/palette_rules/enabled", enabled, "yes");
+	if (enabled != "yes" || !U7exists(PATCH_PALETTE_RULES)) {
+		return;
+	}
+	auto in = U7open_in(PATCH_PALETTE_RULES, true);
+	if (!in) {
+		return;
+	}
+	std::vector<std::string> warnings;
+	palette_rules.load(*in, &warnings);
+	for (const auto& w : warnings) {
+		std::cerr << "palette_rules.txt: " << w << std::endl;
+	}
+	int cap = 100;
+	config->value("config/video/palette_rules/dim/max", cap, 100);
+	dim_max = std::clamp(cap, 0, 100);
+}
+
+/*
+ *  Set the usecode mood used by 'mood=' rules.
+ */
+void Game_clock::set_mood(int new_mood, int fade_minutes) {
+	new_mood = std::clamp(new_mood, 0, 255);
+	if (new_mood == mood) {
+		return;
+	}
+	mood      = new_mood;
+	mood_fade = std::max(fade_minutes, 0);
+	if (!palette_rules.empty()) {
+		set_time_palette(false);
+	}
+}
+
+/*
+ *  Called once per game minute: has a flag, the Avatar's region or the mood
+ *  changed the palette the rules choose?
+ */
+void Game_clock::check_palette_rules() {
+	if (palette_rules.empty() || rule_target < 0 || transition) {
+		return;
+	}
+	Game_window* gwin     = Game_window::get_instance();
+	const Actor* main_act = gwin->get_main_actor();
+	const bool   invis    = main_act && main_act->get_flag(Obj_flags::invisible);
+	const bool   infra    = gwin->in_infravision();
+	const bool   cloudy   = overcast > 0;
+	const bool   foggy    = fog > 0;
+	const int    slot     = get_final_palette(
+            get_time_palette(hour + 1, gwin->is_in_dungeon() != 0), cloudy, foggy, light_source_level, gwin->is_special_light(),
+            infra, invis);
+	if (apply_palette_rules(slot, (hour + 1) % 24, get_weather_state(cloudy, foggy), invis || infra, nullptr) != rule_target) {
+		set_time_palette(false);
+	}
+}
+
+/*
  *  Set palette.
  */
 
@@ -111,8 +273,24 @@ void Game_clock::set_time_palette(bool force) {
 	old_palette = get_final_palette(
 			old_palette, was_overcast, was_foggy, old_light_level, old_special_light, old_infravision, old_invisible);
 
+	// Palette rules from a mod, if any: they replace the palette loaded for a
+	// slot, never the slot logic above.
+	const int prev_target = rule_target;
+	int       fade        = -1;
+	if (!palette_rules.empty()) {
+		old_palette = apply_palette_rules(
+				old_palette, hour, get_weather_state(was_overcast, was_foggy), old_invisible || old_infravision, nullptr);
+		new_palette = apply_palette_rules(new_palette, (hour + 1) % 24, get_weather_state(cloudy, foggy), invis || infra, &fade);
+		rule_target = new_palette;
+		if (fade >= 0) {
+			rule_fade = fade;
+		}
+		fade      = mood_fade > 0 ? mood_fade : rule_fade;
+		mood_fade = 0;
+	}
 	// Always update these variables.
 	was_overcast      = cloudy;
+
 	was_foggy         = foggy;
 	old_light_level   = light_source_level;
 	old_special_light = gwin->is_special_light();
@@ -151,7 +329,14 @@ void Game_clock::set_time_palette(bool force) {
 		}
 		transition.reset();
 	}
+	if (!force && fade > 0 && prev_target >= 0 && prev_target != new_palette && old_palette == new_palette) {
+		// A rule (flag, region, mood) changed the palette: cross-fade over its 'fade' minutes.
+		transition = std::make_unique<Palette_transition>(
+				prev_target, new_palette, hour, minute, ticks, ticks_per_minute, fade, hour, minute, ticks);
+		return;
+	}
 	if (force || old_palette != new_palette) {    // Do we have a transition?
+
 		transition = std::make_unique<Palette_transition>(
 				old_palette, new_palette, hour, minute, ticks, ticks_per_minute, 60, hour, 0, 0);
 	} else {
@@ -280,6 +465,7 @@ void Game_clock::handle_event(
 		// Only do every minute?
 		if (min_old != minute) {
 			Check_freezing();
+			check_palette_rules();
 		}
 	}
 

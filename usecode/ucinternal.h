@@ -314,6 +314,7 @@ class Usecode_internal : public Usecode_machine {
 	USECODE_INTRINSIC_DECL(start_blocking_speech, 1);
 	USECODE_INTRINSIC_DECL(is_water, 1);
 	USECODE_INTRINSIC_DECL(get_shape_flag, 2);
+	USECODE_INTRINSIC_DECL(set_palette_mood, 2);
 	USECODE_INTRINSIC_DECL(run_endgame, 1);
 	USECODE_INTRINSIC_DECL(fire_projectile, 6);
 	USECODE_INTRINSIC_DECL(nap_time, 1);

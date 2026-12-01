@@ -266,7 +266,7 @@ USECODE_INTRINSIC_PTR(get_random),                               // 0x00
 		USECODE_INTRINSIC_PTR(UNKNOWN),                   // 0xea
 		USECODE_INTRINSIC_PTR(UNKNOWN),                   // 0xeb
 		USECODE_INTRINSIC_PTR(UNKNOWN),                   // 0xec
-		USECODE_INTRINSIC_PTR(UNKNOWN),                   // 0xed
+		USECODE_INTRINSIC_PTR(set_palette_mood),          // 0xed (Exult)
 		USECODE_INTRINSIC_PTR(UNKNOWN),                   // 0xee
 		USECODE_INTRINSIC_PTR(UNKNOWN),                   // 0xef
 		USECODE_INTRINSIC_PTR(UNKNOWN),                   // 0xf0
