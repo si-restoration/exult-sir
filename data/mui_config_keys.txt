@@ -282,3 +282,5 @@ config/shortcutbar/*/menu_*|string|||now|The icon of one slot of the Menu zone: 
 config/shortcutbar/*/game_*|string|||now|The icon of one slot of the Game functions zone: map, journal, inventory, combat, target, feed or empty.
 config/shortcutbar/*/play_*|string|||now|The icon of one slot of the Gameplay zone: watch, sextant, keyring, spellbook, abacus, jawbone or empty.
 config/shortcutbar/*/pos_*|string|||now|Where the customised bar was dragged to for one game area size (pos_<width>x<height>), as x,y in game pixels.
+config/gameplay/paperdoll/style|enum|classic|classic,themed|now|Paperdoll look: classic is the stock paperdoll; themed (Enhanced and Modern) adds the equipment panel and extra ring slots.
+config/gameplay/paperdoll/ring_slots|int|2|2..6|now|How many rings a character can wear, 2 to 6. Rings in extra slots stay in the backpack of the save.
