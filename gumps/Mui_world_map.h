@@ -58,6 +58,18 @@ public:
 
 	void select(int index);
 
+	// The view: zoom 1 shows the whole island; more zooms in. ox, oy is the top left in picture pixels.
+	struct Camera {
+		int zoom = 1;
+		int ox = 0, oy = 0;
+	};
+
+	Camera               cam;
+	constexpr static int max_zoom = 8;
+	// For the self-test: the map view's rectangle, and whether a terrain picture is loaded.
+	const TileRect& view_rect() const;
+	bool            has_terrain() const;
+
 	// The map being shown and its picture (8-bit, cheat map layout).
 	int map_num() const {
 		return mapnum;

@@ -40,6 +40,8 @@ wait 300
 expect-window open
 expect-title World map
 expect-map-fill 95
+expect-map-terrain yes
+expect-map-view 60
 shot ${SHOTS}/worldmap-fog-before.png
 close
 wait 300
@@ -241,6 +243,175 @@ shot ${SHOTS}/worldmap-classic.png
 close
 wait 300
 style modern
+# ---- Full screen at every size, in every style: the window fills the display, the map takes most of it, the
+# terrain is drawn (dimly under the fog), and zoom and pan work from the keyboard.
+display 960 600
+style classic
+open worldmap
+wait 300
+expect-window open
+expect-map-fill 95
+expect-map-terrain yes
+expect-map-view 60
+shot ${SHOTS}/worldmap-960x600-classic.png
+close
+wait 300
+display 960 600
+style ultima
+open worldmap
+wait 300
+expect-window open
+expect-map-fill 95
+expect-map-terrain yes
+expect-map-view 60
+shot ${SHOTS}/worldmap-960x600-enhanced.png
+close
+wait 300
+display 960 600
+style modern
+open worldmap
+wait 300
+expect-window open
+expect-map-fill 95
+expect-map-terrain yes
+expect-map-view 60
+shot ${SHOTS}/worldmap-960x600-modern.png
+close
+wait 300
+display 1146 480
+style classic
+open worldmap
+wait 300
+expect-window open
+expect-map-fill 95
+expect-map-terrain yes
+expect-map-view 60
+shot ${SHOTS}/worldmap-1146x480-classic.png
+close
+wait 300
+display 1146 480
+style ultima
+open worldmap
+wait 300
+expect-window open
+expect-map-fill 95
+expect-map-terrain yes
+expect-map-view 60
+shot ${SHOTS}/worldmap-1146x480-enhanced.png
+close
+wait 300
+display 1146 480
+style modern
+open worldmap
+wait 300
+expect-window open
+expect-map-fill 95
+expect-map-terrain yes
+expect-map-view 60
+shot ${SHOTS}/worldmap-1146x480-modern.png
+close
+wait 300
+display 1280 800
+style classic
+open worldmap
+wait 300
+expect-window open
+expect-map-fill 95
+expect-map-terrain yes
+expect-map-view 60
+shot ${SHOTS}/worldmap-1280x800-classic.png
+close
+wait 300
+display 1280 800
+style ultima
+open worldmap
+wait 300
+expect-window open
+expect-map-fill 95
+expect-map-terrain yes
+expect-map-view 60
+shot ${SHOTS}/worldmap-1280x800-enhanced.png
+close
+wait 300
+display 1280 800
+style modern
+open worldmap
+wait 300
+expect-window open
+expect-map-fill 95
+expect-map-terrain yes
+expect-map-view 60
+shot ${SHOTS}/worldmap-1280x800-modern.png
+close
+wait 300
+display 1720 720
+style classic
+open worldmap
+wait 300
+expect-window open
+expect-map-fill 95
+expect-map-terrain yes
+expect-map-view 60
+shot ${SHOTS}/worldmap-1720x720-classic.png
+close
+wait 300
+display 1720 720
+style ultima
+open worldmap
+wait 300
+expect-window open
+expect-map-fill 95
+expect-map-terrain yes
+expect-map-view 60
+shot ${SHOTS}/worldmap-1720x720-enhanced.png
+close
+wait 300
+display 1720 720
+style modern
+open worldmap
+wait 300
+expect-window open
+expect-map-fill 95
+expect-map-terrain yes
+expect-map-view 60
+shot ${SHOTS}/worldmap-1720x720-modern.png
+close
+wait 300
+display 1720 720
+style modern
+open worldmap
+wait 300
+expect-map-zoom 1
+key =
+wait 120
+key =
+wait 120
+expect-map-zoom 3
+shot ${SHOTS}/worldmap-1720x720-zoom3.png
+key right
+wait 120
+key shift+down
+wait 120
+key -
+wait 120
+key -
+wait 120
+key -
+wait 120
+expect-map-zoom 1
+key z
+wait 120
+expect-map-zoom 2
+key z
+wait 120
+key z
+wait 120
+key z
+wait 120
+expect-map-zoom 1
+close
+wait 300
+display 960 600
 # Keyboard: the key action opens it, Esc closes it.
 key-action WORLD_MAP
 wait 300

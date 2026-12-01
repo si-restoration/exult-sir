@@ -36,6 +36,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <SDL3/SDL_keyboard.h>
 
 #include <algorithm>
+#include <map>
 #include <memory>
 #include <sstream>
 
@@ -61,7 +62,7 @@ namespace {
 	// the game's sprites/cheatmap frame 1 (cheat.cc Cheat_map), 1:1 as 8-bit.
 	constexpr int pic_border = 2;
 
-	void load_backdrop(int mapnum, std::vector<uint8_t>& pix, int& w, int& h) {
+	void load_backdrop_uncached(int mapnum, std::vector<uint8_t>& pix, int& w, int& h) {
 		pix.clear();
 		w = h = 0;
 		std::unique_ptr<Vga_file> mini;
@@ -92,6 +93,26 @@ namespace {
 			const unsigned char* row = tmp.get_bits() + size_t(y) * tmp.get_line_width();
 			std::copy(row, row + w, pix.begin() + size_t(y) * size_t(w));
 		}
+	}
+
+	// The picture is built once per map and game, then reused every time the window opens.
+	struct Backdrop {
+		std::vector<uint8_t> pix;
+		int                  w = 0, h = 0;
+	};
+
+	void load_backdrop(int mapnum, std::vector<uint8_t>& pix, int& w, int& h) {
+		static std::map<std::pair<int, int>, Backdrop> cache;
+		const auto                                     key = std::make_pair(int(Game::get_game_type()), mapnum);
+		auto                                           at  = cache.find(key);
+		if (at == cache.end()) {
+			Backdrop b;
+			load_backdrop_uncached(mapnum, b.pix, b.w, b.h);
+			at = cache.emplace(key, std::move(b)).first;
+		}
+		pix = at->second.pix;
+		w   = at->second.w;
+		h   = at->second.h;
 	}
 
 	// Marker colour per kind and role (theme roles, so every style draws).
@@ -135,17 +156,30 @@ public:
 	bool on_mouse_down(int x, int y, int button) override;
 	bool on_hover_move(int x, int y) override;
 
-	// Screen position of a tile, and the square the picture fills.
+	bool on_wheel(int x, int y, int dy) override;
+
+	// Picture pixel of a tile.
+	void to_picture(int tx, int ty, int& px, int& py) const {
+		px = pic_border + tx * (bw - 2 * pic_border) / World_store::tiles_per_side;
+		py = pic_border + ty * (bh - 2 * pic_border) / World_store::tiles_per_side;
+	}
+
+	// Screen position of a tile. The picture is drawn at 'scale' screen pixels per picture pixel from (cam.ox, cam.oy).
 	bool to_screen(int tx, int ty, int& sx, int& sy) const {
-		if (bw <= 0 || bh <= 0 || square.w <= 0) {
+		if (bw <= 0 || bh <= 0 || scale <= 0) {
 			return false;
 		}
-		const int px = pic_border + tx * (bw - 2 * pic_border) / World_store::tiles_per_side;
-		const int py = pic_border + ty * (bh - 2 * pic_border) / World_store::tiles_per_side;
-		sx           = square.x + (px * square.w + square.w / 2) / bw;
-		sy           = square.y + (py * square.h + square.h / 2) / bh;
+		int px = 0;
+		int py = 0;
+		to_picture(tx, ty, px, py);
+		sx = origin_x + int((float(px - owner.cam.ox) + 0.5f) * scale);
+		sy = origin_y + int((float(py - owner.cam.oy) + 0.5f) * scale);
 		return true;
 	}
+
+	void zoom_to(int zoom, int sx, int sy);
+	void pan(int dx, int dy);
+	void center_on(int tx, int ty);
 
 	const TileRect& get_square() const {
 		return square;
@@ -164,27 +198,109 @@ private:
 	int                   composed_fog = -1;
 	TileRect              square{0, 0, 0, 0};
 	int                   hover_item = -1;
+	float                 scale      = 0;                // Screen pixels per picture pixel.
+	int                   origin_x = 0, origin_y = 0;    // Screen position of picture pixel (cam.ox, cam.oy).
+	void                  fit(const TileRect& r);
 	int                   item_at(int x, int y) const;
 };
 
-void World_map_view::paint(Mui_painter& p) {
-	const int side  = std::max(1, std::min(rect.w, rect.h));
-	square          = TileRect(rect.x + (rect.w - side) / 2, rect.y + (rect.h - side) / 2, side, side);
-	const uint8 fog = p.col(Mui_colour::frame_dark);
-	World_map&  wm  = World_map::get();
-	if (!has_picture()) {
-		p.fill_rect(square, fog);
+// Work out the scale and where the picture starts: zoom 1 fits the island in the view (letterboxed, never
+// stretched); more zoom fills the view and clamps the pan so the view stays on the picture.
+void World_map_view::fit(const TileRect& r) {
+	auto& cam = owner.cam;
+	cam.zoom  = std::clamp(cam.zoom, 1, Mui_world_map_window::max_zoom);
+	if (bw <= 0 || bh <= 0) {
+		scale = 0;
+		return;
+	}
+	scale          = std::min(float(r.w) / float(bw), float(r.h) / float(bh)) * float(cam.zoom);
+	const float pw = float(bw) * scale;
+	const float ph = float(bh) * scale;
+	if (pw <= float(r.w)) {
+		cam.ox = 0;
 	} else {
+		cam.ox = std::clamp(cam.ox, 0, std::max(0, bw - int(float(r.w) / scale)));
+	}
+	if (ph <= float(r.h)) {
+		cam.oy = 0;
+	} else {
+		cam.oy = std::clamp(cam.oy, 0, std::max(0, bh - int(float(r.h) / scale)));
+	}
+	origin_x = r.x + (pw < float(r.w) ? (r.w - int(pw)) / 2 : 0);
+	origin_y = r.y + (ph < float(r.h) ? (r.h - int(ph)) / 2 : 0);
+}
+
+void World_map_view::zoom_to(int zoom, int sx, int sy) {
+	// Keep the picture pixel under (sx, sy) where it is.
+	fit(rect);
+	if (scale <= 0) {
+		return;
+	}
+	const float fx = float(owner.cam.ox) + float(sx - origin_x) / scale;
+	const float fy = float(owner.cam.oy) + float(sy - origin_y) / scale;
+	owner.cam.zoom = std::clamp(zoom, 1, Mui_world_map_window::max_zoom);
+	fit(rect);
+	owner.cam.ox = int(fx - float(sx - rect.x) / scale);
+	owner.cam.oy = int(fy - float(sy - rect.y) / scale);
+	fit(rect);
+	owner.set_dirty();
+}
+
+void World_map_view::pan(int dx, int dy) {
+	fit(rect);
+	const int step = std::max(1, int(float(std::min(rect.w, rect.h)) / 4 / std::max(scale, 0.01f)));
+	owner.cam.ox += dx * step;
+	owner.cam.oy += dy * step;
+	fit(rect);
+	owner.set_dirty();
+}
+
+void World_map_view::center_on(int tx, int ty) {
+	if (bw <= 0) {
+		return;
+	}
+	fit(rect);
+	int px = 0;
+	int py = 0;
+	to_picture(tx, ty, px, py);
+	owner.cam.ox = px - int(float(rect.w) / 2 / scale);
+	owner.cam.oy = py - int(float(rect.h) / 2 / scale);
+	fit(rect);
+	owner.set_dirty();
+}
+
+bool World_map_view::on_wheel(int x, int y, int dy) {
+	zoom_to(owner.cam.zoom + (dy > 0 ? 1 : -1), x, y);
+	return true;
+}
+
+void World_map_view::paint(Mui_painter& p) {
+	fit(rect);
+	const uint8 fog = p.col(Mui_colour::frame_dark);
+	p.fill_rect(rect, fog);
+	if (has_picture()) {
+		// The part of the picture on show, scaled up by whole screen pixels per picture pixel.
+		const int sw = std::min(bw - owner.cam.ox, int(float(rect.x + rect.w - origin_x) / scale) + 1);
+		const int sh = std::min(bh - owner.cam.oy, int(float(rect.y + rect.h - origin_y) / scale) + 1);
+		square       = TileRect(origin_x, origin_y, int(float(sw) * scale), int(float(sh) * scale));
+	} else {
+		square = rect;
+	}
+	World_map& wm = World_map::get();
+	if (has_picture()) {
 		if (composed_rev != wm.revision() || composed_fog != fog) {
-			compose_fog(back.data(), bw, bh, pic_border, wm.store(), owner.map_num(), fog, fogged);
+			compose_fog(back.data(), bw, bh, pic_border, wm.store(), owner.map_num(), fog, fogged, true);
 			composed_rev = wm.revision();
 			composed_fog = fog;
 		}
-		p.fill_rect(square, fog);
-		p.blit_scaled(fogged.data(), bw, bh, bw, square, 255);
+		const int sw = std::min(bw - owner.cam.ox, int(float(square.w) / scale + 0.5f));
+		const int sh = std::min(bh - owner.cam.oy, int(float(square.h) / scale + 0.5f));
+		p.push_clip(rect);
+		p.blit_scaled(fogged.data() + size_t(owner.cam.oy) * size_t(bw) + size_t(owner.cam.ox), sw, sh, bw, square, 255);
+		p.pop_clip();
 	}
-	p.frame_rect(square, std::max(1, p.px(1)), p.col(Mui_colour::frame));
-	p.push_clip(square);
+	p.frame_rect(rect, std::max(1, p.px(1)), p.col(Mui_colour::frame));
+	p.push_clip(rect);
 	const int   dot   = std::max(4, p.px(9));
 	const uint8 ink   = p.col(Mui_colour::text);
 	const auto& items = owner.items();
@@ -243,7 +359,7 @@ int World_map_view::item_at(int x, int y) const {
 	const auto& items = owner.items();
 	int         best  = -1;
 	int         bestd = 0;
-	const int   reach = std::max(8, square.w / 40);
+	const int   reach = std::max(8, std::min(rect.w, rect.h) / 40);
 	for (size_t i = 0; i < items.size(); i++) {
 		int sx = 0;
 		int sy = 0;
@@ -296,7 +412,7 @@ namespace {
 				return;
 			}
 			const int g       = gap_px(p);
-			const int list_w  = std::clamp(rect.w * 30 / 100, std::min(p.px(200), rect.w / 2), p.px(340));
+			const int list_w  = std::clamp(rect.w * 24 / 100, std::min(p.px(190), rect.w / 2), p.px(320));
 			const int map_w   = std::max(1, rect.w - list_w - g);
 			children[0]->rect = TileRect(rect.x, rect.y, map_w, rect.h);
 			children[0]->layout(p);
@@ -349,6 +465,15 @@ Mui_world_map_window::Mui_world_map_window() : Mui_window(title_text()) {
 
 Mui_world_map_window::~Mui_world_map_window() = default;
 
+const TileRect& Mui_world_map_window::view_rect() const {
+	static const TileRect none(0, 0, 0, 0);
+	return view ? view->rect : none;
+}
+
+bool Mui_world_map_window::has_terrain() const {
+	return view && view->has_picture();
+}
+
 void Mui_world_map_window::preferred_size(float& w, float& h) const {
 	// The whole display (the shell clamps it).
 	w = 100000;
@@ -356,7 +481,7 @@ void Mui_world_map_window::preferred_size(float& w, float& h) const {
 }
 
 std::string Mui_world_map_window::default_help() const {
-	return msg(0x11DF, "Up/Down: choose   P: pin   Delete: remove pin   Esc: close");
+	return msg(0x11DF, "Up/Down: choose   +/-: zoom   Left/Right, Shift+Up/Down: pan   P: pin   Esc: close");
 }
 
 void Mui_world_map_window::load_items() {
@@ -453,11 +578,10 @@ void Mui_world_map_window::build(Mui_box& body) {
 	list->visible_rows = 12;
 	list->help         = default_help();
 	list->on_select    = [this](int i) {
-        selected = i;
+        select(i);
         if (auto* unpin = find("worldmap.unpin")) {
             unpin->enabled = i >= 0 && all[size_t(i)].kind == Item::Kind::pin;
         }
-        set_dirty();
 	};
 	list->paint_row = [this](Mui_painter& p, int i, const TileRect& r, bool sel) {
 		const Item& it   = all[size_t(i)];
@@ -551,8 +675,34 @@ bool Mui_world_map_window::key_down(SDL_Keycode chr, SDL_Keycode unicode) {
 			});
 			set_dirty();
 			return true;
+		case SDLK_PLUS:
+		case SDLK_EQUALS:
+		case SDLK_KP_PLUS:
+		case SDLK_MINUS:
+		case SDLK_KP_MINUS:
+		case SDLK_Z:
+			if (view) {
+				const int       dir = (chr == SDLK_MINUS || chr == SDLK_KP_MINUS) ? -1 : 1;
+				const TileRect& r   = view->rect;
+				// Z cycles 1, 2, 4, 8 and back (one key for a pad).
+				const int z = chr == SDLK_Z ? (cam.zoom >= max_zoom ? 1 : cam.zoom * 2) : cam.zoom + dir;
+				view->zoom_to(z, r.x + r.w / 2, r.y + r.h / 2);
+			}
+			return true;
+		case SDLK_LEFT:
+		case SDLK_RIGHT:
+			if (view && cam.zoom > 1) {
+				view->pan(chr == SDLK_LEFT ? -1 : 1, 0);
+				return true;
+			}
+			break;
 		case SDLK_UP:
 		case SDLK_DOWN:
+			if (view && cam.zoom > 1 && (SDL_GetModState() & SDL_KMOD_SHIFT)) {
+				view->pan(0, chr == SDLK_UP ? -1 : 1);
+				return true;
+			}
+			[[fallthrough]];
 		case SDLK_HOME:
 		case SDLK_END:
 		case SDLK_PAGEUP:
@@ -737,6 +887,22 @@ bool Mui_world_map_window::run_command(const std::string& cmd, const std::string
 			found = found || it.label.find(text) != std::string::npos;
 		}
 		report(found == (want == "yes"), found ? "listed" : "not listed");
+	} else if (cmd == "map-zoom") {
+		mw->cam.zoom = std::clamp(std::atoi(rest.c_str()), 1, Mui_world_map_window::max_zoom);
+		mw->set_dirty();
+	} else if (cmd == "expect-map-zoom") {
+		report(mw->cam.zoom == std::atoi(rest.c_str()), std::to_string(mw->cam.zoom));
+	} else if (cmd == "expect-map-terrain") {
+		// expect-map-terrain yes|no: a backdrop picture is loaded and, with nothing explored, still part visible.
+		report(mw->has_terrain() == (rest == "yes"), mw->has_terrain() ? "terrain" : "no terrain");
+	} else if (cmd == "expect-map-view") {
+		// expect-map-view PCT: the map view takes at least PCT% of the window's height and 55% of its width.
+		int pct = 0;
+		args >> pct;
+		const TileRect& vr = mw->view_rect();
+		const TileRect& fr = mw->get_frame_rect();
+		report(fr.h > 0 && vr.h * 100 >= pct * fr.h && vr.w * 100 >= 55 * fr.w,
+			   std::to_string(vr.w) + "x" + std::to_string(vr.h) + " in " + std::to_string(fr.w) + "x" + std::to_string(fr.h));
 	} else if (cmd == "expect-map-fill") {
 		// expect-map-fill PCT: the window covers at least PCT% of the display each way.
 		int pct = 0;

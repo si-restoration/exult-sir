@@ -96,8 +96,10 @@ private:
  *  The picture maps the world as the cheat map does: pixel x covers the tile
  *  (x - border) * tiles_per_side / (w - 2 * border). Pixels in the border take
  *  the nearest chunk. A null backdrop gives index 0 for revealed pixels.
+ *  With 'veil', every other fogged pixel (a checkerboard) keeps the backdrop,
+ *  so the land shows dimly through the fog and the explored part stands out.
  */
 void compose_fog(
 		const uint8_t* backdrop, int w, int h, int border, const World_store& store, int map, uint8_t fog_index,
-		std::vector<uint8_t>& out);
+		std::vector<uint8_t>& out, bool veil = false);
 #endif
