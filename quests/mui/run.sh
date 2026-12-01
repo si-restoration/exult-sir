@@ -12,7 +12,7 @@ SHOTS=${2:-$RUN/shots}
 CFG=${EXULT_USER_CFG:-$HOME/Library/Preferences/exult.cfg}
 GAMEPATH=$(sed -n '/<silverseed>/,/<\/silverseed>/s:.*<path>\(.*\)</path>.*:\1:p' "$CFG" | head -1)
 mkdir -p "$RUN/mods/qj/data" "$RUN/gamedat" "$RUN/saves" "$SHOTS"
-cp "$HERE/quests.txt" "$HERE/patchkeys.txt" "$RUN/mods/qj/data/"
+cp "$HERE/quests.txt" "$HERE/quest_hints.txt" "$HERE/patchkeys.txt" "$RUN/mods/qj/data/"
 cat > "$RUN/mods/qj.cfg" <<MOD
 <mod_info>
  <display_string>

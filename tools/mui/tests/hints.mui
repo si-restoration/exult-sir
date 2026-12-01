@@ -1,0 +1,93 @@
+# mod: uicq
+# Journal hints (quests/quest_hints.txt, run by tools/mui/tests/run.sh with the quest fixture).
+# Flags 1989-1999 stand in for story flags. The fixture hint file reveals the direction tier after
+# 1 day and the answer tier after 3. Shots go to ${SHOTS}/after.
+display 1280 800
+wait 1500
+style modern
+# Option absent (off): no hint anywhere, although quest_hints.txt is in the patch folder.
+set-day 10
+set-flag 1990 on
+set-flag 1991 on
+quest-eval
+expect-quest tale started
+expect-quest-day tale 10
+expect-quest-hint tale <none>
+expect-config config/gameplay/quest_journal_hints <absent>
+open quests
+wait 300
+select-quest Hawk's Tales
+expect-quest-window-hint <none>
+shot ${SHOTS}/after/hints-off.png
+close
+wait 300
+# Option on: the tale quest is Started on day 10, no step true past the first.
+set-config config/gameplay/quest_journal_hints yes
+expect-quest-hint tale Sit with Hawk again another day.
+# Staged in order: nudge at once, direction after 1 day, answer after 3.
+set-day 11
+expect-quest-hint tale His next tale comes on a later visit, some hours after the last.
+set-day 12
+expect-quest-hint tale His next tale comes on a later visit, some hours after the last.
+set-day 13
+expect-quest-hint tale Talk to Hawk again once a few hours have passed.
+# The hint follows the step: step 2 hints replace the started ones (nudge and answer only,
+# so the direction tier of the nearest stage is not used).
+set-flag 1994 on
+quest-eval
+expect-quest-hint tale Hear the second tale from Hawk.
+set-day 13
+open quests
+wait 300
+select-quest Hawk's Tales
+expect-quest-window-hint Hear the second tale from Hawk.
+shot ${SHOTS}/after/hints-on-main.png
+close
+wait 300
+# A Side quest shows its hint in its group too.
+set-flag 1996 on
+quest-eval
+expect-quest ledger started
+expect-quest-hint ledger Look in the storeroom.
+open quests
+wait 300
+select-quest The Erstam Ledger
+expect-quest-window-hint Look in the storeroom.
+shot ${SHOTS}/after/hints-on-side.png
+close
+wait 300
+# No hint: a quest with no block, one the Avatar has not heard of, one that is not in quests.txt,
+# and a block for a quest that does not exist.
+expect-quest-hint oar <none>
+expect-quest-hint hidden <none>
+expect-quest-hint nosuchquest <none>
+expect-quest-hint nothere <none>
+# Hidden before its condition: the second step's own hint is not shown before flag 1994 (see above, the
+# started hint showed instead), and a quest that is only Known shows only its known hint.
+set-flag 1998 on
+quest-eval
+expect-quest oar known
+expect-quest-hint oar <none>
+# Completed quests show none.
+set-flag 1992 on
+quest-eval
+expect-quest tale completed
+expect-quest-hint tale <none>
+# Focus movement alone: open, move, close with the keyboard.
+open quests
+wait 300
+key down
+key up
+expect-standard
+close
+wait 300
+# Option off again: the hint goes.
+set-config config/gameplay/quest_journal_hints no
+expect-quest-hint ledger <none>
+# Classic: nothing opens.
+style classic
+wait 300
+key j
+wait 300
+expect-window none
+quit

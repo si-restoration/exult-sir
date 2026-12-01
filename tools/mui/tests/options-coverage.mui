@@ -2,4 +2,4 @@
 # 134 rows without a mod that provides sound effects (135 with mod_sounds); weather-drops added 5, shortcut-bar 18.
 display 1280 800
 wait 1500
-expect-options-coverage 134
+expect-options-coverage 135

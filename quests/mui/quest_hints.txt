@@ -1,0 +1,16 @@
+# Test fixture for tools/mui/tests/hints.mui, next to quests/mui/quests.txt.
+# Flags 1989-1999 stand in for story flags (see quest_journal.mui).
+reveal: 1 3
+hints tale
+  hint: known/nudge       => Hawk likes an audience.
+  hint: known/answer      => Find Hawk in Moonshade.
+  hint: started/nudge     => Sit with Hawk again another day.
+  hint: started/direction => His next tale comes on a later visit,
+  + some hours after the last.
+  hint: started/answer    => Talk to Hawk again once a few hours have passed.
+  hint: step:2/nudge      => The second tale needs a quiet hour.
+  hint: step:2/answer     => Hear the second tale from Hawk.
+hints ledger
+  hint: started/nudge => Look in the storeroom.
+hints nosuchquest
+  hint: known/nudge => A block for a quest that is not in quests.txt.
