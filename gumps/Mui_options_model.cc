@@ -46,6 +46,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "items.h"
 #include "shadedlight.h"
 #include "sound_categories.h"
+#include "worldmap.h"
 
 #include <algorithm>
 #include <cctype>
@@ -751,6 +752,13 @@ void Mui_options_model::load_native() {
 				r.native_values.push_back(std::to_string(pct));
 				r.choices.push_back(std::to_string(pct) + "%");
 			}
+		} else if (r.id == "worldmap_enabled" || r.id == "worldmap_markers") {
+			// The world map (off by default) and its quest markers (on once the map is on).
+			std::string v;
+			config->value(r.native_key, v, r.id == "worldmap_enabled" ? "no" : "yes");
+			cur             = r.id == "worldmap_enabled" ? (v == "yes" ? "yes" : "no") : (v == "no" ? "no" : "yes");
+			r.native_values = {"no", "yes"};
+			r.choices       = {GumpStrings::Disabled(), GumpStrings::Enabled()};
 		} else if (r.id == "conversation_text") {
 			config->value(r.native_key, cur, "normal");
 			r.native_values = {"small", "normal", "large"};
@@ -779,6 +787,10 @@ void Mui_options_model::save_native() {
 		}
 		if (r.id == "controller") {
 			Controller::reload();
+		}
+		if (r.id == "worldmap_enabled") {
+			// The map caches its switch; record explored ground from now on.
+			World_map::get().refresh_config();
 		}
 	}
 }

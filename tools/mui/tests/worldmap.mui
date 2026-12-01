@@ -265,3 +265,33 @@ expect-has opt.ui.worldmap_markers
 close
 wait 300
 options-roundtrip
+# ---- Turning the map on in Options starts recording at once (no map open first).
+worldmap off
+restore-game 9
+wait 500
+avatar-goto 1000 1700
+expect-map-count 0 0
+open options worldmap
+wait 400
+expect-widget opt.ui.worldmap_enabled 0
+click opt.ui.worldmap_enabled
+wait 300
+expect-widget opt.ui.worldmap_enabled 1
+close
+wait 300
+expect-config config/video/worldmap/enabled yes
+avatar-walk 1 1 160
+expect-map-last >100
+expect-map-count 0 >20
+# And off again through the row: nothing more is recorded.
+open options worldmap
+wait 400
+click opt.ui.worldmap_enabled
+wait 300
+expect-widget opt.ui.worldmap_enabled 0
+close
+wait 300
+expect-config config/video/worldmap/enabled no
+expect-map-count 0 >20
+map-reveal-area 0 0 0 3071 3071
+expect-map-last 0
