@@ -235,6 +235,7 @@ void Game_window::restore_gamedat(const char* fname    // Name of savegame file.
 	U7remove(NOTEBOOKXML);
 	U7remove(QUESTLOGTXT);
 	U7remove(GAMEDAT_SHORTCUTBAR);
+	U7remove(GAMEDAT_PAPERDOLL);
 
 	cout.flush();
 
@@ -348,7 +349,8 @@ void Game_window::save_gamedat(
 	// First map outputs IREG's directly to
 	// gamedat flex, while all others have a flex
 	// of their own contained in gamedat flex.
-	size_t count = savefiles.size() + 12 * 12 + 4;    // +1 for questlog.txt, +1 for shortcutbar.dat (see below)
+	size_t count
+			= savefiles.size() + 12 * 12 + 5;    // +1 for questlog.txt, +1 for shortcutbar.dat, +1 for paperdoll.dat (see below)
 	for (auto* map : maps) {
 		if (map) {
 			count++;
@@ -382,6 +384,12 @@ void Game_window::save_gamedat(
 	// The custom shortcut bar's quick slots (written only when it is on and a slot is set).
 	if (U7exists(GAMEDAT_SHORTCUTBAR)) {
 		Savefile(flex, GAMEDAT_SHORTCUTBAR);
+	} else {
+		flex.empty_object();
+	}
+	// The extra ring slots (written only when a ring is worn in one).
+	if (U7exists(GAMEDAT_PAPERDOLL)) {
+		Savefile(flex, GAMEDAT_PAPERDOLL);
 	} else {
 		flex.empty_object();
 	}
@@ -1058,6 +1066,7 @@ bool Game_window::restore_gamedat_zip(const char* fname    // Name of savegame f
 	U7remove(NOTEBOOKXML);
 	U7remove(QUESTLOGTXT);
 	U7remove(GAMEDAT_SHORTCUTBAR);
+	U7remove(GAMEDAT_PAPERDOLL);
 
 	cout.flush();
 
@@ -1309,6 +1318,9 @@ bool Game_window::save_gamedat_zip(
 		if (U7exists(GAMEDAT_SHORTCUTBAR)) {
 			Save_level1(zipfile, GAMEDAT_SHORTCUTBAR);
 		}
+		if (U7exists(GAMEDAT_PAPERDOLL)) {
+			Save_level1(zipfile, GAMEDAT_PAPERDOLL);
+		}
 
 		// Now the Ireg's.
 		for (auto* map : maps) {
@@ -1338,6 +1350,9 @@ bool Game_window::save_gamedat_zip(
 		}
 		if (U7exists(GAMEDAT_SHORTCUTBAR)) {
 			Save_level2(zipfile, GAMEDAT_SHORTCUTBAR);
+		}
+		if (U7exists(GAMEDAT_PAPERDOLL)) {
+			Save_level2(zipfile, GAMEDAT_PAPERDOLL);
 		}
 
 		// Now the Ireg's.

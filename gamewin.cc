@@ -1445,6 +1445,7 @@ void Game_window::write(bool nopaint) {
 	Notebook_gump::write();    // Write out journal.
 	Quest_log::get_instance().write();    // Quest journal state (if the game has quests).
 	Custom_bar::save_slots();             // Quick slots (only when the custom shortcut bar is on and a slot is set).
+	Actor::write_ring_sidecar();          // Rings in extra slots (only when some are worn; else no file).
 	write_gwin();              // Write our data.
 	write_saveinfo(!nopaint);
 }
@@ -2937,6 +2938,7 @@ void Game_window::setup_game(bool map_editing) {
 	usecode->read();    // Read the usecode flags
 	Quest_log::get_instance().load();    // Needs the flags and statics.
 	Custom_bar::load_slots();            // Quick slots; none without a shortcutbar.dat.
+	Actor::read_ring_sidecar();          // Extra ring slots; none without a paperdoll.dat.
 	cycle_load_palette();
 
 	if (GAME_BG && !map_editing) {

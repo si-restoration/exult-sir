@@ -285,3 +285,5 @@ config/shortcutbar/*/pos_*|string|||now|Where the customised bar was dragged to 
 config/shortcutbar/*/mode|enum|fixed|fixed,floating|now|Shortcut bar movement: fixed (the top strip with its grip) or floating (dock to any edge, snap, move with keys or pad). Needs Customise.
 config/shortcutbar/*/edge|enum|top|top,bottom,left,right|now|The edge a floating shortcut bar docks to. Left and right make the bar vertical. Changing it docks the bar there.
 config/shortcutbar/*/snap|bool|yes||now|Floating bar: dock to an edge when dropped within 8 game pixels of it.
+config/gameplay/paperdoll/style|enum|classic|classic,themed|now|Paperdoll look: classic is the stock paperdoll; themed (Enhanced and Modern) adds the equipment panel and extra ring slots.
+config/gameplay/paperdoll/ring_slots|int|2|2..6|now|How many rings a character can wear, 2 to 6. Rings in extra slots stay in the backpack of the save.

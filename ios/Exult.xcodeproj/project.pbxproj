@@ -61,6 +61,7 @@
 		A6E0D804994BA68981E5C2D0 /* Inv_model.cc in Sources */ = {isa = PBXBuildFile; fileRef = 8B0F3974BB94773B96D755C7 /* Inv_model.cc */; };
 		CFB5291DD1D3EDCAF42AA65C /* Inv_test.cc in Sources */ = {isa = PBXBuildFile; fileRef = F05172B2854B0E6B90788145 /* Inv_test.cc */; };
 		3D7A19C25E0B4F6A8B1C2D01 /* Inventory_gump.cc in Sources */ = {isa = PBXBuildFile; fileRef = 3D7A19C25E0B4F6A8B1C2D02 /* Inventory_gump.cc */; };
+		C1D2E3F4A5B60718293A4B5C /* Mui_paperdoll.cc in Sources */ = {isa = PBXBuildFile; fileRef = C1D2E3F4A5B60718293A4B5D /* Mui_paperdoll.cc */; };
 		A5C2E7B94D1F08362E7A9C14 /* Mui_quest_journal.cc in Sources */ = {isa = PBXBuildFile; fileRef = 7D1E4A52C6B8F03A91E5D2B7 /* Mui_quest_journal.cc */; };
 		41C67A0A622336E69E123571 /* Mui_keys_editor.cc in Sources */ = {isa = PBXBuildFile; fileRef = 1C2E8229017399D5AE982A9C /* Mui_keys_editor.cc */; };
 		5A586572CD137C766CC2AB69 /* Mui_keys_model.cc in Sources */ = {isa = PBXBuildFile; fileRef = 9BE07FB210DB9F5B25044498 /* Mui_keys_model.cc */; };
@@ -467,6 +468,7 @@
 		AF5DF8C5F2ABA80D03116866 /* Mui_game_menu.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Mui_game_menu.cc; path = ../gumps/Mui_game_menu.cc; sourceTree = "<group>"; };
 		87E70EF97B728C5C642BB002 /* Mui_game_menu.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Mui_game_menu.h; path = ../gumps/Mui_game_menu.h; sourceTree = "<group>"; };
 		4723FFEBB5EB29FF620BEDA2 /* Mui_journey_log.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Mui_journey_log.cc; path = ../gumps/Mui_journey_log.cc; sourceTree = "<group>"; };
+		C1D2E3F4A5B60718293A4B5D /* Mui_paperdoll.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Mui_paperdoll.cc; path = ../gumps/Mui_paperdoll.cc; sourceTree = "<group>"; };
 		7D1E4A52C6B8F03A91E5D2B7 /* Mui_quest_journal.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Mui_quest_journal.cc; path = ../gumps/Mui_quest_journal.cc; sourceTree = "<group>"; };
 		4990824A7AD7E6A67A635FB5 /* Mui_journey_log.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Mui_journey_log.h; path = ../gumps/Mui_journey_log.h; sourceTree = "<group>"; };
 		0A389038921ABB0F05CBC1E0 /* Inv_categories.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Inv_categories.cc; path = ../gumps/Inv_categories.cc; sourceTree = "<group>"; };
@@ -489,6 +491,7 @@
 		17503ED782204EB4C1464732 /* Inv_test.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Inv_test.h; path = ../gumps/Inv_test.h; sourceTree = "<group>"; };
 		3D7A19C25E0B4F6A8B1C2D02 /* Inventory_gump.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Inventory_gump.cc; path = ../gumps/Inventory_gump.cc; sourceTree = "<group>"; };
 		3D7A19C25E0B4F6A8B1C2D03 /* Inventory_gump.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Inventory_gump.h; path = ../gumps/Inventory_gump.h; sourceTree = "<group>"; };
+		C1D2E3F4A5B60718293A4B5E /* Mui_paperdoll.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Mui_paperdoll.h; path = ../gumps/Mui_paperdoll.h; sourceTree = "<group>"; };
 		3B9A6F18E4D27C50A8B1F6E3 /* Mui_quest_journal.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Mui_quest_journal.h; path = ../gumps/Mui_quest_journal.h; sourceTree = "<group>"; };
 		1C2E8229017399D5AE982A9C /* Mui_keys_editor.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Mui_keys_editor.cc; path = ../gumps/Mui_keys_editor.cc; sourceTree = "<group>"; };
 		649AF1CAA1BDCF2044F70001 /* Mui_keys_editor.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Mui_keys_editor.h; path = ../gumps/Mui_keys_editor.h; sourceTree = "<group>"; };
@@ -1734,6 +1737,8 @@
 				17503ED782204EB4C1464732 /* Inv_test.h */,
 				3D7A19C25E0B4F6A8B1C2D02 /* Inventory_gump.cc */,
 				3D7A19C25E0B4F6A8B1C2D03 /* Inventory_gump.h */,
+				C1D2E3F4A5B60718293A4B5D /* Mui_paperdoll.cc */,
+				C1D2E3F4A5B60718293A4B5E /* Mui_paperdoll.h */,
 				7D1E4A52C6B8F03A91E5D2B7 /* Mui_quest_journal.cc */,
 				3B9A6F18E4D27C50A8B1F6E3 /* Mui_quest_journal.h */,
 				1C2E8229017399D5AE982A9C /* Mui_keys_editor.cc */,
@@ -2314,6 +2319,7 @@
 				A6E0D804994BA68981E5C2D0 /* Inv_model.cc in Sources */,
 				CFB5291DD1D3EDCAF42AA65C /* Inv_test.cc in Sources */,
 				3D7A19C25E0B4F6A8B1C2D01 /* Inventory_gump.cc in Sources */,
+				C1D2E3F4A5B60718293A4B5C /* Mui_paperdoll.cc in Sources */,
 				A5C2E7B94D1F08362E7A9C14 /* Mui_quest_journal.cc in Sources */,
 				D4A7227D962E3A1CEC0233BA /* quest_defs.cc in Sources */,
 				A7667441EDDC3736A7E607D6 /* quest_expr.cc in Sources */,

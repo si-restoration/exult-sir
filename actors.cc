@@ -27,6 +27,7 @@
 
 #include "Astar.h"
 #include "Audio.h"
+#include "Configuration.h"
 #include "Face_stats.h"
 #include "Gump_manager.h"
 #include "Paperdoll_gump.h"
@@ -52,6 +53,7 @@
 #include "gameclk.h"
 #include "gamemap.h"
 #include "gamewin.h"
+#include "gumpinf.h"
 #include "ignore_unused_variable_warning.h"
 #include "imagewin.h"
 #include "items.h"
@@ -3549,6 +3551,101 @@ int Actor::figure_warmth() {
 
 int Actor::get_max_weight() const {
 	return 2 * get_effective_prop(static_cast<int>(Actor::strength));
+}
+
+/*
+ *  Extra ring slots (modern paperdoll). A ring worn in an extra slot is only
+ *  tagged here; it stays in the pack, which is what the save file holds.
+ */
+static int ring_slot_count = -1;    // -1: not read from the config yet.
+
+int Actor::get_ring_slots() {
+	if (ring_slot_count < 0) {
+		int n = min_ring_slots;
+		config->value("config/gameplay/paperdoll/ring_slots", n, min_ring_slots);
+		ring_slot_count = std::clamp(n, min_ring_slots, max_ring_slots);
+	}
+	return ring_slot_count;
+}
+
+void Actor::set_ring_slots(int count) {
+	count           = std::clamp(count, min_ring_slots, max_ring_slots);
+	ring_slot_count = count;
+	// Rings above the new count go back to being plain pack items.
+	Game_window* gw = Game_window::get_instance();
+	if (!gw) {
+		return;
+	}
+	for (int i = 0; i < gw->get_num_npcs(); i++) {
+		Actor* npc = gw->get_npc(i);
+		if (npc && npc->extra_rings.size() > static_cast<size_t>(count - min_ring_slots)) {
+			npc->extra_rings.resize(count - min_ring_slots);
+		}
+	}
+}
+
+Game_object* Actor::extra_ring(int i) {
+	if (i < 0 || i >= extra_ring_count() || static_cast<size_t>(i) >= extra_rings.size()) {
+		return nullptr;
+	}
+	Game_object* ring = extra_rings[i].lock().get();
+	// A tag only counts while the ring is still in this actor's pack.
+	if (ring && (ring->get_outermost() != this || find_readied(ring) >= 0)) {
+		extra_rings[i].reset();
+		ring = nullptr;
+	}
+	return ring;
+}
+
+int Actor::find_extra_ring_slot(Game_object* obj) {
+	for (int i = 0; obj && i < extra_ring_count(); i++) {
+		if (extra_ring(i) == obj) {
+			return i;
+		}
+	}
+	return -1;
+}
+
+bool Actor::can_wear_extra_ring(Game_object* obj, int i) {
+	if (!obj || i < 0 || i >= extra_ring_count() || extra_ring(i)) {
+		return false;
+	}
+	const Shape_info& inf   = obj->get_info();
+	const int         rtype = inf.get_ready_type();
+	if (rtype != lfinger && rtype != rfinger) {    // Rings only: not gloves, not two-fingered items.
+		return false;
+	}
+	return !Gump_info::is_paperdoll_ring_blocked(obj->get_shapenum(), obj->get_framenum());
+}
+
+bool Actor::wear_extra_ring(Game_object* obj, int i) {
+	// It must already be in this actor's pack, not readied on a spot.
+	if (!can_wear_extra_ring(obj, i) || obj->get_outermost() != this || find_readied(obj) >= 0 || find_extra_ring_slot(obj) >= 0) {
+		return false;
+	}
+	if (extra_rings.size() <= static_cast<size_t>(i)) {
+		extra_rings.resize(i + 1);
+	}
+	extra_rings[i] = weak_from_obj(obj);
+	return true;
+}
+
+void Actor::unwear_extra_ring(int i) {
+	if (i >= 0 && static_cast<size_t>(i) < extra_rings.size()) {
+		extra_rings[i].reset();
+	}
+}
+
+void Actor::untag_extra_ring(Game_object* obj) {
+	for (auto& tag : extra_rings) {
+		if (tag.lock().get() == obj) {
+			tag.reset();
+		}
+	}
+}
+
+void Actor::clear_extra_rings() {
+	extra_rings.clear();
 }
 
 /*

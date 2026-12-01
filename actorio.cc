@@ -25,6 +25,8 @@
 #include "chunks.h"
 #include "databuf.h"
 #include "egg.h"
+#include "files/utils.h"
+#include "fnames.h"
 #include "game.h"
 #include "gamemap.h"
 #include "gamewin.h"
@@ -38,6 +40,9 @@
 
 #include <algorithm>
 #include <cstring>
+#include <istream>
+#include <ostream>
+#include <sstream>
 
 using std::cout;
 using std::endl;
@@ -846,5 +851,112 @@ void Actor::write_contents(ODataSource* out) {
 			}
 		}
 		out->write1(0x01);    // A 01 terminates the list.
+	}
+}
+
+/*
+ *  Extra ring sidecar (paperdoll.dat). A text file, one line per ring worn in
+ *  an extra slot:  npc slot shape frame nth
+ *  'nth' counts the rings of that shape and frame in the actor's pack (a walk
+ *  through the pack and the bags in it, skipping readied items), so a stock
+ *  re-save that reorders the pack cannot hand out a different ring: a line that
+ *  finds nothing is dropped and the ring stays a plain pack item.
+ */
+static void Collect_pack_rings(Container_game_object* cont, Actor* owner, std::vector<Game_object*>& out) {
+	Object_iterator it(cont->get_objects());
+	for (Game_object* obj = it.get_next(); obj; obj = it.get_next()) {
+		if (Container_game_object* sub = obj->as_container()) {
+			Collect_pack_rings(sub, owner, out);
+		}
+		if (owner->find_readied(obj) < 0) {
+			out.push_back(obj);
+		}
+	}
+}
+
+// The pack's items of this shape and frame, in walk order.
+static std::vector<Game_object*> Pack_items_like(Actor* npc, int shape, int frame) {
+	std::vector<Game_object*> all;
+	std::vector<Game_object*> like;
+	Collect_pack_rings(npc, npc, all);
+	for (Game_object* obj : all) {
+		if (obj->get_shapenum() == shape && obj->get_framenum() == frame) {
+			like.push_back(obj);
+		}
+	}
+	return like;
+}
+
+void Actor::write_ring_sidecar() {
+	std::ostringstream rows;
+	int                count = 0;
+	Game_window*       gw    = Game_window::get_instance();
+	for (int n = 0; gw && n < gw->get_num_npcs() && get_ring_slots() > min_ring_slots; n++) {
+		Actor* npc = gw->get_npc(n);
+		for (int i = 0; npc && i < npc->extra_ring_count(); i++) {
+			Game_object* ring = npc->extra_ring(i);
+			if (!ring) {
+				continue;
+			}
+			const auto like = Pack_items_like(npc, ring->get_shapenum(), ring->get_framenum());
+			const auto at   = std::find(like.begin(), like.end(), ring);
+			if (at != like.end()) {
+				rows << n << ' ' << i << ' ' << ring->get_shapenum() << ' ' << ring->get_framenum() << ' ' << (at - like.begin())
+					 << '\n';
+				count++;
+			}
+		}
+	}
+	if (count == 0) {
+		U7remove(GAMEDAT_PAPERDOLL);    // Stock never sees the file unless a ring is worn in an extra slot.
+		return;
+	}
+	auto out = U7open_out(GAMEDAT_PAPERDOLL, true);
+	if (out) {
+		*out << "paperdoll 1\n" << rows.str();
+	}
+}
+
+void Actor::read_ring_sidecar() {
+	Game_window* gw = Game_window::get_instance();
+	if (!gw || !U7exists(GAMEDAT_PAPERDOLL)) {
+		return;
+	}
+	for (int n = 0; n < gw->get_num_npcs(); n++) {
+		if (Actor* npc = gw->get_npc(n)) {
+			npc->clear_extra_rings();
+		}
+	}
+	if (get_ring_slots() <= min_ring_slots) {
+		return;    // Feature off: the rings stay in the packs.
+	}
+	try {
+		auto in = U7open_in(GAMEDAT_PAPERDOLL, true);
+		if (!in) {
+			return;
+		}
+		std::string head;
+		int         version = 0;
+		*in >> head >> version;
+		if (head != "paperdoll" || version != 1) {
+			return;
+		}
+		int npc_num;
+		int slot;
+		int shape;
+		int frame;
+		int nth;
+		while (*in >> npc_num >> slot >> shape >> frame >> nth) {
+			Actor* npc = gw->get_npc(npc_num);
+			if (!npc || nth < 0) {
+				continue;
+			}
+			const auto like = Pack_items_like(npc, shape, frame);
+			if (static_cast<size_t>(nth) < like.size()) {
+				npc->wear_extra_ring(like[nth], slot);
+			}
+		}
+	} catch (const std::exception&) {
+		// A damaged sidecar only loses the tags.
 	}
 }

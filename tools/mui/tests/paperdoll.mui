@@ -1,0 +1,103 @@
+# mod: uic
+# timeout: 300
+# The themed paperdoll (feature/paperdolls) in Enhanced and Modern: the equipment panel under the doll, drag
+# and drop between tiles, the stock fit rules, the extra ring tiles and the focus walk. Classic and the stock
+# paperdoll with the option off are in paperdoll-classic.mui (compared with the base build).
+display 1280 800
+wait 1500
+pause-world on
+inv-gump free-avatar
+inv-party 1 2
+inv-gather 1 2
+inv-clear 0
+inv-clear 1
+inv-new sword 599 0 1 npc:0
+inv-new dagger 594 0 1 npc:0
+inv-new helm 541 0 1 npc:0
+inv-new twohand 602 0 1 npc:1
+inv-new gloves 579 0 1 npc:1
+inv-new r1 887 0 1 npc:0
+inv-new r2 887 0 1 npc:0
+inv-new r3 887 0 1 npc:0
+inv-new r4 887 0 1 npc:0
+inv-new r5 887 0 1 npc:0
+inv-new r6 887 0 1 npc:0
+inv-new serp 887 1 1 npc:0
+inv-pd slots 2
+set-config config/gameplay/paperdoll/style classic
+# ===== the option off: the stock paperdoll in Enhanced and Modern
+style ultima
+inv-pd open npc:0
+wait 400
+inv-pd expect-themed npc:0 no
+inv-gump close-classic npc:0
+style modern
+inv-pd open npc:0
+wait 400
+inv-pd expect-themed npc:0 no
+inv-gump close-classic npc:0
+# ===== Classic style with the option on: the stock paperdoll as well
+set-config config/gameplay/paperdoll/style themed
+style none
+inv-pd open npc:0
+wait 400
+inv-pd expect-themed npc:0 no
+inv-gump close-classic npc:0
+# ===== Enhanced, two ring slots: 17 tiles, no ring tiles
+style ultima
+inv-pd open npc:0
+wait 400
+inv-pd expect-themed npc:0 yes
+inv-pd expect-tiles npc:0 17 0
+inv-pd expect-tile npc:0 spot3 sword
+inv-pd expect-tile npc:0 spot0 helm
+inv-pd expect-tile npc:0 spot2 empty
+# the helm dragged to the empty belt tile, which does not take it: it snaps to the nearest free tile that does (the head)
+inv-pd drag-tile npc:0 spot0 spot2
+wait 300
+inv-pd expect-tile npc:0 spot0 helm
+inv-expect-where helm npc:0
+inv-pd expect-tile npc:0 spot2 empty
+inv-gump close-classic npc:0
+# ===== two-handed weapon fills both hands; gloves fill both fingers
+inv-pd open npc:1
+wait 400
+inv-pd expect-themed npc:1 yes
+inv-pd expect-tile npc:1 spot3 twohand
+inv-pd expect-tile npc:1 spot8 twohand
+inv-gump close-classic npc:1
+# ===== four ring slots, Modern
+style modern
+inv-pd slots 4
+inv-pd open npc:0
+wait 400
+inv-pd expect-tiles npc:0 19 2
+inv-pd expect-tile npc:0 ring0 empty
+inv-pd drop-tile r5 npc:0 ring0
+inv-pd drop-tile r6 npc:0 ring1
+inv-pd expect-tile npc:0 ring0 r5
+inv-pd expect-tile npc:0 ring1 r6
+inv-pd expect-ring npc:0 0 r5
+inv-pd expect-ring npc:0 1 r6
+# a third ring finds no free ring tile (the fingers and hands of the stock spots are full): it goes to the pack or is refused, never over a worn one
+inv-pd expect-drop-refused serp npc:0 ring0
+inv-pd expect-tile npc:0 ring0 r5
+# a worn ring dragged out of its tile lands on the other ring tile's neighbour: drag ring1 -> ring0 is refused (occupied), it returns
+inv-pd drag-tile npc:0 ring1 ring0
+wait 300
+inv-pd expect-tile npc:0 ring0 r5
+# close and reopen: still worn
+inv-gump close-classic npc:0
+inv-pd open npc:0
+wait 400
+inv-pd expect-tile npc:0 ring0 r5
+inv-pd expect-tile npc:0 ring1 r6
+# ===== the focus walk
+inv-pd expect-focus-walk npc:0
+inv-pd focus npc:0 spot0
+inv-pd pad npc:0 down
+inv-pd pad npc:0 right
+inv-pd expect-stats-text npc:0 Armour
+inv-gump close-classic npc:0
+inv-pd slots 2
+quit

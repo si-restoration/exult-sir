@@ -153,6 +153,7 @@
 #define NOTEBOOKXML "<GAMEDAT>/notebook.xml"
 #define QUESTLOGTXT "<GAMEDAT>/questlog.txt"
 #define GAMEDAT_SHORTCUTBAR "<GAMEDAT>/shortcutbar.dat"
+#define GAMEDAT_PAPERDOLL "<GAMEDAT>/paperdoll.dat"
 
 #define TEXTMSGS       "<STATIC>/textmsg.txt"
 #define PATCH_TEXTMSGS "<PATCH>/textmsg.txt"

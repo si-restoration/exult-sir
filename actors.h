@@ -127,6 +127,7 @@ protected:
 	bool                         user_set_attack;      // True if player set attack_mode.
 	short                        alignment;            // 'Feelings' towards Ava. See below.
 	short                        charmalign;           // Alignment of charmed NPC.
+	std::vector<Game_object_weak> extra_rings;          // Rings worn in extra slots (they stay in the pack).
 	std::array<Game_object*, 18> spots;                // Where things can go.  See 'Spots'
 	//   below for description.
 	bool two_handed;                // Carrying a two-handed item.
@@ -225,6 +226,30 @@ public:
 	inline bool is_two_fingered() const {
 		return two_fingered;
 	}
+
+	// Extra ring slots (modern paperdoll, config/gameplay/paperdoll/ring_slots).
+	// A ring worn in an extra slot is only tagged: it stays in the pack, so the
+	// save file is the stock one. Nothing here touches 'spots'.
+	constexpr static int min_ring_slots = 2;
+	constexpr static int max_ring_slots = 6;
+	static int           get_ring_slots();             // 2 (stock) to 6; read from the config on first use.
+	static void          set_ring_slots(int count);    // Clamped; also drops tags above the new count.
+
+	int extra_ring_count() const {    // Extra slots this actor has now (0 at the stock value).
+		return get_ring_slots() - min_ring_slots;
+	}
+
+	Game_object* extra_ring(int i);                               // The ring tagged in extra slot i, or null.
+	bool         can_wear_extra_ring(Game_object* obj, int i);    // Would wear_extra_ring accept it?
+	bool         wear_extra_ring(Game_object* obj, int i);        // Tag a ring of this actor's pack for slot i.
+	void         unwear_extra_ring(int i);
+	int          find_extra_ring_slot(Game_object* obj);    // Slot the ring is tagged for, or -1.
+	void         clear_extra_rings();
+	void         untag_extra_ring(Game_object* obj);    // Drop the tag of this ring, valid or not.
+	// Sidecar <GAMEDAT>/paperdoll.dat: which pack rings are worn in extra slots. Written
+	// only when some are (otherwise the file is removed), so stock never sees it.
+	static void write_ring_sidecar();
+	static void read_ring_sidecar();
 
 	inline bool is_scabbard_used() const {
 		return use_scabbard;

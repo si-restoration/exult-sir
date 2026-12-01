@@ -1,0 +1,14 @@
+# mod: uic
+# timeout: 120
+# Run by tests/sir/paperdoll_ring_test.sh with a build WITHOUT the feature (the stock reader), on the
+# save paperdoll-rings.mui made with four ring slots and two rings worn in extra slots. Every item
+# must be there: the Avatar's ten items (eight plain rings, the Serpent Ring, the Invisibility Ring).
+wait 1500
+inv-gump free-avatar
+restore-game 1
+inv-gather 0 1
+inv-expect-count all 10 npc:0
+restore-game 3
+inv-gather 0 1
+inv-expect-count all 10 npc:0
+quit

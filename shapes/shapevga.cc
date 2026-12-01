@@ -506,10 +506,11 @@ void Shapes_vga_file::Read_Gumpinf_text_data_file(bool editing, Exult_Game game_
 		return;
 	}
 	Gump_info::clear();
-	std::array sections{"container_area"sv,     "checkmark_pos"sv, "special"sv,        "snap_zones"sv,
-						"dynamic_buttons"sv,    "dynamic_texts"sv, "dynamic_shapes"sv, "dynamic_sliders"sv,
-						"dynamic_lists"sv,      "gump_name"sv,     "gump_theme"sv,     "shortcutbar_icon"sv,
-						"shortcutbar_action"sv, "list_layout"sv};
+	std::array sections{"container_area"sv,        "checkmark_pos"sv, "special"sv,        "snap_zones"sv,
+						"dynamic_buttons"sv,       "dynamic_texts"sv, "dynamic_shapes"sv, "dynamic_sliders"sv,
+						"dynamic_lists"sv,         "gump_name"sv,     "gump_theme"sv,     "shortcutbar_icon"sv,
+						"shortcutbar_action"sv,    "list_layout"sv,   "paperdoll_slot"sv, "paperdoll_stats"sv,
+						"paperdoll_ring_blocked"sv};
 
 	// Functor for reading container area
 	// Format: :shape/x/y/w/h[/debug_flags]
@@ -857,20 +858,72 @@ void Shapes_vga_file::Read_Gumpinf_text_data_file(bool editing, Exult_Game game_
 
 	using Shortcutbar_action_reader = Functor_multidata_reader<Shortcutbar_action_entry, Shortcutbar_action_functor>;
 
-	std::array readers = make_unique_array<Base_reader>(
-			std::make_unique<Container_area_reader>(Gump_info::gump_info_map),
-			std::make_unique<Checkmark_pos_reader>(Gump_info::gump_info_map),
-			std::make_unique<Special_reader>(Gump_info::gump_info_map),
-			std::make_unique<Snap_zones_reader>(Gump_info::gump_info_map),
-			std::make_unique<Dynamic_buttons_reader>(Gump_info::gump_info_map),
-			std::make_unique<Dynamic_texts_reader>(Gump_info::gump_info_map),
-			std::make_unique<Dynamic_shapes_reader>(Gump_info::gump_info_map),
-			std::make_unique<Dynamic_sliders_reader>(Gump_info::gump_info_map),
-			std::make_unique<Dynamic_lists_reader>(Gump_info::gump_info_map),
-			std::make_unique<Gump_name_reader>(Gump_info::gump_info_map),
-			std::make_unique<Gump_theme_reader>(Gump_info::gump_info_map),
-			std::make_unique<Shortcutbar_icon_reader>(Gump_info::shortcutbar_icon_map),
-			std::make_unique<Shortcutbar_action_reader>(Gump_info::shortcutbar_action_map), std::make_unique<List_layout_reader>());
+	// Functor for reading paperdoll slot positions
+	// Format: :spot/set/x/y   (set 0-4, see Paperdoll_slot_info)
+	struct Paperdoll_slot_functor {
+		bool operator()(std::istream& in, int version, bool patch, Exult_Game game, Paperdoll_slot_info& sinfo) const {
+			ignore_unused_variable_warning(version, patch, game);
+			const int set = ReadInt(in, -1);
+			const int px  = ReadInt(in, 0);
+			const int py  = ReadInt(in, 0);
+			if (set < 0 || set >= Paperdoll_slot_info::set_count) {
+				std::cerr << "paperdoll_slot: invalid position set " << set << ", row ignored" << std::endl;
+				return true;
+			}
+			sinfo.pos[set].x     = px;
+			sinfo.pos[set].y     = py;
+			sinfo.pos[set].valid = true;
+			return true;
+		}
+	};
+
+	using Paperdoll_slot_reader = Functor_multidata_reader<Paperdoll_slot_info, Paperdoll_slot_functor>;
+
+	// Functor for reading the stats strip fields
+	// Format: :order/field   (field 0 armour, 1 weight, 2 strength, 3 combat mode)
+	struct Paperdoll_stats_functor {
+		bool operator()(std::istream& in, int version, bool patch, Exult_Game game, Paperdoll_stats_entry& sinfo) const {
+			ignore_unused_variable_warning(version, patch, game);
+			const int field = ReadInt(in, -1);
+			if (field < 0 || field >= Paperdoll_stats_entry::field_count) {
+				std::cerr << "paperdoll_stats: invalid field " << field << ", row ignored" << std::endl;
+				return true;
+			}
+			sinfo.field = field;
+			return true;
+		}
+	};
+
+	using Paperdoll_stats_reader = Functor_multidata_reader<Paperdoll_stats_entry, Paperdoll_stats_functor>;
+
+	// Functor for reading the rings the extra ring slots refuse
+	// Format: :shape/frame   (frame -1 = every frame)
+	struct Paperdoll_ring_blocked_functor {
+		bool operator()(std::istream& in, int version, bool patch, Exult_Game game, Paperdoll_ring_blocked& binfo) const {
+			ignore_unused_variable_warning(version, patch, game);
+			binfo.frames.push_back(ReadInt(in, -1));
+			return true;
+		}
+	};
+
+	using Paperdoll_ring_blocked_reader = Functor_multidata_reader<Paperdoll_ring_blocked, Paperdoll_ring_blocked_functor>;
+	std::array readers                  = make_unique_array<Base_reader>(
+            std::make_unique<Container_area_reader>(Gump_info::gump_info_map),
+            std::make_unique<Checkmark_pos_reader>(Gump_info::gump_info_map),
+            std::make_unique<Special_reader>(Gump_info::gump_info_map),
+            std::make_unique<Snap_zones_reader>(Gump_info::gump_info_map),
+            std::make_unique<Dynamic_buttons_reader>(Gump_info::gump_info_map),
+            std::make_unique<Dynamic_texts_reader>(Gump_info::gump_info_map),
+            std::make_unique<Dynamic_shapes_reader>(Gump_info::gump_info_map),
+            std::make_unique<Dynamic_sliders_reader>(Gump_info::gump_info_map),
+            std::make_unique<Dynamic_lists_reader>(Gump_info::gump_info_map),
+            std::make_unique<Gump_name_reader>(Gump_info::gump_info_map),
+            std::make_unique<Gump_theme_reader>(Gump_info::gump_info_map),
+            std::make_unique<Shortcutbar_icon_reader>(Gump_info::shortcutbar_icon_map),
+            std::make_unique<Shortcutbar_action_reader>(Gump_info::shortcutbar_action_map), std::make_unique<List_layout_reader>(),
+            std::make_unique<Paperdoll_slot_reader>(Gump_info::paperdoll_slot_map),
+            std::make_unique<Paperdoll_stats_reader>(Gump_info::paperdoll_stats_map),
+            std::make_unique<Paperdoll_ring_blocked_reader>(Gump_info::paperdoll_ring_blocked_map));
 	static_assert(sections.size() == readers.size());
 
 	const int flxres = game_type == BLACK_GATE ? EXULT_BG_FLX_GUMP_INFO_TXT : EXULT_SI_FLX_GUMP_INFO_TXT;

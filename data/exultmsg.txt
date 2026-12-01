@@ -1992,3 +1992,41 @@
 0xEFD:Left
 0xEFE:Right
 0xEFF:Floating lets you drag the bar anywhere by its grip and dock it to the top, bottom, left or right edge (vertical on the left and right). Dock edge docks it there now. Snap docks it when you drop it near an edge. The Shortcut bar move key moves it with the arrows, Enter drops, Esc puts it back.
+0xF00:Paperdoll
+0xF01:Classic is the stock paperdoll. Themed (Enhanced and Modern only) adds an equipment panel under the doll with a tile for every spot and the extra ring slots.
+0xF02:Ring slots
+0xF03:How many rings a character can wear. Two is stock; more are extra ring tiles on the themed paperdoll. Rings in extra slots stay in the backpack, so saves still load in Exult without this option.
+0xF04:Classic
+0xF05:Themed
+0xF10:Head
+0xF11:Back
+0xF12:Belt
+0xF13:Left hand
+0xF14:Left finger
+0xF15:Legs
+0xF16:Feet
+0xF17:Right finger
+0xF18:Right hand
+0xF19:Torso
+0xF1A:Neck
+0xF1B:Ammo
+0xF1C:Back (two-handed)
+0xF1D:Back (shield)
+0xF1E:Ears
+0xF1F:Cloak
+0xF20:Gloves
+0xF22:Ring
+0xF23:Armour
+0xF24:Weight
+0xF25:Strength
+0xF26:Mode
+0xF28:Nearest
+0xF29:Weakest
+0xF2A:Strongest
+0xF2B:Berserk
+0xF2C:Protect
+0xF2D:Defend
+0xF2E:Flank
+0xF2F:Flee
+0xF30:Random
+0xF31:Manual
