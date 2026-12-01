@@ -16,7 +16,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #	include <config.h>
 #endif
 #include "quest_hints.h"
+
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <vector>
 static int passed = 0;
@@ -36,9 +38,10 @@ static Quest_hints load(const std::string& text, std::vector<std::string>& error
 	h.parse_text(text, "quest_hints.txt", errors);
 	return h;
 }
-// The hint text, or "<none>".
-static std::string at(const Quest_hints& h, const char* id, S st, int step, int days) {
-	const std::string* p = h.pick(id, st, step, days);
+
+// The text of a tier (0 Hint 1, 1 Hint 2, 2 Solution), or "<none>".
+static std::string at(const Quest_hints& h, const char* id, S st, int step, int tier) {
+	const std::string* p = h.pick(id, st, step, tier);
 	return p ? *p : std::string("<none>");
 }
 static const char* good = "# a comment\n"
@@ -61,51 +64,81 @@ static void test_basic() {
 	CHECK(at(h, "tale", S::started, -1, 0) == "Hear him out.");
 	// A continuation line joins with a space; a comment is dropped.
 	CHECK(at(h, "tale", S::started, -1, 1) == "He tells it in parts, over many visits.");
-	CHECK(at(h, "tale", S::started, 1, 9) == "Go to the inn.");
+    CHECK(at(h, "tale", S::started, 1, 2) == "Go to the inn.");
 }
-// A hint is hidden until its quest is in the right state; staged hints in order.
+
+// Hints belong to a stage; all three tiers of the stage are given, no time gating.
 static void test_stages_and_tiers() {
 	std::vector<std::string> e;
 	Quest_hints              h = load(good, e);
 	// Not known, completed, failed: nothing.
-	CHECK(at(h, "tale", S::unknown, -1, 5) == "<none>");
-	CHECK(at(h, "tale", S::completed, 1, 5) == "<none>");
-	CHECK(at(h, "tale", S::failed, 1, 5) == "<none>");
-	// Default reveal days 0, 1, 3: the tiers come in order.
+	for (int t = 0; t < 3; t++) {
+		CHECK(at(h, "tale", S::unknown, -1, t) == "<none>");
+		CHECK(at(h, "tale", S::completed, 1, t) == "<none>");
+		CHECK(at(h, "tale", S::failed, 1, t) == "<none>");
+	}
+	// All three tiers of a stage at once.
 	CHECK(at(h, "tale", S::started, -1, 0) == "Hear him out.");
 	CHECK(at(h, "tale", S::started, -1, 1) == "He tells it in parts, over many visits.");
-	CHECK(at(h, "tale", S::started, -1, 2) == "He tells it in parts, over many visits.");
-	CHECK(at(h, "tale", S::started, -1, 3) == "Visit him daily.");
-	// A day of -1 (unknown, a save from before the journal) shows the nudge only.
-	CHECK(at(h, "tale", S::started, -1, -1) == "Hear him out.");
-	// step:2 is the second step line (cur_step 1). Its direction tier is absent,
-	// so day 1 shows the nudge; day 3 shows the answer.
+	CHECK(at(h, "tale", S::started, -1, 2) == "Visit him daily.");
+	// step:2 is the second step line (cur_step 1). It has no direction tier of its own, so Hint 2 falls back
+	// to the nearest earlier stage that has one.
 	CHECK(at(h, "tale", S::started, 1, 0) == "The second part.");
-	CHECK(at(h, "tale", S::started, 1, 1) == "The second part.");
-	CHECK(at(h, "tale", S::started, 1, 3) == "Go to the inn.");
+	CHECK(at(h, "tale", S::started, 1, 1) == "He tells it in parts, over many visits.");
+	CHECK(at(h, "tale", S::started, 1, 2) == "Go to the inn.");
 	// step:1 (cur_step 0) has no hints of its own: the started stage answers.
 	CHECK(at(h, "tale", S::started, 0, 0) == "Hear him out.");
+	// A known stage with only a nudge has no other tier.
+	CHECK(at(h, "tale", S::known, -1, 1) == "<none>" && at(h, "tale", S::known, -1, 2) == "<none>");
 	// A quest with no stage that has anything for it, or no block, shows none.
-	CHECK(at(h, "ledger", S::known, -1, 9) == "<none>");
-	CHECK(at(h, "ledger", S::started, 3, 9) == "The storeroom.");
-	CHECK(at(h, "unknown_quest", S::started, -1, 9) == "<none>");
+	CHECK(at(h, "ledger", S::known, -1, 0) == "<none>");
+	CHECK(at(h, "ledger", S::started, 3, 0) == "The storeroom.");
+	CHECK(at(h, "unknown_quest", S::started, -1, 0) == "<none>");
 	CHECK(h.pick("unknown_quest", S::known, -1, 0) == nullptr);
+	CHECK(h.pick("tale", S::started, -1, 3) == nullptr && h.pick("tale", S::started, -1, -1) == nullptr);
+	// The stage rank the reveals are kept under.
+	CHECK(Quest_hints::stage_rank(S::known, -1) == 0 && Quest_hints::stage_rank(S::started, -1) == 1);
+	CHECK(Quest_hints::stage_rank(S::started, 0) == 2 && Quest_hints::stage_rank(S::started, 1) == 3);
+	CHECK(Quest_hints::stage_rank(S::unknown, -1) == -1 && Quest_hints::stage_rank(S::completed, 2) == -1);
 }
+
+// The old 'reveal: D A' line still loads and no longer changes what is picked.
 static void test_reveal_line() {
 	std::vector<std::string> e;
 	Quest_hints              h = load("reveal: 2 5\nhints a\n hint: started/nudge => N\n hint: started/direction => D\n hint: started/answer => A\n", e);
 	CHECK(e.empty());
-	CHECK(at(h, "a", S::started, -1, 1) == "N");
-	CHECK(at(h, "a", S::started, -1, 2) == "D");
-	CHECK(at(h, "a", S::started, -1, 4) == "D");
-	CHECK(at(h, "a", S::started, -1, 5) == "A");
-	CHECK(h.reveal_days(Quest_hints::nudge) == 0 && h.reveal_days(Quest_hints::direction) == 2 && h.reveal_days(Quest_hints::answer) == 5);
+	CHECK(at(h, "a", S::started, -1, 0) == "N" && at(h, "a", S::started, -1, 1) == "D" && at(h, "a", S::started, -1, 2) == "A");
+	// A bad or repeated line is still reported, as before.
 	e.clear();
 	Quest_hints bad = load("reveal: 5 2\n", e);
-	CHECK(e.size() == 1 && bad.reveal_days(Quest_hints::direction) == 1 && bad.reveal_days(Quest_hints::answer) == 3);
+	CHECK(e.size() == 1);
 	e.clear();
 	Quest_hints twice = load("reveal: 1 2\nreveal: 3 4\n", e);
-	CHECK(e.size() == 1 && twice.reveal_days(Quest_hints::answer) == 2);
+	CHECK(e.size() == 1);
+}
+
+// What the player revealed: per quest, stage rank and tier; the save text round-trips.
+static void test_reveals() {
+	Quest_hint_reveals r;
+	CHECK(r.empty() && !r.revealed("tale", 1, 0));
+	CHECK(r.reveal("tale", 1, 0) && !r.reveal("tale", 1, 0));
+	CHECK(r.revealed("tale", 1, 0) && !r.revealed("tale", 1, 1) && !r.revealed("tale", 2, 0) && !r.revealed("ledger", 1, 0));
+	CHECK(r.reveal("tale", 1, 2) && r.reveal("tale", 3, 1) && r.reveal("ledger", 0, 0));
+	CHECK(!r.reveal("tale", 1, 3) && !r.reveal("tale", -1, 0));
+	std::ostringstream out;
+	r.write(out);
+	Quest_hint_reveals       back;
+	std::vector<std::string> e;
+	CHECK(back.read_text(out.str(), &e) == 3 && e.empty());
+	CHECK(back.revealed("tale", 1, 0) && back.revealed("tale", 1, 2) && !back.revealed("tale", 1, 1));
+	CHECK(back.revealed("tale", 3, 1) && back.revealed("ledger", 0, 0));
+	// Bad lines are skipped and reported; good ones stay.
+	Quest_hint_reveals bad;
+	e.clear();
+	CHECK(bad.read_text("# c\ntale|1|1\nBad Id|1|1\ntale|1|2\nx|y|1\nq|1|9\nq|1\n\nok|0|7\n", &e) == 2);
+	CHECK(e.size() == 5 && bad.revealed("tale", 1, 0) && bad.revealed("ok", 0, 2));
+	Quest_hint_reveals none;
+	CHECK(none.read_text("", &e) == 0 && none.empty());
 }
 static void test_errors() {
 	std::vector<std::string> e;
@@ -138,7 +171,7 @@ static void test_errors() {
 	CHECK(e.size() > 6 && e[6] == "quest_hints.txt:10: hint: empty text");
 	CHECK(e.size() > 7 && e[7] == "quest_hints.txt:12: hint: repeated stage and tier");
 	CHECK(at(h, "a", S::known, -1, 0) == "good one");
-	CHECK(at(h, "b", S::started, -1, 9) == "fine");
+	CHECK(at(h, "b", S::started, -1, 2) == "fine");
 	CHECK(!h.has("Bad Id"));
 	// Nothing at all, and a file that is only comments.
 	e.clear();
@@ -148,13 +181,13 @@ static void test_errors() {
 	CHECK(cm.empty() && e.empty());
 	// No trailing newline, CRLF line ends and a BOM.
 	Quest_hints crlf = load("\xEF\xBB\xBFhints a\r\n hint: known/nudge => x\r\n hint: known/answer => y", e);
-	CHECK(e.empty() && at(crlf, "a", S::known, -1, 5) == "y" && at(crlf, "a", S::known, -1, 0) == "x");
+	CHECK(e.empty() && at(crlf, "a", S::known, -1, 2) == "y" && at(crlf, "a", S::known, -1, 0) == "x");
 	// Tiers out of order and a repeated block: the later block replaces the earlier.
 	Quest_hints ooo = load(
 			"hints a\n hint: started/answer => A\n hint: started/nudge => N\n"
 			"hints a\n hint: started/nudge => N2\n",
 			e);
-	CHECK(e.empty() && at(ooo, "a", S::started, -1, 9) == "N2");
+	CHECK(e.empty() && at(ooo, "a", S::started, -1, 0) == "N2" && at(ooo, "a", S::started, -1, 2) == "<none>");
 }
 // A big file parses without trouble (the ASan/UBSan run reads this too).
 static void test_large() {
@@ -174,6 +207,7 @@ int main() {
 	test_basic();
 	test_stages_and_tiers();
 	test_reveal_line();
+	test_reveals();
 	test_errors();
 	test_large();
 	std::cout << passed << " passed, " << failed << " failed" << std::endl;
