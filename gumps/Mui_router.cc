@@ -33,11 +33,13 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_options.h"
 #include "Mui_quest_journal.h"
 #include "Mui_theme.h"
+#include "Mui_world_map.h"
 #include "cheat.h"
 #include "exult.h"
 #include "gamewin.h"
 #include "mouse.h"
 #include "questlog.h"
+#include "worldmap.h"
 
 #include <algorithm>
 
@@ -152,6 +154,20 @@ namespace Mui {
 		Quest_log::get_instance().evaluate();
 		Mui_quest_window journal;
 		gwin->get_gump_man()->do_modal_gump(&journal, Mouse::hand);
+		gwin->set_all_dirty();
+		return true;
+	}
+
+	bool open_world_map() {
+		Game_window* gwin = Game_window::get_instance();
+		World_map::get().refresh_config();
+		if (!World_map::enabled() || !gwin || gwin->is_in_exult_menu() || !gwin->get_main_actor()) {
+			return false;
+		}
+		Quest_log::get_instance().evaluate();    // Markers follow the journal's state.
+		// feature/live-windows adds the journal's non-modal branch here at integration.
+		Mui_world_map_window map;
+		gwin->get_gump_man()->do_modal_gump(&map, Mouse::hand);
 		gwin->set_all_dirty();
 		return true;
 	}

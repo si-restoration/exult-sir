@@ -237,6 +237,7 @@ void Game_window::restore_gamedat(const char* fname    // Name of savegame file.
 	U7remove(QUESTHINTSTXT);
 	U7remove(GAMEDAT_SHORTCUTBAR);
 	U7remove(GAMEDAT_PAPERDOLL);
+	U7remove(GAMEDAT_WORLDMAP);
 
 	cout.flush();
 
@@ -355,6 +356,10 @@ void Game_window::save_gamedat(
 	if (U7exists(QUESTHINTSTXT)) {
 		count++;    // qhints.txt, only when something was revealed.
 	}
+	// The world map's file has no placeholder: a save made with the map off is unchanged.
+	if (U7exists(GAMEDAT_WORLDMAP)) {
+		count++;
+	}
 	for (auto* map : maps) {
 		if (map) {
 			count++;
@@ -400,6 +405,10 @@ void Game_window::save_gamedat(
 		Savefile(flex, GAMEDAT_PAPERDOLL);
 	} else {
 		flex.empty_object();
+	}
+	// The world map's explored areas and pins (written only when it is on).
+	if (U7exists(GAMEDAT_WORLDMAP)) {
+		Savefile(flex, GAMEDAT_WORLDMAP);
 	}
 	// Now the Ireg's.
 	for (auto* map : maps) {
@@ -1076,6 +1085,7 @@ bool Game_window::restore_gamedat_zip(const char* fname    // Name of savegame f
 	U7remove(QUESTHINTSTXT);
 	U7remove(GAMEDAT_SHORTCUTBAR);
 	U7remove(GAMEDAT_PAPERDOLL);
+	U7remove(GAMEDAT_WORLDMAP);
 
 	cout.flush();
 
@@ -1333,6 +1343,9 @@ bool Game_window::save_gamedat_zip(
 		if (U7exists(GAMEDAT_PAPERDOLL)) {
 			Save_level1(zipfile, GAMEDAT_PAPERDOLL);
 		}
+		if (U7exists(GAMEDAT_WORLDMAP)) {
+			Save_level1(zipfile, GAMEDAT_WORLDMAP);
+		}
 
 		// Now the Ireg's.
 		for (auto* map : maps) {
@@ -1368,6 +1381,9 @@ bool Game_window::save_gamedat_zip(
 		}
 		if (U7exists(GAMEDAT_PAPERDOLL)) {
 			Save_level2(zipfile, GAMEDAT_PAPERDOLL);
+		}
+		if (U7exists(GAMEDAT_WORLDMAP)) {
+			Save_level2(zipfile, GAMEDAT_WORLDMAP);
 		}
 
 		// Now the Ireg's.

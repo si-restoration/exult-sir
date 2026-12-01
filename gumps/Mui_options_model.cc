@@ -47,6 +47,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "items.h"
 #include "shadedlight.h"
 #include "sound_categories.h"
+#include "worldmap.h"
 
 #include <algorithm>
 #include <cctype>
@@ -457,6 +458,11 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		// Run-time TrueType fonts for the themed menus (feature/runtime-ttf).
 		rows.push_back(row("ttf", -1, 0x10D0, 0x10D1, "config/video/ttf/enabled"));
 		rows.back().native_key = rows.back().keys;
+		// The world map (feature/world-map) and its quest markers.
+		rows.push_back(row("worldmap_enabled", -1, 0x11E1, 0x11E2, "config/video/worldmap/enabled"));
+		rows.back().native_key = rows.back().keys;
+		rows.push_back(row("worldmap_markers", -1, 0x11E3, 0x11E4, "config/video/worldmap/quest_markers"));
+		rows.back().native_key = rows.back().keys;
 		break;
 	}
 	default:
@@ -532,6 +538,7 @@ const std::vector<Mui_options_model::Group>& Mui_options_model::tree() {
 			"display/android_autolaunch"}},
 		{"menus", 0x104E, "", {"ui/menu_style", "ui/menu_scale", "ui/menu_opacity", "ui/conversation_scale",
 			"ui/conversation_text", "ui/quest_journal_show_all", "ui/quest_journal_hints", "display/container_view", "ui/inventory_group_by", "ui/ttf"}},
+		{"worldmap", 0x11E0, "", {"ui/worldmap_enabled", "ui/worldmap_markers"}},
 		{"advanced", 0x104F, "", {}},
 	};
 	// clang-format on
@@ -765,6 +772,13 @@ void Mui_options_model::load_native() {
 				r.native_values.push_back(std::to_string(pct));
 				r.choices.push_back(std::to_string(pct) + "%");
 			}
+		} else if (r.id == "worldmap_enabled" || r.id == "worldmap_markers") {
+			// The world map (off by default) and its quest markers (on once the map is on).
+			std::string v;
+			config->value(r.native_key, v, r.id == "worldmap_enabled" ? "no" : "yes");
+			cur             = r.id == "worldmap_enabled" ? (v == "yes" ? "yes" : "no") : (v == "no" ? "no" : "yes");
+			r.native_values = {"no", "yes"};
+			r.choices       = {GumpStrings::Disabled(), GumpStrings::Enabled()};
 		} else if (r.id == "conversation_text") {
 			config->value(r.native_key, cur, "normal");
 			r.native_values = {"small", "normal", "large"};
@@ -793,6 +807,10 @@ void Mui_options_model::save_native() {
 		}
 		if (r.id == "controller") {
 			Controller::reload();
+		}
+		if (r.id == "worldmap_enabled") {
+			// The map caches its switch; record explored ground from now on.
+			World_map::get().refresh_config();
 		}
 	}
 }

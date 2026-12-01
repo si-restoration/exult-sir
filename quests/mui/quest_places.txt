@@ -1,0 +1,19 @@
+# Test fixture for worldmap.mui and worldmap_test: places for the quests of quests.txt.
+# Format: the header of mod/serpent_restored/src/quest_places.txt (mod repo, branch content/quest-data).
+# --- Places ---
+tale | known | giver | 2300 | 1900 | 0 | 0 | exact | Hawk, who has a tale to tell | fixture
+tale | started | target | 2320 | 1920 | 0 | 0 | exact | The listening place | fixture
+tale | step:1 | step | 2340 | 1940 | 0 | 0 | exact | First tale | fixture
+tale | step:2 | step | 2360 | 1960 | 0 | 0 | exact | Second tale | fixture
+tale | step:3 | step | 2380 | 1980 | 0 | 0 | exact | Third tale | fixture
+ledger | known | giver | 2000 | 1300 | 0 | 0 | exact | Erstam, who lost a ledger | fixture | flag(1980)
+oar | known | giver | 1000 | 1700 | 0 | 0 | exact | Jendon at the shallows | fixture
+spare | known | giver | 900 | 2600 | 0 | 0 | exact | Iolo, troubled | fixture
+hidden | known | target | 100 | 100 | 0 | 0 | exact | Somewhere nobody mentioned | fixture
+ghost | known | giver | 50 | 50 | 0 | 0 | exact | A quest quests.txt does not have | fixture
+this line is not a place row
+# --- Regions ---
+region Moonshade | 2100 | 1723 | 2494 | 2126 | 2297 | 1924 | fixture
+region Fawn | 858 | 1533 | 1187 | 2007 | 1022 | 1770 | fixture
+# --- Not placed ---
+unplaced oar | The lost oar itself | it is in the water

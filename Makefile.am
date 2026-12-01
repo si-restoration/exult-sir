@@ -142,7 +142,9 @@ EXULTSOURCES =	\
 	verify.cc	\
 	verify.h	\
 	version.cc	\
-	version.h
+	version.h	\
+	worldmap.cc	\
+	worldmap.h
 
 EXULTLIBS = \
 	pathfinder/libpathfinder.la		\

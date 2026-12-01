@@ -288,3 +288,5 @@ config/shortcutbar/*/snap|bool|yes||now|Floating bar: dock to an edge when dropp
 config/gameplay/paperdoll/style|enum|classic|classic,themed|now|Paperdoll look: classic is the stock paperdoll; themed (Enhanced and Modern) adds the equipment panel and extra ring slots.
 config/gameplay/paperdoll/ring_slots|int|2|2..6|now|How many rings a character can wear, 2 to 6. Rings in extra slots stay in the backpack of the save.
 config/gameplay/quest_journal_hints|bool|no||now|Show Hint 1, Hint 2 and the Solution for the stage of each Known or Started quest in the Quest Journal (spoilers), each hidden until the player clicks it. The hints come from quest_hints.txt next to quests.txt. Missing file means no hints and nothing is read.
+config/video/worldmap/enabled|bool|no||now|The world map: a full-screen map with fog over unexplored land, visited places, quest markers and pins. Off: nothing is recorded or saved.
+config/video/worldmap/quest_markers|bool|yes||now|Show the markers of known quests on the world map.

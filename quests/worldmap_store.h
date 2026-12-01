@@ -1,0 +1,103 @@
+/*
+Copyright (C) 2026 The Exult Team
+This program is free software; you can redistribute it and/or
+modify it under the terms of the GNU General Public License
+as published by the Free Software Foundation; either version 2
+of the License, or (at your option) any later version.
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+You should have received a copy of the GNU General Public License
+along with this program; if not, write to the Free Software
+Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
+*/
+#ifndef WORLDMAP_STORE_H
+#define WORLDMAP_STORE_H
+#include <cstdint>
+#include <iosfwd>
+#include <map>
+#include <set>
+#include <string>
+#include <string_view>
+#include <vector>
+
+// A pin the player dropped on the world map.
+struct World_pin {
+	int         map = 0;
+	int         tx  = 0;
+	int         ty  = 0;
+	std::string label;
+};
+
+/*
+ *  What the player has explored: one bit per chunk (192x192 per map), the
+ *  names of visited places and the player's pins. Pure data: no game or SDL
+ *  types, so the minimap can read it later.
+ */
+class World_store {
+public:
+	constexpr static int chunks_per_side = 192;
+	constexpr static int tiles_per_chunk = 16;
+	constexpr static int tiles_per_side  = chunks_per_side * tiles_per_chunk;    // 3072
+	constexpr static int grid_bytes      = chunks_per_side * chunks_per_side / 8;
+
+	// Reveal the chunks within 'radius' chunks of (cx, cy), as a rounded disc.
+	// Returns the number of newly revealed chunks.
+	int reveal_disc(int map, int cx, int cy, int radius);
+	// Reveal every chunk touched by the tile rectangle (corners in any order,
+	// clamped to the map). Returns the number of newly revealed chunks.
+	int  reveal_rect_tiles(int map, int x0, int y0, int x1, int y1);
+	bool revealed(int map, int cx, int cy) const;
+	int  revealed_count(int map) const;
+
+	// Visited places, by name.
+	bool visit_place(const std::string& name);    // True if newly visited.
+
+	bool visited(const std::string& name) const {
+		return places.count(name) != 0;
+	}
+
+	const std::set<std::string>& visited_places() const {
+		return places;
+	}
+
+	// Pins. add_pin returns the new index.
+	int  add_pin(int map, int tx, int ty, const std::string& label);
+	bool remove_pin(int index);
+
+	const std::vector<World_pin>& pins() const {
+		return pin_list;
+	}
+
+	// Nothing revealed, visited or pinned.
+	bool empty() const;
+	void clear();
+
+	// Save text: "worldmap 1", then "map N <hex grid>" for each map with a
+	// revealed chunk, "place NAME", "pin MAP TX TY LABEL". Deterministic.
+	void        write(std::ostream& out) const;
+	std::string to_text() const;
+	// Replace the content. Unknown or bad lines are skipped and reported in
+	// 'errors' if given. Returns the number of lines accepted.
+	int read(std::istream& in, std::vector<std::string>* errors = nullptr);
+	int read_text(std::string_view text, std::vector<std::string>* errors = nullptr);
+
+private:
+	std::map<int, std::vector<uint8_t>> grids;    // Only maps with a revealed chunk.
+	std::set<std::string>               places;
+	std::vector<World_pin>              pin_list;
+	bool                                set_cell(int map, int cx, int cy);
+};
+
+/*
+ *  The per-pixel pass: copy the backdrop (w x h, 8-bit indexed) into 'out' and
+ *  paint 'fog_index' over every pixel that belongs to an unrevealed chunk.
+ *  The picture maps the world as the cheat map does: pixel x covers the tile
+ *  (x - border) * tiles_per_side / (w - 2 * border). Pixels in the border take
+ *  the nearest chunk. A null backdrop gives index 0 for revealed pixels.
+ */
+void compose_fog(
+		const uint8_t* backdrop, int w, int h, int border, const World_store& store, int map, uint8_t fog_index,
+		std::vector<uint8_t>& out);
+#endif

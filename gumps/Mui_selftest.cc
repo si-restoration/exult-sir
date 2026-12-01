@@ -39,6 +39,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_quest_journal.h"
 #include "Mui_router.h"
 #include "Mui_window.h"
+#include "Mui_world_map.h"
 #include "Newfile_gump.h"
 #include "Yesno_gump.h"
 #include "actors.h"
@@ -789,6 +790,11 @@ namespace {
 			} else {
 				ActionFileGump(nullptr);
 			}
+		} else if (what == "worldmap") {
+			if (!Mui::open_world_map()) {
+				st.log_open = false;
+				expect(false, "open worldmap", "not available (world map off)");
+			}
 		} else if (what == "quests") {
 			if (!Mui::open_quest_journal()) {
 				st.log_open = false;
@@ -857,6 +863,7 @@ namespace {
 		if (Mui_dialogue_test::run(cmd, rest)) {
 		} else if (Inv_test::run(cmd, rest)) {
 		} else if (Custom_bar::run_command(cmd, rest)) {
+		} else if (Mui_world_map_window::run_command(cmd, rest, win)) {
 		} else if (Ui_frame_timing::run_command(cmd, rest)) {
 		} else if (cmd == "wait") {
 			int ms = 0;

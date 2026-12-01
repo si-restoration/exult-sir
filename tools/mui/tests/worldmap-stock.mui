@@ -1,0 +1,10 @@
+# mod: uicq
+# Stock-unchanged proof of feature/world-map (driven by worldmap-stock.sh): a save made with the world map off.
+# Uses only verbs the base build has. With the option off nothing of the world map is read or written.
+display 960 600
+pause-world on
+wait 1500
+set-config config/video/worldmap/enabled none
+save-game 3 worldmap stock
+save-compression 0
+save-game 4 worldmap stock flex

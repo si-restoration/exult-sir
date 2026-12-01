@@ -2038,3 +2038,25 @@
 0xEB5:Solution
 0xEB6:Click to reveal
 0xEB7:Reveal the one above first
+0x11D0:World map
+0x11D1:Pin the map here
+0x11D2:World map
+0x11D3:Places
+0x11D4:Quests
+0x11D5:Pins
+0x11D6:Pin
+0x11D7:Close
+0x11D8:Unexplored land is hidden. Visit a place to see it here.
+0x11D9:Pin name
+0x11DA:Remove this pin?
+0x11DB:Pin %1
+0x11DC:Too many pins
+0x11DD:The world map is off. Turn it on in Options.
+0x11DE:Pinned: %1
+0x11DF:Up/Down: choose   P: pin   Delete: remove pin   Esc: close
+0x11E0:World map
+0x11E1:World map
+0x11E2:A full-screen map of the land the Avatar has explored, with visited places, known quests and your pins. Off: the map key and the shortcut bar's map button do what they always did.
+0x11E3:Quest markers
+0x11E4:Show where known quests lead on the world map.
+0x11E5:Remove pin

@@ -1,0 +1,297 @@
+# mod: uicq
+# timeout: 300
+# The world map (feature/world-map, docs/world_map.md): fog of war revealed by walking, places shown once
+# visited, quest markers only while their quest is known (the journal's rule), the show-all cheat, the
+# usecode reveals (the Fawn Oracle), pins, save and restore, and the three styles. The mod uicq carries
+# quests/mui/quests.txt and quests/mui/quest_places.txt. Off by default: nothing changes.
+display 960 600
+pause-world on
+wait 1500
+# ---- Off (the default): no store, no reveal, no file, no window.
+worldmap off
+avatar-goto 1000 1700
+avatar-goto 2300 1900
+expect-map-count 0 0
+expect-map-place Fawn unvisited
+map-reveal-area 0 0 0 3071 3071
+expect-map-last 0
+map-reveal-place Fawn
+expect-map-last 0
+map-reveal-quests
+expect-map-last 0
+expect-map-markers 0
+map-pin-add 10 10 Nothing
+expect-map-pins 0
+key-action WORLD_MAP
+expect-window none
+save-game 7 worldmap off
+expect-worldmap-file absent
+# ---- On: the Avatar's surroundings are revealed, the rest is fogged.
+avatar-goto 600 600
+expect-map-count 0 0
+worldmap on
+expect-map-cell 0 37 37 revealed
+expect-map-cell 0 39 38 revealed
+expect-map-cell 0 57 37 fogged
+expect-map-count 0 21
+style modern
+open worldmap
+wait 300
+expect-window open
+expect-title World map
+expect-map-fill 95
+shot ${SHOTS}/worldmap-fog-before.png
+close
+wait 300
+# Fog lifts as the Avatar walks (Main_actor::step, one chunk change at a time).
+avatar-walk 1 1 160
+expect-map-last >100
+expect-map-avatar revealed
+expect-map-count 0 >40
+# Teleporting reveals too.
+avatar-goto 700 300
+expect-map-avatar revealed
+# ---- Places show only once visited.
+expect-map-place Fawn unvisited
+open worldmap
+wait 300
+expect-map-list Fawn no
+close
+wait 300
+avatar-goto 1000 1700
+expect-map-place Fawn visited
+expect-map-place Moonshade unvisited
+open worldmap
+wait 300
+expect-map-list Fawn yes
+expect-map-list Moonshade no
+close
+wait 300
+# ---- Quest markers only while the quest is known.
+# ledger and spare have no "heard" line (known from the start); tale needs flag 1990.
+set-flag 1990 off
+set-flag 1991 off
+set-flag 1992 off
+set-flag 1993 off
+set-flag 1994 off
+set-flag 1995 off
+set-flag 1996 off
+set-flag 1997 off
+set-flag 1998 off
+set-flag 1980 off
+map-quest-reset
+quest-eval
+expect-quest tale unknown
+expect-map-markers 2 ledger spare
+open worldmap
+wait 300
+expect-map-list Erstam yes
+expect-map-list Hawk no
+shot ${SHOTS}/worldmap-quests-unknown.png
+close
+wait 300
+set-flag 1990 on
+quest-eval
+expect-quest tale known
+expect-map-markers 3 tale ledger spare
+open worldmap
+wait 300
+expect-map-list Hawk, who has a tale yes
+expect-map-list First tale no
+shot ${SHOTS}/worldmap-quests-known.png
+close
+wait 300
+# Started: the started row and step 1 join; step 2 replaces step 1 when it is current.
+set-flag 1991 on
+quest-eval
+expect-quest tale started
+expect-map-markers 5
+open worldmap
+wait 300
+expect-map-list First tale yes
+close
+wait 300
+set-flag 1994 on
+expect-map-markers 5
+open worldmap
+wait 300
+expect-map-list Second tale yes
+expect-map-list First tale no
+close
+wait 300
+# HIDE_WHEN hides one row.
+set-flag 1980 on
+expect-map-markers 4 tale spare
+set-flag 1980 off
+# Completed: the quest's markers go.
+set-flag 1992 on
+quest-eval
+expect-quest tale completed
+expect-map-markers 2 ledger spare
+# ---- The show-all cheat shows every row, also unknown and finished quests.
+set-config config/gameplay/quest_journal_show_all yes
+expect-map-markers 10
+open worldmap
+wait 300
+expect-map-list Somewhere nobody mentioned yes
+shot ${SHOTS}/worldmap-show-all.png
+close
+wait 300
+set-config config/gameplay/quest_journal_show_all none
+expect-map-markers 2
+# Quest markers off: no markers, the fog and places stay.
+set-config config/video/worldmap/quest_markers no
+expect-map-markers 0
+expect-map-place Fawn visited
+set-config config/video/worldmap/quest_markers none
+# ---- Usecode reveals (the Fawn Oracle).
+expect-map-cell 0 190 10 fogged
+map-reveal-area 0 3000 100 3071 200
+expect-map-last 35
+expect-map-cell 0 190 10 revealed
+expect-map-cell 0 186 10 fogged
+map-reveal-place Moonshade
+expect-map-last 1
+expect-map-place Moonshade visited
+expect-map-cell 0 140 120 revealed
+map-reveal-place Nowhere
+expect-map-last 0
+# Round every marker showing: Erstam's ledger (2000,1300) and Iolo (900,2600).
+expect-map-cell 0 125 81 fogged
+map-reveal-quests
+expect-map-last >20
+expect-map-cell 0 125 81 revealed
+expect-map-cell 0 56 162 revealed
+# ---- Pins.
+map-pin-add 1000 1000 Camp
+expect-map-last 1
+expect-map-pins 1
+map-pin-remove 0
+expect-map-pins 0
+map-pin-remove 5
+expect-map-last 0
+open worldmap
+wait 300
+key p
+wait 300
+type Harbour
+key return
+wait 300
+expect-map-pins 1
+expect-map-list Harbour yes
+close
+wait 300
+key-action WORLD_MAP_PIN
+expect-map-pins 2
+# ---- Save and restore keep the explored state; a later walk is undone by the restore.
+save-game 7 worldmap on
+expect-worldmap-file present
+avatar-goto 100 3000
+expect-map-cell 0 6 187 revealed
+restore-game 7
+wait 500
+expect-map-cell 0 6 187 fogged
+expect-map-cell 0 190 10 revealed
+expect-map-place Moonshade visited
+expect-map-place Fawn visited
+expect-map-pins 2
+# Both zip levels carry the file.
+save-compression 1
+save-game 8 worldmap zip1
+avatar-goto 100 3000
+restore-game 8
+wait 500
+expect-map-cell 0 6 187 fogged
+expect-map-pins 2
+save-compression 2
+save-game 8 worldmap zip2
+avatar-goto 100 3000
+restore-game 8
+wait 500
+expect-map-cell 0 6 187 fogged
+expect-map-pins 2
+save-compression 0
+# ---- The three styles (shots for James), with the explored state above.
+avatar-goto 1000 1700
+style ultima
+open worldmap
+wait 300
+expect-window open
+expect-map-fill 95
+expect-standard
+shot ${SHOTS}/worldmap-enhanced.png
+key down
+wait 200
+close
+wait 300
+style modern
+open worldmap
+wait 300
+expect-map-fill 95
+expect-standard
+shot ${SHOTS}/worldmap-modern.png
+close
+wait 300
+style classic
+open worldmap
+wait 300
+expect-window open
+expect-map-fill 95
+shot ${SHOTS}/worldmap-classic.png
+close
+wait 300
+style modern
+# Keyboard: the key action opens it, Esc closes it.
+key-action WORLD_MAP
+wait 300
+expect-window open
+key escape
+wait 300
+expect-window none
+# ---- Off after a restore: nothing is loaded or written.
+worldmap off
+save-game 9 worldmap off again
+expect-worldmap-file absent
+restore-game 9
+wait 500
+expect-map-count 0 0
+expect-map-pins 0
+# ---- Options: the two rows, in their own World map group.
+style modern
+open options worldmap
+wait 400
+expect-has opt.ui.worldmap_enabled
+expect-has opt.ui.worldmap_markers
+close
+wait 300
+options-roundtrip
+# ---- Turning the map on in Options starts recording at once (no map open first).
+worldmap off
+restore-game 9
+wait 500
+avatar-goto 1000 1700
+expect-map-count 0 0
+open options worldmap
+wait 400
+expect-widget opt.ui.worldmap_enabled 0
+click opt.ui.worldmap_enabled
+wait 300
+expect-widget opt.ui.worldmap_enabled 1
+close
+wait 300
+expect-config config/video/worldmap/enabled yes
+avatar-walk 1 1 160
+expect-map-last >100
+expect-map-count 0 >20
+# And off again through the row: nothing more is recorded.
+open options worldmap
+wait 400
+click opt.ui.worldmap_enabled
+wait 300
+expect-widget opt.ui.worldmap_enabled 0
+close
+wait 300
+expect-config config/video/worldmap/enabled no
+expect-map-count 0 >20
+map-reveal-area 0 0 0 3071 3071
+expect-map-last 0

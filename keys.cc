@@ -174,6 +174,8 @@ const struct Action {
 		{         "CHANGE_SKIN",         ActionSkinColour,           nullptr, 0x845,   Action::cheat_keys,         NONE, false,  true,  true, false},
 		{            "NOTEBOOK",           ActionNotebook,           nullptr, 0x846,  Action::normal_keys,         NONE, false, false, false, false},
 		{      "QUEST_JOURNAL",       ActionQuestJournal,           nullptr, 0x85A,  Action::normal_keys,         NONE,  true,  true,  true, false},
+		{          "WORLD_MAP",           ActionWorldMap,           nullptr, 0x11D0, Action::normal_keys,         NONE,  true,  true,  true, false},
+		{      "WORLD_MAP_PIN",        ActionWorldMapPin,           nullptr, 0x11D1, Action::normal_keys,         NONE,  true,  true,  true, false},
 		{        "SOUND_TESTER",        ActionSoundTester,           nullptr, 0x847,   Action::cheat_keys,         NONE, false,  true,  true, false},
 		{                "TEST",               ActionTest,           nullptr, 0x848,    Action::dont_show,         NONE, false,  true,  true, false},
 
