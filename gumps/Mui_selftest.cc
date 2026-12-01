@@ -236,6 +236,22 @@ namespace {
 		return r && SDL_RenderCoordinatesToWindow(r, float(sx), float(sy), &wx, &wy);
 	}
 
+	// Live windows: the game clock and NPC positions the scripts compare across a wait.
+	unsigned long& live_noted_clock() {
+		static unsigned long noted = 0;
+		return noted;
+	}
+
+	unsigned long live_clock_key() {
+		const Game_clock* clk = Game_window::get_instance()->get_clock();
+		return clk->get_total_minutes() * 1000000UL + static_cast<unsigned long>(clk->get_ticks());
+	}
+
+	std::map<int, Tile_coord>& live_noted_pos() {
+		static std::map<int, Tile_coord> pos;
+		return pos;
+	}
+
 	void push_click(float wx, float wy, Uint8 button) {
 		const SDL_WindowID id = SDL_GetWindowID(screen_window());
 		SDL_Event          e{};
@@ -952,6 +968,106 @@ namespace {
 				gwin->get_tqueue()->pause(SDL_GetTicks());
 			} else if (gwin->get_tqueue()->is_paused()) {
 				gwin->get_tqueue()->resume(SDL_GetTicks());
+			}
+		} else if (cmd == "pause-gumps") {
+			// pause-gumps on|off: the "Pause while windows are open" option (config gumps_dont_pause_game),
+			// applied now. "set-config" only writes the key.
+			gwin->get_gump_man()->set_gumps_dont_pause_game(rest == "off");
+		} else if (cmd == "note-clock") {
+			// note-clock: remember the game clock; expect-clock-advanced / expect-clock-still compare.
+			live_noted_clock() = live_clock_key();
+		} else if (cmd == "expect-clock-advanced" || cmd == "expect-clock-still") {
+			const unsigned long now = live_clock_key();
+			const bool          adv = now != live_noted_clock();
+			expect(adv == (cmd == "expect-clock-advanced"), cmd, adv ? "advanced" : "still");
+		} else if (cmd == "note-npc-pos") {
+			// note-npc-pos N: remember where NPC N stands (0 is the Avatar).
+			int num = -1;
+			args >> num;
+			const Actor* npc = gwin->get_npc(num);
+			if (!npc) {
+				expect(false, "note-npc-pos " + rest, "<missing>");
+			} else {
+				live_noted_pos()[num] = npc->get_tile();
+			}
+		} else if (cmd == "expect-npc-moved" || cmd == "expect-npc-still") {
+			int num = -1;
+			args >> num;
+			const Actor* npc = gwin->get_npc(num);
+			auto         it  = live_noted_pos().find(num);
+			if (!npc || it == live_noted_pos().end()) {
+				expect(false, cmd + " " + rest, npc ? "no note-npc-pos" : "<missing>");
+			} else {
+				const Tile_coord now   = npc->get_tile();
+				const bool       moved = now.tx != it->second.tx || now.ty != it->second.ty;
+				expect(moved == (cmd == "expect-npc-moved"), cmd + " " + rest, moved ? "moved" : "still");
+			}
+		} else if (cmd == "expect-live-windows") {
+			// expect-live-windows N: themed windows open as non-modal panels over the running game.
+			int want = 0;
+			args >> want;
+			expect(int(Mui_window::live_windows().size()) == want, "live windows " + rest,
+				   std::to_string(Mui_window::live_windows().size()));
+		} else if (cmd == "close-live") {
+			// close-live: close every live window (none open is fine).
+			for (Mui_window* w : Mui_window::live_windows()) {
+				w->finish();
+			}
+		} else if (cmd == "expect-live-takes") {
+			// expect-live-takes X Y yes|no: a click at this game point lands on the live window (yes) or
+			// goes to the game (no).
+			int         x = 0;
+			int         y = 0;
+			std::string want;
+			args >> x >> y >> want;
+			int sx;
+			int sy;
+			gwin->get_win()->game_to_screen(x, y, false, sx, sy);
+			bool takes = false;
+			for (Mui_window* w : Mui_window::live_windows()) {
+				takes = takes || w->live_hit(sx, sy);
+			}
+			expect(takes == (want == "yes"), "live takes " + rest, takes ? "window" : "game");
+		} else if (cmd == "npc-walk") {
+			// npc-walk N DX DY: send NPC N walking DX, DY tiles from where it stands (a test helper).
+			int num = -1;
+			int dx  = 0;
+			int dy  = 0;
+			args >> num >> dx >> dy;
+			Actor* npc = gwin->get_npc(num);
+			if (!npc || !npc->walk_path_to_tile(npc->get_tile() + Tile_coord(dx, dy, 0), gwin->get_std_delay(), 0, 1)) {
+				expect(false, "npc-walk " + rest, npc ? "no path" : "<missing>");
+			}
+		} else if (cmd == "game-click" || cmd == "game-press" || cmd == "game-release") {
+			// game-click|game-press|game-release X Y [right]: click, press or release a mouse button on the
+			// game picture at a game coordinate (a live window there takes it first, as in play). A press
+			// and a later release hold the button down across a wait (a right press walks the Avatar).
+			int         x = 0;
+			int         y = 0;
+			std::string which;
+			args >> x >> y >> which;
+			int sx;
+			int sy;
+			gwin->get_win()->game_to_screen(x, y, false, sx, sy);
+			float         wx = 0;
+			float         wy = 0;
+			SDL_Renderer* r  = SDL_GetRenderer(screen_window());
+			const Uint8   b  = which == "right" ? SDL_BUTTON_RIGHT : SDL_BUTTON_LEFT;
+			if (!r || !SDL_RenderCoordinatesToWindow(r, float(sx), float(sy), &wx, &wy)) {
+				expect(false, cmd + " " + rest, "unmappable");
+			} else if (cmd == "game-click") {
+				push_click(wx, wy, b);
+			} else {
+				SDL_Event e{};
+				e.type             = cmd == "game-press" ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+				e.button.windowID  = SDL_GetWindowID(screen_window());
+				e.button.button    = b;
+				e.button.down      = cmd == "game-press";
+				e.button.clicks    = 1;
+				e.button.x         = wx;
+				e.button.y         = wy;
+				e.button.timestamp = SDL_GetTicksNS();
+				SDL_PushEvent(&e);
 			}
 		} else if (cmd == "select-other") {
 			// select-other ID: choose another value than the current one (the first, else the second).
@@ -2334,7 +2450,10 @@ void Mui_selftest::tick(uint32 ticks) {
 	Gump_manager::modal_frame_hook = &Mui_selftest::on_modal_frame;
 	Get_click_frame_hook           = &Mui_selftest::on_conversation_wait;
 	Mui_dialogue_test::run_pending();
-	step(nullptr, nullptr);
+	// A live window steps the script from its own frame, once.
+	if (Mui_window::live_windows().empty()) {
+		step(nullptr, nullptr);
+	}
 	if (st.done && quitting_time == QUIT_TIME_NO) {
 		quitting_time = QUIT_TIME_YES;
 	}

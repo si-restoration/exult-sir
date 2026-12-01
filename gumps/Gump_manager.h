@@ -52,6 +52,7 @@ class Game_object;
 class Inventory_gump;
 class Game_window;
 class Modal_gump;
+class Mui_window;
 class Paintable;
 
 class Gump_manager : public Game_singletons {
@@ -203,6 +204,8 @@ public:
 	~Gump_manager() {
 		close_all_gumps(true);
 	}
+
+	friend class Mui_window;    // A live window routes its mouse events through it.
 
 private:
 	bool handle_modal_gump_event(Modal_gump* gump, SDL_Event& event);
