@@ -47,7 +47,9 @@ Planned (free) blocks. All are above every observed id. Take the whole block whe
 | cloud-pass | 0x1150-0x115F | 16 ids (proposed, card `cloud-pass`). |
 | valuables-purse | 0x1160-0x116F | 16 ids: the purse row's `%s (%d)` format (0x1160). |
 | living-settlements | 0x1170-0x11AF | 64 ids (proposed, moved from 0x1110-0x114F on 1 Dec; none of the settlements UI is designed). |
-| (unassigned) | 0x11B0 and above | Next block goes here. |
+| (free) | 0x11B0-0x11BF | Left for the next shortcut-bar or Screens need. |
+| live-windows | 0x11C0-0x11CF | 16 ids: the themed Options row "Pause while windows are open" (0x11C0) and its help (0x11C1). |
+| (unassigned) | 0x11D0 and above | Next block goes here. |
 
 Free blocks below 0xEB0 inside the used area (0xDA7-0xDBF, 0xE9B-0xE9F, 0xEA8-0xEAF) belong to the feature named in the tables above. 0xE98 and 0xE99 are read by `ActionQuestJournal`; they stay with quest-journal.
 
@@ -197,6 +199,7 @@ runtime-ttf | feature/runtime-ttf | 0x10C0-0x10DF | modern-ui
 weather-cheat | feature/weather-cheat | 0x1100-0x111F | shaded-light
 weather-drops | feature/weather-drops | 0x1120-0x113F | weather-cheat
 valuables-purse | feature/valuables-purse | 0x1160-0x116F | party-inventory
+live-windows | feature/live-windows | 0x11C0-0x11CF | modern-ui,party-inventory,quest-journal
 ```
 ---
 ## 10. tts block (29 Nov 2026, Text stream)
@@ -281,3 +284,10 @@ Branch `feature/shortcut-bar-v2` (floating, movable, dockable bar) works inside 
 | Key actions | `SHORTCUT_BAR_MOVE` 0xEF5 | Unbound by default. Starts keyboard or pad move mode on the bar. |
 | Config keys | `config/shortcutbar/<game>/mode`, `edge`, `snap` | `mode` fixed (default) or floating; `edge` top (default), bottom, left, right; `snap` yes (default). Existing `place` and `pos_<w>x<h>` keep their meaning. |
 | Save files, `flx.in` entries, patch-folder data files, usecode intrinsics | none | |
+---
+## 17. live-windows block (2 Dec 2026, Screens stream)
+Branch `feature/live-windows` (cut from `sir-integration` 412cb4144): with the stock option `config/gameplay/gumps_dont_pause_game` on, the themed Quest Journal opens as a non-modal window over the running game, as the Inventory and the classic gumps already do. No new config key: the themed Options row of that key is relabelled.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x11C0-0x11CF | 0x11C0 "Pause while windows are open" (themed Options label of `gumps_dont_pause_game`, same sense as the stock "Gumps pause game"); 0x11C1 its help line. 0x11C2-0x11CF free. Classic Options keep 0x62B and 0xC56. |
+| Key actions, config keys, usecode intrinsics, save files, `flx.in` entries, patch-folder data files | none | |
