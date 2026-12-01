@@ -14,6 +14,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 #ifndef QUESTLOG_H
 #define QUESTLOG_H
+#include "quest_hints.h"
 #include "quest_state.h"
 
 /*
@@ -44,6 +45,13 @@ public:
 	// config/gameplay/quest_journal_show_all (missing = no).
 	static bool show_all();
 
+	// config/gameplay/quest_journal_hints (missing = no).
+	static bool hints_enabled();
+	// The hint for a quest as it stands now, or null: the option is off, there
+	// is no <PATCH>/quest_hints.txt, the quest has none, or it is not known or
+	// started. <PATCH>/quest_hints.txt is read on the first call with the
+	// option on, never before and never with it off.
+	const std::string* hint_for(const Quest_def& def);
 	const Quest_defs& get_defs() const {
 		return defs;
 	}
@@ -59,6 +67,8 @@ private:
 	Quest_log() = default;
 	Quest_defs  defs;
 	Quest_state state;
+	Quest_hints hints;
+	bool        hints_tried = false;    // quest_hints.txt was looked for.
 	bool        loaded = false;
 	// A save from before the journal: derive states but leave the day blank.
 	bool legacy_save = false;

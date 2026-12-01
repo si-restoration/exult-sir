@@ -104,6 +104,9 @@ namespace {
 			return Msg(0xE3D);
 		}
 
+		static auto Hint() {
+			return Msg(0xEB0);
+		}
 		static auto Nothing() {
 			return Msg(0xE3E);
 		}
@@ -289,6 +292,7 @@ struct Mui_quest_window::Row {
 	std::string      hay;              // Lower case text the search looks at.
 	int              face     = -1;    // Face shape of the giver, -1 = none.
 	int              cur_step = -1;    // Started quests only.
+	std::string      hint;             // Hint text now, empty = none (option off, no file or no hint).
 };
 
 namespace {
@@ -513,6 +517,10 @@ namespace {
 				heading(Strings::CurrentStep());
 				para(r->def->steps[size_t(r->cur_step)].text, Mui_font_role::body, ink, x, w);
 			}
+			if (!r->hint.empty()) {
+				heading(Strings::Hint());
+				para(r->hint, Mui_font_role::body, p.col(Mui_colour::hint), x, w);
+			}
 			const std::string& fin = r->status == Quest_status::completed ? r->def->final_completed
 									 : r->status == Quest_status::failed  ? r->def->final_failed
 																		  : std::string();
@@ -636,6 +644,9 @@ void Mui_quest_window::load_rows() {
 		}
 		if (r.status == Quest_status::started) {
 			r.cur_step = d.current_step(log.world());
+		}
+		if (const std::string* h = log.hint_for(d)) {
+			r.hint = *h;
 		}
 		// What the Avatar can read for this state: the search looks at no more.
 		std::string hay = d.title + " " + r.giver + " " + r.region + " " + d.text_for(r.status);
@@ -785,6 +796,10 @@ std::string Mui_quest_window::selected_id() const {
 	return selected;
 }
 
+std::string Mui_quest_window::selected_hint() const {
+	const Row* r = selected_row();
+	return r && !r->hint.empty() ? r->hint : std::string("<none>");
+}
 bool Mui_quest_window::select_by_title(const std::string& title) {
 	for (size_t i = 0; i < shown.size(); i++) {
 		if (shown[i]->def->title == title) {

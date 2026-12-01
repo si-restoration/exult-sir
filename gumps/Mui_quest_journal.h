@@ -48,6 +48,7 @@ public:
 	int         shown_count() const;    // Quests listed (after the filters).
 	std::string shown_id(int index) const;
 	std::string selected_id() const;
+	std::string selected_hint() const;    // The hint shown for the selected quest, or "<none>".
 	bool        select_by_title(const std::string& title);
 
 protected:

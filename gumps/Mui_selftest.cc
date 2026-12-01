@@ -1907,6 +1907,23 @@ namespace {
 			const auto* e   = Quest_log::get_instance().get_state().find(qid);
 			const int   got = e ? e->day : -2;
 			expect(got == want, "quest day " + rest, std::to_string(got));
+		} else if (cmd == "expect-quest-hint") {
+			// expect-quest-hint ID TEXT|<none>: the hint Quest_log gives for a quest now.
+			std::string qid;
+			args >> qid;
+			std::string want;
+			std::getline(args, want);
+			const auto wb = want.find_first_not_of(' ');
+			want          = wb == std::string::npos ? std::string() : want.substr(wb);
+			auto&              ql  = Quest_log::get_instance();
+			const Quest_def*   def = ql.get_defs().find(qid);
+			const std::string* h   = def ? ql.hint_for(*def) : nullptr;
+			expect((h ? *h : std::string("<none>")) == want, "quest hint " + qid + " = " + want, h ? *h : "<none>");
+		} else if (cmd == "expect-quest-window-hint") {
+			// expect-quest-window-hint TEXT|<none>: the hint the open Quest Journal shows for its selected quest.
+			auto*             qw  = dynamic_cast<Mui_quest_window*>(win);
+			const std::string got = qw ? qw->selected_hint() : "no Quest Journal";
+			expect(got == rest, "quest window hint " + rest, got);
 		} else if (cmd == "quest-dump") {
 			// Evaluate, then print every quest of the file: id, state, day.
 			auto& ql = Quest_log::get_instance();

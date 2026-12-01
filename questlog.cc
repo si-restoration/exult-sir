@@ -27,12 +27,15 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "ucmachine.h"
 #include "utils.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdlib>
 #include <iostream>
 #include <string>
 
 namespace {
+	// The hint file, next to quests.txt in the patch folder.
+	constexpr const char* QUEST_HINTS_FILE = "<PATCH>/quest_hints.txt";
 	// Quest conditions asking the running game.
 	class Game_quest_world : public Quest_world {
 	public:
@@ -89,6 +92,8 @@ Quest_world& Quest_log::world() {
 void Quest_log::clear() {
 	defs.clear();
 	state.clear();
+	hints.clear();
+	hints_tried = false;
 	loaded      = false;
 	legacy_save = false;
 	last_poll   = -1;
@@ -206,6 +211,45 @@ void Quest_log::write() {
 	state.write(*out);
 }
 
+bool Quest_log::hints_enabled() {
+	std::string yn;
+	config->value("config/gameplay/quest_journal_hints", yn, "no");
+	return yn == "yes";
+}
+const std::string* Quest_log::hint_for(const Quest_def& def) {
+	if (!available() || !hints_enabled()) {
+		return nullptr;
+	}
+	if (!hints_tried) {
+		hints_tried = true;
+		if (is_system_path_defined("<PATCH>") && U7exists(QUEST_HINTS_FILE)) {
+			try {
+				auto in = U7open_in(QUEST_HINTS_FILE, true);
+				if (in) {
+					std::vector<std::string> errors;
+					hints.parse(*in, "quest_hints.txt", errors);
+					for (const std::string& e : errors) {
+						std::cerr << "Quest hints: " << e << std::endl;
+					}
+				}
+			} catch (const std::exception& e) {
+				std::cerr << "Quest hints: cannot read quest_hints.txt: " << e.what() << std::endl;
+				hints.clear();
+			}
+		}
+	}
+	if (hints.empty()) {
+		return nullptr;
+	}
+	const Quest_entry* e    = state.find(def.id);
+	const Quest_status st   = e ? e->state : Quest_status::unknown;
+	int                days = -1;
+	if (e && e->day >= 0) {
+		days = std::max(0, Game_window::get_instance()->get_clock()->get_day() - e->day);
+	}
+	const int step = st == Quest_status::started ? def.current_step(game_world) : -1;
+	return hints.pick(def.id, st, step, days);
+}
 bool Quest_log::show_all() {
 	std::string yn;
 	config->value("config/gameplay/quest_journal_show_all", yn, "no");
