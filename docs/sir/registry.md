@@ -49,7 +49,8 @@ Planned (free) blocks. All are above every observed id. Take the whole block whe
 | living-settlements | 0x1170-0x11AF | 64 ids (proposed, moved from 0x1110-0x114F on 1 Dec; none of the settlements UI is designed). |
 | (free) | 0x11B0-0x11BF | Left for the next shortcut-bar or Screens need. |
 | live-windows | 0x11C0-0x11CF | 16 ids: the themed Options row "Pause while windows are open" (0x11C0) and its help (0x11C1). |
-| (unassigned) | 0x11D0 and above | Next block goes here. |
+| world-map | 0x11D0-0x11EF | 32 ids (section 18). |
+| (unassigned) | 0x11F0 and above | Next block goes here. |
 
 Free blocks below 0xEB0 inside the used area (0xDA7-0xDBF, 0xE9B-0xE9F, 0xEA8-0xEAF) belong to the feature named in the tables above. 0xE98 and 0xE99 are read by `ActionQuestJournal`; they stay with quest-journal.
 
@@ -68,6 +69,8 @@ A key action's number is the id of its description string in `exultmsg.txt` (fou
 | `MENU_STYLE` | 0xC03 | modern-ui | normal |
 | `GAME_DOCTOR` | 0xD45 | game-doctor | cheat |
 | `INVENTORY_SCREEN` | 0xE50 | party-inventory | normal |
+| `WORLD_MAP` | 0x11D0 | world-map | normal |
+| `WORLD_MAP_PIN` | 0x11D1 | world-map | normal |
 
 Free in the upstream-adjacent range: 0x85B-0x85F (held for the next small cheat or debug key action; take one by adding it to the feature's block here). Larger features take their key actions from their own block (tools-bar 0xEC0 and up, and so on).
 
@@ -83,7 +86,8 @@ The intrinsic tables are separate per game, and the SIR rows are not at the same
 | game doctor | 0xEF-0xF5 | 0xF0-0xF6 | game-doctor | `get_flag_number`, `get_flag_by_name`, `set_flag_by_name`, `doctor_find_npcs`, `doctor_find_items`, `doctor_dump`, `doctor_checkup` |
 | palette mood | 0xEC | 0xED | mod-palettes (Part A, upstream-bound) | `set_palette_mood`. Provisional: the upstream PR takes whatever number upstream assigns (next free is BG 0xE5 / SI 0xE6 at `c280e76db`, which this registry already gives to the list widget), and the Edition renumbers its copy to match once upstream decides. |
 | light dim | 0xED | 0xEE | mod-palettes (Part B, Edition only) | `set_light_dim`. Reserved, not built. |
-| free | 0xEE, 0xF6-0xFF | 0xEF, 0xF7-0xFF | | |
+| world map | 0xF6-0xF8 | 0xF7-0xF9 | world-map | `world_map_reveal_area`, `world_map_reveal_place`, `world_map_reveal_quests` (section 18; the SI Beta table follows the BG numbers) |
+| free | 0xEE, 0xF9-0xFF | 0xEF, 0xFA-0xFF | | |
 
 BG and SI numbers differ by one for the list widget; both tables are checked on each branch that adds an intrinsic (`pr/framework-list-widget`, `pr/troubleshooting`). Any new intrinsic must be added to all three tables and listed here with its number in each.
 
@@ -103,6 +107,7 @@ Planned: no feature has claimed an intrinsic yet. When one does, take the first 
 | `config/video/ttf/{enabled,sans,serif}` | runtime-ttf | no, empty, empty | `enabled` yes or no. `sans` and `serif` are optional face path overrides. |
 | `config/audio/soundscape/{enabled,background,volume}` | soundscape | yes, soundscapes, 70 | Only in `sir-soundscape`. Defaults are not "off": see the card. |
 | `config/gameplay/quest_journal_show_all` | quest-journal | no | |
+| `config/video/worldmap/{enabled,quest_markers}` | world-map | no, yes | `enabled` is off until a playtest. `quest_markers` hides the markers only. Both keys go in `data/mui_config_keys.txt`. |
 | `config/gameplay/container_view` | dynamic-list-widget | classic | |
 | `config/gameplay/dialogue_style`, `dialogue_text_size`, `dialogue_auto_advance`, `conversation_scale` | modern-dialogue | | |
 | `config/gameplay/menu_style`, `menu_scale`, `menu_journey_sort`, `menu_journey_view` | modern-ui | classic | |
@@ -134,6 +139,7 @@ Planned: `item_categories` for Black Gate is in the bg flx already. New data fil
 | `sound_map.txt`, `sfx/NNN.wav` | sound-map | stock sounds |
 | `soundscape.txt`, `soundscape/*.ogg` | soundscape | no ambience |
 | `quests.txt` | quest-journal | no quest log, nothing read or saved |
+| `quest_places.txt` | world-map | no quest markers and no named places; the fog and the pins still work |
 | `item_categories.txt` | party-inventory | bundled table |
 | `doctor_rules.txt`, `global_flags.txt` | game-doctor | bundled table |
 | `shaded_light.txt`, `shaded_grid.txt` | shaded-light | bundled table |
@@ -147,6 +153,7 @@ Planned: `item_categories` for Black Gate is in the bg flx already. New data fil
 | File | Written by | Rule |
 |---|---|---|
 | `<GAMEDAT>/questlog.txt` | quest-journal | Written only when the game has a `quests.txt`. |
+| `<GAMEDAT>/worldmap.dat` | world-map | Written only when `config/video/worldmap/enabled` is on and something was discovered or pinned. The flex entry is added only when the file exists (no empty placeholder), so a save made with the option off is byte-identical to one without this feature. Stock Exult ignores the entry. |
 | `gamewin.dat` (weather block appended) | weather-in-saves | Written with the existing gamewin data; not written to `initgame.dat`. |
 | `gamewin.dat` (palette mood byte appended after infravision) | mod-palettes | One byte, written only when the mood is non-zero, so a stock save is byte-identical. Stock Exult ignores the trailing byte. |
 | save header play time (`gamedat.cc`, `Newfile_gump.h`) | play-time-in-saves | Extends the existing header. |
@@ -206,6 +213,7 @@ weather-cheat | feature/weather-cheat | 0x1100-0x111F | shaded-light
 weather-drops | feature/weather-drops | 0x1120-0x113F | weather-cheat
 valuables-purse | feature/valuables-purse | 0x1160-0x116F | party-inventory
 live-windows | feature/live-windows | 0x11C0-0x11CF | modern-ui,party-inventory,quest-journal
+world-map | feature/world-map | 0x11D0-0x11EF | modern-ui,quest-journal
 ```
 ---
 ## 10. tts block (29 Nov 2026, Text stream)
@@ -297,3 +305,15 @@ Branch `feature/live-windows` (cut from `sir-integration` 412cb4144): with the s
 |---|---|---|
 | exultmsg ids | 0x11C0-0x11CF | 0x11C0 "Pause while windows are open" (themed Options label of `gumps_dont_pause_game`, same sense as the stock "Gumps pause game"); 0x11C1 its help line. 0x11C2-0x11CF free. Classic Options keep 0x62B and 0xC56. |
 | Key actions, config keys, usecode intrinsics, save files, `flx.in` entries, patch-folder data files | none | |
+---
+## 18. world-map block (2 Dec 2026, Screens stream)
+Branch `feature/world-map`, cut from `sir-integration` 412cb4144 (transitional exception: it needs the quest engine, the themed window shell and the floating shortcut bar, which exist only there). Card: `.agents/tasks/pm/cards/world-map.md`.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x11D0-0x11EF | 32 ids. 0x11D0 `WORLD_MAP` key action text; 0x11D1 `WORLD_MAP_PIN` key action text; 0x11D2-0x11DF window, legend, hints and messages; 0x11E0-0x11EB Options group, rows, help lines; 0x11EC-0x11EF free. |
+| Key actions | `WORLD_MAP` 0x11D0, `WORLD_MAP_PIN` 0x11D1 | Unbound by default. `WORLD_MAP` opens (and closes) the map; `WORLD_MAP_PIN` drops a pin at the Avatar. |
+| Usecode intrinsics | BG and SI Beta 0xF6-0xF8, SI 0xF7-0xF9 | `world_map_reveal_area(map, x0, y0, x1, y1)`, `world_map_reveal_place(name)`, `world_map_reveal_quests()`. Provisional, as the doctor intrinsics. They return 0 and change nothing while the option is off. |
+| Config keys | `config/video/worldmap/enabled` (no), `config/video/worldmap/quest_markers` (yes) | Each in `data/mui_config_keys.txt`. |
+| Save files | `<GAMEDAT>/worldmap.dat` | Explored cells per map, visited places, pins. Written only with the option on and something to save. |
+| Patch-folder data files | `quest_places.txt` | Format at the top of the file (mod branch `content/quest-data`). Missing means no markers or named places. |
+| `flx.in` entries | none | |
