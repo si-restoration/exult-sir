@@ -96,6 +96,8 @@ EXULTSOURCES =	\
 	npctime.h	\
 	palette.cc	\
 	palette.h	\
+	palette_rules.cc	\
+	palette_rules.h	\
 	party.cc	\
 	party.h		\
 	perf.cc		\
@@ -177,6 +179,13 @@ bin_PROGRAMS =
 endif
 endif
 
+# Unit tests (make check). serial-tests avoids needing automake's test-driver.
+AUTOMAKE_OPTIONS = serial-tests
+# The palette rules parser has no game dependencies.
+check_PROGRAMS = palette_rules_test
+palette_rules_test_SOURCES = palette_rules.cc palette_rules.h palette_rules_test.cc
+palette_rules_test_CPPFLAGS = $(AM_CPPFLAGS)
+TESTS = palette_rules_test
 EXTRA_DIST = 	\
 	README \
 	FAQ \
