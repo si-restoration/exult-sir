@@ -1,0 +1,93 @@
+# Batch 7 combined check: with live windows on (pause option off) the floating shortcut bar still works over an
+# open Inventory and an open Journal (it docks, drags, snaps, moves by key and its buttons are used), the windows stay
+# live, and the bar's own point goes to the bar. Run with tools/mui/tests/run.sh.
+# mod: uicq
+# timeout: 200
+display 1280 800
+pause-world on
+wait 1500
+inv-gump free-avatar
+inv-party 1
+set-config config/gameplay/quest_journal_show_all yes
+set-config config/gameplay/menu_scale none
+set-config config/gameplay/menu_opacity none
+shortbar game si
+shortbar stock on
+set-config config/shortcutbar/si/custom yes
+set-config config/shortcutbar/si/quick no
+set-config config/shortcutbar/si/place own
+set-config config/shortcutbar/si/edge top
+set-config config/shortcutbar/si/snap yes
+set-config config/shortcutbar/si/mode floating
+style ultima
+wait 300
+shortbar clear-all
+pause-gumps off
+shortbar expect-mode floating
+shortbar dock top
+shortbar expect-docked top
+# ===== over an open Inventory
+inv-gump open
+wait 300
+expect-live-windows 0
+shortbar dock bottom
+shortbar expect-docked bottom
+shortbar expect-inside
+shortbar expect-no-overlap
+shortbar drag 30 80
+shortbar expect-place own
+shortbar expect-pos 30 80
+shortbar drag 30 8
+shortbar expect-docked top
+shortbar dock left
+shortbar expect-orient vertical
+shortbar expect-inside
+shortbar move-mode action
+shortbar expect-moving yes
+shortbar move-mode key down
+shortbar move-mode key escape
+shortbar expect-moving no
+shortbar dock top
+shot ${SHOTS}/after/lwsb-inventory.png
+expect-live-windows 0
+inv-gump close
+wait 300
+expect-live-windows 0
+# ===== over an open Journal
+open quests
+wait 300
+expect-live-windows 1
+expect-title Quest Journal
+shortbar dock right
+shortbar expect-docked right
+shortbar expect-orient vertical
+shortbar expect-inside
+shortbar expect-no-overlap
+shortbar drag 30 16
+shortbar expect-pos 30 16
+shortbar drag 270 16
+shortbar expect-docked right
+shortbar move-mode action
+shortbar expect-moving yes
+shortbar move-mode key up
+shortbar move-mode key escape
+shortbar expect-moving no
+shortbar dock top
+shortbar expect-grip
+shot ${SHOTS}/after/lwsb-journal.png
+expect-live-windows 1
+expect-window open
+# ===== both open, then the bar's buttons
+inv-gump open
+wait 300
+shortbar dock bottom
+shortbar expect-docked bottom
+shortbar expect-inside
+shortbar click options
+wait 300
+expect-window open
+close
+wait 300
+shortbar dock top
+shot ${SHOTS}/after/lwsb-both.png
+quit
