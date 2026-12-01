@@ -47,7 +47,7 @@ namespace {
 			= {"backdrop",   "window",        "panel",         "panel_alt",      "frame",          "frame_light",
 			   "frame_dark", "text",          "text_dim",      "text_on_accent", "text_on_danger", "title_text",
 			   "accent",     "accent_hover",  "focus",         "danger",         "warning",        "success",
-			   "badge_now",  "badge_restart", "badge_changed", "cheat_accent"};
+			   "badge_now",  "badge_restart", "badge_changed", "cheat_accent", "hint"};
 
 	constexpr std::array<const char*, int(Mui_font_role::count)> font_role_names = {"title", "heading", "body", "small", "mono"};
 
@@ -340,7 +340,7 @@ std::shared_ptr<Mui_theme> Mui_theme::load(const std::string& want_in) {
 	// Compiled-in values match data/mui_modern.thm, used if exult.flx lacks it.
 	const std::array<uint32, int(Mui_colour::count)> defaults
 			= {0x000000, 0x161a20, 0x232a35, 0x2c3442, 0x3a4352, 0x4b5566, 0x11151b, 0xe6e9ef, 0x9aa3b2, 0xffffff, 0xffffff,
-			   0xe6e9ef, 0x3d7eff, 0x5a92ff, 0x8fb4ff, 0xe0483e, 0xe0a030, 0x3fb06a, 0x3fb06a, 0xe0a030, 0x3d7eff, 0xe0483e};
+			   0xe6e9ef, 0x3d7eff, 0x5a92ff, 0x8fb4ff, 0xe0483e, 0xe0a030, 0x3fb06a, 0x3fb06a, 0xe0a030, 0x3d7eff, 0xe0483e, 0xe0c878};
 	theme->rgb   = defaults;
 	theme->fonts = {
 			{{Mui_face::sans_bold, 24},

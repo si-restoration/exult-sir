@@ -27,12 +27,15 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "ucmachine.h"
 #include "utils.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdlib>
 #include <iostream>
 #include <string>
 
 namespace {
+	// The hint file, next to quests.txt in the patch folder.
+	constexpr const char* QUEST_HINTS_FILE = "<PATCH>/quest_hints.txt";
 	// Quest conditions asking the running game.
 	class Game_quest_world : public Quest_world {
 	public:
@@ -89,6 +92,9 @@ Quest_world& Quest_log::world() {
 void Quest_log::clear() {
 	defs.clear();
 	state.clear();
+	hints.clear();
+	reveals.clear();
+	hints_tried = false;
 	loaded      = false;
 	legacy_save = false;
 	last_poll   = -1;
@@ -131,6 +137,21 @@ void Quest_log::load() {
 		// No log. A new game is at day 0; a later day means a save made before
 		// the journal, so changes found now have no known day.
 		legacy_save = Game_window::get_instance()->get_clock()->get_day() > 0;
+	}
+	if (U7exists(QUESTHINTSTXT)) {
+		try {
+			auto in = U7open_in(QUESTHINTSTXT, true);
+			if (in) {
+				std::vector<std::string> errors;
+				reveals.read(*in, &errors);
+				for (const std::string& e : errors) {
+					std::cerr << "Quest hints: " << e << std::endl;
+				}
+			}
+		} catch (const std::exception& e) {
+			std::cerr << "Quest hints: cannot read qhints.txt: " << e.what() << std::endl;
+			reveals.clear();
+		}
 	}
 	evaluate();
 	if (std::getenv("EXULT_QUEST_TRACE") != nullptr) {
@@ -204,8 +225,73 @@ void Quest_log::write() {
 	// A header keeps the file non-empty even when nothing is known yet.
 	*out << "# quest journal log: id|state|day|seq\n";
 	state.write(*out);
+	out.reset();    // Close the log before the next file.
+	// Revealed hints: a file only when there is one, so a save without reveals is unchanged.
+	if (!reveals.empty()) {
+		if (auto hout = U7open_out(QUESTHINTSTXT, true)) {
+			reveals.write(*hout);
+		}
+	}
 }
 
+bool Quest_log::hints_enabled() {
+	std::string yn;
+	config->value("config/gameplay/quest_journal_hints", yn, "no");
+	return yn == "yes";
+}
+
+int Quest_log::hints_for(const Quest_def& def, std::string (&texts)[Quest_hints::tier_total]) {
+	for (auto& t : texts) {
+		t.clear();
+	}
+	if (!available() || !hints_enabled()) {
+		return -1;
+	}
+	if (!hints_tried) {
+		hints_tried = true;
+		if (is_system_path_defined("<PATCH>") && U7exists(QUEST_HINTS_FILE)) {
+			try {
+				auto in = U7open_in(QUEST_HINTS_FILE, true);
+				if (in) {
+					std::vector<std::string> errors;
+					hints.parse(*in, "quest_hints.txt", errors);
+					for (const std::string& e : errors) {
+						std::cerr << "Quest hints: " << e << std::endl;
+					}
+				}
+			} catch (const std::exception& e) {
+				std::cerr << "Quest hints: cannot read quest_hints.txt: " << e.what() << std::endl;
+				hints.clear();
+			}
+		}
+	}
+	if (hints.empty()) {
+		return -1;
+	}
+	const Quest_entry* e    = state.find(def.id);
+	const Quest_status st   = e ? e->state : Quest_status::unknown;
+	const int          step = st == Quest_status::started ? def.current_step(game_world) : -1;
+	const int          rank = Quest_hints::stage_rank(st, step);
+	if (rank < 0) {
+		return -1;
+	}
+	bool any = false;
+	for (int t = 0; t < Quest_hints::tier_total; t++) {
+		if (const std::string* s = hints.pick(def.id, st, step, t)) {
+			texts[t] = *s;
+			any      = true;
+		}
+	}
+	return any ? rank : -1;
+}
+
+bool Quest_log::hint_revealed(const Quest_def& def, int rank, int tier) const {
+	return reveals.revealed(def.id, rank, tier);
+}
+
+bool Quest_log::reveal_hint(const Quest_def& def, int rank, int tier) {
+	return reveals.reveal(def.id, rank, tier);
+}
 bool Quest_log::show_all() {
 	std::string yn;
 	config->value("config/gameplay/quest_journal_show_all", yn, "no");

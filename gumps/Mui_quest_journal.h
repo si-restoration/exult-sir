@@ -48,6 +48,9 @@ public:
 	int         shown_count() const;    // Quests listed (after the filters).
 	std::string shown_id(int index) const;
 	std::string selected_id() const;
+	// Hint 1, Hint 2 or the Solution (tier 0-2) of the selected quest: "<none>", "<hidden>", "<locked>" or its text.
+	std::string selected_hint(int tier) const;
+	void        reveal_hint(int tier);    // Reveal a hint of the selected quest (saved with the game).
 	bool        select_by_title(const std::string& title);
 
 protected:

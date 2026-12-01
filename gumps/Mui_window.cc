@@ -1503,6 +1503,9 @@ void Mui_window::set_focus(Mui_widget* w) {
 			body->ensure_visible(focus->rect);
 		}
 	}
+	if (focus) {
+		focus->on_focus();
+	}
 	update_text_input();
 	dirty = true;
 }

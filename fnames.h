@@ -152,6 +152,7 @@
 #define KEYRINGDAT  "<GAMEDAT>/keyring.dat"
 #define NOTEBOOKXML "<GAMEDAT>/notebook.xml"
 #define QUESTLOGTXT "<GAMEDAT>/questlog.txt"
+#define QUESTHINTSTXT       "<GAMEDAT>/qhints.txt"
 #define GAMEDAT_SHORTCUTBAR "<GAMEDAT>/shortcutbar.dat"
 #define GAMEDAT_PAPERDOLL "<GAMEDAT>/paperdoll.dat"
 

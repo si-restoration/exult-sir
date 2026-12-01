@@ -2030,3 +2030,11 @@
 0xF2F:Flee
 0xF30:Random
 0xF31:Manual
+0xEB0:Hints
+0xEB1:Quest hints
+0xEB2:Show Hint 1, Hint 2 and the Solution under the details of each quest in the Quest Journal. Each stays hidden until you click it. Needs a quest_hints.txt next to the quest file. Spoilers, so it is off by default.
+0xEB3:Hint 1
+0xEB4:Hint 2
+0xEB5:Solution
+0xEB6:Click to reveal
+0xEB7:Reveal the one above first

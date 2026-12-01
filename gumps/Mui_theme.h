@@ -53,6 +53,7 @@ enum class Mui_colour : int {
 	badge_restart,
 	badge_changed,
 	cheat_accent,
+	hint,
 	count
 };
 

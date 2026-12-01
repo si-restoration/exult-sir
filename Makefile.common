@@ -129,6 +129,7 @@ AUDIO_OBJS:=\
 QUEST_OBJS:=\
 	quests/quest_defs.o \
 	quests/quest_expr.o \
+	quests/quest_hints.o \
 	quests/quest_state.o
 CONTROLLER_OBJS:=\
 	controller/Controller.o \

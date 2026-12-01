@@ -234,6 +234,7 @@ void Game_window::restore_gamedat(const char* fname    // Name of savegame file.
 	U7remove(KEYRINGDAT);
 	U7remove(NOTEBOOKXML);
 	U7remove(QUESTLOGTXT);
+	U7remove(QUESTHINTSTXT);
 	U7remove(GAMEDAT_SHORTCUTBAR);
 	U7remove(GAMEDAT_PAPERDOLL);
 
@@ -351,6 +352,9 @@ void Game_window::save_gamedat(
 	// of their own contained in gamedat flex.
 	size_t count
 			= savefiles.size() + 12 * 12 + 5;    // +1 for questlog.txt, +1 for shortcutbar.dat, +1 for paperdoll.dat (see below)
+	if (U7exists(QUESTHINTSTXT)) {
+		count++;    // qhints.txt, only when something was revealed.
+	}
 	for (auto* map : maps) {
 		if (map) {
 			count++;
@@ -380,6 +384,10 @@ void Game_window::save_gamedat(
 		Savefile(flex, QUESTLOGTXT);
 	} else {
 		flex.empty_object();
+	}
+	// The revealed journal hints: an entry only when there are some (a save without them is unchanged).
+	if (U7exists(QUESTHINTSTXT)) {
+		Savefile(flex, QUESTHINTSTXT);
 	}
 	// The custom shortcut bar's quick slots (written only when it is on and a slot is set).
 	if (U7exists(GAMEDAT_SHORTCUTBAR)) {
@@ -1065,6 +1073,7 @@ bool Game_window::restore_gamedat_zip(const char* fname    // Name of savegame f
 	U7remove(KEYRINGDAT);
 	U7remove(NOTEBOOKXML);
 	U7remove(QUESTLOGTXT);
+	U7remove(QUESTHINTSTXT);
 	U7remove(GAMEDAT_SHORTCUTBAR);
 	U7remove(GAMEDAT_PAPERDOLL);
 
@@ -1315,6 +1324,9 @@ bool Game_window::save_gamedat_zip(
 		if (U7exists(QUESTLOGTXT)) {
 			Save_level1(zipfile, QUESTLOGTXT);
 		}
+		if (U7exists(QUESTHINTSTXT)) {
+			Save_level1(zipfile, QUESTHINTSTXT);
+		}
 		if (U7exists(GAMEDAT_SHORTCUTBAR)) {
 			Save_level1(zipfile, GAMEDAT_SHORTCUTBAR);
 		}
@@ -1347,6 +1359,9 @@ bool Game_window::save_gamedat_zip(
 		}
 		if (U7exists(QUESTLOGTXT)) {
 			Save_level2(zipfile, QUESTLOGTXT);
+		}
+		if (U7exists(QUESTHINTSTXT)) {
+			Save_level2(zipfile, QUESTHINTSTXT);
 		}
 		if (U7exists(GAMEDAT_SHORTCUTBAR)) {
 			Save_level2(zipfile, GAMEDAT_SHORTCUTBAR);

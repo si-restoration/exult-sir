@@ -2023,6 +2023,59 @@ namespace {
 			const auto* e   = Quest_log::get_instance().get_state().find(qid);
 			const int   got = e ? e->day : -2;
 			expect(got == want, "quest day " + rest, std::to_string(got));
+		} else if (cmd == "expect-quest-hint") {
+			// expect-quest-hint ID TIER TEXT|<none>: the text of Hint 1, Hint 2 or the Solution (TIER 1-3)
+			// Quest_log has for the quest's stage now, revealed or not.
+			std::string qid;
+			int         tier = 0;
+			args >> qid >> tier;
+			std::string want;
+			std::getline(args, want);
+			const auto wb = want.find_first_not_of(' ');
+			want          = wb == std::string::npos ? std::string() : want.substr(wb);
+			auto&            ql  = Quest_log::get_instance();
+			const Quest_def* def = ql.get_defs().find(qid);
+			std::string      texts[Quest_hints::tier_total];
+			if (def && tier >= 1 && tier <= Quest_hints::tier_total) {
+				ql.hints_for(*def, texts);
+			}
+			const std::string& got = tier >= 1 && tier <= Quest_hints::tier_total ? texts[tier - 1] : std::string();
+			expect((got.empty() ? std::string("<none>") : got) == want,
+				   "quest hint " + qid + " " + std::to_string(tier) + " = " + want, got.empty() ? "<none>" : got);
+		} else if (cmd == "expect-quest-hint-stage") {
+			// expect-quest-hint-stage ID RANK: the stage rank of the hints now (-1 = none; 0 known, 1 started, 1+N step N).
+			std::string qid;
+			int         want = 0;
+			args >> qid >> want;
+			auto&            ql  = Quest_log::get_instance();
+			const Quest_def* def = ql.get_defs().find(qid);
+			std::string      texts[Quest_hints::tier_total];
+			const int        got = def ? ql.hints_for(*def, texts) : -2;
+			expect(got == want, "quest hint stage " + qid + " = " + std::to_string(want), std::to_string(got));
+		} else if (cmd == "expect-quest-hint-revealed") {
+			// expect-quest-hint-revealed ID TIER yes|no: the player revealed that hint at the quest's stage now.
+			std::string qid;
+			int         tier = 0;
+			std::string want;
+			args >> qid >> tier >> want;
+			auto&            ql  = Quest_log::get_instance();
+			const Quest_def* def = ql.get_defs().find(qid);
+			std::string      texts[Quest_hints::tier_total];
+			const int        rank = def ? ql.hints_for(*def, texts) : -1;
+			const bool       got  = def && rank >= 0 && ql.hint_revealed(*def, rank, tier - 1);
+			expect(got == (want == "yes"), "quest hint revealed " + qid + " " + std::to_string(tier) + " " + want,
+				   got ? "yes" : "no");
+		} else if (cmd == "expect-quest-window-hint") {
+			// expect-quest-window-hint TIER TEXT|<none>|<hidden>|<locked>: the Quest Journal's entry for the selected quest.
+			auto* qw   = dynamic_cast<Mui_quest_window*>(win);
+			int   tier = 0;
+			args >> tier;
+			std::string want;
+			std::getline(args, want);
+			const auto wb         = want.find_first_not_of(' ');
+			want                  = wb == std::string::npos ? std::string() : want.substr(wb);
+			const std::string got = qw ? qw->selected_hint(tier - 1) : "no Quest Journal";
+			expect(got == want, "quest window hint " + std::to_string(tier) + " " + want, got);
 		} else if (cmd == "quest-dump") {
 			// Evaluate, then print every quest of the file: id, state, day.
 			auto& ql = Quest_log::get_instance();
