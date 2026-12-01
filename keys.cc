@@ -197,6 +197,7 @@ const struct Action {
 		{    "INVENTORY_SCREEN",    ActionInventoryScreen,           nullptr, 0xE50,  Action::normal_keys,         NONE, false,  true,  true, false},
 		{          "QUICK_SLOT",          ActionQuickSlot,           nullptr, 0xEE0,  Action::normal_keys,         NONE, false,  true,  true, false},
 		{  "SHORTCUT_BAR_FOCUS",   ActionShortcutBarFocus,           nullptr, 0xEE1,  Action::normal_keys,         NONE, false,  true,  true, false},
+		{   "SHORTCUT_BAR_MOVE",    ActionShortcutBarMove,           nullptr, 0xEF5,  Action::normal_keys,         NONE, false,  true,  true, false},
 		{         "GAME_DOCTOR",         ActionGameDoctor,           nullptr, 0xD45,   Action::cheat_keys,         NONE,  true,  true,  true, false},
 		{           "PAD_CLICK",   Controller::ActionPadClick, Controller::ActionPadClickRelease, 0xFC0, Action::normal_keys, NONE, false, true, true, false},
 		{    "PAD_DOUBLE_CLICK", Controller::ActionPadDoubleClick,       nullptr, 0xFC1,  Action::normal_keys,         NONE, false,  true,  true, false},

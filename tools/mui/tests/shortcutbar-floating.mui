@@ -1,0 +1,304 @@
+# The floating shortcut bar (feature/shortcut-bar-v2): Bar movement Fixed or Floating, docking to the top,
+# bottom, left or right edge (vertical on the left and right), free placement clamped to the game area, snap to an
+# edge on release, the position and edge surviving a reload and a game area change, keyboard and pad move mode
+# (SHORTCUT_BAR_MOVE), the three styles, the quick slots in a vertical bar, no repaint while held, and focus and
+# pad keys still working. Fixed (the default) is the v1 bar: shortcutbar-floating-off.mui and
+# shortcutbar-floating-off.sh prove it byte for byte. Run with tools/mui/tests/run.sh.
+display 1280 800
+wait 2500
+inv-gump free-avatar
+inv-party 1
+inv-clear 0
+inv-clear 1
+shortbar game si
+shortbar stock on
+set-config config/shortcutbar/si/custom yes
+set-config config/shortcutbar/si/quick no
+set-config config/shortcutbar/si/place own
+set-config config/shortcutbar/si/edge top
+set-config config/shortcutbar/si/snap none
+style ultima
+wait 300
+shortbar clear-all
+shortbar cheats on
+# the default is Fixed: nothing of v2 shows, and the key does nothing
+shortbar expect-mode fixed
+shortbar expect-orient horizontal
+shortbar move-mode begin refused
+shortbar expect-moving no
+set-config config/shortcutbar/si/mode floating
+shortbar expect-mode floating
+shortbar expect-orient horizontal
+shortbar dock top
+shortbar expect-docked top
+shortbar expect-inside
+shot ${SHOTS}/after/sbv2-top.png
+# dock to each edge: against it, inside the area, no icon overlaps, the grip is still not an icon
+shortbar dock bottom
+shortbar expect-edge bottom
+shortbar expect-orient horizontal
+shortbar expect-docked bottom
+shortbar expect-inside
+shortbar expect-no-overlap
+shortbar expect-grip
+shot ${SHOTS}/after/sbv2-bottom.png
+shortbar dock left
+shortbar expect-edge left
+shortbar expect-orient vertical
+shortbar expect-docked left
+shortbar expect-inside
+shortbar expect-no-overlap
+shortbar expect-grip
+shortbar expect-zone menu save,options,cheats
+shortbar expect-zone game map,journal,inventory,combat
+shortbar expect-zone play watch,sextant,keyring,spellbook,abacus
+shot ${SHOTS}/after/sbv2-left.png
+shortbar dock right
+shortbar expect-edge right
+shortbar expect-orient vertical
+shortbar expect-docked right
+shortbar expect-inside
+shortbar expect-no-overlap
+shortbar expect-grip
+shot ${SHOTS}/after/sbv2-right.png
+# the Dock edge row (a config value) docks the bar there; the place row's Default and Reset go back to the top
+set-config config/shortcutbar/si/edge bottom
+shortbar expect-docked bottom
+shortbar expect-orient horizontal
+set-config config/shortcutbar/si/edge left
+shortbar expect-docked left
+shortbar expect-orient vertical
+set-config config/shortcutbar/si/place reset
+shortbar expect-edge top
+shortbar expect-orient horizontal
+shortbar expect-pos-default
+set-config config/shortcutbar/si/place own
+# free placement keeps the place, clamped to the game area
+shortbar drag 30 80
+shortbar expect-place own
+shortbar expect-pos 30 80
+shortbar expect-saved-pos 30 80
+shortbar expect-orient horizontal
+shortbar drag 5000 5000
+shortbar expect-inside
+shortbar drag -50 -50
+shortbar expect-docked top
+shortbar drag 30 80
+shot ${SHOTS}/after/sbv2-free.png
+# snap (default: on) docks a bar dropped within 8 pixels of an edge, the nearest one
+shortbar drag 30 8
+shortbar expect-docked top
+shortbar expect-edge top
+shortbar drag 30 80
+shortbar drag 30 170
+shortbar expect-docked bottom
+shortbar drag 30 80
+shortbar drag 8 80
+shortbar expect-docked left
+shortbar expect-orient vertical
+shortbar drag 30 16
+shortbar expect-place own
+shortbar expect-orient vertical
+shortbar expect-inside
+shortbar drag 270 16
+shortbar expect-docked right
+shortbar dock top
+shortbar drag 30 80
+# just outside the distance it stays free; an edge that is not near is no snap
+shortbar drag 30 9
+shortbar expect-place own
+shortbar expect-pos 30 9
+# snap off: the bar stays where it is dropped, flush or not
+set-config config/shortcutbar/si/snap no
+shortbar drag 30 3
+shortbar expect-place own
+shortbar expect-pos 30 3
+shortbar drag 0 80
+shortbar expect-place own
+set-config config/shortcutbar/si/snap yes
+# the place survives a reload (what loading a game or restarting does: the bar is built again from the config)
+shortbar drag 30 80
+shortbar reload
+shortbar expect-place own
+shortbar expect-pos 30 80
+shortbar expect-saved-pos 30 80
+shortbar expect-mode floating
+shortbar dock right
+shortbar reload
+shortbar expect-docked right
+shortbar expect-orient vertical
+shortbar dock bottom
+shortbar reload
+shortbar expect-docked bottom
+shot ${SHOTS}/after/sbv2-reloaded.png
+# a save and a load of the game keep it too (the place is in the config, not in the save; the quick slots are in it)
+shortbar drag 30 80
+shortbar write-slots
+shortbar reload
+shortbar load-slots
+shortbar expect-place own
+shortbar expect-pos 30 80
+# a game area change: each size has its own free place, a docked bar is docked again at the new size
+shortbar game-area 400 250
+shortbar expect-inside
+shortbar expect-saved-pos none
+shortbar expect-pos-default
+shortbar drag 100 100
+shortbar expect-saved-pos 100 100
+shortbar game-area 320 200
+shortbar expect-pos 30 80
+shortbar expect-saved-pos 30 80
+shortbar dock left
+shortbar game-area 400 250
+shortbar expect-docked left
+shortbar expect-inside
+shortbar game-area 320 200
+shortbar expect-docked left
+shortbar expect-orient vertical
+shortbar game-area 240 160
+shortbar expect-inside
+shortbar expect-no-overlap
+shortbar game-area 320 200
+shortbar expect-docked left
+# Fixed ignores the edge and the snap: the v1 bar, Dock to top and all
+set-config config/shortcutbar/si/mode fixed
+shortbar expect-mode fixed
+shortbar expect-orient horizontal
+shortbar expect-place dock
+shortbar expect-pos-top
+shortbar drag 30 3
+shortbar expect-place own
+shortbar expect-pos 30 3
+shortbar move-mode begin refused
+set-config config/shortcutbar/si/mode floating
+# move mode: the key action starts it, the arrows nudge a cell, Enter drops (and snaps), Esc puts the bar back
+shortbar dock top
+shortbar drag 10 80
+shortbar move-mode action
+shortbar expect-moving yes
+shortbar focus expect-pad yes
+shortbar move-mode key right
+shortbar expect-pos 31 80
+shortbar move-mode key down
+shortbar expect-pos 31 101
+shortbar move-mode key left
+shortbar expect-pos 10 101
+shortbar move-mode key up
+shortbar expect-pos 10 80
+shortbar move-mode pad right
+shortbar expect-pos 31 80
+shortbar move-mode pad down
+shortbar expect-pos 31 101
+shortbar move-mode key escape
+shortbar expect-moving no
+shortbar expect-pos 10 80
+shortbar expect-place own
+shortbar expect-saved-pos 10 80
+# Enter drops it where it is (not near an edge: no snap)
+shortbar move-mode action
+shortbar move-mode key down
+shortbar move-mode key down
+shortbar move-mode key enter
+shortbar expect-moving no
+shortbar expect-pos 10 122
+shortbar expect-place own
+shortbar expect-saved-pos 10 122
+# a nudge stops at the edge of the game area; a drop within 8 pixels snaps
+shortbar move-mode action
+shortbar move-mode key left
+shortbar move-mode key left
+shortbar expect-pos 0 122
+shortbar move-mode pad confirm
+shortbar expect-moving no
+shortbar expect-docked left
+shortbar expect-orient vertical
+# Esc in move mode restores a docked bar and its edge too
+shortbar move-mode action
+shortbar move-mode key right
+shortbar move-mode key right
+shortbar expect-pos 42 16
+shortbar move-mode pad back
+shortbar expect-docked left
+shortbar expect-edge left
+shortbar expect-orient vertical
+# the action again drops it
+shortbar move-mode action
+shortbar move-mode key right
+shortbar move-mode action
+shortbar expect-moving no
+shortbar expect-place own
+shortbar focus leave
+# the three styles, in every dock
+style classic
+wait 300
+shortbar dock top
+shortbar expect-docked top
+shortbar dock left
+shortbar expect-no-overlap
+shortbar expect-inside
+shot ${SHOTS}/after/sbv2-left-classic.png
+style modern
+wait 300
+shortbar dock right
+shortbar expect-no-overlap
+shortbar expect-inside
+shot ${SHOTS}/after/sbv2-right-modern.png
+style ultima
+wait 300
+shortbar dock bottom
+shot ${SHOTS}/after/sbv2-bottom-enhanced.png
+# the quick slots in a vertical bar: another column, no overlap, inside the area, still off by default
+set-config config/shortcutbar/si/quick yes
+shortbar dock left
+shortbar expect-zone quick 8
+shortbar expect-no-overlap
+shortbar expect-inside
+shortbar expect-grip
+shot ${SHOTS}/after/sbv2-left-quick.png
+shortbar dock right
+shortbar expect-no-overlap
+shortbar expect-inside
+shot ${SHOTS}/after/sbv2-right-quick.png
+shortbar dock top
+shortbar expect-no-overlap
+shortbar expect-inside
+set-config config/shortcutbar/si/quick no
+# no repaint while the bar is held and nothing changes
+shortbar dock left
+pause-world on
+wait 300
+shortbar update
+shortbar paint
+shortbar expect-dirty no
+shortbar paints store
+shortbar paint
+shortbar paint
+wait 1000
+shortbar paint
+shortbar paints expect-same
+pause-world off
+# the v1 focus, keys and pad still work on a vertical bar
+shortbar focus enter
+shortbar focus expect-pad yes
+shortbar focus key right
+shortbar focus key left
+shortbar focus expect-walk
+shortbar focus pad right
+shortbar focus pad back
+shortbar focus leave
+shortbar focus enter
+shortbar focus key escape
+shortbar focus expect-pad no
+shortbar expect-moving no
+# the bar can be used where it is: a click on an icon
+shortbar click map
+shortbar expect-docked left
+# turning Customise off puts the stock bar back, wherever the floating bar was
+set-config config/shortcutbar/si/custom none
+shortbar expect-present no
+shortbar expect-stock yes
+set-config config/shortcutbar/si/mode none
+set-config config/shortcutbar/si/edge none
+set-config config/shortcutbar/si/snap none
+set-config config/shortcutbar/si/place none
+style none

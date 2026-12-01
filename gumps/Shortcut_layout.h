@@ -107,8 +107,8 @@ namespace Bar_layout {
 		std::vector<Cell> cells;
 		int               w    = 0;
 		int               h    = 0;
-		int               grip = 0;    // width of the grip at the left of the first row
-		int               rows = 0;
+		int               grip = 0;    // width of the grip at the left of the first row (the top of the first column when vertical)
+		int               rows = 0;    // rows when horizontal, columns when vertical
 	};
 
 	struct Metrics {
@@ -119,5 +119,9 @@ namespace Bar_layout {
 	};
 
 	Flow flow(const int counts[zone_count], const Metrics& m, int max_width);
+	// The same flow turned on its side, for a bar docked to the left or right edge: zones stack top to bottom,
+	// the grip is at the top, and a zone that does not fit max_height starts a new column. Cell positions and
+	// the size are the transpose of flow(counts, m, max_height).
+	Flow flow_vertical(const int counts[zone_count], const Metrics& m, int max_height);
 }    // namespace Bar_layout
 #endif

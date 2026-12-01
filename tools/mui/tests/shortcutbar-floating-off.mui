@@ -1,0 +1,58 @@
+# Fixed is v1 (feature/shortcut-bar-v2): with Customise on and Bar movement Fixed (the default), the bar, its
+# dumps and its shots are those of the v1 build, whatever Dock edge and Snap say. Uses only commands the v1 build
+# has, so shortcutbar-floating-off.sh runs it with both binaries and compares the dumps and shots byte for byte.
+# Run with tools/mui/tests/run.sh.
+display 1280 800
+wait 2500
+inv-gump free-avatar
+inv-party 1
+inv-clear 0
+inv-clear 1
+pause-world on
+shortbar game si
+shortbar stock on
+set-config config/shortcutbar/si/custom yes
+set-config config/shortcutbar/si/quick no
+set-config config/shortcutbar/si/mode fixed
+set-config config/shortcutbar/si/edge left
+set-config config/shortcutbar/si/snap yes
+style ultima
+wait 300
+shortbar clear-all
+shortbar cheats on
+shortbar dump
+shot ${SHOTS}/after/sbfo-default-enhanced.png
+style classic
+wait 300
+shot ${SHOTS}/after/sbfo-default-classic.png
+style modern
+wait 300
+shot ${SHOTS}/after/sbfo-default-modern.png
+# dock to top and a drag near the edge: no snap, no edge
+set-config config/shortcutbar/si/place dock
+shortbar dump
+shot ${SHOTS}/after/sbfo-dock-modern.png
+set-config config/shortcutbar/si/place own
+shortbar move 30 80
+shortbar dump
+shortbar move 30 3
+shortbar dump
+shot ${SHOTS}/after/sbfo-moved-modern.png
+set-config config/shortcutbar/si/quick yes
+shortbar dump
+shot ${SHOTS}/after/sbfo-quick-modern.png
+set-config config/shortcutbar/si/place reset
+shortbar dump
+shortbar game-area 400 250
+shortbar dump
+shortbar game-area 320 200
+shortbar dump
+set-config config/shortcutbar/si/custom none
+set-config config/shortcutbar/si/quick none
+set-config config/shortcutbar/si/mode none
+set-config config/shortcutbar/si/edge none
+set-config config/shortcutbar/si/snap none
+set-config config/shortcutbar/si/place none
+style none
+pause-world off
+quit

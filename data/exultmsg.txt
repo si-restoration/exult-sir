@@ -1980,3 +1980,15 @@
 # Live windows (feature/live-windows), block 0x11C0-0x11CF: themed Options label of gumps_dont_pause_game
 0x11C0:Pause while windows are open
 0x11C1:With this on, the game stops while the Inventory, Journal and containers are open. Turn it off to keep playing with them open.
+# Shortcut bar v2: floating, movable, dockable (feature/shortcut-bar-v2), the last ids of the shortcut-bar block
+0xEF5:Shortcut bar move
+0xEF6:Bar movement:
+0xEF7:Dock edge:
+0xEF8:Snap to edges:
+0xEF9:Fixed
+0xEFA:Floating
+0xEFB:Top
+0xEFC:Bottom
+0xEFD:Left
+0xEFE:Right
+0xEFF:Floating lets you drag the bar anywhere by its grip and dock it to the top, bottom, left or right edge (vertical on the left and right). Dock edge docks it there now. Snap docks it when you drop it near an edge. The Shortcut bar move key moves it with the arrows, Enter drops, Esc puts it back.

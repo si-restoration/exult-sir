@@ -10,6 +10,9 @@ shortbar stock on
 set-config config/shortcutbar/si/custom none
 set-config config/shortcutbar/si/quick none
 set-config config/shortcutbar/si/place none
+set-config config/shortcutbar/si/mode none
+set-config config/shortcutbar/si/edge none
+set-config config/shortcutbar/si/snap none
 set-config config/shortcutbar/si/game_1 none
 set-config config/shortcutbar/si/game_2 none
 set-config config/shortcutbar/si/play_1 none
@@ -19,6 +22,9 @@ wait 400
 expect-has opt.display.sb_custom
 expect-has opt.display.sb_quick
 expect-has opt.display.sb_place
+expect-has opt.display.sb_mode
+expect-has opt.display.sb_edge
+expect-has opt.display.sb_snap
 expect-widget opt.display.sb_custom 0
 expect-standard
 shot ${SHOTS}/after/shortcutbar-options-modern.png
@@ -40,6 +46,31 @@ shortbar expect-pos-top
 select opt.display.sb_place 2
 wait 400
 shortbar expect-pos-default
+# Bar movement (floating bar): Fixed by default; Floating, then the Dock edge row docks the bar there; Snap
+shortbar expect-mode fixed
+select opt.display.sb_mode 1
+wait 400
+expect-config config/shortcutbar/si/mode floating
+shortbar expect-mode floating
+select opt.display.sb_edge 2
+wait 400
+expect-config config/shortcutbar/si/edge left
+shortbar expect-docked left
+shortbar expect-orient vertical
+select opt.display.sb_edge 1
+wait 400
+shortbar expect-docked bottom
+select opt.display.sb_snap 0
+wait 400
+expect-config config/shortcutbar/si/snap no
+select opt.display.sb_snap 1
+wait 400
+select opt.display.sb_edge 0
+wait 400
+select opt.display.sb_mode 0
+wait 400
+shortbar expect-mode fixed
+shortbar expect-orient horizontal
 # the zones: choose and order the icons slot by slot
 click mui.close
 wait 400

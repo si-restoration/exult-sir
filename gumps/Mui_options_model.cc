@@ -344,6 +344,14 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 			rows.push_back(config_row(
 					"sb_place", 0xECC, 0xECD, Bar_layout::game_key(g, "place").c_str(), Apply::now,
 					{msg(0xECE), msg(0xECF), msg(0xED0)}, {"own", "dock", "reset"}, "own"));
+			// Floating bar (v2): how it moves, the edge it docks to, and snapping on release.
+			rows.push_back(config_row(
+					"sb_mode", 0xEF6, 0xEFF, Bar_layout::game_key(g, "mode").c_str(), Apply::now, {msg(0xEF9), msg(0xEFA)},
+					{"fixed", "floating"}, "fixed"));
+			rows.push_back(config_row(
+					"sb_edge", 0xEF7, 0xEFF, Bar_layout::game_key(g, "edge").c_str(), Apply::now,
+					{msg(0xEFB), msg(0xEFC), msg(0xEFD), msg(0xEFE)}, {"top", "bottom", "left", "right"}, "top"));
+			rows.push_back(on_off("sb_snap", 0xEF8, 0xEFF, Bar_layout::game_key(g, "snap").c_str(), Apply::now, "yes"));
 			unsigned label = 0xED1;
 			for (int z = 0; z < Bar_layout::icon_zones; z++) {
 				for (int i = 0; i < Bar_layout::slot_count(z); i++, label++) {
@@ -502,7 +510,8 @@ const std::vector<Mui_options_model::Group>& Mui_options_model::tree() {
 		{"screen/look", 0x1063, "screen", {"display/smooth_scrolling", "display/paperdolls", "display/fonts",
 			"display/language"}},
 		{"shortcutbar", 0xEC0, "", {}},
-		{"shortcutbar/bar", 0xEC1, "shortcutbar", {"display/sb_custom", "display/sb_quick", "display/sb_place"}},
+		{"shortcutbar/bar", 0xEC1, "shortcutbar", {"display/sb_custom", "display/sb_quick", "display/sb_place",
+			"display/sb_mode", "display/sb_edge", "display/sb_snap"}},
 		{"shortcutbar/menu", 0xEC2, "shortcutbar", {"display/sb_menu_1", "display/sb_menu_2", "display/sb_menu_3"}},
 		{"shortcutbar/game", 0xEC3, "shortcutbar", {"display/sb_game_1", "display/sb_game_2", "display/sb_game_3",
 			"display/sb_game_4", "display/sb_game_5", "display/sb_game_6"}},

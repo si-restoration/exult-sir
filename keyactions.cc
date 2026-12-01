@@ -387,6 +387,19 @@ void ActionShortcutBarFocus(const int* params) {
 	}
 }
 
+//  { ActionShortcutBarMove, 0xEF5, "Shortcut bar move", normal_keys, NONE },
+// Floating mode only: the keys or the pad move the shortcut bar. Arrows nudge, Enter drops, Esc puts it back.
+void ActionShortcutBarMove(const int* params) {
+	ignore_unused_variable_warning(params);
+	if (Custom_bar* bar = Custom_bar::get(); bar && Custom_bar::visible()) {
+		if (bar->moving_bar()) {
+			bar->drop_move();
+		} else {
+			bar->begin_move();
+		}
+	}
+}
+
 //  { ActionInventory, 1, "Show inventory", normal_keys, NONE },
 // params[0] = party member (0-7), or -1 for 'next'
 void ActionInventory(const int* params) {
