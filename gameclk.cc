@@ -90,11 +90,13 @@ static inline int get_final_palette(int pal, bool cloudy, bool foggy, int light,
 
 /*
  *  Luminance of a palette choice (index or blend), for the player's darkness
- *  limit. Cached, since palettes only change with the mod's files.
+ *  limit. Cached until the rules are loaded again (a new game or mod).
  */
+static std::map<int, long> palette_luminance_cache;
+
 static long get_palette_luminance(int choice) {
-	static std::map<int, long> cache;
-	const auto                 found = cache.find(choice);
+	auto&      cache = palette_luminance_cache;
+	const auto found = cache.find(choice);
 	if (found != cache.end()) {
 		return found->second;
 	}
@@ -185,6 +187,7 @@ int Game_clock::apply_palette_rules(int slot, int hour_, int weather, bool bypas
  */
 void Game_clock::load_palette_rules() {
 	palette_rules.clear();
+	palette_luminance_cache.clear();    // The palettes may be another game's or mod's now.
 	rule_target         = -1;
 	rule_fade           = 0;
 	std::string enabled = "yes";
@@ -204,6 +207,16 @@ void Game_clock::load_palette_rules() {
 	int cap = 100;
 	config->value("config/video/palette_rules/dim/max", cap, 100);
 	dim_max = std::clamp(cap, 0, 100);
+}
+
+/*
+ *  Restore the mood from a saved game. The rules are not evaluated here: the
+ *  Avatar and the global flags are not loaded yet, so the answer could be stale.
+ *  The palette is set once the game is loaded.
+ */
+void Game_clock::restore_mood(int saved_mood) {
+	mood      = std::clamp(saved_mood, 0, 255);
+	mood_fade = 0;
 }
 
 /*

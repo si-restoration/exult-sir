@@ -147,6 +147,7 @@ public:
 	}
 
 	void set_mood(int new_mood, int fade_minutes);
+	void restore_mood(int saved_mood);    // From a save: no palette evaluation.
 
 	void set_overcast(bool onoff);      // Start/end cloud cover.
 	void set_fog(bool onoff);           // Start/end cloud cover.

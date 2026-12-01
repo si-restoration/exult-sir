@@ -1579,7 +1579,7 @@ void Game_window::read_gwin() {
 	// Palette mood, written only when set (stock saves end above).
 	const uint32 mood = gin.read1();
 	if (gin.good()) {
-		clock->set_mood(static_cast<int>(mood), 0);
+		clock->restore_mood(static_cast<int>(mood));
 	}
 }
 
