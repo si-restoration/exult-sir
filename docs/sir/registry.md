@@ -185,7 +185,7 @@ sound-map | feature/sound-map,feature/wiring-sound-map | 0xE23-0xE26 |
 soundscape | sir-soundscape,feature/soundscape | 0xEA0-0xEAF | sound-map,modern-ui
 quest-journal | quest-journal,feature/quest-engine,feature/quest-journal-window | 0x85A,0xE27-0xE3F,0xE4B-0xE4F,0xE90-0xE9F,0xEB0-0xEBF | modern-ui
 party-inventory | sir-inventory-modern,feature/party-inventory | 0xE40-0xE4A,0xE50-0xE8F | modern-ui,dynamic-list-widget,container-list-view
-shortcut-bar | feature/shortcut-bar,feature/tools-bar | 0xEC0-0xEFF | modern-ui
+shortcut-bar | feature/shortcut-bar,feature/shortcut-bar-v2,feature/tools-bar | 0xEC0-0xEFF | modern-ui
 paperdolls | feature/paperdolls | 0xF00-0xF3F | modern-ui
 readable-books | feature/readable-books | 0xF40-0xF7F | modern-ui
 presets | feature/presets | 0xF80-0xFBF | modern-ui
@@ -271,3 +271,13 @@ James rejected the Tools bar on 30 Nov; `feature/tools-bar` is not integrated. I
 | `flx.in` entries | `shortcut_items.txt` | Appended after `item_categories.txt` in `data/bg/flx.in` and `data/si/flx.in`. |
 | Patch-folder data files | `shortcut_items.txt` | Missing means the bundled table. |
 | Usecode intrinsics | none | |
+
+---
+## 16. shortcut-bar-v2 allocations (2 Dec 2026, Screens stream)
+Branch `feature/shortcut-bar-v2` (floating, movable, dockable bar) works inside the existing `shortcut-bar` block 0xEC0-0xEFF and takes its last eleven free ids; no new block. The machine-readable row of section 9 lists the branch under `shortcut-bar`.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0xEF5-0xEFF | 0xEF5 `SHORTCUT_BAR_MOVE` key action text; 0xEF6 "Bar movement" row; 0xEF7 "Dock edge" row; 0xEF8 "Snap to edges" row; 0xEF9 "Fixed"; 0xEFA "Floating"; 0xEFB "Top"; 0xEFC "Bottom"; 0xEFD "Left"; 0xEFE "Right"; 0xEFF help line for the new rows. The block is then full; more ids need a new block from 0x11B0. |
+| Key actions | `SHORTCUT_BAR_MOVE` 0xEF5 | Unbound by default. Starts keyboard or pad move mode on the bar. |
+| Config keys | `config/shortcutbar/<game>/mode`, `edge`, `snap` | `mode` fixed (default) or floating; `edge` top (default), bottom, left, right; `snap` yes (default). Existing `place` and `pos_<w>x<h>` keep their meaning. |
+| Save files, `flx.in` entries, patch-folder data files, usecode intrinsics | none | |
