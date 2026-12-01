@@ -27,6 +27,21 @@ The bar has four zones, left to right, with a thin divider between them:
 
 With the quick slots off, the default bar is one row of 21-pixel cells, about 281 x 27 game pixels with cheats on, smaller than the stock bar's 320 x 25 strip. The quick slots add a second row.
 
+## Floating, movable and dockable (v2, opt-in)
+Options > Shortcut bar > **Bar movement** is Fixed by default. Fixed is the bar described above, byte for byte (`shortcutbar-floating-off.sh` proves it against the v1 build). Floating adds:
+- **Dock edge** (Top, Bottom, Left, Right). Choosing one docks the bar there at once, centred along the edge. On Left and Right the bar is vertical: the zones stack top to bottom, the grip is at the top, the dividers are horizontal. When the game area is not tall enough for one column, a zone moves to a second column; the eight quick slots are another column. Reset (Bar place) goes back to the top.
+- **Free placement** by the grip, clamped to the game area, kept per game area size (`pos_<w>x<h>`) as before. A bar dragged free keeps the orientation of the edge it was last docked to.
+- **Snap to edges** (on by default): a bar dropped within 8 game pixels of an edge docks to the nearest one (ties: top, bottom, left, right). Off, it stays where it was dropped.
+- **Move mode:** the key action `SHORTCUT_BAR_MOVE` (0xEF5, unbound) starts it; the bar takes the keyboard and the pad as `SHORTCUT_BAR_FOCUS` does. Arrows or the d-pad nudge by one cell (21 pixels), Enter or Space or A drops (and snaps), Esc or B puts the bar back (place, edge and position). The action again drops. Outside move mode the focus, Left/Right, Enter and Esc behaviour is the v1 one.
+Nothing is added to the bar; customising stays in Options. Classic, Enhanced and Modern all float; Classic keeps its art (no backing). With Customise off the stock bar is built and none of this is reached. While live windows are open the bar draws in its own layer as before; this feature does not change the layer order or the gump manager, and the PM re-checks both when feature/live-windows lands.
+| What | Where |
+|---|---|
+| Config | `config/shortcutbar/<game>/mode` (`fixed`, `floating`), `edge` (`top`, `bottom`, `left`, `right`), `snap` (yes/no). v1 keys keep their meaning |
+| Ids | exultmsg 0xEF5-0xEFF (the block is now full), key action `SHORTCUT_BAR_MOVE` 0xEF5 |
+| `gumps/Bar_dock.{h,cc}` | Edge names, `snap`, `dock_at`, `nudge`. No SDL, no game state (`bar_dock_test`) |
+| `Bar_layout::flow_vertical` | The vertical flow: the transpose of the row flow (`shortcut_layout_test`) |
+| `Custom_bar` | `dock_to`, `end_move`, `begin_move`, `nudge_move`, `drop_move`, `cancel_move`; all of it behind `floating` |
+Tests: `bar_dock_test` and `shortcut_layout_test` (make check); `shortcutbar-floating.mui` (docks, vertical flow, snap, clamp, per-size place, reload, game area changes, move mode, styles, quick slots column, no repaint while held, focus and pad); `shortcutbar-options.mui` (the three rows); `shortcutbar-floating-off.mui` with `shortcutbar-floating-off.sh V1_WORKTREE` (the shortcut bar dumps equal line for line and at most 100 differing pixels per shot in the bar's rows, which is the palette-cycle shimmer of one icon, over three v1 runs). Known limits: a vertical bar on a 200-pixel-high game area needs two or three columns for 12 icons (the quick slots' character button label overlaps its neighbour there); the position is per game area size but the orientation is per game, so a position saved for a horizontal bar is clamped when the bar is vertical; no cloud or live-window interaction is tested yet. Timings against the UI budget are measured at integration.
 ## Data and config
 
 | What | Where |
