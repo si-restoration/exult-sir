@@ -1109,8 +1109,12 @@ void Mui_paperdoll::paint_skin(Gump_skin& skin) {
 		by0 = my0;
 		by1 = my0 + 81;
 	}
-	// The whole picture (head, weapons, cloak) decides the size: a whole multiple of the game pixel, as large as
-	// the plate takes it with room for the caption at the top and the shadow at the foot.
+	// One size for every character in a window size: a whole multiple of the game pixel from a fixed box (the
+	// stock body height with a quarter more for hair, helm and raised weapons; the stock object area's width), so
+	// the dolls keep the game art's relative sizes whatever each one wears. The whole picture places it.
+	constexpr int ref_w = 104;
+	constexpr int ref_h = 81 + 81 / 4;
+
 	int ax0 = bx0;
 	int ax1 = bx1;
 	int ay0 = by0;
@@ -1127,7 +1131,7 @@ void Mui_paperdoll::paint_skin(Gump_skin& skin) {
 	}
 	const float room_h = 0.95f * float(L.plate.h);
 	const float room_w = 0.94f * float(L.plate.w);
-	const int   k      = std::max(1, int(std::floor(std::min(room_w / float(ax1 - ax0), room_h / float(ay1 - ay0)))));
+	const int   k      = std::max(1, int(std::floor(std::min(room_w / float(ref_w), room_h / float(ref_h)))));
 	doll_k_            = k;
 	// The body is centred; the picture's foot stands near the plate's foot.
 	doll_ox_ = L.plate.x + L.plate.w / 2 - ((bx0 + bx1) * k) / 2;
