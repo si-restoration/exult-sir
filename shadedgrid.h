@@ -77,6 +77,11 @@ constexpr uint8_t shaded_cell_floor  = 0x08;    // floor_shapes (upper storeys).
 constexpr uint8_t shaded_cell_door   = 0x10;    // Shape_info::is_door().
 constexpr uint8_t shaded_cell_canopy = 0x20;    // canopy_shapes (tree crowns).
 constexpr uint8_t shaded_cell_object = 0x40;    // Any object was stamped here.
+// Only low furniture stands here: solid, at most shaded_grid_low_lifts tall and
+// without a shaded_grid row.  The screen-space trace shadows those with their own
+// silhouette and a soft edge, so a light traced on screen skips these cells.
+constexpr uint8_t shaded_cell_low       = 0x80;
+constexpr int     shaded_grid_low_lifts = 2;
 
 // Hit flags.
 constexpr uint32_t shaded_hit_blocked = 1;    // Opaque cell or T < min.
@@ -86,6 +91,7 @@ constexpr uint32_t shaded_hit_canopy  = 8;    // Crossed a canopy cell.
 
 // Ray options.
 constexpr uint32_t shaded_ray_include_ends = 1;    // Count the end cells.
+constexpr uint32_t shaded_ray_skip_low     = 2;    // Low furniture cells (shaded_cell_low) are clear.
 
 // Opacity for a "percent of light let through" value from the data.
 constexpr uint8_t Shaded_grid_opacity_for(int percent) {
@@ -307,6 +313,7 @@ private:
 	std::vector<int>                              dump_at;    // ms after activation.
 	size_t                                        dump_next        = 0;
 	bool                                          test_mode        = false;
+	bool                                          low_furniture = true;    // Mark low furniture cells (EXULT_SHADED_LOW_FURNITURE).
 	bool                                          scheduled        = false;
 	bool                                          in_cpp_toggle    = false;
 	unsigned                                      activation_ticks = 0;

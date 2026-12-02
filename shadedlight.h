@@ -289,6 +289,9 @@ constexpr int32_t shaded_light_covered = 16;
 // Reserved for the sun and moon (never set yet): x, y and z then hold the
 // direction towards the light, in tiles, tiles and lifts per unit.
 constexpr int32_t shaded_light_directional = 8;
+// Moved out of the wall it was mounted in (set per paint, never in the table):
+// the grid then traces to the light as it is, without its object's box.
+constexpr int32_t shaded_light_mounted = 64;
 // The colour of a light without its own (shaded_light.txt's 255/214/170).
 constexpr uint32_t shaded_default_tint = 0xffd6aau;
 // Most lights in one paint.
@@ -1009,11 +1012,19 @@ namespace Shaded_cpu {
 	void build_bins(
 			const Shaded_light_params& params, const std::vector<Shaded_light_record>& lights, std::vector<uint32_t>& offsets,
 			std::vector<uint16_t>& list);
+	// A light that sits inside a solid wall cell (a sconce on an east or south
+	// facing wall, which Exult puts in the wall's own tile) is moved out of the
+	// wall on its open side, so it lights the room and not the outside.
+	// Returns whether it moved.
+	bool mount_on_open_side(const Shaded_grid_volume& vol, Shaded_light_record& light);
 	// Grid transmittance from p to a light whose own object is box: the
 	// ray stops before that box, and is blocked if the cell it stops in is
 	// solid (the end cells are otherwise skipped).
+	// options: Shaded_grid_cpu ray options (shaded_ray_skip_low for a light
+	// the screen-space trace already ran for).
 	float grid_transmittance(
-			const Shaded_grid_volume& vol, const Shaded_light_record& light, const Shaded_light_box& box, const Shaded_point& p);
+			const Shaded_grid_volume& vol, const Shaded_light_record& light, const Shaded_light_box& box, const Shaded_point& p,
+			uint32_t options = 0);
 	// Rows [y0, y1) of a grid field: the grid's transmittance from each
 	// cell centre to the light into data + field.offset.
 	void grid_field_rows(
@@ -1336,6 +1347,8 @@ private:
 	// carried lights), the light object itself and where its row came from.
 	std::vector<Shaded_light_record> lights;
 	std::vector<const Game_object*>  light_objects;
+	// Lights mounted in a wall's tile move out on the room side (EXULT_SHADED_WALL_MOUNT=0: off, for comparisons).
+	bool                             wall_mount = true;
 	std::vector<const Game_object*>  light_sources;
 	std::vector<Shaded_light_row>    light_rows;
 	uint64_t                         light_hash    = 0;

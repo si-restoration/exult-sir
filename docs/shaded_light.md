@@ -95,6 +95,8 @@ There are two parts, and each can be switched off for testing.
 
 Not every light gets the full trace. Per screen block the strongest `shadow_lights` (default 4) get the screen trace. The next `shadow_cheap` (default 8) get a cheap walk over the height map. Weaker ones use the grid alone.
 Edges are blurred by `shadow_softness` (percent of half a tile) so shadows have a penumbra. Overcast skies soften lamp shadows more.
+**Low furniture.** A solid object at most 2 lifts tall (tables, chairs, benches, barrels, desks) with no `shaded_grid` row is marked low in the grid. A light that got the screen-space trace at a pixel skips the low cells in its grid trace, so the furniture is shadowed once, by its silhouette with a penumbra. Before, the grid's tile box and the silhouette were multiplied, which gave a hard-edged shadow shaped like the union of the two. Lights past the screen tier, the sun and lightning still see the low cells. A `shaded_grid` row for a shape takes it out of the rule.
+**Wall-mounted lights.** Exult puts a sconce or torch on an east- or south-facing wall in the wall's own tile (on north- and west-facing walls it sits in the room's tile). Traced from inside that solid cell, the light reached the outside through the open side and the room only through a slot. When a light's cell at its height is solid, it is moved 0.75 tile out of the wall, east if the wall runs north-south (cells north and south solid, east open), south if it runs east-west, and for a corner whichever of east or south is open. The light then traces without its object's box. Lights in an open cell are not moved. This needs no table rows: in the BG and SI towns checked, every light it moved was a sconce or wall torch (BG 435 frame 1, SI 965 frames 1 and 2).
 Hooks in `Map_chunk::add/remove`, `change_frame` and scrolling only mark chunks dirty. The grid rebuilds the dirty chunks when something asks it a question.
 
 ### 2.4 Rounded volumes
@@ -333,6 +335,8 @@ Not measured: real audio, a real window and the GPU path.
 - **Lit pixels the lamp rule leaves.** After the amber fix, the "violet" pixels left in a check are objects whose own DAY colour is lavender or crimson. They are not light tints.
 - **No byte-for-byte proof for "off".** The off path is the old code path, and nothing runs with it off, but no frame comparison against stock Exult has been made. The partial-paint check below is the only automatic check on the feature's own output.
 - **Not tested here:** Linux and Windows builds (CI), clang-tidy, and a stock comparison. Sanitiser runs (ASan, UBSan, TSan, 25 s on each of the four lit scenes, 8 worker threads) were clean before the clean-up, and were not run on the clean branch.
+- **Shadow edges are still box edges.** Furniture without a volumes row is shadowed as its 3D box, so a chair's shadow is a box's shadow with a penumbra of `shadow_softness`, not the chair's legs and back. A volumes row (kind 3 upright, 2 round) rounds it. Two lights make two shadows of one table; that is what light does, and turning shadows off (`shadows`) is still the choice for players who prefer the flat look.
+- **Wall-mounted light rule.** It reads the grid, so a light standing in a solid cell for another reason (a candle on a 1-tile solid table at its own height) is moved too, by under a tile. None was found in the towns checked. A light in a solid cell with both east and south closed stays where it is.
 - **Weather after a load.** The lighting follows whatever the effects are doing. Restoring clouds and fog from a save depends on the separate weather-in-saves fix.
 
 ### Debug switches
@@ -345,6 +349,8 @@ These are environment variables, not config keys. Exult does not read them from 
 | `EXULT_SHADED_CLOUD_SHADOWS` | Cloud shadow strength in percent. 0 has no cloud shadows, which shows the cost of clouds. |
 | `EXULT_SHADED_THREADS` | Light pass threads. 1 runs on the main thread. |
 | `EXULT_SHADED_FOG_TIME` | Freezes the fog drift at this time in seconds. |
+| `EXULT_SHADED_WALL_MOUNT` | 0 leaves wall-mounted lights in the wall's tile (the old behaviour), for comparisons. |
+| `EXULT_SHADED_LOW_FURNITURE` | 0 lets the grid shadow low furniture for every light again (the old behaviour), for comparisons. |
 | `EXULT_SHADED_WEATHER`, `EXULT_SHADED_NIGHT_TINT` | Weather off (0) or the night tint in percent, for comparisons. |
 
 The tests and dump tools use many more `EXULT_SHADED_*` variables (view, hour, dump, shadow parts and so on).

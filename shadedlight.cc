@@ -1528,8 +1528,48 @@ namespace {
 	}
 }    // namespace
 
+bool Shaded_cpu::mount_on_open_side(const Shaded_grid_volume& vol, Shaded_light_record& light) {
+	const int tx = static_cast<int>(std::floor(light.x));
+	const int ty = static_cast<int>(std::floor(light.y));
+	const int tz = std::max(static_cast<int>(std::floor(light.z)), 0);
+	// Opacity of the cell dx, dy away; outside the grid it counts as open.
+	auto opacity = [&](int dx, int dy) {
+		int lx, ly;
+		return vol.local(tx + dx, ty + dy, lx, ly) && vol.inside(lx, ly, tz) ? static_cast<int>(vol.opacity(lx, ly, tz)) : 0;
+	};
+	if (opacity(0, 0) < 255) {
+		return false;    // In the open: nothing to do.
+	}
+	const int east = opacity(1, 0), south = opacity(0, 1), north = opacity(0, -1), west = opacity(-1, 0);
+	// A wall running north-south has the room on its east side, one running
+	// east-west on its south side (the lights of the other two sides sit in the
+	// room's own tile).  A corner or a stub: whichever of the two is open.
+	bool go_east = false, go_south = false;
+	if (east < 255 && north == 255 && south == 255) {
+		go_east = true;
+	} else if (south < 255 && east == 255 && west == 255) {
+		go_south = true;
+	} else if (east < 255 && south == 255) {
+		go_east = true;
+	} else if (south < 255 && east == 255) {
+		go_south = true;
+	}
+	// Just out of the wall, a quarter tile into the open cell.
+	const auto tiles = static_cast<float>(c_num_tiles);
+	if (go_east) {
+		light.x = std::fmod(light.x + 0.75f + tiles, tiles);
+	} else if (go_south) {
+		light.y = std::fmod(light.y + 0.75f + tiles, tiles);
+	}
+	if (go_east || go_south) {
+		light.flags |= shaded_light_mounted;
+	}
+	return go_east || go_south;
+}
+
 float Shaded_cpu::grid_transmittance(
-		const Shaded_grid_volume& vol, const Shaded_light_record& light, const Shaded_light_box& box, const Shaded_point& p) {
+		const Shaded_grid_volume& vol, const Shaded_light_record& light, const Shaded_light_box& box, const Shaded_point& p,
+		uint32_t options) {
 	Shaded_point t = Shaded_shadow_target(light, p);
 	if (box.valid) {
 		const float lo[3] = {p.x + Shaded_wrap_delta(box.lo[0] - p.x), p.y + Shaded_wrap_delta(box.lo[1] - p.y), box.lo[2]};
@@ -1555,7 +1595,7 @@ float Shaded_cpu::grid_transmittance(
 			{p.x, p.y, p.z, 0.0f},
             {t.x, t.y, t.z, 0.0f}
     };
-	return Shaded_grid_cpu::trace(vol, ray, 0).transmittance;
+	return Shaded_grid_cpu::trace(vol, ray, options).transmittance;
 }
 
 void Shaded_cpu::grid_field_rows(
@@ -1595,7 +1635,9 @@ void Shaded_cpu::screen_shadow_rows(
 		float light;    // Unshadowed.
 		float value;    // Transmittance so far.
 		int   map;
+		int   index;    // Into lights.
 		bool  taken;
+		bool  screen;    // Got the full screen-space trace.
 	};
 
 	Candidate cand[shaded_max_lights];
@@ -1635,11 +1677,7 @@ void Shaded_cpu::screen_shadow_rows(
 					const Shaded_shadow_map& map = set.maps[m];
 					m                            = cx < map.x || cy < map.y || cx >= map.x + map.w || cy >= map.y + map.h ? -1 : m;
 				}
-				float value = 1.0f;
-				if (m >= 0 && ray_grid && Traced_here(set, set.maps[m], cx, cy)) {    // Tg for every light.
-					value = grid_transmittance(*ray_grid, l, set.light_boxes[li], p);
-				}
-				cand[count++] = Candidate{c, value, m, false};
+				cand[count++] = Candidate{c, 1.0f, m, li, false, false};
 				best          = std::max(best, c);
 			}
 			// The strongest lights get the screen-space trace.
@@ -1661,6 +1699,7 @@ void Shaded_cpu::screen_shadow_rows(
 				const Shaded_light_record& l   = lights[map.light];
 				if (round < top_k) {
 					cand[pick].value *= Screen_transmittance(buf, params, set, p, Shaded_shadow_target(l, p), own, l.object_id);
+					cand[pick].screen = true;
 					traces++;
 				} else {
 					cand[pick].value *= Cheap_transmittance(buf, params, set, p, Shaded_shadow_target(l, p), own, l.object_id);
@@ -1673,6 +1712,13 @@ void Shaded_cpu::screen_shadow_rows(
 				}
 				const Shaded_shadow_map& map = set.maps[cand[i].map];
 				if (Traced_here(set, map, cx, cy)) {
+					// Tg for every light.  Where the screen trace ran, low furniture is left to it (its
+					// silhouette with a soft edge), not multiplied by the grid's hard tile box as well.
+					if (ray_grid && cand[i].value > 0.0f) {
+						const int li = cand[i].index;
+						cand[i].value *= grid_transmittance(
+								*ray_grid, lights[li], set.light_boxes[li], p, cand[i].screen ? shaded_ray_skip_low : 0);
+					}
 					set.map_data[map.offset + static_cast<size_t>(cy - map.y) * map.w + (cx - map.x)]
 							= static_cast<uint8_t>(std::lround(std::clamp(cand[i].value, 0.0f, 1.0f) * 255.0f));
 				}
@@ -2806,6 +2852,9 @@ Shaded_light::Shaded_light()
 			params.view = static_cast<int32_t>(Shaded_view::normal);
 		}
 	}
+	if (const char* mount = std::getenv("EXULT_SHADED_WALL_MOUNT"); mount && *mount) {
+		wall_mount = *mount != '0';
+	}
 	// Light pass threads: config or EXULT_SHADED_THREADS, 0 = auto.
 	if (const char* thr = std::getenv("EXULT_SHADED_THREADS"); thr && *thr) {
 		params.threads = std::max(std::atoi(thr), 0);
@@ -3464,6 +3513,23 @@ void Shaded_light::gather_lights() {
 		const Shaded_light_entry& entry = magic_table[tier - 1];
 		if (!(entry.flags & shaded_light_off)) {
 			add_light(*avatar, *avatar, entry, Shaded_light_row::formula, true);
+		}
+	}
+	// A light mounted on a wall that stands in its own tile (Exult puts the
+	// lights of east and south facing walls there; the north and west ones sit
+	// in the room's tile) would trace from inside the solid wall cell: the grid
+	// then lets it through to the outside and sees the room only through a slot.
+	// Such a light is moved just out of the wall on the open side.
+	if (wall_mount) {
+		if (Shaded_grid* grid = Shaded_grid::active) {
+			grid->sync();
+			const Shaded_grid_volume& vol = grid->get_volume();
+			for (Shaded_light_record& rec : lights) {
+				if (vol.size_x <= 0 || (rec.flags & (shaded_light_carried | shaded_light_glow))) {
+					continue;
+				}
+				Shaded_cpu::mount_on_open_side(vol, rec);
+			}
 		}
 	}
 	// A light under a roof that is drawn does not light the roof from
@@ -5143,8 +5209,8 @@ bool Shaded_light::shadow_pass(const Shaded_rect& r, Shaded_shadow_set& set, boo
 	set.light_field.assign(lights.size(), -1);
 	set.light_boxes.assign(lights.size(), Shaded_light_box{});
 	for (size_t i = 0; i < lights.size(); i++) {
-		if (lights[i].flags & shaded_light_carried) {
-			continue;    // Held: the bearer is not in the grid.
+		if (lights[i].flags & (shaded_light_carried | shaded_light_mounted)) {
+			continue;    // Held: the bearer is not in the grid.  Mounted: out of its object's box.
 		}
 		const Game_object& owner = *light_objects[i];
 		const Tile_coord   t     = owner.get_tile();
@@ -6906,7 +6972,28 @@ void Shaded_light::dump(Image_window8& win, int number, bool view, bool full) {
 		info << "light " << i << " shape " << rec.shape << " frame " << rec.frame << " tile " << t.tx << "," << t.ty << "," << t.tz
 			 << " world " << rec.x << "," << rec.y << "," << rec.z << " radius " << rec.radius << " intensity " << rec.intensity
 			 << " flags " << rec.flags << " source " << ((rec.flags & shaded_light_carried) ? "carried " : "")
-			 << Row_name(light_rows[i]) << " id " << id << " pixels " << px << "\n";
+			 << Row_name(light_rows[i]) << " id " << id << " pixels " << px;
+		// The grid opacity (0..255) of the light's own cell and of its N, E, S, W neighbours at its lift.
+		if (Shaded_grid* dump_grid = Shaded_grid::active;
+			dump_grid && dump_grid->get_volume().size_x > 0 && !(rec.flags & shaded_light_carried)) {
+			const Shaded_grid_volume& gv        = dump_grid->get_volume();
+			const int                 gz        = static_cast<int>(std::floor(rec.z));
+			const int                 cx        = static_cast<int>(std::floor(rec.x));
+			const int                 cy        = static_cast<int>(std::floor(rec.y));
+			const int                 off[5][2] = {
+                    { 0,  0},
+                    { 0, -1},
+                    { 1,  0},
+                    { 0,  1},
+                    {-1,  0}
+            };
+			info << " cells";
+			for (const auto& o : off) {
+				int lx, ly;
+				info << " " << (gv.local(cx + o[0], cy + o[1], lx, ly) && gv.inside(lx, ly, gz) ? int(gv.opacity(lx, ly, gz)) : -1);
+			}
+		}
+		info << "\n";
 	}
 	std::cout << "SHADED: dump " << number << " written to " << prefix << "*.png (" << buffers.objects.size() << " objects)"
 			  << std::endl;
