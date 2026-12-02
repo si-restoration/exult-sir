@@ -322,3 +322,13 @@ Branch `feature/world-map`, cut from `sir-integration` 412cb4144 (transitional e
 | `gumps.vga` shape | 256 (`gumps/worldmap_icons`), frames 0-9 | Optional patch override of the built-in map glyphs; frame N is icon kind N (town, dungeon, shrine, POI, quest giver, quest target, quest step/area, pin, Avatar, spare). The number lies above every stock BG and SI shape (highest stock is 91 in SI), so with no patch shape nothing is found and the built-in glyph is drawn. The code uses the number directly, so `bggame.cc`/`sigame.cc` get no `add_shape` line. |
 | `quest_places.txt` region row field | optional trailing `kind` | One of `place`, `town`, `dungeon`, `shrine`, `poi`. Absent or unknown means `place`. |
 | `flx.in` entries | none | |
+---
+## 19. paperdolls redesign allocations (2 Dec 2026, Screens stream)
+Branch `feature/paperdolls` (batch 9 commits on top of 4f4c0206c). Card: `.agents/tasks/pm/cards/paperdolls.md`. The exultmsg ids stay inside the block of section 1 (0xF00-0xF3F).
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0xF32-0xF38 | Stats panel: Vitals, Character, Health, Mana, Dexterity, Intelligence, Combat. 0xF39-0xF3F free. |
+| Config keys | `config/gameplay/paperdoll/pos_<W>x<H>` | Inside the `config/gameplay/paperdoll/*` prefix of section 4; in `data/mui_config_keys.txt`. Written when a drag ends. |
+| `gumps.vga` shapes | 257 frames 0-14 (empty-slot pictograms), 258 frame 0 (the plate) | Optional patch override of the code-drawn pictures, named by the `paperdoll_glyph` section of `gump_info.txt`. Above every stock BG and SI shape, beside the world map's 256. No `add_shape` line. 259 is not taken. |
+| `gump_info.txt` sections | `paperdoll_glyph`; set 5 of `paperdoll_slot`; fields 4-6 of `paperdoll_stats` | Names checked against upstream's `gump_info.txt` (none collide). |
+| `flx.in` entries | none | |
