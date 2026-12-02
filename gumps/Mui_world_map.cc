@@ -232,6 +232,7 @@ namespace {
 		custom_png_found
 				= Game::get_game_type() == SERPENT_ISLE && is_system_path_defined("<PATCH>") && U7exists("<PATCH>/worldmap_si.png");
 	}
+
 	bool custom_png_exists() {
 		return custom_png_found;
 	}
