@@ -277,6 +277,16 @@ std::vector<const Place_row*> World_map::markers() {
 	return visible_markers(place_data, log.get_defs(), log.get_state(), log.world(), Quest_log::show_all());
 }
 
+void World_map::set_reveal_all(bool on) {
+	if (!enabled() || explored.show_all() == on) {
+		return;
+	}
+	explored.set_show_all(on);
+	rev++;
+}
+bool World_map::reveal_all() {
+	return enabled() && get().explored.show_all();
+}
 bool World_map::surface_for(int map, int tx, int ty, int& sx, int& sy) const {
 	if (overworld(map, tx, ty)) {
 		sx = tx;

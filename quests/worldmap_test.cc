@@ -204,6 +204,33 @@ static void test_fog() {
 	// Null backdrop: revealed pixels are index 0. Nothing revealed: all fog.
 	compose_fog(nullptr, 192, 192, 0, s, 0, 200, out);
 	CHECK(out[10 * 192 + 10] == 0 && out[0] == 200);
+	{    // clear() forgets the last surface tile of the previous game.
+		World_store cs;
+		int         sx = 0, sy = 0;
+		cs.set_surface(40, 50);
+		CHECK(cs.surface(sx, sy) && sx == 40 && sy == 50);
+		cs.clear();
+		CHECK(!cs.surface(sx, sy));
+	}
+	{    // show_all lifts the fog and marks every place visited, without recording anything.
+		World_store sa;
+		sa.reveal_disc(0, 10, 10, 1);
+		sa.visit_place("Monitor");
+		const std::string before = sa.to_text();
+		const int         count  = sa.revealed_count(0);
+		CHECK(!sa.revealed(0, 100, 100) && !sa.visited("Fawn"));
+		sa.set_show_all(true);
+		CHECK(sa.revealed(0, 100, 100) && sa.revealed(3, 0, 191) && !sa.revealed(0, -1, 5) && !sa.revealed(0, 192, 0));
+		CHECK(sa.visited("Fawn"));
+		CHECK(sa.to_text() == before && sa.revealed_count(0) == count);    // Nothing recorded.
+		std::vector<uint8_t> all(192 * 192, 5), fogged;
+		compose_fog(all.data(), 192, 192, 0, sa, 0, 200, fogged);
+		CHECK(std::all_of(fogged.begin(), fogged.end(), [](uint8_t v) {
+			return v == 5;
+		}));
+		sa.set_show_all(false);
+		CHECK(!sa.revealed(0, 100, 100) && !sa.visited("Fawn") && sa.visited("Monitor") && sa.to_text() == before);
+	}
 	World_store none;
 	compose_fog(back.data(), 192, 192, 0, none, 0, 200, out);
 	CHECK(std::all_of(out.begin(), out.end(), [](uint8_t v) {

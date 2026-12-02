@@ -161,7 +161,7 @@ feature, read from the 4x picture): Fawn, Monitor, Moonshade, Monk Isle, Isle of
 Skullcrusher, Spinebreaker, Glacier, Furnace, Claw. Fit: `px = 21.2 + 0.0613 tx`, `py = 8.8 + 0.0625 ty`.
 Residuals in picture pixels (x/y): Fawn 2.5/0.8, Monitor -3.7/0.1, Moonshade 1.2/0.6, Monk Isle 1.5/-1.2, Isle of Crypts
 1.9/-1.1, Mad Mage Isle -0.6/0.7, Sleeping Bull -1.2/-1.6, Skullcrusher -1.4/2.9, Spinebreaker -1.3/0.2, Glacier 1.1/-1.1,
-Furnace 5.4/0.4, Claw -5.3/-0.6. RMS 3.0, worst 5.4 (Furnace and Claw). Held-out check: the fit of the first seven
+Furnace 5.4/0.4, Claw -5.3/-0.6. RMS 3.0, worst 5.4 (Furnace and Claw). The 5.4 px worst error on the 201x200 picture is accepted for now (James, 2 Dec). Held-out check: the fit of the first seven
 predicted the five new places to Skullcrusher -1.6/3.3, Spinebreaker -1.7/0.8, Glacier 0.8/-0.6, Furnace 5.1/0.4, Claw
 -5.6/-0.5, so the west, north-east and far north are good to 3 px; the south coast (Furnace) and Claw are not. Furnace
 (a 850-tile-wide region) and Claw (a thin strip) have no single painted centre, and their errors are opposite, so a
@@ -173,7 +173,11 @@ south. `worldmap_test` checks the fit (RMS under 3.2, worst under 6) and that ev
 Building the picture once per game and style (4xBR, grade): 10.6-11.6 ms. Every later opening, first paint of the map
 view (fog compose included when the explored area changed) 1.8-3.1 ms at all five sizes and three styles; zero
 repaints while held (1 s, 1720x720). Budget: first paint 40 ms, 0 held.
+### Reveal whole map (cheat)
+Cheats window, World: a **Reveal whole map** toggle (0x11EE, help 0x11EF), shown only while the world map is on. While on, every chunk counts as revealed and every place as visited, so the fog lifts and all places and points of interest show with their names. It records nothing: the explored grid, visited list and `worldmap.dat` are untouched, and switching it off restores the map as explored. It is session-only (off at start, not saved) and `World_store::clear()` keeps it. Quest markers keep the journal's rule (`quest_journal_show_all` shows all). Test: `worldmap_test` (show_all) and `tools/mui/tests/worldmap-revealall.mui`.
+
 ### Assumed, James to confirm (batch 10)
+0. Reveal whole map is a toggle, not a one-shot, so off restores the explored map.
 1. The picture is the game's own `sprites/map` (rule 13), 4xBR for Enhanced and Modern, as stored for Classic.
 2. Style grades: Modern keeps most of the blue and green, cooler and with relief; Enhanced is warm parchment with a
    trace of the colour; Classic is the picture as stored.

@@ -128,6 +128,9 @@ bool World_store::revealed(int map, int cx, int cy) const {
 	if (!in_range(cx) || !in_range(cy)) {
 		return false;
 	}
+	if (show_all_on) {
+		return true;
+	}
 	auto it = grids.find(map);
 	if (it == grids.end()) {
 		return false;
@@ -194,6 +197,7 @@ void World_store::clear() {
 	places.clear();
 	pin_list.clear();
 	track.clear();
+	surface_x = surface_y = -1;
 }
 
 void World_store::write(std::ostream& out) const {

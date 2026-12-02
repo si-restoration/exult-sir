@@ -38,6 +38,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "ucmachine.h"
 #include "version.h"
 
+#include "worldmap.h"
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
@@ -586,6 +587,19 @@ void Mui_cheat_window::build_world(Mui_box& body) {
 		});
 	});
 	fake->help    = Strings::Msg(0xCED);
+	if (World_map::enabled()) {
+		// Session-only: shows all and records nothing, so switching it off restores the map as explored.
+		Mui_box* wrow = control_row(body, Strings::Msg(0x11EE), Strings::Msg(0x11EF));
+		wrow->id      = "cheats.revealmap.row";
+		auto* wt      = wrow->add<Mui_toggle>("cheats.revealmap", World_map::reveal_all(), [this](bool on) {
+			 post([this, on] {
+				 World_map::get().set_reveal_all(on);
+				 message.clear();
+				 rebuild("cheats.revealmap");
+			 });
+		});
+		wt->help      = Strings::Msg(0x11EF);
+	}
 	// Position, as on the classic cheat screen.
 	body.add<Mui_section_header>(Strings::Msg(0xCEE));
 	char             buf[512];
