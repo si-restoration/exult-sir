@@ -594,9 +594,9 @@ bool Mui_paperdoll::glyph_from_shape(int spot) {
 
 /*
  *  The stock buttons that have no other place (Black Gate's halo and mode) as a row of icon tiles at the foot of
- *  the stats panel, in window pixels. Stats, save, combat and combat stats are keys and shortcut bar buttons. The skin draws their art there and on_button() maps a press there to the
- *  button, so the buttons themselves stay where the stock gump has them. The X of the title bar is the
- *  checkmark's.
+ *  the stats panel, in window pixels. Stats, save, combat and combat stats are keys and shortcut bar buttons.
+ *  The skin draws their art there and on_button() maps a press there to the button, so the buttons themselves
+ *  stay where the stock gump has them. The X of the title bar is the checkmark's.
  */
 std::vector<Mui_paperdoll::Button_tile> Mui_paperdoll::button_tiles() const {
 	std::vector<Button_tile> out;
@@ -609,7 +609,7 @@ std::vector<Mui_paperdoll::Button_tile> Mui_paperdoll::button_tiles() const {
 		const char*  id;
 		Gump_button* btn;
 	} all[] = {
-			{"halo", halo_button},
+			{ "halo",  halo_button},
             {"cmode", cmode_button}
     };
 
@@ -1197,7 +1197,7 @@ void Mui_paperdoll::paint_skin(Gump_skin& skin) {
 				cols.insert(t.col);
 			}
 		}
-		const int trad  = bevel ? 0 : L.px(th.metrics.radius);
+		const int trad = bevel ? 0 : L.px(th.metrics.radius);
 		for (int c = 0; c < grid_cols; c++) {
 			if (cols.count(c) != 0) {
 				continue;
