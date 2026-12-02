@@ -84,6 +84,26 @@ namespace {
 	}
 }    // namespace
 
+Place_kind place_kind_from_word(std::string_view word) {
+	std::string w(word);
+	std::transform(w.begin(), w.end(), w.begin(), [](unsigned char c) {
+		return char(c >= 'A' && c <= 'Z' ? c + 32 : c);
+	});
+	if (w == "town") {
+		return Place_kind::town;
+	}
+	if (w == "dungeon") {
+		return Place_kind::dungeon;
+	}
+	if (w == "shrine") {
+		return Place_kind::shrine;
+	}
+	if (w == "poi") {
+		return Place_kind::poi;
+	}
+	return Place_kind::place;
+}
+
 int World_places::parse(std::istream& in, const std::string& name, std::vector<std::string>& errors) {
 	std::string line;
 	int         lineno = 0;
@@ -108,6 +128,9 @@ int World_places::parse(std::istream& in, const std::string& name, std::vector<s
 			}
 			if (f.size() > 7) {
 				r.source = f[7];
+			}
+			if (f.size() > 8) {
+				r.kind = place_kind_from_word(f[8]);
 			}
 			if (r.x0 > r.x1) {
 				std::swap(r.x0, r.x1);

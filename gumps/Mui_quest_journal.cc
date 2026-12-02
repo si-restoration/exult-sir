@@ -29,6 +29,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "questlog.h"
 #include "shapeid.h"
 #include "vgafile.h"
+#include "worldmap.h"
 
 #include <SDL3/SDL_keyboard.h>
 
@@ -964,6 +965,31 @@ void Mui_quest_window::choose(const std::string& id) {
 	if (details_view) {
 		details_view->set_scroll(0);
 	}
+	update_track_button();
+	relayout();
+	set_dirty();
+}
+
+// "Track on map" / "Stop tracking" for the selected quest. The button exists only while the world map is on.
+void Mui_quest_window::update_track_button(Mui_button* b) {
+	if (!b) {
+		b = dynamic_cast<Mui_button*>(find("quests.track"));
+	}
+	if (!b) {
+		return;
+	}
+	b->enabled = !selected.empty();
+	b->text    = World_map::get().tracked() == selected && !selected.empty() ? Mui_window::message_or(0x11E8, "Stop tracking")
+																			 : Mui_window::message_or(0x11E7, "Track on map");
+}
+
+void Mui_quest_window::toggle_track() {
+	World_map& wm = World_map::get();
+	if (!World_map::enabled() || selected.empty()) {
+		return;
+	}
+	wm.set_tracked(wm.tracked() == selected ? std::string() : selected);
+	update_track_button();
 	relayout();
 	set_dirty();
 }
@@ -1027,6 +1053,7 @@ bool Mui_quest_window::select_by_title(const std::string& title) {
 		if (shown[i]->def->title == title) {
 			selected          = shown[i]->def->id;
 			memory().selected = selected;
+			update_track_button();
 			reveal_selected();
 			if (auto* t = dynamic_cast<Mui_tree*>(find("quests.tree"))) {
 				t->state = memory().tree;
@@ -1237,6 +1264,17 @@ void Mui_quest_window::build_footer(Mui_box& footer) {
 	});
 	reset->help = Strings::ResetHelp();
 	footer.insert_widget(0, std::unique_ptr<Mui_widget>(reset));
+	if (World_map::enabled()) {
+		// Follow the quest on the world map (only while the map is on).
+		auto* track = new Mui_button("quests.track", std::string(), Mui_button::Style::secondary, [this] {
+			post([this] {
+				toggle_track();
+			});
+		});
+		track->help = Mui_window::message_or(0x11E7, "Track on map");
+		footer.insert_widget(1, std::unique_ptr<Mui_widget>(track));
+		update_track_button(track);
+	}
 	add_standard_buttons(footer, Footer_kind::action);
 }
 
@@ -1258,6 +1296,15 @@ bool Mui_quest_window::key_down(SDL_Keycode chr, SDL_Keycode unicode) {
 			});
 			set_dirty();
 			return true;
+		case SDLK_T:
+			if (World_map::enabled() && !(SDL_GetModState() & (SDL_KMOD_CTRL | SDL_KMOD_ALT))) {
+				post([this] {
+					toggle_track();
+				});
+				set_dirty();
+				return true;
+			}
+			break;
 		case SDLK_SLASH:
 			post([this] {
 				set_focus(find("quests.search"));

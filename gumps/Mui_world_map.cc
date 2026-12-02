@@ -20,6 +20,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Configuration.h"
 #include "Mui_router.h"
 #include "Mui_selftest.h"
+#include "Mui_theme.h"
+#include "Mui_world_icons.h"
+#include "Pad_logic.h"
 #include "actors.h"
 #include "effects.h"
 #include "fnames.h"
@@ -32,6 +35,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "utils.h"
 #include "vgafile.h"
 #include "worldmap.h"
+#include "worldmap_art.h"
 
 #include <SDL3/SDL_keyboard.h>
 
@@ -39,6 +43,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <map>
 #include <memory>
 #include <sstream>
+#include <tuple>
 
 namespace {
 	// Strings (registry block 0x11D0-0x11EF, data/exultmsg.txt).
@@ -115,6 +120,37 @@ namespace {
 		h   = at->second.h;
 	}
 
+	// The style the map is painted in: the menu style (Classic, Enhanced = "ultima", Modern and any mod theme).
+	Art_style art_style() {
+		const std::string s = Mui::menu_style();
+		return s == "classic" ? Art_style::classic : s == "ultima" ? Art_style::enhanced : Art_style::modern;
+	}
+
+	// The day palette as the art passes want it (built once).
+	const Art_palette& art_palette() {
+		static Art_palette pal;
+		static bool        ready = false;
+		if (!ready) {
+			for (int i = 0; i < 256; i++) {
+				pal.rgb[i] = Mui_theme::index_rgb(uint8(i));
+			}
+			ready = true;
+		}
+		return pal;
+	}
+
+	// The graded picture, built once per game, map and style.
+	const std::vector<uint8_t>& graded_backdrop(int mapnum, Art_style style, const std::vector<uint8_t>& raw, int w, int h) {
+		static std::map<std::tuple<int, int, int>, std::vector<uint8_t>> cache;
+		const auto key = std::make_tuple(int(Game::get_game_type()), mapnum, int(style));
+		auto       at  = cache.find(key);
+		if (at == cache.end()) {
+			std::vector<uint8_t> g;
+			grade_backdrop(raw.data(), w, h, art_palette(), style, g);
+			at = cache.emplace(key, std::move(g)).first;
+		}
+		return at->second;
+	}
 	// Marker colour per kind and role (theme roles, so every style draws).
 	Mui_colour item_colour(const Mui_world_map_window::Item& it) {
 		using Kind = Mui_world_map_window::Item::Kind;
@@ -143,7 +179,7 @@ namespace {
 class World_map_view : public Mui_widget {
 public:
 	explicit World_map_view(Mui_world_map_window& w) : Mui_widget("worldmap.view"), owner(w) {
-		load_backdrop(w.map_num(), back, bw, bh);
+		load_backdrop(w.map_num(), raw, bw, bh);
 	}
 
 	void measure(Mui_painter& p, int avail_w, int& w, int& h) override {
@@ -154,6 +190,8 @@ public:
 
 	void paint(Mui_painter& p) override;
 	bool on_mouse_down(int x, int y, int button) override;
+	bool on_mouse_move(int x, int y, bool held) override;
+	bool on_mouse_up(int x, int y, int button, bool inside) override;
 	bool on_hover_move(int x, int y) override;
 
 	bool on_wheel(int x, int y, int dy) override;
@@ -164,7 +202,8 @@ public:
 		py = pic_border + ty * (bh - 2 * pic_border) / World_store::tiles_per_side;
 	}
 
-	// Screen position of a tile. The picture is drawn at 'scale' screen pixels per picture pixel from (cam.ox, cam.oy).
+	// Screen position of a tile. The picture is drawn at 'scale' screen pixels per picture pixel, as now shown
+	// (cox, coy is the picture pixel at the top left, so a move in progress is followed).
 	bool to_screen(int tx, int ty, int& sx, int& sy) const {
 		if (bw <= 0 || bh <= 0 || scale <= 0) {
 			return false;
@@ -172,14 +211,20 @@ public:
 		int px = 0;
 		int py = 0;
 		to_picture(tx, ty, px, py);
-		sx = origin_x + int((float(px - owner.cam.ox) + 0.5f) * scale);
-		sy = origin_y + int((float(py - owner.cam.oy) + 0.5f) * scale);
+		sx = origin_x + int((float(px) - cox + 0.5f) * scale);
+		sy = origin_y + int((float(py) - coy + 0.5f) * scale);
 		return true;
 	}
 
 	void zoom_to(int zoom, int sx, int sy);
 	void pan(int dx, int dy);
-	void center_on(int tx, int ty);
+	void center_on(int tx, int ty, int min_zoom = 1);
+	// Advance the move toward the target (the window calls it every frame); true when the picture changed.
+	bool step(uint32_t now);
+
+	bool moving() const {
+		return animating || dragging;
+	}
 
 	const TileRect& get_square() const {
 		return square;
@@ -189,45 +234,129 @@ public:
 		return bw > 0 && bh > 0;
 	}
 
+	// Self-test: see Mui_world_map_window::fog_check.
+	bool fog_check(std::string& got);
+	// Self-test: a point on the map with no item near it, and the screen position of an item.
+	bool free_point(int& x, int& y) const;
+	bool item_screen(int index, int& sx, int& sy) const;
+	// Self-test: how far the Avatar is from the middle of the view, in screen pixels (-1: not on the map).
+	int avatar_offset() const;
+
+	constexpr static uint32_t move_ms = 160;    // The camera reaches its target within this.
+
 private:
+	struct Shown {
+		float z, ox, oy;
+	};
+
 	Mui_world_map_window& owner;
-	std::vector<uint8_t>  back;    // Backdrop, bw x bh.
-	std::vector<uint8_t>  fogged;
+	std::vector<uint8_t>  raw;       // Backdrop as stored, bw x bh.
+	std::vector<uint8_t>  fogged;    // Soft fog over the graded picture, (bw * fog_ss) x (bh * fog_ss).
+	Art_style             composed_style = Art_style::classic;
+	constexpr static int  fog_ss         = 3;
 	int                   bw = 0, bh = 0;
 	unsigned              composed_rev = ~0u;
 	int                   composed_fog = -1;
 	TileRect              square{0, 0, 0, 0};
 	int                   hover_item = -1;
-	float                 scale      = 0;                // Screen pixels per picture pixel.
-	int                   origin_x = 0, origin_y = 0;    // Screen position of picture pixel (cam.ox, cam.oy).
-	void                  fit(const TileRect& r);
-	int                   item_at(int x, int y) const;
+	float                 base       = 0;                // Screen pixels per picture pixel at zoom 1.
+	float                 tscale     = 0;                // Scale at the target zoom.
+	float                 scale      = 0;                // Screen pixels per picture pixel as shown.
+	int                   origin_x = 0, origin_y = 0;    // Screen position of picture pixel (cox, coy).
+	// The camera as shown. It equals owner.cam unless a move or a drag is in progress.
+	float    cz = 1, cox = 0, coy = 0;
+	bool     animating = false;
+	float    from_z = 1, from_ox = 0, from_oy = 0;
+	uint32_t t0       = 0;
+	bool     dragging = false;
+	int      drag_x = 0, drag_y = 0;
+	void     fit_target(const TileRect& r);
+	void     fit(const TileRect& r);
+	void     animate_from(const Shown& before);
+	int      item_at(int x, int y) const;
 };
 
-// Work out the scale and where the picture starts: zoom 1 fits the island in the view (letterboxed, never
-// stretched); more zoom fills the view and clamps the pan so the view stays on the picture.
-void World_map_view::fit(const TileRect& r) {
+// The target: zoom 1 fits the island in the view (letterboxed, never stretched); more zoom fills the view and
+// clamps the pan so the view stays on the picture.
+void World_map_view::fit_target(const TileRect& r) {
 	auto& cam = owner.cam;
 	cam.zoom  = std::clamp(cam.zoom, 1, Mui_world_map_window::max_zoom);
-	if (bw <= 0 || bh <= 0) {
-		scale = 0;
+	if (bw <= 0 || bh <= 0 || r.w <= 0 || r.h <= 0) {
+		base = tscale = 0;
 		return;
 	}
-	scale          = std::min(float(r.w) / float(bw), float(r.h) / float(bh)) * float(cam.zoom);
-	const float pw = float(bw) * scale;
-	const float ph = float(bh) * scale;
+	base           = std::min(float(r.w) / float(bw), float(r.h) / float(bh));
+	tscale         = base * float(cam.zoom);
+	const float pw = float(bw) * tscale;
+	const float ph = float(bh) * tscale;
 	if (pw <= float(r.w)) {
 		cam.ox = 0;
 	} else {
-		cam.ox = std::clamp(cam.ox, 0, std::max(0, bw - int(float(r.w) / scale)));
+		cam.ox = std::clamp(cam.ox, 0, std::max(0, bw - int(float(r.w) / tscale)));
 	}
 	if (ph <= float(r.h)) {
 		cam.oy = 0;
 	} else {
-		cam.oy = std::clamp(cam.oy, 0, std::max(0, bh - int(float(r.h) / scale)));
+		cam.oy = std::clamp(cam.oy, 0, std::max(0, bh - int(float(r.h) / tscale)));
 	}
-	origin_x = r.x + (pw < float(r.w) ? (r.w - int(pw)) / 2 : 0);
-	origin_y = r.y + (ph < float(r.h) ? (r.h - int(ph)) / 2 : 0);
+}
+
+// The camera as shown now: the target, or part of the way to it.
+void World_map_view::fit(const TileRect& r) {
+	fit_target(r);
+	if (tscale <= 0) {
+		scale = 0;
+		return;
+	}
+	auto& cam = owner.cam;
+	if (!animating && !dragging) {
+		cz  = float(cam.zoom);
+		cox = float(cam.ox);
+		coy = float(cam.oy);
+	}
+	scale          = base * cz;
+	const float pw = float(bw) * scale;
+	const float ph = float(bh) * scale;
+	cox            = pw <= float(r.w) ? 0.0f : std::clamp(cox, 0.0f, std::max(0.0f, float(bw) - float(r.w) / scale));
+	coy            = ph <= float(r.h) ? 0.0f : std::clamp(coy, 0.0f, std::max(0.0f, float(bh) - float(r.h) / scale));
+	origin_x       = r.x + (pw < float(r.w) ? (r.w - int(pw)) / 2 : 0);
+	origin_y       = r.y + (ph < float(r.h) ? (r.h - int(ph)) / 2 : 0);
+}
+
+// The target changed (owner.cam): move there from what was shown, over move_ms.
+void World_map_view::animate_from(const Shown& before) {
+	auto& cam = owner.cam;
+	fit_target(rect);
+	if (before.z == float(cam.zoom) && before.ox == float(cam.ox) && before.oy == float(cam.oy)) {
+		animating = false;
+		return;
+	}
+	from_z = cz = before.z;
+	from_ox = cox = before.ox;
+	from_oy = coy = before.oy;
+	t0            = SDL_GetTicks();
+	animating     = true;
+	owner.set_dirty();
+}
+
+bool World_map_view::step(uint32_t now) {
+	if (!animating) {
+		return false;
+	}
+	const auto& cam = owner.cam;
+	const float t   = float(now - t0) / float(move_ms);
+	if (t >= 1.0f) {
+		animating = false;
+		cz        = float(cam.zoom);
+		cox       = float(cam.ox);
+		coy       = float(cam.oy);
+		return true;    // One last paint at the target.
+	}
+	const float e = 1.0f - (1.0f - t) * (1.0f - t) * (1.0f - t);    // Ease out.
+	cz            = from_z + (float(cam.zoom) - from_z) * e;
+	cox           = from_ox + (float(cam.ox) - from_ox) * e;
+	coy           = from_oy + (float(cam.oy) - from_oy) * e;
+	return true;
 }
 
 void World_map_view::zoom_to(int zoom, int sx, int sy) {
@@ -236,36 +365,54 @@ void World_map_view::zoom_to(int zoom, int sx, int sy) {
 	if (scale <= 0) {
 		return;
 	}
-	const float fx = float(owner.cam.ox) + float(sx - origin_x) / scale;
-	const float fy = float(owner.cam.oy) + float(sy - origin_y) / scale;
-	owner.cam.zoom = std::clamp(zoom, 1, Mui_world_map_window::max_zoom);
-	fit(rect);
-	owner.cam.ox = int(fx - float(sx - rect.x) / scale);
-	owner.cam.oy = int(fy - float(sy - rect.y) / scale);
-	fit(rect);
+	auto&       cam    = owner.cam;
+	const Shown before = {cz, cox, coy};
+	const float fx     = cox + float(sx - origin_x) / scale;
+	const float fy     = coy + float(sy - origin_y) / scale;
+	cam.zoom           = std::clamp(zoom, 1, Mui_world_map_window::max_zoom);
+	const float ns     = base * float(cam.zoom);
+	const float pw     = float(bw) * ns;
+	const float ph     = float(bh) * ns;
+	const int   ox0    = rect.x + (pw < float(rect.w) ? (rect.w - int(pw)) / 2 : 0);
+	const int   oy0    = rect.y + (ph < float(rect.h) ? (rect.h - int(ph)) / 2 : 0);
+	cam.ox             = int(fx - float(sx - ox0) / ns);
+	cam.oy             = int(fy - float(sy - oy0) / ns);
+	animate_from(before);
 	owner.set_dirty();
 }
 
 void World_map_view::pan(int dx, int dy) {
 	fit(rect);
-	const int step = std::max(1, int(float(std::min(rect.w, rect.h)) / 4 / std::max(scale, 0.01f)));
+	if (tscale <= 0) {
+		return;
+	}
+	const Shown before = {cz, cox, coy};
+	const int   step   = std::max(1, int(float(std::min(rect.w, rect.h)) / 4 / tscale));
 	owner.cam.ox += dx * step;
 	owner.cam.oy += dy * step;
-	fit(rect);
+	animate_from(before);
 	owner.set_dirty();
 }
 
-void World_map_view::center_on(int tx, int ty) {
+void World_map_view::center_on(int tx, int ty, int min_zoom) {
 	if (bw <= 0) {
 		return;
 	}
 	fit(rect);
+	if (tscale <= 0) {
+		return;
+	}
+	const Shown before = {cz, cox, coy};
+	if (owner.cam.zoom < min_zoom) {
+		owner.cam.zoom = min_zoom;
+		fit_target(rect);
+	}
 	int px = 0;
 	int py = 0;
 	to_picture(tx, ty, px, py);
-	owner.cam.ox = px - int(float(rect.w) / 2 / scale);
-	owner.cam.oy = py - int(float(rect.h) / 2 / scale);
-	fit(rect);
+	owner.cam.ox = px - int(float(rect.w) / 2 / tscale);
+	owner.cam.oy = py - int(float(rect.h) / 2 / tscale);
+	animate_from(before);
 	owner.set_dirty();
 }
 
@@ -274,36 +421,74 @@ bool World_map_view::on_wheel(int x, int y, int dy) {
 	return true;
 }
 
+namespace {
+	// The zoom from which a place's name is drawn: large regions at once, small ones when zoomed in.
+	int name_zoom(int span) {
+		return span >= 300 ? 1 : span >= 150 ? 2 : span >= 80 ? 3 : 4;
+	}
+
+	Mui_colour icon_colour(Map_icon icon) {
+		switch (icon) {
+		case Map_icon::quest_giver:
+			return Mui_colour::accent;
+		case Map_icon::quest_target:
+			return Mui_colour::warning;
+		case Map_icon::quest_step:
+			return Mui_colour::success;
+		case Map_icon::pin:
+			return Mui_colour::danger;
+		default:
+			return Mui_colour::title_text;
+		}
+	}
+}    // namespace
+
 void World_map_view::paint(Mui_painter& p) {
 	fit(rect);
-	const uint8 fog = p.col(Mui_colour::frame_dark);
+	owner.note_paint();
+	owner.names_drawn = 0;
+	owner.halos_drawn = 0;
+	const uint8 fog   = p.col(Mui_colour::frame_dark);
 	p.fill_rect(rect, fog);
 	if (has_picture()) {
-		// The part of the picture on show, scaled up by whole screen pixels per picture pixel.
-		const int sw = std::min(bw - owner.cam.ox, int(float(rect.x + rect.w - origin_x) / scale) + 1);
-		const int sh = std::min(bh - owner.cam.oy, int(float(rect.y + rect.h - origin_y) / scale) + 1);
+		// The part of the picture on show.
+		const int sw = std::min(bw - int(cox), int(float(rect.x + rect.w - origin_x) / scale) + 1);
+		const int sh = std::min(bh - int(coy), int(float(rect.y + rect.h - origin_y) / scale) + 1);
 		square       = TileRect(origin_x, origin_y, int(float(sw) * scale), int(float(sh) * scale));
 	} else {
 		square = rect;
 	}
 	World_map& wm = World_map::get();
 	if (has_picture()) {
-		if (composed_rev != wm.revision() || composed_fog != fog) {
-			compose_fog(back.data(), bw, bh, pic_border, wm.store(), owner.map_num(), fog, fogged, true);
-			composed_rev = wm.revision();
-			composed_fog = fog;
+		const Art_style style = art_style();
+		if (composed_rev != wm.revision() || composed_fog != fog || composed_style != style) {
+			const std::vector<uint8_t>& graded = graded_backdrop(owner.map_num(), style, raw, bw, bh);
+			compose_fog_soft(
+					graded.data(), bw, bh, pic_border, wm.store(), owner.map_num(), style, art_palette(), fog, fog_ss, fogged);
+			composed_rev   = wm.revision();
+			composed_fog   = fog;
+			composed_style = style;
 		}
-		const int sw = std::min(bw - owner.cam.ox, int(float(square.w) / scale + 0.5f));
-		const int sh = std::min(bh - owner.cam.oy, int(float(square.h) / scale + 0.5f));
+		// Source from a whole fog pixel; the rest of the offset shifts the picture on screen.
+		const float    fpx  = cox * float(fog_ss);
+		const float    fpy  = coy * float(fog_ss);
+		const int      sx0  = int(fpx);
+		const int      sy0  = int(fpy);
+		const float    unit = scale / float(fog_ss);    // Screen pixels per fog pixel.
+		const int      shx  = int((fpx - float(sx0)) * unit);
+		const int      shy  = int((fpy - float(sy0)) * unit);
+		const int      srcw = std::min(bw * fog_ss - sx0, int(float(rect.x + rect.w - origin_x + shx) / unit) + 1);
+		const int      srch = std::min(bh * fog_ss - sy0, int(float(rect.y + rect.h - origin_y + shy) / unit) + 1);
+		const TileRect dest(origin_x - shx, origin_y - shy, int(float(srcw) * unit + 0.5f), int(float(srch) * unit + 0.5f));
 		p.push_clip(rect);
-		p.blit_scaled(fogged.data() + size_t(owner.cam.oy) * size_t(bw) + size_t(owner.cam.ox), sw, sh, bw, square, 255);
+		p.blit_scaled(fogged.data() + size_t(sy0) * size_t(bw * fog_ss) + size_t(sx0), srcw, srch, bw * fog_ss, dest, 255);
 		p.pop_clip();
 	}
 	p.frame_rect(rect, std::max(1, p.px(1)), p.col(Mui_colour::frame));
 	p.push_clip(rect);
-	const int   dot   = std::max(4, p.px(9));
-	const uint8 ink   = p.col(Mui_colour::text);
-	const auto& items = owner.items();
+	const int   isize   = map_icon_size(p);
+	const int   focus_i = owner.panel_index();
+	const auto& items   = owner.items();
 	// Places first (names), then quest markers and pins on top.
 	for (int pass = 0; pass < 2; pass++) {
 		for (size_t i = 0; i < items.size(); i++) {
@@ -317,42 +502,125 @@ void World_map_view::paint(Mui_painter& p) {
 			if (!to_screen(it.tx, it.ty, sx, sy)) {
 				continue;
 			}
-			const uint8 c = p.col(item_colour(it));
-			if (is_place) {
+			const Mui_colour col = item_colour(it);
+			if (owner.is_tracked(it)) {
+				// The followed quest: two rings round each marker the journal's rule shows.
+				const TileRect ring(sx - isize, sy - isize, 2 * isize, 2 * isize);
+				p.rounded_frame(ring, isize, std::max(2, p.px(2)), p.col(Mui_colour::warning));
+				p.rounded_frame(
+						TileRect(ring.x + p.px(2), ring.y + p.px(2), ring.w - 2 * p.px(2), ring.h - 2 * p.px(2)), isize - p.px(2),
+						1, p.col(Mui_colour::frame_dark));
+				owner.halos_drawn++;
+			}
+			draw_map_icon(p, it.icon, sx, sy, isize, col, Mui_colour::frame_dark, Mui_colour::text);
+			// A name shows from the zoom its region's size asks for; the chosen place always shows.
+			if (is_place && (owner.cam.zoom >= name_zoom(it.span) || int(i) == focus_i)) {
+				// The name sits under the glyph.
 				const int tw = p.text_width(it.label, Mui_font_role::small);
 				const int th = p.line_height(Mui_font_role::small);
-				TileRect  box(sx - tw / 2 - p.px(3), sy - th / 2, tw + p.px(6), th);
+				TileRect  box(sx - tw / 2 - p.px(3), sy + isize / 2 + p.px(1), tw + p.px(6), th);
 				p.rounded_fill(box, p.px(3), fog);
-				p.text_idx(it.label, box.x + p.px(3), box.y, Mui_font_role::small, c, fog);
-			} else if (it.kind == Mui_world_map_window::Item::Kind::pin) {
-				p.line(sx, sy, sx, sy - dot, std::max(1, p.px(2)), ink);
-				p.rounded_fill(TileRect(sx - dot / 2, sy - dot - dot / 2, dot, dot), dot / 2, c);
-			} else if (it.area) {
-				// A lead placed at a region's centre: a ring, not a point.
-				p.rounded_frame(TileRect(sx - dot, sy - dot, 2 * dot, 2 * dot), dot, std::max(1, p.px(2)), c);
-			} else {
-				p.rounded_fill(TileRect(sx - dot / 2 - 1, sy - dot / 2 - 1, dot + 2, dot + 2), dot / 2 + 1, ink);
-				p.rounded_fill(TileRect(sx - dot / 2, sy - dot / 2, dot, dot), dot / 2, c);
+				p.text_idx(it.label, box.x + p.px(3), box.y, Mui_font_role::small, p.col(col), fog);
+				owner.names_drawn++;
 			}
 			if (int(i) == owner.selected_index()) {
-				p.focus_ring(TileRect(sx - dot, sy - dot, 2 * dot, 2 * dot), dot);
+				const int top = it.icon == Map_icon::pin ? sy - isize / 2 : sy;
+				p.focus_ring(TileRect(sx - isize, top - isize, 2 * isize, 2 * isize), isize);
 			}
 		}
 	}
-	// The Avatar, as the cheat map marks it: a cross.
+	// The Avatar: an arrow that points the way the Avatar faces.
 	Game_window* gwin = Game_window::get_instance();
 	Actor*       av   = gwin->get_main_actor();
 	int          ax   = 0;
 	int          ay   = 0;
 	if (av && av->get_map_num() == owner.map_num() && to_screen(av->get_tile().tx, av->get_tile().ty, ax, ay)) {
-		const int arm   = std::max(4, p.px(8));
-		const int thick = std::max(2, p.px(3));
-		p.fill_rect(TileRect(ax - arm, ay - thick / 2, 2 * arm + 1, thick), ink);
-		p.fill_rect(TileRect(ax - thick / 2, ay - arm, thick, 2 * arm + 1), ink);
-		p.fill_rect(TileRect(ax - arm + 1, ay - thick / 2 + 1, 2 * arm - 1, std::max(1, thick - 2)), p.col(Mui_colour::focus));
-		p.fill_rect(TileRect(ax - thick / 2 + 1, ay - arm + 1, std::max(1, thick - 2), 2 * arm - 1), p.col(Mui_colour::focus));
+		draw_map_avatar(p, ax, ay, isize + isize / 4, av->get_dir_facing());
 	}
 	p.pop_clip();
+}
+
+// The spoiler rule, measured: compose the fog again over a different picture and compare. Every pixel of an
+// unexplored chunk must be the same, so none of them carries a backdrop pixel. 'got' tells the counts.
+bool World_map_view::fog_check(std::string& got) {
+	if (fogged.empty() || bw <= 0) {
+		got = "no fog image";
+		return false;
+	}
+	std::vector<uint8_t> other(raw.size());
+	for (size_t i = 0; i < other.size(); i++) {
+		other[i] = uint8_t((i * 7 + 3) % Art_palette::usable);
+	}
+	std::vector<uint8_t> graded;
+	std::vector<uint8_t> again;
+	grade_backdrop(other.data(), bw, bh, art_palette(), composed_style, graded);
+	World_map& wm = World_map::get();
+	compose_fog_soft(
+			graded.data(), bw, bh, pic_border, wm.store(), owner.map_num(), composed_style, art_palette(), uint8_t(composed_fog),
+			fog_ss, again);
+	const int   W    = bw * fog_ss;
+	const int   span = bw - 2 * pic_border;
+	const int   spy  = bh - 2 * pic_border;
+	long        fogs = 0;
+	long        bad  = 0;
+	long        soft = 0;
+	const auto& mine = graded_backdrop(owner.map_num(), composed_style, raw, bw, bh);
+	for (int y = 0; y < bh * fog_ss; y++) {
+		const int py = y / fog_ss;
+		const int ty = std::clamp((py - pic_border) * World_store::tiles_per_side / spy, 0, World_store::tiles_per_side - 1);
+		for (int x = 0; x < W; x++) {
+			const int px = x / fog_ss;
+			const int tx = std::clamp((px - pic_border) * World_store::tiles_per_side / span, 0, World_store::tiles_per_side - 1);
+			const size_t at = size_t(y) * W + x;
+			if (!wm.store().revealed(owner.map_num(), tx / World_store::tiles_per_chunk, ty / World_store::tiles_per_chunk)) {
+				fogs++;
+				bad += fogged[at] != again[at] ? 1 : 0;
+				if (composed_style == Art_style::classic) {
+					bad += fogged[at] != uint8_t(composed_fog) ? 1 : 0;
+				}
+			} else if (fogged[at] != mine[size_t(py) * bw + px]) {
+				soft++;
+			}
+		}
+	}
+	got = "fog pixels " + std::to_string(fogs) + ", carrying backdrop " + std::to_string(bad) + ", soft edge "
+		  + std::to_string(soft);
+	return bad == 0;
+}
+
+bool Mui_world_map_window::fog_check(std::string& got) {
+	return view ? view->fog_check(got) : (got = "no view", false);
+}
+
+bool World_map_view::free_point(int& x, int& y) const {
+	// Try a grid of points across the view; the first with no item near it.
+	for (int gy = 1; gy < 9; gy++) {
+		for (int gx = 1; gx < 9; gx++) {
+			const int tx = rect.x + rect.w * gx / 9;
+			const int ty = rect.y + rect.h * gy / 9;
+			if (item_at(tx, ty) < 0) {
+				x = tx;
+				y = ty;
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+bool World_map_view::item_screen(int index, int& sx, int& sy) const {
+	const auto& items = owner.items();
+	return index >= 0 && index < int(items.size()) && to_screen(items[size_t(index)].tx, items[size_t(index)].ty, sx, sy);
+}
+
+int World_map_view::avatar_offset() const {
+	Actor* av = Game_window::get_instance()->get_main_actor();
+	int    ax = 0;
+	int    ay = 0;
+	if (!av || av->get_map_num() != owner.map_num() || !to_screen(av->get_tile().tx, av->get_tile().ty, ax, ay)) {
+		return -1;
+	}
+	return std::max(std::abs(ax - (rect.x + rect.w / 2)), std::abs(ay - (rect.y + rect.h / 2)));
 }
 
 int World_map_view::item_at(int x, int y) const {
@@ -382,6 +650,47 @@ bool World_map_view::on_mouse_down(int x, int y, int button) {
 	const int i = item_at(x, y);
 	if (i >= 0) {
 		owner.select(i);
+		return true;
+	}
+	// On empty map: drag to pan.
+	fit(rect);
+	if (animating) {
+		animating = false;
+		fit(rect);
+	}
+	dragging = true;
+	drag_x   = x;
+	drag_y   = y;
+	return true;
+}
+
+bool World_map_view::on_mouse_move(int x, int y, bool held) {
+	if (!held || !dragging || scale <= 0) {
+		return false;
+	}
+	auto& cam = owner.cam;
+	cox -= float(x - drag_x) / scale;
+	coy -= float(y - drag_y) / scale;
+	drag_x = x;
+	drag_y = y;
+	// Clamped as fit() does, so the picture stays under the view.
+	const float pw = float(bw) * scale;
+	const float ph = float(bh) * scale;
+	cox            = pw <= float(rect.w) ? 0.0f : std::clamp(cox, 0.0f, std::max(0.0f, float(bw) - float(rect.w) / scale));
+	coy            = ph <= float(rect.h) ? 0.0f : std::clamp(coy, 0.0f, std::max(0.0f, float(bh) - float(rect.h) / scale));
+	cam.ox         = int(cox);
+	cam.oy         = int(coy);
+	owner.set_dirty();
+	return true;
+}
+
+bool World_map_view::on_mouse_up(int x, int y, int button, bool inside) {
+	ignore_unused(x, y, button, inside);
+	if (dragging) {
+		dragging     = false;
+		owner.cam.ox = int(cox + 0.5f);
+		owner.cam.oy = int(coy + 0.5f);
+		fit(rect);
 	}
 	return true;
 }
@@ -393,6 +702,7 @@ bool World_map_view::on_hover_move(int x, int y) {
 	}
 	hover_item = i;
 	help       = i >= 0 ? owner.items()[size_t(i)].label : std::string();
+	owner.set_hover(i);
 	return true;
 }
 
@@ -434,19 +744,141 @@ namespace {
 		}
 	};
 
-	// The list column: a count line and the list, which takes the rest.
+	// What the pointer is over, or else what is chosen: name, kind, quest and whether it is followed. The size
+	// is fixed so the column does not jump as the text changes.
+	class Map_panel : public Mui_widget {
+	public:
+		explicit Map_panel(Mui_world_map_window& w) : Mui_widget("worldmap.panel"), owner(w) {}
+
+		void measure(Mui_painter& p, int avail_w, int& w, int& h) override {
+			w = avail_w;
+			h = p.line_height(Mui_font_role::body) + 3 * p.line_height(Mui_font_role::small) + 2 * p.px(6);
+		}
+
+		void paint(Mui_painter& p) override {
+			p.rounded_fill(rect, p.px(4), p.col(Mui_colour::panel_alt));
+			p.rounded_frame(rect, p.px(4), 1, p.col(Mui_colour::frame));
+			const auto lines = owner.panel_lines();
+			int        y     = rect.y + p.px(6);
+			const int  x     = rect.x + p.px(8);
+			for (size_t i = 0; i < lines.size() && i < 4; i++) {
+				const Mui_font_role role = i == 0 ? Mui_font_role::body : Mui_font_role::small;
+				const Mui_colour    col  = i == 0 ? Mui_colour::text : i == 3 ? Mui_colour::warning : Mui_colour::text_dim;
+				p.text_in(
+						lines[i], TileRect(x, y, std::max(1, rect.w - p.px(16)), p.line_height(role)), role, col,
+						Mui_colour::panel_alt, Mui_align::left);
+				y += p.line_height(role);
+			}
+		}
+
+	private:
+		Mui_world_map_window& owner;
+	};
+
+	// The glyphs on the map, one entry for each kind shown, with its label. Flows over as many lines as it needs.
+	class Map_legend : public Mui_widget {
+	public:
+		explicit Map_legend(Mui_world_map_window& w) : Mui_widget("worldmap.legend"), owner(w) {}
+
+		void measure(Mui_painter& p, int avail_w, int& w, int& h) override {
+			w = avail_w;
+			h = flow(p, avail_w, false);
+		}
+
+		void paint(Mui_painter& p) override {
+			flow(p, rect.w, true);
+		}
+
+	private:
+		Mui_world_map_window& owner;
+
+		// Lay the entries out; paints them when 'draw' is set. Returns the height.
+		int flow(Mui_painter& p, int width, bool draw) {
+			const int d    = std::max(map_icon_min, p.px(12));
+			const int lh   = std::max(d, p.line_height(Mui_font_role::small)) + p.px(2);
+			const int gapx = p.px(10);
+			int       x    = 0;
+			int       y    = 0;
+			for (const auto& e : owner.legend()) {
+				const int ew = d + p.px(4) + p.text_width(e.second, Mui_font_role::small);
+				if (x > 0 && x + ew > width) {
+					x = 0;
+					y += lh;
+				}
+				if (draw) {
+					const int cx = rect.x + x + d / 2;
+					const int cy = rect.y + y + lh / 2;
+					if (e.first == Map_icon::avatar) {
+						draw_map_avatar(p, cx, cy, d, 0);
+					} else {
+						draw_map_icon(
+								p, e.first, cx, e.first == Map_icon::pin ? cy + d / 2 : cy, d, icon_colour(e.first),
+								Mui_colour::frame_dark, Mui_colour::text);
+					}
+					p.text_in(
+							e.second,
+							TileRect(rect.x + x + d + p.px(4), rect.y + y, p.text_width(e.second, Mui_font_role::small) + 2, lh),
+							Mui_font_role::small, Mui_colour::text_dim, Mui_colour::panel, Mui_align::left);
+				}
+				x += ew + gapx;
+			}
+			return y + lh;
+		}
+	};
+
+	// The side column: count line, filters, panel, legend and the list, which takes the rest. When the column is
+	// short the legend goes first, then the panel, then the filters, so the list always has room.
 	class List_column : public Mui_box {
 	public:
 		List_column() : Mui_box(Dir::vertical, "worldmap.side") {}
 
 		void layout(Mui_painter& p) override {
-			int       y = rect.y;
-			const int g = gap_px(p);
+			const int   g        = gap_px(p);
+			const int   min_list = p.px(110);
+			Mui_widget* list     = nullptr;
+			for (auto& c : children) {
+				if (c->id == "worldmap.list") {
+					list = c.get();
+				}
+				c->visible = true;
+			}
+			std::vector<int> hs(children.size(), 0);
 			for (size_t i = 0; i < children.size(); i++) {
 				int cw = 0;
-				int ch = 0;
-				children[i]->measure(p, rect.w, cw, ch);
-				if (i + 1 == children.size()) {
+				children[i]->measure(p, rect.w, cw, hs[i]);
+			}
+			auto used = [&] {
+				int sum = 0;
+				for (size_t i = 0; i < children.size(); i++) {
+					if (children[i]->visible && children[i].get() != list) {
+						sum += hs[i] + g;
+					}
+				}
+				return sum;
+			};
+			auto drop = [&](const std::string& prefix) {
+				for (auto& c : children) {
+					if (c->id.rfind(prefix, 0) == 0) {
+						c->visible = false;
+					}
+				}
+			};
+			if (list) {
+				for (const char* prefix : {"worldmap.legend", "worldmap.panel", "worldmap.filterrow"}) {
+					if (rect.h - used() >= min_list) {
+						break;
+					}
+					drop(prefix);
+				}
+			}
+			int y = rect.y;
+			for (size_t i = 0; i < children.size(); i++) {
+				if (!children[i]->visible) {
+					children[i]->rect = TileRect(rect.x, y, 0, 0);
+					continue;
+				}
+				int ch = hs[i];
+				if (children[i].get() == list) {
 					ch = std::max(1, rect.y + rect.h - y);
 				}
 				children[i]->rect = TileRect(rect.x, y, rect.w, ch);
@@ -481,11 +913,16 @@ void Mui_world_map_window::preferred_size(float& w, float& h) const {
 }
 
 std::string Mui_world_map_window::default_help() const {
-	return msg(0x11DF, "Up/Down: choose   +/-: zoom   Left/Right, Shift+Up/Down: pan   P: pin   Esc: close");
+	return msg(0x11DF, "Drag: pan   Wheel, +/-: zoom   C: centre   T: track quest   P: pin   Esc: close");
 }
 
 void Mui_world_map_window::load_items() {
-	all.clear();
+	Item       prev;
+	const bool had = selected >= 0 && selected < int(all.size());
+	if (had) {
+		prev = all[size_t(selected)];
+	}
+	everything.clear();
 	World_map& wm = World_map::get();
 	// Places the Avatar has visited, in file order (regions are on map 0).
 	if (mapnum == 0) {
@@ -494,9 +931,16 @@ void Mui_world_map_window::load_items() {
 				Item it;
 				it.kind  = Item::Kind::place;
 				it.label = r.name;
+				it.name  = r.name;
 				it.tx    = r.cx;
 				it.ty    = r.cy;
-				all.push_back(it);
+				it.span  = std::max(r.x1 - r.x0, r.y1 - r.y0);
+				it.icon  = r.kind == Place_kind::town      ? Map_icon::town
+						   : r.kind == Place_kind::dungeon ? Map_icon::dungeon
+						   : r.kind == Place_kind::shrine  ? Map_icon::shrine
+						   : r.kind == Place_kind::poi     ? Map_icon::poi
+														   : Map_icon::place;
+				everything.push_back(it);
 			}
 		}
 	}
@@ -510,11 +954,17 @@ void Mui_world_map_window::load_items() {
 		const Quest_def* def = defs.find(row->quest);
 		it.kind              = Item::Kind::quest;
 		it.label             = def && !def->title.empty() ? def->title + ": " + row->label : row->label;
+		it.name              = row->label;
+		it.quest_id          = row->quest;
+		it.quest_title       = def ? def->title : std::string();
 		it.role              = row->role;
 		it.tx                = row->x;
 		it.ty                = row->y;
 		it.area              = row->fix == "region";
-		all.push_back(it);
+		it.icon              = it.area || (row->role != "giver" && row->role != "target") ? Map_icon::quest_step
+							   : row->role == "giver"                                     ? Map_icon::quest_giver
+																						  : Map_icon::quest_target;
+		everything.push_back(it);
 	}
 	const auto& pins = wm.store().pins();
 	for (size_t i = 0; i < pins.size(); i++) {
@@ -523,15 +973,193 @@ void Mui_world_map_window::load_items() {
 		}
 		Item it;
 		it.kind      = Item::Kind::pin;
+		it.icon      = Map_icon::pin;
 		it.label     = pins[i].label;
+		it.name      = pins[i].label;
 		it.tx        = pins[i].tx;
 		it.ty        = pins[i].ty;
 		it.pin_index = int(i);
-		all.push_back(it);
+		everything.push_back(it);
 	}
-	if (selected >= int(all.size())) {
-		selected = int(all.size()) - 1;
+	// The filters hide quests, places and discovered points of interest; pins always show.
+	all.clear();
+	for (const Item& it : everything) {
+		const bool show
+				= it.kind == Item::Kind::pin || (it.kind == Item::Kind::quest && filters[int(Filter::quests)])
+				  || (it.kind == Item::Kind::place && filters[int(it.icon == Map_icon::poi ? Filter::poi : Filter::places)]);
+		if (show) {
+			all.push_back(it);
+		}
 	}
+	// Keep the chosen row if it is still listed.
+	selected = -1;
+	hovered  = -1;
+	for (size_t i = 0; had && i < all.size(); i++) {
+		if (all[i].kind == prev.kind && all[i].label == prev.label && all[i].tx == prev.tx && all[i].ty == prev.ty) {
+			selected = int(i);
+			break;
+		}
+	}
+}
+
+void Mui_world_map_window::set_filter(Filter f, bool on) {
+	if (filters[int(f)] == on) {
+		return;
+	}
+	filters[int(f)] = on;
+	const char* id  = f == Filter::quests   ? "worldmap.filter.quests"
+					  : f == Filter::places ? "worldmap.filter.places"
+											: "worldmap.filter.poi";
+	post([this, id] {
+		load_items();
+		rebuild(id);
+	});
+	set_dirty();
+}
+
+void Mui_world_map_window::set_hover(int index) {
+	if (index != hovered) {
+		hovered = index;
+		set_dirty();
+	}
+}
+
+int Mui_world_map_window::panel_index() const {
+	if (hovered >= 0 && hovered < int(all.size())) {
+		return hovered;
+	}
+	return selected >= 0 && selected < int(all.size()) ? selected : -1;
+}
+
+bool Mui_world_map_window::is_tracked(const Item& it) const {
+	return !it.quest_id.empty() && it.quest_id == World_map::get().tracked();
+}
+
+std::string Mui_world_map_window::kind_label(Map_icon icon) const {
+	// One string, the labels in the order of Map_icon, split at '|'.
+	const std::string all_labels
+			= msg(0x11EB, "Town|Dungeon|Shrine|Point of interest|Quest giver|Quest target|Quest step|Pin|You|Place");
+	size_t from = 0;
+	for (int i = 0;; i++) {
+		const size_t bar = all_labels.find('|', from);
+		if (i == int(icon)) {
+			return all_labels.substr(from, bar == std::string::npos ? std::string::npos : bar - from);
+		}
+		if (bar == std::string::npos) {
+			return std::string();
+		}
+		from = bar + 1;
+	}
+}
+
+std::vector<std::pair<Map_icon, std::string>> Mui_world_map_window::legend() const {
+	bool present[int(Map_icon::count)] = {};
+	for (const Item& it : all) {
+		present[int(it.icon)] = true;
+	}
+	present[int(Map_icon::avatar)] = true;
+	std::vector<std::pair<Map_icon, std::string>> out;
+	for (int i = 0; i < int(Map_icon::count); i++) {
+		if (present[i]) {
+			out.emplace_back(Map_icon(i), kind_label(Map_icon(i)));
+		}
+	}
+	return out;
+}
+
+std::vector<std::string> Mui_world_map_window::panel_lines() const {
+	std::vector<std::string> out;
+	const int                i = panel_index();
+	if (i < 0) {
+		return out;
+	}
+	const Item& it = all[size_t(i)];
+	out.push_back(it.name);
+	out.push_back(kind_label(it.icon));
+	if (!it.quest_id.empty()) {
+		out.push_back(it.quest_title.empty() ? it.quest_id : it.quest_title);
+		if (is_tracked(it)) {
+			out.push_back(msg(0x11E9, "Tracked on map"));
+		}
+	}
+	return out;
+}
+
+void Mui_world_map_window::update_track_button() {
+	auto* b = dynamic_cast<Mui_button*>(find("worldmap.track"));
+	if (!b) {
+		return;
+	}
+	const bool quest = selected >= 0 && selected < int(all.size()) && !all[size_t(selected)].quest_id.empty();
+	b->enabled       = quest;
+	b->text          = quest && is_tracked(all[size_t(selected)]) ? msg(0x11E8, "Stop tracking") : msg(0x11E7, "Track on map");
+	relayout();
+}
+
+void Mui_world_map_window::toggle_track() {
+	if (selected < 0 || selected >= int(all.size()) || all[size_t(selected)].quest_id.empty()) {
+		return;
+	}
+	World_map&        wm = World_map::get();
+	const std::string id = all[size_t(selected)].quest_id;
+	wm.set_tracked(wm.tracked() == id ? std::string() : id);
+	update_track_button();
+	set_dirty();
+}
+
+void Mui_world_map_window::centre_on_party() {
+	Actor* av = Game_window::get_instance()->get_main_actor();
+	if (view && av && av->get_map_num() == mapnum) {
+		// From the whole island there is nothing to centre: zoom in to 2 as well.
+		view->center_on(av->get_tile().tx, av->get_tile().ty, 2);
+	}
+}
+
+bool Mui_world_map_window::on_pad_secondary() {
+	centre_on_party();
+	return true;
+}
+
+bool Mui_world_map_window::on_pad_tertiary() {
+	if (selected < 0 || selected >= int(all.size()) || all[size_t(selected)].quest_id.empty()) {
+		return false;
+	}
+	toggle_track();
+	return true;
+}
+
+bool Mui_world_map_window::run() {
+	if (view && view->step(SDL_GetTicks())) {
+		set_dirty();
+	}
+	return Mui_window::run();
+}
+
+bool Mui_world_map_window::pad_action(Pad_logic::Win_action a) {
+	using Win_action = Pad_logic::Win_action;
+	if (view && !has_overlay()) {
+		const TileRect& r = view->rect;
+		switch (a) {
+		case Win_action::scroll_up:
+		case Win_action::scroll_down:
+			view->pan(0, a == Win_action::scroll_up ? -1 : 1);
+			return true;
+		case Win_action::page_up:
+		case Win_action::page_down:
+			view->zoom_to(cam.zoom + (a == Win_action::page_down ? 1 : -1), r.x + r.w / 2, r.y + r.h / 2);
+			return true;
+		case Win_action::left:
+		case Win_action::right:
+			if (cam.zoom > 1) {
+				view->pan(a == Win_action::left ? -1 : 1, 0);
+				return true;
+			}
+			break;
+		default:
+			break;
+		}
+	}
+	return Mui_window::pad_action(a);
 }
 
 void Mui_world_map_window::select(int index) {
@@ -542,6 +1170,7 @@ void Mui_world_map_window::select(int index) {
 	if (auto* unpin = find("worldmap.unpin")) {
 		unpin->enabled = selected >= 0 && all[size_t(selected)].kind == Item::Kind::pin;
 	}
+	update_track_button();
 	set_dirty();
 }
 
@@ -567,6 +1196,28 @@ void Mui_world_map_window::build(Mui_box& body) {
 					+ std::to_string(counts[1]) + "   " + msg(0x11D5, "Pins") + " " + std::to_string(counts[2]),
 			Mui_font_role::small, Mui_colour::text_dim);
 	count->id = "worldmap.count";
+
+	// Filters: what the map and the list show (this window only).
+	struct Filter_def {
+		Filter      which;
+		const char* name;
+		std::string label;
+	};
+
+	const Filter_def defs[] = {
+			{Filter::quests, "quests", msg(0x11D4,             "Quests")},
+			{Filter::places, "places", msg(0x11D3,             "Places")},
+			{   Filter::poi,    "poi", msg(0x11EA, "Points of interest")},
+	};
+	for (const Filter_def& d : defs) {
+		auto* row = col->add<Mui_box>(Mui_box::Dir::horizontal, std::string("worldmap.filterrow.") + d.name);
+		row->gap  = 6;
+		row->add<Mui_toggle>(std::string("worldmap.filter.") + d.name, filters[int(d.which)], [this, which = d.which](bool on) {
+			set_filter(which, on);
+		});
+		auto* label    = row->add<Mui_label>(d.label, Mui_font_role::small, Mui_colour::text);
+		label->stretch = true;
+	}
 	if (all.empty()) {
 		auto* note = col->add<Mui_label>(
 				msg(0x11D8, "Unexplored land is hidden. Visit a place to see it here."), Mui_font_role::body, Mui_colour::text_dim,
@@ -574,6 +1225,8 @@ void Mui_world_map_window::build(Mui_box& body) {
 		note->id = "worldmap.empty";
 		return;
 	}
+	col->add<Map_panel>(*this);
+	col->add<Map_legend>(*this);
 	auto* list         = col->add<Mui_list>("worldmap.list", rows, selected);
 	list->visible_rows = 12;
 	list->help         = default_help();
@@ -586,10 +1239,11 @@ void Mui_world_map_window::build(Mui_box& body) {
 	list->paint_row = [this](Mui_painter& p, int i, const TileRect& r, bool sel) {
 		const Item& it   = all[size_t(i)];
 		const uint8 fill = sel ? p.col(Mui_colour::accent) : p.col(Mui_colour::panel);
-		const int   d    = std::max(4, p.px(9));
+		const int   d    = std::max(map_icon_min, std::min(map_icon_size(p), r.h));
 		const int   x    = r.x + p.px(6);
-		p.rounded_fill(
-				TileRect(x, r.y + (r.h - d) / 2, d, d), it.kind == Item::Kind::place ? p.px(2) : d / 2, p.col(item_colour(it)));
+		draw_map_icon(
+				p, it.icon, x + d / 2, it.icon == Map_icon::pin ? r.y + (r.h + d) / 2 : r.y + r.h / 2, d, item_colour(it),
+				Mui_colour::frame_dark, Mui_colour::text);
 		TileRect tr(x + d + p.px(8), r.y, std::max(1, r.w - d - p.px(20)), r.h);
 		p.text_in_idx(
 				it.label, tr, Mui_font_role::body, p.col(sel ? Mui_colour::text_on_accent : Mui_colour::text), fill,
@@ -611,6 +1265,23 @@ void Mui_world_map_window::build_footer(Mui_box& footer) {
     });
 	unpin->help    = msg(0x11DA, "Remove this pin?");
 	unpin->enabled = selected >= 0 && all[size_t(selected)].kind == Item::Kind::pin;
+	auto* centre = footer.add<Mui_button>("worldmap.centre", msg(0x11E6, "Centre on party"), Mui_button::Style::secondary, [this] {
+		post([this] {
+			centre_on_party();
+		});
+	});
+	centre->help = msg(0x11E6, "Centre on party");
+	const bool quest = selected >= 0 && !all[size_t(selected)].quest_id.empty();
+	auto*      track = footer.add<Mui_button>(
+            "worldmap.track",
+            quest && is_tracked(all[size_t(selected)]) ? msg(0x11E8, "Stop tracking") : msg(0x11E7, "Track on map"),
+            Mui_button::Style::secondary, [this] {
+                post([this] {
+                    toggle_track();
+                });
+            });
+	track->help    = msg(0x11E7, "Track on map");
+	track->enabled = quest;
 	add_standard_buttons(footer, Footer_kind::action);
 }
 
@@ -665,6 +1336,18 @@ bool Mui_world_map_window::key_down(SDL_Keycode chr, SDL_Keycode unicode) {
 		case SDLK_P:
 			post([this] {
 				ask_pin();
+			});
+			set_dirty();
+			return true;
+		case SDLK_C:
+			post([this] {
+				centre_on_party();
+			});
+			set_dirty();
+			return true;
+		case SDLK_T:
+			post([this] {
+				toggle_track();
 			});
 			set_dirty();
 			return true;
@@ -739,7 +1422,9 @@ namespace {
 		last          = sp == std::string::npos ? rest : rest.substr(sp + 1);
 	}
 
-	int last_result = 0;
+	int      last_result = 0;
+	unsigned paint_mark  = 0;
+	int      cam_mark[2] = {0, 0};
 }    // namespace
 
 bool Mui_world_map_window::run_command(const std::string& cmd, const std::string& rest, Mui_window* win) {
@@ -866,6 +1551,12 @@ bool Mui_world_map_window::run_command(const std::string& cmd, const std::string
 	} else if (cmd == "expect-worldmap-file") {
 		const bool got = U7exists(GAMEDAT_WORLDMAP);
 		report(got == (rest == "present"), got ? "present" : "absent");
+	} else if (cmd == "map-track") {
+		// map-track ID|none: follow a quest on the map (the store only; markers still follow the journal's rule).
+		wm.set_tracked(rest == "none" ? std::string() : rest);
+	} else if (cmd == "expect-map-tracked") {
+		const std::string got = wm.tracked().empty() ? std::string("none") : wm.tracked();
+		report(got == rest, got);
 	} else if (!mw) {
 		report(false, "no world map window");
 	} else if (cmd == "map-select") {
@@ -895,6 +1586,165 @@ bool Mui_world_map_window::run_command(const std::string& cmd, const std::string
 	} else if (cmd == "expect-map-terrain") {
 		// expect-map-terrain yes|no: a backdrop picture is loaded and, with nothing explored, still part visible.
 		report(mw->has_terrain() == (rest == "yes"), mw->has_terrain() ? "terrain" : "no terrain");
+	} else if (cmd == "expect-map-fog") {
+		// expect-map-fog clean|soft: no unexplored pixel carries a backdrop pixel (clean); and, for soft, some
+		// explored pixel next to the fog is between fog and land.
+		std::string got;
+		bool        ok = mw->fog_check(got);
+		if (rest == "soft") {
+			ok = ok && got.find("soft edge 0") == std::string::npos;
+		}
+		report(ok, got);
+	} else if (cmd == "expect-map-icon") {
+		// expect-map-icon LABEL town|dungeon|shrine|poi|giver|target|step|pin|place: the glyph a list row uses.
+		std::string name;
+		std::string want;
+		split_last(rest, name, want);
+		static const char* const names[]
+				= {"town", "dungeon", "shrine", "poi", "giver", "target", "step", "pin", "avatar", "place"};
+		std::string got = "not listed";
+		for (const Item& it : mw->items()) {
+			if (it.label.find(name) != std::string::npos) {
+				got = names[int(it.icon)];
+				break;
+			}
+		}
+		report(got == want, got);
+	} else if (cmd == "map-drag") {
+		// map-drag DX DY: press on empty map, move in steps, release (screen pixels).
+		int dx = 0;
+		int dy = 0;
+		args >> dx >> dy;
+		int x = 0;
+		int y = 0;
+		if (!mw->view || !mw->view->free_point(x, y)) {
+			report(false, "no empty spot on the map");
+		} else {
+			mw->view->on_mouse_down(x, y, 1);
+			for (int i = 1; i <= 4; i++) {
+				mw->view->on_mouse_move(x + dx * i / 4, y + dy * i / 4, true);
+			}
+			mw->view->on_mouse_up(x + dx, y + dy, 1, true);
+		}
+	} else if (cmd == "map-select-label") {
+		// map-select-label TEXT: choose the first listed row whose label has TEXT.
+		const auto& it = mw->items();
+		bool        ok = false;
+		for (size_t i = 0; !ok && i < it.size(); i++) {
+			if (it[i].label.find(rest) != std::string::npos) {
+				mw->select(int(i));
+				ok = true;
+			}
+		}
+		if (!ok) {
+			report(false, "not listed");
+		}
+	} else if (cmd == "map-cam-mark") {
+		cam_mark[0] = mw->cam.ox;
+		cam_mark[1] = mw->cam.oy;
+	} else if (cmd == "expect-map-cam-delta") {
+		// expect-map-cam-delta X Y: each of + - 0, the way the camera's target moved since map-cam-mark.
+		std::string wx;
+		std::string wy;
+		args >> wx >> wy;
+		auto sign = [](int d) {
+			return d > 0 ? "+" : d < 0 ? "-" : "0";
+		};
+		const std::string got = std::string(sign(mw->cam.ox - cam_mark[0])) + " " + sign(mw->cam.oy - cam_mark[1]);
+		report(got == wx + " " + wy, got);
+	} else if (cmd == "map-wheel") {
+		// map-wheel DY: one wheel step (positive zooms in) at the middle of the view.
+		const TileRect& r = mw->view_rect();
+		if (mw->view) {
+			mw->view->on_wheel(r.x + r.w / 2, r.y + r.h / 2, std::atoi(rest.c_str()));
+		}
+	} else if (cmd == "map-pan") {
+		int dx = 0;
+		int dy = 0;
+		args >> dx >> dy;
+		if (mw->view) {
+			mw->view->pan(dx, dy);
+		}
+	} else if (cmd == "map-centre") {
+		mw->centre_on_party();
+	} else if (cmd == "map-pad") {
+		// map-pad ACTION [unused]: a window pad action (SCROLL_UP, PAGE_DOWN, LEFT, SECONDARY...); "unused" expects
+		// the window to leave it.
+		std::string name;
+		std::string want;
+		args >> name >> want;
+		const auto a = Pad_logic::win_action_from_name(name);
+		report(a != Pad_logic::Win_action::none && mw->pad_action(a) == (want != "unused"), name);
+	} else if (cmd == "map-paint-mark") {
+		paint_mark = mw->paints();
+	} else if (cmd == "expect-map-paints") {
+		// expect-map-paints N|>N: window repaints since map-paint-mark.
+		const int got = int(mw->paints() - paint_mark);
+		report(count_ok(rest, got), std::to_string(got));
+	} else if (cmd == "expect-map-settled") {
+		report(mw->view && !mw->view->moving(), mw->view && mw->view->moving() ? "moving" : "settled");
+	} else if (cmd == "expect-map-centred") {
+		// expect-map-centred PX: the Avatar is within PX screen pixels of the middle of the view.
+		const int off = mw->view ? mw->view->avatar_offset() : -1;
+		report(off >= 0 && off <= std::atoi(rest.c_str()), std::to_string(off));
+	} else if (cmd == "expect-map-names") {
+		// expect-map-names N|>N: place names the last paint drew.
+		mw->force_paint();
+		report(count_ok(rest, mw->names_drawn), std::to_string(mw->names_drawn));
+	} else if (cmd == "expect-map-halos") {
+		// expect-map-halos N|>N: markers drawn with the tracking rings in the last paint.
+		mw->force_paint();
+		report(count_ok(rest, mw->halos_drawn), std::to_string(mw->halos_drawn));
+	} else if (cmd == "map-hover") {
+		// map-hover TEXT|none: the pointer goes over the first item whose label has TEXT (none: leaves the map).
+		int         at = -1;
+		int         sx = 0;
+		int         sy = 0;
+		const auto& it = mw->items();
+		for (size_t i = 0; rest != "none" && i < it.size() && at < 0; i++) {
+			if (it[i].label.find(rest) != std::string::npos) {
+				at = int(i);
+			}
+		}
+		if (rest == "none") {
+			mw->view->on_hover_move(-1, -1);
+		} else if (at < 0 || !mw->view->item_screen(at, sx, sy)) {
+			report(false, "not listed or off the view");
+		} else {
+			mw->view->on_hover_move(sx, sy);
+		}
+	} else if (cmd == "expect-map-panel") {
+		// expect-map-panel TEXT yes|no: a line of the panel contains TEXT.
+		std::string text;
+		std::string want;
+		split_last(rest, text, want);
+		std::string all_lines;
+		bool        found = false;
+		for (const std::string& l : mw->panel_lines()) {
+			all_lines += l + " | ";
+			found = found || (!text.empty() && l.find(text) != std::string::npos);
+		}
+		report(found == (want == "yes"), all_lines.empty() ? "empty" : all_lines);
+	} else if (cmd == "expect-map-legend") {
+		// expect-map-legend TEXT yes|no: the legend has an entry with TEXT.
+		std::string text;
+		std::string want;
+		split_last(rest, text, want);
+		std::string all_labels;
+		bool        found = false;
+		for (const auto& e : mw->legend()) {
+			all_labels += e.second + " | ";
+			found = found || e.second.find(text) != std::string::npos;
+		}
+		report(found == (want == "yes"), all_labels);
+	} else if (cmd == "expect-map-filter") {
+		// expect-map-filter quests|places|poi on|off
+		std::string which;
+		std::string want;
+		args >> which >> want;
+		const auto f   = which == "quests" ? Filter::quests : which == "places" ? Filter::places : Filter::poi;
+		const bool got = mw->filter_on(f);
+		report(got == (want == "on"), got ? "on" : "off");
 	} else if (cmd == "expect-map-view") {
 		// expect-map-view PCT: the map view takes at least PCT% of the window's height and 55% of its width.
 		int pct = 0;

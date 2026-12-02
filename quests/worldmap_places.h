@@ -45,12 +45,23 @@ struct Place_row {
 	int                               line = 0;
 };
 
+// What a named area is, for its icon. Absent or unknown in the file means place.
+enum class Place_kind {
+	place,
+	town,
+	dungeon,
+	shrine,
+	poi
+};
+// The kind named by 'word' (case-insensitive); place for anything else.
+Place_kind place_kind_from_word(std::string_view word);
 // A named area (a point of interest): shown once the Avatar has been inside.
 struct Region_row {
 	std::string name;
 	int         x0 = 0, y0 = 0, x1 = 0, y1 = 0;    // Tile rectangle, corners included.
 	int         cx = 0, cy = 0;                    // Centre, where the name is drawn.
 	std::string source;
+	Place_kind  kind = Place_kind::place;    // Optional last field of the row.
 	int         line = 0;
 };
 

@@ -111,6 +111,8 @@ libgumps_la_SOURCES = \
 	Mui_window.h \
 	Mui_world_map.cc \
 	Mui_world_map.h \
+	Mui_world_icons.cc \
+	Mui_world_icons.h \
 	Gump_ToggleButton.cc	\
 	Gump_ToggleButton.h	\
 	CombatStats_gump.cc	\

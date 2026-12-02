@@ -7,6 +7,7 @@
  */
 #include "quest_defs.h"
 #include "quest_state.h"
+#include "worldmap_art.h"
 #include "worldmap_places.h"
 #include "worldmap_store.h"
 
@@ -150,6 +151,36 @@ static void test_roundtrip() {
 	CHECK(h.empty());
 }
 
+static void test_track() {
+	World_store s;
+	CHECK(s.tracked_quest().empty() && s.empty());
+	// Nothing tracked: no "track" line, so a save is as it was before tracking existed.
+	s.visit_place("Fawn");
+	CHECK(s.to_text().find("track") == std::string::npos);
+	s.set_tracked("ledger");
+	CHECK(s.tracked_quest() == "ledger" && !s.empty());
+	const std::string a = s.to_text();
+	CHECK(a.size() > 6 && a.compare(a.size() - 13, 13, "track ledger\n") == 0);
+	World_store              r;
+	std::vector<std::string> errs;
+	r.read_text(a, &errs);
+	CHECK(errs.empty() && r.tracked_quest() == "ledger" && r.to_text() == a);
+	// Only a tracked quest: not empty, so it is saved.
+	World_store t;
+	t.set_tracked("a\nb ");
+	CHECK(t.tracked_quest() == "a b" && !t.empty());
+	t.set_tracked("");
+	CHECK(t.empty() && t.to_text() == "worldmap 1\n");
+	// A save without the line (older saves) reads as nothing tracked; reading replaces; a bare "track" is reported.
+	r.read_text("worldmap 1\nplace Fawn\n", &errs);
+	CHECK(r.tracked_quest().empty());
+	errs.clear();
+	r.read_text("worldmap 1\ntrack\n", &errs);
+	CHECK(errs.size() == 1 && r.tracked_quest().empty());
+	r.set_tracked("x");
+	r.clear();
+	CHECK(r.tracked_quest().empty() && r.empty());
+}
 static void test_fog() {
 	// 192x192 backdrop with no border: one pixel is one chunk.
 	std::vector<uint8_t> back(192 * 192, 7);
@@ -188,6 +219,124 @@ static void test_fog() {
 	CHECK(out.size() == 16);
 }
 
+// ---------------------------------------------------------------- art
+static Art_palette test_palette() {
+	// 6x6x6 colour cube in 0-215, greys after it.
+	Art_palette pal;
+	for (int i = 0; i < 216; i++) {
+		pal.rgb[i] = (uint32_t(i / 36 * 51) << 16) | (uint32_t(i / 6 % 6 * 51) << 8) | uint32_t(i % 6 * 51);
+	}
+	for (int i = 216; i < 224; i++) {
+		const uint32_t g = uint32_t((i - 216) * 36);
+		pal.rgb[i]       = (g << 16) | (g << 8) | g;
+	}
+	return pal;
+}
+
+static void test_art() {
+	const Art_palette pal = test_palette();
+	const int         n   = 192;
+	// A picture with a gradient (varied luminance) and a transparent corner pixel.
+	std::vector<uint8_t> pic(size_t(n) * n);
+	for (int y = 0; y < n; y++) {
+		for (int x = 0; x < n; x++) {
+			pic[size_t(y) * n + x] = uint8_t(216 + (x / 8 + y / 8) % 8);
+		}
+	}
+	pic[0] = 255;
+	std::vector<uint8_t> cl;
+	std::vector<uint8_t> en;
+	std::vector<uint8_t> mo;
+	std::vector<uint8_t> mo2;
+	grade_backdrop(pic.data(), n, n, pal, Art_style::classic, cl);
+	grade_backdrop(pic.data(), n, n, pal, Art_style::enhanced, en);
+	grade_backdrop(pic.data(), n, n, pal, Art_style::modern, mo);
+	grade_backdrop(pic.data(), n, n, pal, Art_style::modern, mo2);
+	CHECK(cl == pic);                           // Classic is the ungraded picture.
+	CHECK(en != cl && mo != cl && en != mo);    // The three look different.
+	CHECK(mo == mo2);                           // Deterministic.
+	CHECK(en[0] == 255 && mo[0] == 255);        // Transparent stays transparent.
+	CHECK(en.size() == pic.size() && mo.size() == pic.size());
+	// The graded pictures stay out of the cycling colours.
+	CHECK(std::all_of(mo.begin() + 1, mo.end(), [](uint8_t v) {
+		return v < Art_palette::usable;
+	}));
+	// Warm for Enhanced (more red than blue over the picture), cool for Modern (more blue than red).
+	long warm = 0;
+	long cool = 0;
+	for (size_t i = 1; i < pic.size(); i++) {
+		warm += long((pal.rgb[en[i]] >> 16) & 0xff) - long(pal.rgb[en[i]] & 0xff);
+		cool += long((pal.rgb[mo[i]] >> 16) & 0xff) - long(pal.rgb[mo[i]] & 0xff);
+	}
+	CHECK(warm > 0);
+	CHECK(cool < 0);
+	grade_backdrop(nullptr, n, n, pal, Art_style::modern, mo);
+	CHECK(mo.size() == size_t(n) * n);
+	// Fog: a disc of 21 chunks around (96, 96) is revealed.
+	World_store s;
+	s.reveal_disc(0, 96, 96, 20);
+	const int            ss      = 3;
+	const uint8_t        fog_idx = 200;
+	std::vector<uint8_t> other(pic.size());    // A different picture under the same mask.
+	for (size_t i = 0; i < other.size(); i++) {
+		other[i] = uint8_t(i % 7);
+	}
+	for (Art_style st : {Art_style::classic, Art_style::enhanced, Art_style::modern}) {
+		std::vector<uint8_t> a;
+		std::vector<uint8_t> b;
+		std::vector<uint8_t> a2;
+		std::vector<uint8_t> graded;
+		std::vector<uint8_t> graded_other;
+		grade_backdrop(pic.data(), n, n, pal, st, graded);
+		grade_backdrop(other.data(), n, n, pal, st, graded_other);
+		compose_fog_soft(graded.data(), n, n, 0, s, 0, st, pal, fog_idx, ss, a);
+		compose_fog_soft(graded.data(), n, n, 0, s, 0, st, pal, fog_idx, ss, a2);
+		compose_fog_soft(graded_other.data(), n, n, 0, s, 0, st, pal, fog_idx, ss, b);
+		CHECK(a.size() == size_t(n * ss) * size_t(n * ss));
+		CHECK(a == a2);    // Deterministic.
+		// Unexplored pixels never carry a backdrop pixel: the picture under them does not change them.
+		int unexplored = 0;
+		int differ     = 0;
+		int soft       = 0;
+		for (int y = 0; y < n * ss; y++) {
+			for (int x = 0; x < n * ss; x++) {
+				const int  cx  = x / ss;
+				const int  cy  = y / ss;
+				const bool lit = s.revealed(0, cx, cy);
+				if (!lit) {
+					unexplored++;
+					differ += a[size_t(y) * n * ss + x] != b[size_t(y) * n * ss + x] ? 1 : 0;
+					if (st == Art_style::classic) {
+						differ += a[size_t(y) * n * ss + x] != fog_idx ? 1 : 0;
+					}
+				}
+			}
+		}
+		CHECK(unexplored > 0 && differ == 0);
+		// The deep interior is the graded picture, the edge has pixels that are neither land nor fog.
+		CHECK(a[size_t(96 * ss + 1) * n * ss + 96 * ss + 1] == graded[size_t(96) * n + 96]);
+		for (int x = 0; x < n * ss; x++) {
+			const int  cx   = x / ss;
+			const int  y    = 96 * ss;
+			const bool edge = s.revealed(0, cx, 96) && (!s.revealed(0, cx - 1, 96) || !s.revealed(0, cx + 1, 96));
+			if (edge && a[size_t(y) * n * ss + x] != graded[size_t(96) * n + cx]) {
+				soft++;
+			}
+		}
+		CHECK(soft > 0);
+	}
+	// Nothing revealed: all fog and no backdrop; a null picture and a degenerate size do not crash.
+	World_store          none;
+	std::vector<uint8_t> out;
+	compose_fog_soft(pic.data(), n, n, 0, none, 0, Art_style::classic, pal, fog_idx, ss, out);
+	CHECK(std::all_of(out.begin(), out.end(), [](uint8_t v) {
+		return v == fog_idx;
+	}));
+	compose_fog_soft(nullptr, n, n, 0, s, 0, Art_style::modern, pal, fog_idx, ss, out);
+	CHECK(out.size() == size_t(n * ss) * size_t(n * ss));
+	compose_fog_soft(pic.data(), 4, 4, 2, s, 0, Art_style::modern, pal, fog_idx, ss, out);
+	CHECK(out.size() == 16u * 9u);
+}
 // ---------------------------------------------------------------- places
 
 static std::string slurp(const std::string& path) {
@@ -246,8 +395,8 @@ static void test_places() {
 	const int n = places.parse_text(slurp(src_dir() + "/mui/quest_places.txt"), "quest_places.txt", errs);
 	CHECK(errs.size() == 1);    // The deliberately malformed line.
 	CHECK(!errs.empty() && errs[0].find("quest_places.txt:14:") == 0);
-	CHECK(n == 10 + 2 + 1);
-	CHECK(places.rows().size() == 10 && places.regions().size() == 2 && places.unplaced().size() == 1);
+	CHECK(n == 10 + 6 + 1);
+	CHECK(places.rows().size() == 10 && places.regions().size() == 6 && places.unplaced().size() == 1);
 	CHECK(places.rows()[3].stage == Place_stage::step && places.rows()[3].step_no == 2);
 	CHECK(places.rows()[5].hide_when != nullptr && places.rows()[0].hide_when == nullptr);
 	CHECK(places.unplaced()[0].quest == "oar");
@@ -309,6 +458,13 @@ static void test_regions() {
 	r = p.region_at(0, 1022, 1770);
 	CHECK(r && r->name == "Fawn");
 	CHECK(p.find_region("Fawn") == r && p.find_region("Nowhere") == nullptr);
+	// Kinds: absent or unknown means place; known words, in any case, give their kind.
+	CHECK(p.find_region("Moonshade")->kind == Place_kind::place);
+	CHECK(p.find_region("Fawn")->kind == Place_kind::town);
+	CHECK(p.find_region("Skullcrusher Mine")->kind == Place_kind::dungeon);
+	CHECK(p.find_region("Temple Rock")->kind == Place_kind::shrine);
+	CHECK(p.find_region("Hidden Spring")->kind == Place_kind::poi);
+	CHECK(p.find_region("Odd Place")->kind == Place_kind::place);
 	World_places q;    // Reversed corners are put in order.
 	q.parse_text("region Back | 20 | 40 | 10 | 30 | 15 | 35 | x\n", "t", errs);
 	CHECK(q.region_at(0, 15, 35) != nullptr);
@@ -345,7 +501,9 @@ int main(int argc, char** argv) {
 	test_rect();
 	test_places_pins();
 	test_roundtrip();
+	test_track();
 	test_fog();
+	test_art();
 	test_places();
 	test_regions();
 	test_real_lines();

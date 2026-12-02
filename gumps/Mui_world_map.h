@@ -15,8 +15,10 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #ifndef MUI_WORLD_MAP_H
 #define MUI_WORLD_MAP_H
 #include "Mui_window.h"
+#include "Mui_world_icons.h"
 
 #include <string>
+#include <utility>
 #include <vector>
 class World_map_view;
 
@@ -25,7 +27,9 @@ class World_map_view;
  *  the unexplored land fogged, the places the Avatar has visited, the quest
  *  markers the journal's rule allows, the player's pins and the Avatar. A
  *  list at the side names everything drawn. All data comes from World_map
- *  (worldmap.h); the window keeps no game state of its own.
+ *  (worldmap.h); the window keeps no game state of its own. The side column
+ *  has filters, a hover panel, a legend and the list. The view moves to its
+ *  target in about 160 ms and then stops painting.
  */
 class Mui_world_map_window : public Mui_window {
 public:
@@ -38,16 +42,24 @@ public:
 		};
 		Kind        kind = Kind::place;
 		std::string label;    // As listed.
+		std::string name;     // The place, quest row or pin on its own (a quest row's label has the quest title in front).
 		std::string role;     // Quest rows: giver, target, step, region.
+		std::string quest_id;       // Quest rows: the quest.
+		std::string quest_title;    // Quest rows: its title.
+		int         span = 0;       // Places: the larger side of the region in tiles (when its name is drawn).
 		int         tx = 0, ty = 0;
 		int         pin_index = -1;       // Pins: index in World_store::pins().
 		bool        area      = false;    // A quest row placed at a region centre.
+		Map_icon    icon      = Map_icon::place;    // Its glyph.
 	};
 
 	Mui_world_map_window();
 	~Mui_world_map_window() override;
 	bool key_down(SDL_Keycode chr, SDL_Keycode unicode) override;
+	bool run() override;
+	bool pad_action(Pad_logic::Win_action a) override;
 
+	// The items shown (after the filters).
 	const std::vector<Item>& items() const {
 		return all;
 	}
@@ -57,6 +69,43 @@ public:
 	}
 
 	void select(int index);
+
+	// Side column. Filters are local to the window (default on).
+	enum class Filter {
+		quests,
+		places,
+		poi
+	};
+
+	bool filter_on(Filter f) const {
+		return filters[int(f)];
+	}
+
+	void set_filter(Filter f, bool on);
+	// The item the panel describes: the one under the pointer, else the selected one (-1 = none).
+	int                      panel_index() const;
+	std::vector<std::string> panel_lines() const;
+	// Glyph and label of every kind shown now (the Avatar always).
+	std::vector<std::pair<Map_icon, std::string>> legend() const;
+	std::string                                   kind_label(Map_icon icon) const;
+	void                                          set_hover(int index);
+	bool                                          is_tracked(const Item& it) const;
+	// Follow the selected quest row on the map, or stop if it already is followed.
+	void toggle_track();
+	// Centre the view on the Avatar (zooming to 2 from the whole-island view).
+	void centre_on_party();
+
+	void note_paint() {
+		paint_count++;
+	}
+
+	unsigned paints() const {
+		return paint_count;
+	}
+
+	// Counted by the last paint, for the self-test.
+	int names_drawn = 0;
+	int halos_drawn = 0;
 
 	// The view: zoom 1 shows the whole island; more zooms in. ox, oy is the top left in picture pixels.
 	struct Camera {
@@ -69,6 +118,8 @@ public:
 	// For the self-test: the map view's rectangle, and whether a terrain picture is loaded.
 	const TileRect& view_rect() const;
 	bool            has_terrain() const;
+	// Self-test: the composed fog image (soft, 3x) and the picture size; see run_command "expect-map-fog".
+	bool fog_check(std::string& got);
 
 	// The map being shown and its picture (8-bit, cheat map layout).
 	int map_num() const {
@@ -83,19 +134,26 @@ protected:
 	void        build_footer(Mui_box& footer) override;
 	std::string default_help() const override;
 	void        preferred_size(float& w, float& h) const override;
+	bool        on_pad_secondary() override;
+	bool        on_pad_tertiary() override;
 
 	bool fills_display() const override {
 		return true;
 	}
 
 private:
-	std::vector<Item> all;
-	int               selected = -1;
+	std::vector<Item> everything;    // Every item the rules allow.
+	std::vector<Item> all;           // After the filters.
+	bool              filters[3]  = {true, true, true};
+	int               hovered     = -1;
+	unsigned          paint_count = 0;
+	int               selected    = -1;
 	int               mapnum   = 0;
 	World_map_view*   view     = nullptr;
 	void              load_items();
 	void              ask_pin();
 	void              ask_remove();
 	void              refresh(const std::string& focus_id);
+	void              update_track_button();
 };
 #endif

@@ -401,6 +401,9 @@
     <ClCompile Include="..\..\quests\worldmap_store.cc">
       <Filter>quests</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\quests\worldmap_art.cc">
+      <Filter>quests</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\quests\quest_expr.cc">
       <Filter>quests</Filter>
     </ClCompile>
@@ -920,6 +923,9 @@
     <ClCompile Include="..\..\gumps\Mui_world_map.cc">
       <Filter>gumps</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\gumps\Mui_world_icons.cc">
+      <Filter>gumps</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\gumps\Mui_keys_editor.cc">
       <Filter>gumps</Filter>
     </ClCompile>
@@ -1229,6 +1235,9 @@
       <Filter>quests</Filter>
     </ClInclude>
     <ClInclude Include="..\..\quests\worldmap_store.h">
+      <Filter>quests</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\quests\worldmap_art.h">
       <Filter>quests</Filter>
     </ClInclude>
     <ClInclude Include="..\..\quests\quest_expr.h">
@@ -1865,6 +1874,9 @@
       <Filter>gumps</Filter>
     </ClInclude>
     <ClInclude Include="..\..\gumps\Mui_world_map.h">
+      <Filter>gumps</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\gumps\Mui_world_icons.h">
       <Filter>gumps</Filter>
     </ClInclude>
     <ClInclude Include="..\..\gumps\Mui_keys_editor.h">

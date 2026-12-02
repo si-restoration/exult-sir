@@ -31,8 +31,8 @@ on hover and selects it on click; Esc, the X or the key action close it.
 
 | File | Who writes it | Format |
 | --- | --- | --- |
-| `<PATCH>/quest_places.txt` | the mod (`mod/serpent_restored/src/quest_places.txt`, branch `content/quest-data`) | documented at the top of that file: place rows `QUEST \| STAGE \| ROLE \| X \| Y \| Z \| MAP \| FIX \| LABEL \| SOURCE [\| HIDE_WHEN]`, `region NAME \| X0 \| Y0 \| X1 \| Y1 \| CX \| CY \| SOURCE`, `unplaced QUEST \| WHAT \| WHY`. A bad line is reported on stderr as `quest_places.txt:LINE: message` and skipped. Missing file: no markers and no places, fog and pins still work. |
-| `<GAMEDAT>/worldmap.dat` | the engine, in the save | text: `worldmap 1`, then `map N <hex>` (the 192x192 bit grid, 4608 bytes as 9216 hex digits, only for maps with something revealed), `place NAME`, `pin MAP TX TY LABEL`. Unknown lines are reported and skipped. |
+| `<PATCH>/quest_places.txt` | the mod (`mod/serpent_restored/src/quest_places.txt`, branch `content/quest-data`) | documented at the top of that file: place rows `QUEST \| STAGE \| ROLE \| X \| Y \| Z \| MAP \| FIX \| LABEL \| SOURCE [\| HIDE_WHEN]`, `region NAME \| X0 \| Y0 \| X1 \| Y1 \| CX \| CY \| SOURCE [\| KIND]`, `unplaced QUEST \| WHAT \| WHY`. A bad line is reported on stderr as `quest_places.txt:LINE: message` and skipped. Missing file: no markers and no places, fog and pins still work. |
+| `<GAMEDAT>/worldmap.dat` | the engine, in the save | text: `worldmap 1`, then `map N <hex>` (the 192x192 bit grid, 4608 bytes as 9216 hex digits, only for maps with something revealed), `place NAME`, `pin MAP TX TY LABEL`, and `track QUEST_ID` (last line, only while a quest is tracked). Unknown lines are reported and skipped. |
 
 The save carries `worldmap.dat` only when the world map is on and something was explored. There is no placeholder
 entry, so a save made with the map off has exactly the entries a stock save has
@@ -49,7 +49,7 @@ with 0 errors: `quests/worldmap_test --file .../quest_places.txt` reports 102 pl
 | `config/video/worldmap/quest_markers` | `yes` | Quest markers on the map. |
 
 Both are rows of Options (group World map). Key actions `WORLD_MAP` (0x11D0) and `WORLD_MAP_PIN` (0x11D1), unbound.
-Strings 0x11D0-0x11E5 of `data/exultmsg.txt`, registry section 18 (block 0x11D0-0x11EF).
+Strings 0x11D0-0x11EB of `data/exultmsg.txt`, registry section 18 (block 0x11D0-0x11EF; 0x11EC-0x11EF free). Batch 9 adds 0x11E6 Centre on party, 0x11E7 Track on map, 0x11E8 Stop tracking, 0x11E9 Tracked on map, 0x11EA Points of interest, 0x11EB the legend labels split at `|` in icon order; 0x11DF is the help line. No new config key.
 
 ## Intrinsics
 
@@ -68,6 +68,41 @@ UI_world_map_reveal_area(0, 858, 1533, 1187, 2007);
 UI_world_map_reveal_marks();
 ```
 
+## Art, icons and interaction (batch 9, the Skyrim / RDR2 / Witcher 3 pass)
+
+- **Art per style** (`quests/worldmap_art.*`, no SDL). Modern grades the cheat-map picture to a cool blue-grey ramp
+  with relief and fogs to pale mist with cloud noise. Enhanced grades it to a brown and gold parchment ramp with paper
+  grain and fogs to blank parchment. Classic shows the stock picture ungraded with a plain fog. The graded picture is
+  cached per game, map and style. Ramps: Modern 0f1b28-2f4a62-7896ae-dbe8f1, Enhanced 2e1f0f-6e4f26-b8924f-efdcaa.
+- **Soft fog.** `compose_fog_soft()` blurs the chunk mask (two 3x3 boxes), upsamples 3x and dithers with a Bayer
+  matrix, so the edge is soft inside explored chunks. Unexplored chunks never show a backdrop pixel, in any style
+  (the spoiler rule; `expect-map-fog clean`). The checkerboard veil is gone from the window; `compose_fog` stays in
+  the store for its tests.
+- **Icons** (`gumps/Mui_world_icons.*`): town, dungeon, shrine, point of interest, quest giver, quest target, quest
+  step, pin, place and the Avatar arrow (facing from `get_dir_facing()`, 4 directions). Two-tone with an outline, at
+  least 12 px. The list rows and the legend use the same glyphs. A patch `gumps.vga` may replace them: shape 256
+  (`gumps/worldmap_icons`), frames 0-9 in `Map_icon` order. A patch without that shape is ignored.
+- **Region kind.** Optional last field of a `region` row: `town`, `dungeon`, `shrine`, `poi`. Absent or unknown means
+  a plain place, no error.
+- **Legend and filters.** The side column has Quests, Places and Points of interest toggles (window-local, all on),
+  a legend (glyph and kind label for the kinds in the list, plus You, never names) and a panel naming the hovered,
+  else selected, item (name, kind, quest title and role). Filters hide map items and list rows; pins always show. On
+  a short window the column drops the legend, then the panel, then the filters; the list keeps 110 reference px.
+- **Names by zoom.** A visited place is named when the zoom passes a threshold taken from its rectangle's larger
+  side: 300, 150 and 80 tiles show from zoom 1, 2 and 3, every smaller place from zoom 4. The selected or hovered
+  place is always named. Unvisited places never are.
+- **Camera.** Zoom and pan ease over 160 ms (ease-out cubic) toward the target, then the window stops repainting.
+  Left-drag pans on empty map (pressing a marker selects it). The wheel zooms one level about the cursor; `Z` still
+  cycles 1, 2, 4, 8; `+`/`-` zoom. `C`, the Centre on party button and the pad X centre on the Avatar (zoom 2 if at 1).
+- **Pad.** The stick pans vertically, page up/down zoom out/in, left/right pan when zoomed, X centres, Y tracks the
+  selected quest row.
+- **Tracking.** `T`, the Track on map button, or the journal's Track on map button (only while the map is on) tracks
+  the selected quest. Its showing markers get a double ring and the panel says "Tracked on map". A tracked quest with
+  no marker showing highlights nothing and leaks no position. Saved as the `track` line of `worldmap.dat`. Map off: no
+  journal button, nothing tracked.
+- **Spoilers.** Markers follow the journal's rules only; names only for visited places; the legend and panel never
+  list an unknown quest or an unvisited place; the fog hides the backdrop of unexplored chunks.
+
 ## Design
 
 - **Built on what Exult has** (rule 13): the cheat map's picture and mapping, chunks as fog cells, the quest engine
@@ -84,19 +119,31 @@ UI_world_map_reveal_marks();
 
 ## Assumed, James to confirm
 
+
 Sight radius 2 chunks; free pins only; markers for known, started and step rows, none for completed or failed;
 markers above fog; both games (Black Gate gets fog and pins, no markers without a file); default off; the Classic
 style uses the Modern theme.
+Batch 9: the style ramps and fog looks above; icon shapes and the 14 reference px size; the Avatar arrow with 4
+facings; patch override by shape 256 with no `add_shape` line; camera ease 160 ms; drag only on empty map; wheel steps
+one level; centre zooms to 2 when at 1; pins never filtered; the POI filter covers places of kind poi; name thresholds
+300/150/80 tiles; the hovered or selected place is always named; the legend lists the kinds in the filtered list plus
+You; tracking is a double warning-colour ring; the side column drops parts on short windows; `T` tracks in the
+journal; the track toggle on a non-quest row does nothing.
 
 ## Timings and checks
 
-The UI budget (first paint, repaints while held) and the sanitisers are measured at integration for the batch
-(tier c). Tier a and b results are in the branch's commit messages. Hook cost per chunk change: a 21-cell bit set and
+The full UI budget and the sanitisers are measured at integration for the batch (tier c). A batch 9 spot check at
+1720x720, headless, load average about 6 (not under the bench lock): first paint 15.0 ms Modern and 15.7 ms Enhanced
+(whole pass; 4.8 and 2.6 ms of it the UI paint, which includes building the art once), 0 repaints while held (244
+frames), 11 repaints for 11 key presses at 8.3-8.6 ms (UI paint 0.6-0.8 ms). Budget: 40 ms first paint, 0 held. Tier a and b results are in the branch's commit messages. Hook cost per chunk change: a 21-cell bit set and
 a test against the region rectangles.
 
 ## Known limits
 
-- Fog is chunk-sized; one picture per map; the map picture is small (196x196) and drawn scaled.
+- Fog is chunk-sized (softened at the edge); one picture per map; the map picture is small (196x196) and drawn scaled.
+- At 320x200 the map is a thin strip and the side column keeps only the list.
+- The SI day palette has few blue-greys, so Modern land grades near grey.
+- Tracking rings overlap where a quest has several close markers.
 - Places and markers are map 0 only for Serpent Isle's data; pins work on any map.
 - Live windows: the map opens modal on this base. When `feature/live-windows` is merged, `Mui::open_world_map` gets
   the same non-modal branch the journal has there.
@@ -104,5 +151,4 @@ a test against the region rectangles.
 
 ## What's next
 
-The minimap reads the same store; zoom and pan if the picture proves too small; markers for other maps when the
-data has them.
+The minimap reads the same store; markers for other maps when the data has them; a layout for 320x200.

@@ -2053,7 +2053,7 @@
 0x11DC:Too many pins
 0x11DD:The world map is off. Turn it on in Options.
 0x11DE:Pinned: %1
-0x11DF:Up/Down: choose   +/-: zoom   Left/Right: pan   P: pin   Esc: close
+0x11DF:Drag: pan   Wheel, +/-: zoom   C: centre   T: track quest   P: pin   Esc: close
 0x11E0:World map
 0x11E1:World map
 0x11E2:A full-screen map of the land the Avatar has explored, with visited places, known quests and your pins. Off: the map key and the shortcut bar's map button do what they always did.
@@ -2067,3 +2067,9 @@
 0xF36:Dexterity
 0xF37:Intelligence
 0xF38:Combat
+0x11E6:Centre on party
+0x11E7:Track on map
+0x11E8:Stop tracking
+0x11E9:Tracked on map
+0x11EA:Points of interest
+0x11EB:Town|Dungeon|Shrine|Point of interest|Quest giver|Quest target|Quest step|Pin|You|Place

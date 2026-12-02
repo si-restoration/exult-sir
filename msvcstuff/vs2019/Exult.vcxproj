@@ -406,6 +406,7 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClCompile Include="..\..\quests\quest_defs.cc" />
     <ClCompile Include="..\..\quests\worldmap_places.cc" />
     <ClCompile Include="..\..\quests\worldmap_store.cc" />
+    <ClCompile Include="..\..\quests\worldmap_art.cc" />
     <ClCompile Include="..\..\quests\quest_expr.cc" />
     <ClCompile Include="..\..\quests\quest_hints.cc" />
     <ClCompile Include="..\..\quests\quest_state.cc" />
@@ -510,6 +511,7 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClCompile Include="..\..\gumps\Mui_paperdoll.cc" />
     <ClCompile Include="..\..\gumps\Mui_quest_journal.cc" />
     <ClCompile Include="..\..\gumps\Mui_world_map.cc" />
+    <ClCompile Include="..\..\gumps\Mui_world_icons.cc" />
     <ClCompile Include="..\..\gumps\Mui_keys_editor.cc" />
     <ClCompile Include="..\..\gumps\Mui_keys_model.cc" />
     <ClCompile Include="..\..\gumps\Mui_options.cc" />
@@ -696,6 +698,7 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClInclude Include="..\..\quests\quest_defs.h" />
     <ClInclude Include="..\..\quests\worldmap_places.h" />
     <ClInclude Include="..\..\quests\worldmap_store.h" />
+    <ClInclude Include="..\..\quests\worldmap_art.h" />
     <ClInclude Include="..\..\quests\quest_expr.h" />
     <ClInclude Include="..\..\quests\quest_hints.h" />
     <ClInclude Include="..\..\quests\quest_state.h" />
@@ -807,6 +810,7 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClInclude Include="..\..\gumps\Mui_paperdoll.h" />
     <ClInclude Include="..\..\gumps\Mui_quest_journal.h" />
     <ClInclude Include="..\..\gumps\Mui_world_map.h" />
+    <ClInclude Include="..\..\gumps\Mui_world_icons.h" />
     <ClInclude Include="..\..\gumps\Mui_keys_editor.h" />
     <ClInclude Include="..\..\gumps\Mui_keys_model.h" />
     <ClInclude Include="..\..\gumps\Mui_options.h" />
