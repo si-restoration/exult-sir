@@ -1,0 +1,209 @@
+# Batch 10 combined check: batch9-combined's flow on the batch 10 map and paperdoll. The world map (the illustrated
+# overworld picture, 4xBR in Enhanced and Modern) and the themed paperdoll over live windows, both from the floating
+# shortcut bar's buttons, at 80% Menu opacity, Tab focus walk and pad walk, in all three styles (Classic, Enhanced,
+# Modern), first paint within 40 ms on the later openings, and the Reveal whole map cheat over a live window.
+# Run with tools/mui/tests/run.sh.
+# mod: uicq
+# timeout: 400
+display 1280 800
+pause-world on
+pad attach
+wait 1500
+inv-gump free-avatar
+inv-party 1
+inv-clear 0
+inv-new sword 599 0 1 npc:0
+inv-new helm 541 0 1 npc:0
+set-config config/gameplay/quest_journal_show_all yes
+set-config config/gameplay/menu_scale none
+set-config config/gameplay/menu_opacity 80
+set-config config/gameplay/paperdoll/style themed
+worldmap on
+map-reveal-place Fawn
+shortbar game si
+shortbar stock on
+set-config config/shortcutbar/si/custom yes
+set-config config/shortcutbar/si/quick no
+set-config config/shortcutbar/si/place own
+set-config config/shortcutbar/si/edge top
+set-config config/shortcutbar/si/snap yes
+set-config config/shortcutbar/si/mode floating
+pause-gumps off
+shortbar clear-all
+shortbar dock top
+# ===== modern
+style modern
+wait 300
+inv-gump open
+wait 300
+open quests
+wait 300
+expect-live-windows 1
+open worldmap
+wait 300
+expect-window open
+expect-title World map
+expect-opacity 80
+expect-focus-walk
+expect-pad-walk
+expect-map-picture 804 800 illustrated
+shot ${SHOTS}/after/b10-modern-map-over-live.png
+close
+wait 300
+expect-live-windows 1
+close
+wait 300
+inv-gump close
+wait 300
+shortbar click map
+wait 300
+expect-window open
+expect-title World map
+expect-opacity 80
+expect-map-paint-ms 40
+expect-focus-walk
+close
+wait 300
+shortbar click inventory
+wait 400
+inv-pd expect-themed npc:0 yes
+inv-pd expect-skin-opacity npc:0 80
+inv-pd expect-focus-walk npc:0
+inv-pd focus npc:0 spot0
+inv-pd pad npc:0 down
+inv-pd pad npc:0 right
+shot ${SHOTS}/after/b10-modern-paperdoll-from-bar.png
+shortbar click map
+wait 300
+expect-window open
+expect-title World map
+expect-focus-walk
+close
+wait 300
+inv-gump close-classic npc:0
+wait 300
+# ---- Reveal whole map over a live window (Modern)
+style modern
+wait 300
+inv-gump open
+wait 300
+expect-map-place Moonshade unvisited
+open cheats
+wait 400
+tab world
+wait 300
+click cheats.revealmap
+wait 300
+close
+wait 300
+open worldmap
+wait 400
+expect-map-fog clean
+expect-map-place Moonshade visited
+expect-map-paint-ms 40
+shot ${SHOTS}/after/b10-modern-revealall-over-live.png
+close
+wait 300
+open cheats
+wait 400
+tab world
+wait 300
+click cheats.revealmap
+wait 300
+close
+wait 300
+expect-map-place Moonshade unvisited
+expect-map-place Fawn visited
+inv-gump close
+wait 300
+# ===== enhanced
+style ultima
+wait 300
+inv-gump open
+wait 300
+open quests
+wait 300
+expect-live-windows 1
+open worldmap
+wait 300
+expect-window open
+expect-title World map
+expect-opacity 80
+expect-focus-walk
+expect-pad-walk
+expect-map-picture 804 800 illustrated
+shot ${SHOTS}/after/b10-enhanced-map-over-live.png
+close
+wait 300
+expect-live-windows 1
+close
+wait 300
+inv-gump close
+wait 300
+shortbar click map
+wait 300
+expect-window open
+expect-title World map
+expect-opacity 80
+expect-map-paint-ms 40
+expect-focus-walk
+close
+wait 300
+shortbar click inventory
+wait 400
+inv-pd expect-themed npc:0 yes
+inv-pd expect-skin-opacity npc:0 80
+inv-pd expect-focus-walk npc:0
+inv-pd focus npc:0 spot0
+inv-pd pad npc:0 down
+inv-pd pad npc:0 right
+shot ${SHOTS}/after/b10-enhanced-paperdoll-from-bar.png
+shortbar click map
+wait 300
+expect-window open
+expect-title World map
+expect-focus-walk
+close
+wait 300
+inv-gump close-classic npc:0
+wait 300
+# ===== classic (the stock paperdoll; the map opens in the Modern theme with the picture as stored, 201x200)
+style none
+wait 300
+inv-gump open
+wait 300
+open worldmap
+wait 300
+expect-window open
+expect-title World map
+expect-focus-walk
+expect-pad-walk
+expect-map-picture 201 200 illustrated
+shot ${SHOTS}/after/b10-classic-map-over-live.png
+close
+wait 300
+inv-gump close
+wait 300
+shortbar click map
+wait 300
+expect-window open
+expect-title World map
+expect-focus-walk
+close
+wait 300
+shortbar click inventory
+wait 400
+inv-pd expect-themed npc:0 no
+inv-gump close-classic npc:0
+wait 300
+set-config config/gameplay/quest_journal_show_all none
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/paperdoll/style none
+set-config config/shortcutbar/si/custom none
+set-config config/shortcutbar/si/mode none
+set-config config/shortcutbar/si/edge none
+set-config config/shortcutbar/si/snap none
+set-config config/shortcutbar/si/place none
+worldmap off
+style none
+quit
