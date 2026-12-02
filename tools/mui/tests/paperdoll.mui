@@ -43,12 +43,12 @@ inv-pd open npc:0
 wait 400
 inv-pd expect-themed npc:0 no
 inv-gump close-classic npc:0
-# ===== Enhanced, two ring slots: 17 tiles, no ring tiles
+# ===== Enhanced, two ring slots: 16 tiles (the two back spots share one), no ring tiles
 style ultima
 inv-pd open npc:0
 wait 400
 inv-pd expect-themed npc:0 yes
-inv-pd expect-tiles npc:0 17 0
+inv-pd expect-tiles npc:0 16 0
 inv-pd expect-tile npc:0 spot3 sword
 inv-pd expect-tile npc:0 spot0 helm
 inv-pd expect-tile npc:0 spot2 empty
@@ -71,7 +71,7 @@ style modern
 inv-pd slots 4
 inv-pd open npc:0
 wait 400
-inv-pd expect-tiles npc:0 19 2
+inv-pd expect-tiles npc:0 18 2
 inv-pd expect-tile npc:0 ring0 empty
 inv-pd drop-tile r5 npc:0 ring0
 inv-pd drop-tile r6 npc:0 ring1
