@@ -68,7 +68,12 @@ namespace {
 	}
 
 	Shape_frame* patch_frame(Map_icon icon) {
-		// The shape is in no stock gumps.vga; only a patch gumps.vga carries it.
+		// The shape is in no stock gumps.vga; only a patch gumps.vga carries it. Vga_file does not check the shape
+		// number, so look only when the file has that many shapes.
+		Shape_manager* sm = Shape_manager::get_instance();
+		if (!sm || sm->get_file(SF_GUMPS_VGA).get_num_shapes() <= map_icon_shape) {
+			return nullptr;
+		}
 		return ShapeID(map_icon_shape, int(icon), SF_GUMPS_VGA).get_shape();
 	}
 }    // namespace
