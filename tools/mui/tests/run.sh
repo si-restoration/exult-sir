@@ -91,6 +91,10 @@ fi
 FAILED=0
 run_one() {	# script mod
 	cp "$RUN/exult.cfg" "$RUN/exult.run.cfg"
+	# gamedat keeps story flags and revealed hints from the last run and a new game does not clear them
+	# (a second run of hints.mui in one RUN folder failed 35 checks): start every script from an empty one.
+	rm -rf "$RUN/gamedat"
+	mkdir -p "$RUN/gamedat"
 	echo "== $1 ${STYLE:+($STYLE $SIZE)}"
 	# A long script may say "# timeout: SECONDS" (the default is 120).
 	LIMIT=$(sed -n 's/^# timeout: *\([0-9]*\).*/\1/p' "$1" | head -1)
