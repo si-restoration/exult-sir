@@ -1,0 +1,318 @@
+# mod: uic
+# timeout: 900
+# The doll is static (James, 2 Dec, playtest 2): taking off the weapon and the shield changes neither its size
+# multiple nor its place on the plate, for the Avatar, Iolo, Shamino and Dupre in their start kit. Shots go to
+# ${SHOTS}/after/paperdoll-static-<size>-<npc>-{with,without}.png.
+display 1280 800
+wait 1500
+pause-world on
+inv-gump free-avatar
+inv-party 1 2 3
+inv-gather 1 2 3
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/paperdoll/style themed
+style ultima
+display 960 600
+wait 300
+inv-pd open npc:0
+wait 300
+inv-pd note-doll npc:0
+shot ${SHOTS}/after/paperdoll-static-960x600-0-with.png
+inv-pd unready-hands npc:0
+wait 300
+shot ${SHOTS}/after/paperdoll-static-960x600-0-without.png
+inv-pd expect-doll-same npc:0
+inv-gump close-classic npc:0
+inv-pd open npc:1
+wait 300
+inv-pd note-doll npc:1
+shot ${SHOTS}/after/paperdoll-static-960x600-1-with.png
+inv-pd unready-hands npc:1
+wait 300
+shot ${SHOTS}/after/paperdoll-static-960x600-1-without.png
+inv-pd expect-doll-same npc:1
+inv-gump close-classic npc:1
+inv-pd open npc:2
+wait 300
+inv-pd note-doll npc:2
+shot ${SHOTS}/after/paperdoll-static-960x600-2-with.png
+inv-pd unready-hands npc:2
+wait 300
+shot ${SHOTS}/after/paperdoll-static-960x600-2-without.png
+inv-pd expect-doll-same npc:2
+inv-gump close-classic npc:2
+inv-pd open npc:3
+wait 300
+inv-pd note-doll npc:3
+shot ${SHOTS}/after/paperdoll-static-960x600-3-with.png
+inv-pd unready-hands npc:3
+wait 300
+shot ${SHOTS}/after/paperdoll-static-960x600-3-without.png
+inv-pd expect-doll-same npc:3
+inv-gump close-classic npc:3
+display 1024 640
+wait 300
+inv-pd open npc:0
+wait 300
+inv-pd note-doll npc:0
+shot ${SHOTS}/after/paperdoll-static-1024x640-0-with.png
+inv-pd unready-hands npc:0
+wait 300
+shot ${SHOTS}/after/paperdoll-static-1024x640-0-without.png
+inv-pd expect-doll-same npc:0
+inv-gump close-classic npc:0
+inv-pd open npc:1
+wait 300
+inv-pd note-doll npc:1
+shot ${SHOTS}/after/paperdoll-static-1024x640-1-with.png
+inv-pd unready-hands npc:1
+wait 300
+shot ${SHOTS}/after/paperdoll-static-1024x640-1-without.png
+inv-pd expect-doll-same npc:1
+inv-gump close-classic npc:1
+inv-pd open npc:2
+wait 300
+inv-pd note-doll npc:2
+shot ${SHOTS}/after/paperdoll-static-1024x640-2-with.png
+inv-pd unready-hands npc:2
+wait 300
+shot ${SHOTS}/after/paperdoll-static-1024x640-2-without.png
+inv-pd expect-doll-same npc:2
+inv-gump close-classic npc:2
+inv-pd open npc:3
+wait 300
+inv-pd note-doll npc:3
+shot ${SHOTS}/after/paperdoll-static-1024x640-3-with.png
+inv-pd unready-hands npc:3
+wait 300
+shot ${SHOTS}/after/paperdoll-static-1024x640-3-without.png
+inv-pd expect-doll-same npc:3
+inv-gump close-classic npc:3
+display 1146 480
+wait 300
+inv-pd open npc:0
+wait 300
+inv-pd note-doll npc:0
+shot ${SHOTS}/after/paperdoll-static-1146x480-0-with.png
+inv-pd unready-hands npc:0
+wait 300
+shot ${SHOTS}/after/paperdoll-static-1146x480-0-without.png
+inv-pd expect-doll-same npc:0
+inv-gump close-classic npc:0
+inv-pd open npc:1
+wait 300
+inv-pd note-doll npc:1
+shot ${SHOTS}/after/paperdoll-static-1146x480-1-with.png
+inv-pd unready-hands npc:1
+wait 300
+shot ${SHOTS}/after/paperdoll-static-1146x480-1-without.png
+inv-pd expect-doll-same npc:1
+inv-gump close-classic npc:1
+inv-pd open npc:2
+wait 300
+inv-pd note-doll npc:2
+shot ${SHOTS}/after/paperdoll-static-1146x480-2-with.png
+inv-pd unready-hands npc:2
+wait 300
+shot ${SHOTS}/after/paperdoll-static-1146x480-2-without.png
+inv-pd expect-doll-same npc:2
+inv-gump close-classic npc:2
+inv-pd open npc:3
+wait 300
+inv-pd note-doll npc:3
+shot ${SHOTS}/after/paperdoll-static-1146x480-3-with.png
+inv-pd unready-hands npc:3
+wait 300
+shot ${SHOTS}/after/paperdoll-static-1146x480-3-without.png
+inv-pd expect-doll-same npc:3
+inv-gump close-classic npc:3
+display 1280 800
+wait 300
+inv-pd open npc:0
+wait 300
+inv-pd note-doll npc:0
+shot ${SHOTS}/after/paperdoll-static-1280x800-0-with.png
+inv-pd unready-hands npc:0
+wait 300
+shot ${SHOTS}/after/paperdoll-static-1280x800-0-without.png
+inv-pd expect-doll-same npc:0
+inv-gump close-classic npc:0
+inv-pd open npc:1
+wait 300
+inv-pd note-doll npc:1
+shot ${SHOTS}/after/paperdoll-static-1280x800-1-with.png
+inv-pd unready-hands npc:1
+wait 300
+shot ${SHOTS}/after/paperdoll-static-1280x800-1-without.png
+inv-pd expect-doll-same npc:1
+inv-gump close-classic npc:1
+inv-pd open npc:2
+wait 300
+inv-pd note-doll npc:2
+shot ${SHOTS}/after/paperdoll-static-1280x800-2-with.png
+inv-pd unready-hands npc:2
+wait 300
+shot ${SHOTS}/after/paperdoll-static-1280x800-2-without.png
+inv-pd expect-doll-same npc:2
+inv-gump close-classic npc:2
+inv-pd open npc:3
+wait 300
+inv-pd note-doll npc:3
+shot ${SHOTS}/after/paperdoll-static-1280x800-3-with.png
+inv-pd unready-hands npc:3
+wait 300
+shot ${SHOTS}/after/paperdoll-static-1280x800-3-without.png
+inv-pd expect-doll-same npc:3
+inv-gump close-classic npc:3
+display 1440 900
+wait 300
+inv-pd open npc:0
+wait 300
+inv-pd note-doll npc:0
+shot ${SHOTS}/after/paperdoll-static-1440x900-0-with.png
+inv-pd unready-hands npc:0
+wait 300
+shot ${SHOTS}/after/paperdoll-static-1440x900-0-without.png
+inv-pd expect-doll-same npc:0
+inv-gump close-classic npc:0
+inv-pd open npc:1
+wait 300
+inv-pd note-doll npc:1
+shot ${SHOTS}/after/paperdoll-static-1440x900-1-with.png
+inv-pd unready-hands npc:1
+wait 300
+shot ${SHOTS}/after/paperdoll-static-1440x900-1-without.png
+inv-pd expect-doll-same npc:1
+inv-gump close-classic npc:1
+inv-pd open npc:2
+wait 300
+inv-pd note-doll npc:2
+shot ${SHOTS}/after/paperdoll-static-1440x900-2-with.png
+inv-pd unready-hands npc:2
+wait 300
+shot ${SHOTS}/after/paperdoll-static-1440x900-2-without.png
+inv-pd expect-doll-same npc:2
+inv-gump close-classic npc:2
+inv-pd open npc:3
+wait 300
+inv-pd note-doll npc:3
+shot ${SHOTS}/after/paperdoll-static-1440x900-3-with.png
+inv-pd unready-hands npc:3
+wait 300
+shot ${SHOTS}/after/paperdoll-static-1440x900-3-without.png
+inv-pd expect-doll-same npc:3
+inv-gump close-classic npc:3
+display 1600 900
+wait 300
+inv-pd open npc:0
+wait 300
+inv-pd note-doll npc:0
+shot ${SHOTS}/after/paperdoll-static-1600x900-0-with.png
+inv-pd unready-hands npc:0
+wait 300
+shot ${SHOTS}/after/paperdoll-static-1600x900-0-without.png
+inv-pd expect-doll-same npc:0
+inv-gump close-classic npc:0
+inv-pd open npc:1
+wait 300
+inv-pd note-doll npc:1
+shot ${SHOTS}/after/paperdoll-static-1600x900-1-with.png
+inv-pd unready-hands npc:1
+wait 300
+shot ${SHOTS}/after/paperdoll-static-1600x900-1-without.png
+inv-pd expect-doll-same npc:1
+inv-gump close-classic npc:1
+inv-pd open npc:2
+wait 300
+inv-pd note-doll npc:2
+shot ${SHOTS}/after/paperdoll-static-1600x900-2-with.png
+inv-pd unready-hands npc:2
+wait 300
+shot ${SHOTS}/after/paperdoll-static-1600x900-2-without.png
+inv-pd expect-doll-same npc:2
+inv-gump close-classic npc:2
+inv-pd open npc:3
+wait 300
+inv-pd note-doll npc:3
+shot ${SHOTS}/after/paperdoll-static-1600x900-3-with.png
+inv-pd unready-hands npc:3
+wait 300
+shot ${SHOTS}/after/paperdoll-static-1600x900-3-without.png
+inv-pd expect-doll-same npc:3
+inv-gump close-classic npc:3
+display 1720 720
+wait 300
+inv-pd open npc:0
+wait 300
+inv-pd note-doll npc:0
+shot ${SHOTS}/after/paperdoll-static-1720x720-0-with.png
+inv-pd unready-hands npc:0
+wait 300
+shot ${SHOTS}/after/paperdoll-static-1720x720-0-without.png
+inv-pd expect-doll-same npc:0
+inv-gump close-classic npc:0
+inv-pd open npc:1
+wait 300
+inv-pd note-doll npc:1
+shot ${SHOTS}/after/paperdoll-static-1720x720-1-with.png
+inv-pd unready-hands npc:1
+wait 300
+shot ${SHOTS}/after/paperdoll-static-1720x720-1-without.png
+inv-pd expect-doll-same npc:1
+inv-gump close-classic npc:1
+inv-pd open npc:2
+wait 300
+inv-pd note-doll npc:2
+shot ${SHOTS}/after/paperdoll-static-1720x720-2-with.png
+inv-pd unready-hands npc:2
+wait 300
+shot ${SHOTS}/after/paperdoll-static-1720x720-2-without.png
+inv-pd expect-doll-same npc:2
+inv-gump close-classic npc:2
+inv-pd open npc:3
+wait 300
+inv-pd note-doll npc:3
+shot ${SHOTS}/after/paperdoll-static-1720x720-3-with.png
+inv-pd unready-hands npc:3
+wait 300
+shot ${SHOTS}/after/paperdoll-static-1720x720-3-without.png
+inv-pd expect-doll-same npc:3
+inv-gump close-classic npc:3
+display 1920 1080
+wait 300
+inv-pd open npc:0
+wait 300
+inv-pd note-doll npc:0
+shot ${SHOTS}/after/paperdoll-static-1920x1080-0-with.png
+inv-pd unready-hands npc:0
+wait 300
+shot ${SHOTS}/after/paperdoll-static-1920x1080-0-without.png
+inv-pd expect-doll-same npc:0
+inv-gump close-classic npc:0
+inv-pd open npc:1
+wait 300
+inv-pd note-doll npc:1
+shot ${SHOTS}/after/paperdoll-static-1920x1080-1-with.png
+inv-pd unready-hands npc:1
+wait 300
+shot ${SHOTS}/after/paperdoll-static-1920x1080-1-without.png
+inv-pd expect-doll-same npc:1
+inv-gump close-classic npc:1
+inv-pd open npc:2
+wait 300
+inv-pd note-doll npc:2
+shot ${SHOTS}/after/paperdoll-static-1920x1080-2-with.png
+inv-pd unready-hands npc:2
+wait 300
+shot ${SHOTS}/after/paperdoll-static-1920x1080-2-without.png
+inv-pd expect-doll-same npc:2
+inv-gump close-classic npc:2
+inv-pd open npc:3
+wait 300
+inv-pd note-doll npc:3
+shot ${SHOTS}/after/paperdoll-static-1920x1080-3-with.png
+inv-pd unready-hands npc:3
+wait 300
+shot ${SHOTS}/after/paperdoll-static-1920x1080-3-without.png
+inv-pd expect-doll-same npc:3
+inv-gump close-classic npc:3

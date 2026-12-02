@@ -59,6 +59,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "ucmachine.h"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -382,9 +383,15 @@ namespace {
 	}
 
 	// The doll size multiples noted by "inv-pd doll-scale".
-	std::vector<int>& doll_scales() {
-		static std::vector<int> scales;
+	std::vector<std::array<int, 3>>& doll_scales() {
+		static std::vector<std::array<int, 3>> scales;
 		return scales;
+	}
+
+	// The doll's size and anchor "inv-pd note-doll" noted for each character (npc number to k, x, y).
+	std::map<std::string, std::array<int, 3>>& doll_notes() {
+		static std::map<std::string, std::array<int, 3>> notes;
+		return notes;
 	}
 
 	// The classic gump a "npc:N" or "bag:LABEL" spec is shown in, or nullptr.
@@ -1928,15 +1935,52 @@ namespace {
 			std::string who;
 			args >> who;
 			auto* pd = dynamic_cast<Mui_paperdoll*>(classic_gump(who));
-			doll_scales().push_back(pd ? pd->doll_scale() : -1);
+			doll_scales().push_back({pd ? pd->doll_scale() : -1, pd ? pd->doll_x() : 0, pd ? pd->doll_y() : 0});
 			std::cout << "MUI-TEST info paperdoll " << who << " doll x" << (pd ? pd->doll_scale() : -1) << std::endl;
 			report(pd && pd->doll_scale() >= 1, "inv-pd " + rest, pd ? std::to_string(pd->doll_scale()) : "no themed paperdoll");
+		} else if (sub == "note-doll" || sub == "expect-doll-same") {
+			// note-doll npc:N, then expect-doll-same npc:N: the doll's size multiple and anchor are as noted.
+			std::string who;
+			args >> who;
+			auto*                    pd  = dynamic_cast<Mui_paperdoll*>(classic_gump(who));
+			const std::array<int, 3> now = {pd ? pd->doll_scale() : -1, pd ? pd->doll_x() : 0, pd ? pd->doll_y() : 0};
+			const std::string got = "x" + std::to_string(now[0]) + " at " + std::to_string(now[1]) + "," + std::to_string(now[2]);
+			std::cout << "MUI-TEST info paperdoll " << who << " doll " << got << std::endl;
+			if (sub == "note-doll") {
+				doll_notes()[who] = now;
+				report(pd && now[0] >= 1, "inv-pd " + rest, got);
+			} else {
+				const auto it = doll_notes().find(who);
+				report(pd && it != doll_notes().end() && it->second == now, "inv-pd " + rest, got);
+			}
+		} else if (sub == "unready-hands") {
+			// unready-hands npc:N: weapon and shield go into the backpack, as when the player takes them off.
+			std::string who;
+			args >> who;
+			Actor* npc = member_of(who);
+			int    n   = 0;
+			if (npc) {
+				for (const int spot : {int(lhand), int(rhand)}) {
+					Game_object* obj = npc->get_readied(spot);
+					if (!obj) {
+						continue;
+					}
+					Game_object_shared keep;
+					obj->remove_this(&keep);
+					if (npc->get_readied(backpack) != nullptr && npc->get_readied(backpack)->add(obj, true)) {
+						n++;
+					}
+					keep.reset();
+				}
+				Game_window::get_instance()->set_all_dirty();
+			}
+			report(npc != nullptr, "inv-pd " + rest, std::to_string(n) + " taken off");
 		} else if (sub == "expect-doll-scales-equal") {
-			// expect-doll-scales-equal: every doll noted since the last call was drawn at one size multiple.
+			// expect-doll-scales-equal: every doll noted since the last call was drawn at one size multiple and anchor.
 			std::string got;
 			bool        same = !doll_scales().empty();
-			for (const int k : doll_scales()) {
-				got += std::to_string(k) + " ";
+			for (const auto& k : doll_scales()) {
+				got += "x" + std::to_string(k[0]) + "@" + std::to_string(k[1]) + "," + std::to_string(k[2]) + " ";
 				same = same && k == doll_scales().front();
 			}
 			doll_scales().clear();
