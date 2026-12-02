@@ -126,6 +126,7 @@ Entries are appended; the position in `flx.in` is the flx index, so merging orde
 |---|---|---|
 | `data/flx.in` | `mui_fonts.vga`, `mui_ultima.thm`, `mui_modern.thm`, `mui_config_keys.txt` (in this order, after `./fonts/font_map.txt`) | modern-ui |
 | `data/bg/flx.in` and `data/si/flx.in` | after upstream's `global_flags.txt`: `shaded_light.txt` (shaded-light), `doctor_rules.txt` (game-doctor), `item_categories.txt` (party-inventory), in this order | |
+| `data/si/flx.in` | `worldmap_si.txt` (world-map, batch 10) after `shortcut_items.txt` (tools-bar) | |
 
 Sources and the data makefile: `data/Makefile.am` and `msvcstuff/vs2019/data/data.vcxproj` list the same files. `shaded_grid` tables are compiled in (`shadedgrid_data.h`) and read from `<STATIC>/shaded_grid.txt` or `<PATCH>/shaded_grid.txt` when present; they are not in `flx.in` yet (to do in the shaded-light card).
 
@@ -141,6 +142,7 @@ Planned: `item_categories` for Black Gate is in the bg flx already. New data fil
 | `soundscape.txt`, `soundscape/*.ogg` | soundscape | no ambience |
 | `quests.txt` | quest-journal | no quest log, nothing read or saved |
 | `quest_places.txt` | world-map | no quest markers and no named places; the fog and the pins still work |
+| `worldmap_si.txt`, `worldmap_si.png` | world-map | bundled table; the game's own map picture |
 | `item_categories.txt` | party-inventory | bundled table |
 | `doctor_rules.txt`, `global_flags.txt` | game-doctor | bundled table |
 | `shaded_light.txt`, `shaded_grid.txt` | shaded-light | bundled table |
@@ -321,6 +323,10 @@ Branch `feature/world-map`, cut from `sir-integration` 412cb4144 (transitional e
 | exultmsg ids (batch 9) | 0x11E6-0x11EF | The ten free ids of the block are enough for the art, icon and legend work (batch 9); no extra block 0x11F0-0x11FF is taken, so section 1 is unchanged. |
 | `gumps.vga` shape | 256 (`gumps/worldmap_icons`), frames 0-9 | Optional patch override of the built-in map glyphs; frame N is icon kind N (town, dungeon, shrine, POI, quest giver, quest target, quest step/area, pin, Avatar, spare). The number lies above every stock BG and SI shape (highest stock is 91 in SI), so with no patch shape nothing is found and the built-in glyph is drawn. The code uses the number directly, so `bggame.cc`/`sigame.cc` get no `add_shape` line. |
 | `quest_places.txt` region row field | optional trailing `kind` | One of `place`, `town`, `dungeon`, `shrine`, `poi`. Absent or unknown means `place`. |
+| exultmsg ids (batch 10) | 0x11EC-0x11ED | 0x11EC "Below ground. The map shows the entrance you used." (side column note); 0x11ED "Below ground: shown at its entrance" (hover panel line). 0x11EE-0x11EF stay free. |
+| `flx.in` entry (batch 10) | `data/si/flx.in`: `worldmap_si.txt`, appended after `shortcut_items.txt` (tools-bar) | Resource `files/worldmap` (`EXULT_SI_FLX_WORLDMAP_SI_TXT`). The overworld's calibration, margin blocks and entrances for the illustrated map. Black Gate has none. |
+| Patch-folder data files (batch 10) | `worldmap_si.txt`, `worldmap_si.png` | `worldmap_si.txt` replaces the bundled table whole. `worldmap_si.png`: a mod's or player's own map art in the stock layout (any size, 1608x1600 recommended). Missing: bundled table, the game's own `sprites/map` picture upscaled. |
+| Save file line (batch 10) | `surface TX TY` in `<GAMEDAT>/worldmap.dat` | The last overworld tile, written only while known. Same file and rule as above. |
 | `flx.in` entries | none | |
 ---
 ## 19. paperdolls redesign allocations (2 Dec 2026, Screens stream)
