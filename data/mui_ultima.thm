@@ -52,6 +52,12 @@
 		<badge_restart>#b8740c</badge_restart>
 		<badge_changed>#6b3a1a</badge_changed>
 		<cheat_accent>#b02018</cheat_accent>
+		<plate>#3a2208</plate>
+		<plate_glow>#7a4a18</plate_glow>
+		<well>#4c2c0c</well>
+		<bracket>#c69518</bracket>
+		<rim>#d8aa20</rim>
+		<glyph>#a98550</glyph>
 	</colours>
 	<fonts>
 		<title>

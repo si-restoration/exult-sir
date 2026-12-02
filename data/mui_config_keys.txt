@@ -284,3 +284,4 @@ config/shortcutbar/*/play_*|string|||now|The icon of one slot of the Gameplay zo
 config/shortcutbar/*/pos_*|string|||now|Where the customised bar was dragged to for one game area size (pos_<width>x<height>), as x,y in game pixels.
 config/gameplay/paperdoll/style|enum|classic|classic,themed|now|Paperdoll look: classic is the stock paperdoll; themed (Enhanced and Modern) adds the equipment panel and extra ring slots.
 config/gameplay/paperdoll/ring_slots|int|2|2..6|now|How many rings a character can wear, 2 to 6. Rings in extra slots stay in the backpack of the save.
+config/gameplay/paperdoll/pos_*|string|||now|Where the themed paperdoll sits on one display size (the name ends in the size, for example pos_1280x800), as "x,y" in pixels from the top left. Written when you drag the window; delete it to put the window back in the middle.

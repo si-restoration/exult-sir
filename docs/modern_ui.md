@@ -158,7 +158,7 @@ A theme is XML in exult.cfg syntax, read with `Configuration::read_config_string
 | `layout/sidebar_width` | Sidebar width when tabs are on the left. |
 | `metrics/unit`, `gap`, `control_h`, `row_h`, `tab_h`, `radius`, `border`, `title_h`, `footer_h`, `indent` | Sizes. `indent` (24 in both built-in themes) is the tree indent. |
 | `layout/opacity` | Optional, 60-100 (default 100). The user's `menu_opacity` wins. |
-| `colours/<role>` | `#RRGGBB` for each role: `backdrop`, `window`, `panel`, `panel_alt`, `frame`, `frame_light`, `frame_dark`, `text`, `text_dim`, `text_on_accent`, `text_on_danger`, `title_text`, `accent`, `accent_hover`, `focus`, `danger`, `warning`, `success`, `badge_now`, `badge_restart`, `badge_changed`, `cheat_accent`. |
+| `colours/<role>` | `#RRGGBB` for each role: `backdrop`, `window`, `panel`, `panel_alt`, `frame`, `frame_light`, `frame_dark`, `text`, `text_dim`, `text_on_accent`, `text_on_danger`, `title_text`, `accent`, `accent_hover`, `focus`, `danger`, `warning`, `success`, `badge_now`, `badge_restart`, `badge_changed`, `cheat_accent`, and for the themed paperdoll `plate`, `plate_glow`, `well`, `bracket`, `rim`, `glyph` (a theme without these takes them from its other roles). |
 | `colours/backdrop_alpha` | Scrim opacity, 0–255. |
 | `fonts/<role>/face`, `fonts/<role>/px` | Roles `title`, `heading`, `body`, `small`, `mono`; faces `sans`, `sans_bold`, `serif`, `serif_bold`; px 8–96 at the reference height. |
 | `frame/style` | `stone`, `gump` (Exult's original menu gumps: black outline, bevelled body from gumps.vga, scaled by a whole number; the X is the only close control, there is no checkmark tab) or `flat`. |
