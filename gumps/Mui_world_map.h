@@ -15,6 +15,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #ifndef MUI_WORLD_MAP_H
 #define MUI_WORLD_MAP_H
 #include "Mui_window.h"
+#include "Mui_world_icons.h"
 
 #include <string>
 #include <vector>
@@ -42,6 +43,7 @@ public:
 		int         tx = 0, ty = 0;
 		int         pin_index = -1;       // Pins: index in World_store::pins().
 		bool        area      = false;    // A quest row placed at a region centre.
+		Map_icon    icon      = Map_icon::place;    // Its glyph.
 	};
 
 	Mui_world_map_window();
@@ -69,6 +71,8 @@ public:
 	// For the self-test: the map view's rectangle, and whether a terrain picture is loaded.
 	const TileRect& view_rect() const;
 	bool            has_terrain() const;
+	// Self-test: the composed fog image (soft, 3x) and the picture size; see run_command "expect-map-fog".
+	bool fog_check(std::string& got);
 
 	// The map being shown and its picture (8-bit, cheat map layout).
 	int map_num() const {

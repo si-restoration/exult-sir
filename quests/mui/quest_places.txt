@@ -14,6 +14,10 @@ ghost | known | giver | 50 | 50 | 0 | 0 | exact | A quest quests.txt does not ha
 this line is not a place row
 # --- Regions ---
 region Moonshade | 2100 | 1723 | 2494 | 2126 | 2297 | 1924 | fixture
-region Fawn | 858 | 1533 | 1187 | 2007 | 1022 | 1770 | fixture
+region Fawn | 858 | 1533 | 1187 | 2007 | 1022 | 1770 | fixture | town
+region Skullcrusher Mine | 300 | 300 | 340 | 340 | 320 | 320 | fixture | Dungeon
+region Temple Rock | 400 | 400 | 440 | 440 | 420 | 420 | fixture | shrine
+region Hidden Spring | 500 | 500 | 530 | 530 | 515 | 515 | fixture | poi
+region Odd Place | 600 | 600 | 640 | 640 | 620 | 620 | fixture | castle
 # --- Not placed ---
 unplaced oar | The lost oar itself | it is in the water

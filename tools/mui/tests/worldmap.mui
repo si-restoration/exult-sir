@@ -419,6 +419,111 @@ expect-window open
 key escape
 wait 300
 expect-window none
+# ---- Painted art, soft fog and the icon set (batch 9): in every style the terrain is drawn, no unexplored pixel carries a
+# backdrop pixel, the edge of the fog is soft, every kind of place has its own glyph, and the glyphs are legible at the
+# smallest and the largest display.
+map-reveal-place Fawn
+map-reveal-place Moonshade
+set-config config/gameplay/quest_journal_show_all yes
+display 320 200
+style classic
+open worldmap
+wait 400
+expect-window open
+expect-map-terrain yes
+expect-map-fog clean
+expect-map-fog soft
+expect-map-icon Fawn town
+expect-map-icon Moonshade place
+expect-map-icon Hawk giver
+expect-map-icon listening target
+expect-map-icon First step
+shot ${SHOTS}/worldmap-icons-320x200-classic.png
+close
+wait 300
+display 320 200
+style ultima
+open worldmap
+wait 400
+expect-window open
+expect-map-terrain yes
+expect-map-fog clean
+expect-map-fog soft
+expect-map-icon Fawn town
+expect-map-icon Moonshade place
+expect-map-icon Hawk giver
+expect-map-icon listening target
+expect-map-icon First step
+shot ${SHOTS}/worldmap-icons-320x200-enhanced.png
+close
+wait 300
+display 320 200
+style modern
+open worldmap
+wait 400
+expect-window open
+expect-map-terrain yes
+expect-map-fog clean
+expect-map-fog soft
+expect-map-icon Fawn town
+expect-map-icon Moonshade place
+expect-map-icon Hawk giver
+expect-map-icon listening target
+expect-map-icon First step
+shot ${SHOTS}/worldmap-icons-320x200-modern.png
+close
+wait 300
+display 1720 720
+style classic
+open worldmap
+wait 400
+expect-window open
+expect-map-terrain yes
+expect-map-fog clean
+expect-map-fog soft
+expect-map-icon Fawn town
+expect-map-icon Moonshade place
+expect-map-icon Hawk giver
+expect-map-icon listening target
+expect-map-icon First step
+shot ${SHOTS}/worldmap-icons-1720x720-classic.png
+close
+wait 300
+display 1720 720
+style ultima
+open worldmap
+wait 400
+expect-window open
+expect-map-terrain yes
+expect-map-fog clean
+expect-map-fog soft
+expect-map-icon Fawn town
+expect-map-icon Moonshade place
+expect-map-icon Hawk giver
+expect-map-icon listening target
+expect-map-icon First step
+shot ${SHOTS}/worldmap-icons-1720x720-enhanced.png
+close
+wait 300
+display 1720 720
+style modern
+open worldmap
+wait 400
+expect-window open
+expect-map-terrain yes
+expect-map-fog clean
+expect-map-fog soft
+expect-map-icon Fawn town
+expect-map-icon Moonshade place
+expect-map-icon Hawk giver
+expect-map-icon listening target
+expect-map-icon First step
+shot ${SHOTS}/worldmap-icons-1720x720-modern.png
+close
+wait 300
+set-config config/gameplay/quest_journal_show_all none
+display 960 600
+style modern
 # ---- Off after a restore: nothing is loaded or written.
 worldmap off
 save-game 9 worldmap off again

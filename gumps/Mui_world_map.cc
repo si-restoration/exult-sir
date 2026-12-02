@@ -20,6 +20,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Configuration.h"
 #include "Mui_router.h"
 #include "Mui_selftest.h"
+#include "Mui_theme.h"
+#include "Mui_world_icons.h"
 #include "actors.h"
 #include "effects.h"
 #include "fnames.h"
@@ -32,6 +34,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "utils.h"
 #include "vgafile.h"
 #include "worldmap.h"
+#include "worldmap_art.h"
 
 #include <SDL3/SDL_keyboard.h>
 
@@ -39,6 +42,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <map>
 #include <memory>
 #include <sstream>
+#include <tuple>
 
 namespace {
 	// Strings (registry block 0x11D0-0x11EF, data/exultmsg.txt).
@@ -115,6 +119,37 @@ namespace {
 		h   = at->second.h;
 	}
 
+	// The style the map is painted in: the menu style (Classic, Enhanced = "ultima", Modern and any mod theme).
+	Art_style art_style() {
+		const std::string s = Mui::menu_style();
+		return s == "classic" ? Art_style::classic : s == "ultima" ? Art_style::enhanced : Art_style::modern;
+	}
+
+	// The day palette as the art passes want it (built once).
+	const Art_palette& art_palette() {
+		static Art_palette pal;
+		static bool        ready = false;
+		if (!ready) {
+			for (int i = 0; i < 256; i++) {
+				pal.rgb[i] = Mui_theme::index_rgb(uint8(i));
+			}
+			ready = true;
+		}
+		return pal;
+	}
+
+	// The graded picture, built once per game, map and style.
+	const std::vector<uint8_t>& graded_backdrop(int mapnum, Art_style style, const std::vector<uint8_t>& raw, int w, int h) {
+		static std::map<std::tuple<int, int, int>, std::vector<uint8_t>> cache;
+		const auto key = std::make_tuple(int(Game::get_game_type()), mapnum, int(style));
+		auto       at  = cache.find(key);
+		if (at == cache.end()) {
+			std::vector<uint8_t> g;
+			grade_backdrop(raw.data(), w, h, art_palette(), style, g);
+			at = cache.emplace(key, std::move(g)).first;
+		}
+		return at->second;
+	}
 	// Marker colour per kind and role (theme roles, so every style draws).
 	Mui_colour item_colour(const Mui_world_map_window::Item& it) {
 		using Kind = Mui_world_map_window::Item::Kind;
@@ -143,7 +178,7 @@ namespace {
 class World_map_view : public Mui_widget {
 public:
 	explicit World_map_view(Mui_world_map_window& w) : Mui_widget("worldmap.view"), owner(w) {
-		load_backdrop(w.map_num(), back, bw, bh);
+		load_backdrop(w.map_num(), raw, bw, bh);
 	}
 
 	void measure(Mui_painter& p, int avail_w, int& w, int& h) override {
@@ -189,10 +224,15 @@ public:
 		return bw > 0 && bh > 0;
 	}
 
+	// Self-test: see Mui_world_map_window::fog_check.
+	bool fog_check(std::string& got);
+
 private:
 	Mui_world_map_window& owner;
-	std::vector<uint8_t>  back;    // Backdrop, bw x bh.
-	std::vector<uint8_t>  fogged;
+	std::vector<uint8_t>  raw;       // Backdrop as stored, bw x bh.
+	std::vector<uint8_t>  fogged;    // Soft fog over the graded picture, (bw * fog_ss) x (bh * fog_ss).
+	Art_style             composed_style = Art_style::classic;
+	constexpr static int  fog_ss         = 3;
 	int                   bw = 0, bh = 0;
 	unsigned              composed_rev = ~0u;
 	int                   composed_fog = -1;
@@ -288,21 +328,26 @@ void World_map_view::paint(Mui_painter& p) {
 	}
 	World_map& wm = World_map::get();
 	if (has_picture()) {
-		if (composed_rev != wm.revision() || composed_fog != fog) {
-			compose_fog(back.data(), bw, bh, pic_border, wm.store(), owner.map_num(), fog, fogged, true);
-			composed_rev = wm.revision();
-			composed_fog = fog;
+		const Art_style style = art_style();
+		if (composed_rev != wm.revision() || composed_fog != fog || composed_style != style) {
+			const std::vector<uint8_t>& graded = graded_backdrop(owner.map_num(), style, raw, bw, bh);
+			compose_fog_soft(
+					graded.data(), bw, bh, pic_border, wm.store(), owner.map_num(), style, art_palette(), fog, fog_ss, fogged);
+			composed_rev   = wm.revision();
+			composed_fog   = fog;
+			composed_style = style;
 		}
 		const int sw = std::min(bw - owner.cam.ox, int(float(square.w) / scale + 0.5f));
 		const int sh = std::min(bh - owner.cam.oy, int(float(square.h) / scale + 0.5f));
 		p.push_clip(rect);
-		p.blit_scaled(fogged.data() + size_t(owner.cam.oy) * size_t(bw) + size_t(owner.cam.ox), sw, sh, bw, square, 255);
+		p.blit_scaled(
+				fogged.data() + size_t(owner.cam.oy * fog_ss) * size_t(bw * fog_ss) + size_t(owner.cam.ox * fog_ss), sw * fog_ss,
+				sh * fog_ss, bw * fog_ss, square, 255);
 		p.pop_clip();
 	}
 	p.frame_rect(rect, std::max(1, p.px(1)), p.col(Mui_colour::frame));
 	p.push_clip(rect);
-	const int   dot   = std::max(4, p.px(9));
-	const uint8 ink   = p.col(Mui_colour::text);
+	const int   isize = map_icon_size(p);
 	const auto& items = owner.items();
 	// Places first (names), then quest markers and pins on top.
 	for (int pass = 0; pass < 2; pass++) {
@@ -317,44 +362,84 @@ void World_map_view::paint(Mui_painter& p) {
 			if (!to_screen(it.tx, it.ty, sx, sy)) {
 				continue;
 			}
-			const uint8 c = p.col(item_colour(it));
+			const Mui_colour col = item_colour(it);
+			draw_map_icon(p, it.icon, sx, sy, isize, col, Mui_colour::frame_dark, Mui_colour::text);
 			if (is_place) {
+				// The name sits under the glyph.
 				const int tw = p.text_width(it.label, Mui_font_role::small);
 				const int th = p.line_height(Mui_font_role::small);
-				TileRect  box(sx - tw / 2 - p.px(3), sy - th / 2, tw + p.px(6), th);
+				TileRect  box(sx - tw / 2 - p.px(3), sy + isize / 2 + p.px(1), tw + p.px(6), th);
 				p.rounded_fill(box, p.px(3), fog);
-				p.text_idx(it.label, box.x + p.px(3), box.y, Mui_font_role::small, c, fog);
-			} else if (it.kind == Mui_world_map_window::Item::Kind::pin) {
-				p.line(sx, sy, sx, sy - dot, std::max(1, p.px(2)), ink);
-				p.rounded_fill(TileRect(sx - dot / 2, sy - dot - dot / 2, dot, dot), dot / 2, c);
-			} else if (it.area) {
-				// A lead placed at a region's centre: a ring, not a point.
-				p.rounded_frame(TileRect(sx - dot, sy - dot, 2 * dot, 2 * dot), dot, std::max(1, p.px(2)), c);
-			} else {
-				p.rounded_fill(TileRect(sx - dot / 2 - 1, sy - dot / 2 - 1, dot + 2, dot + 2), dot / 2 + 1, ink);
-				p.rounded_fill(TileRect(sx - dot / 2, sy - dot / 2, dot, dot), dot / 2, c);
+				p.text_idx(it.label, box.x + p.px(3), box.y, Mui_font_role::small, p.col(col), fog);
 			}
 			if (int(i) == owner.selected_index()) {
-				p.focus_ring(TileRect(sx - dot, sy - dot, 2 * dot, 2 * dot), dot);
+				const int top = it.icon == Map_icon::pin ? sy - isize / 2 : sy;
+				p.focus_ring(TileRect(sx - isize, top - isize, 2 * isize, 2 * isize), isize);
 			}
 		}
 	}
-	// The Avatar, as the cheat map marks it: a cross.
+	// The Avatar: an arrow that points the way the Avatar faces.
 	Game_window* gwin = Game_window::get_instance();
 	Actor*       av   = gwin->get_main_actor();
 	int          ax   = 0;
 	int          ay   = 0;
 	if (av && av->get_map_num() == owner.map_num() && to_screen(av->get_tile().tx, av->get_tile().ty, ax, ay)) {
-		const int arm   = std::max(4, p.px(8));
-		const int thick = std::max(2, p.px(3));
-		p.fill_rect(TileRect(ax - arm, ay - thick / 2, 2 * arm + 1, thick), ink);
-		p.fill_rect(TileRect(ax - thick / 2, ay - arm, thick, 2 * arm + 1), ink);
-		p.fill_rect(TileRect(ax - arm + 1, ay - thick / 2 + 1, 2 * arm - 1, std::max(1, thick - 2)), p.col(Mui_colour::focus));
-		p.fill_rect(TileRect(ax - thick / 2 + 1, ay - arm + 1, std::max(1, thick - 2), 2 * arm - 1), p.col(Mui_colour::focus));
+		draw_map_avatar(p, ax, ay, isize + isize / 4, av->get_dir_facing());
 	}
 	p.pop_clip();
 }
 
+// The spoiler rule, measured: compose the fog again over a different picture and compare. Every pixel of an
+// unexplored chunk must be the same, so none of them carries a backdrop pixel. 'got' tells the counts.
+bool World_map_view::fog_check(std::string& got) {
+	if (fogged.empty() || bw <= 0) {
+		got = "no fog image";
+		return false;
+	}
+	std::vector<uint8_t> other(raw.size());
+	for (size_t i = 0; i < other.size(); i++) {
+		other[i] = uint8_t((i * 7 + 3) % Art_palette::usable);
+	}
+	std::vector<uint8_t> graded;
+	std::vector<uint8_t> again;
+	grade_backdrop(other.data(), bw, bh, art_palette(), composed_style, graded);
+	World_map& wm = World_map::get();
+	compose_fog_soft(
+			graded.data(), bw, bh, pic_border, wm.store(), owner.map_num(), composed_style, art_palette(), uint8_t(composed_fog),
+			fog_ss, again);
+	const int   W    = bw * fog_ss;
+	const int   span = bw - 2 * pic_border;
+	const int   spy  = bh - 2 * pic_border;
+	long        fogs = 0;
+	long        bad  = 0;
+	long        soft = 0;
+	const auto& mine = graded_backdrop(owner.map_num(), composed_style, raw, bw, bh);
+	for (int y = 0; y < bh * fog_ss; y++) {
+		const int py = y / fog_ss;
+		const int ty = std::clamp((py - pic_border) * World_store::tiles_per_side / spy, 0, World_store::tiles_per_side - 1);
+		for (int x = 0; x < W; x++) {
+			const int px = x / fog_ss;
+			const int tx = std::clamp((px - pic_border) * World_store::tiles_per_side / span, 0, World_store::tiles_per_side - 1);
+			const size_t at = size_t(y) * W + x;
+			if (!wm.store().revealed(owner.map_num(), tx / World_store::tiles_per_chunk, ty / World_store::tiles_per_chunk)) {
+				fogs++;
+				bad += fogged[at] != again[at] ? 1 : 0;
+				if (composed_style == Art_style::classic) {
+					bad += fogged[at] != uint8_t(composed_fog) ? 1 : 0;
+				}
+			} else if (fogged[at] != mine[size_t(py) * bw + px]) {
+				soft++;
+			}
+		}
+	}
+	got = "fog pixels " + std::to_string(fogs) + ", carrying backdrop " + std::to_string(bad) + ", soft edge "
+		  + std::to_string(soft);
+	return bad == 0;
+}
+
+bool Mui_world_map_window::fog_check(std::string& got) {
+	return view ? view->fog_check(got) : (got = "no view", false);
+}
 int World_map_view::item_at(int x, int y) const {
 	const auto& items = owner.items();
 	int         best  = -1;
@@ -496,6 +581,11 @@ void Mui_world_map_window::load_items() {
 				it.label = r.name;
 				it.tx    = r.cx;
 				it.ty    = r.cy;
+				it.icon  = r.kind == Place_kind::town      ? Map_icon::town
+						   : r.kind == Place_kind::dungeon ? Map_icon::dungeon
+						   : r.kind == Place_kind::shrine  ? Map_icon::shrine
+						   : r.kind == Place_kind::poi     ? Map_icon::poi
+														   : Map_icon::place;
 				all.push_back(it);
 			}
 		}
@@ -514,6 +604,9 @@ void Mui_world_map_window::load_items() {
 		it.tx                = row->x;
 		it.ty                = row->y;
 		it.area              = row->fix == "region";
+		it.icon              = it.area || (row->role != "giver" && row->role != "target") ? Map_icon::quest_step
+							   : row->role == "giver"                                     ? Map_icon::quest_giver
+																						  : Map_icon::quest_target;
 		all.push_back(it);
 	}
 	const auto& pins = wm.store().pins();
@@ -523,6 +616,7 @@ void Mui_world_map_window::load_items() {
 		}
 		Item it;
 		it.kind      = Item::Kind::pin;
+		it.icon      = Map_icon::pin;
 		it.label     = pins[i].label;
 		it.tx        = pins[i].tx;
 		it.ty        = pins[i].ty;
@@ -586,10 +680,11 @@ void Mui_world_map_window::build(Mui_box& body) {
 	list->paint_row = [this](Mui_painter& p, int i, const TileRect& r, bool sel) {
 		const Item& it   = all[size_t(i)];
 		const uint8 fill = sel ? p.col(Mui_colour::accent) : p.col(Mui_colour::panel);
-		const int   d    = std::max(4, p.px(9));
+		const int   d    = std::max(map_icon_min, std::min(map_icon_size(p), r.h));
 		const int   x    = r.x + p.px(6);
-		p.rounded_fill(
-				TileRect(x, r.y + (r.h - d) / 2, d, d), it.kind == Item::Kind::place ? p.px(2) : d / 2, p.col(item_colour(it)));
+		draw_map_icon(
+				p, it.icon, x + d / 2, it.icon == Map_icon::pin ? r.y + (r.h + d) / 2 : r.y + r.h / 2, d, item_colour(it),
+				Mui_colour::frame_dark, Mui_colour::text);
 		TileRect tr(x + d + p.px(8), r.y, std::max(1, r.w - d - p.px(20)), r.h);
 		p.text_in_idx(
 				it.label, tr, Mui_font_role::body, p.col(sel ? Mui_colour::text_on_accent : Mui_colour::text), fill,
@@ -895,6 +990,30 @@ bool Mui_world_map_window::run_command(const std::string& cmd, const std::string
 	} else if (cmd == "expect-map-terrain") {
 		// expect-map-terrain yes|no: a backdrop picture is loaded and, with nothing explored, still part visible.
 		report(mw->has_terrain() == (rest == "yes"), mw->has_terrain() ? "terrain" : "no terrain");
+	} else if (cmd == "expect-map-fog") {
+		// expect-map-fog clean|soft: no unexplored pixel carries a backdrop pixel (clean); and, for soft, some
+		// explored pixel next to the fog is between fog and land.
+		std::string got;
+		bool        ok = mw->fog_check(got);
+		if (rest == "soft") {
+			ok = ok && got.find("soft edge 0") == std::string::npos;
+		}
+		report(ok, got);
+	} else if (cmd == "expect-map-icon") {
+		// expect-map-icon LABEL town|dungeon|shrine|poi|giver|target|step|pin|place: the glyph a list row uses.
+		std::string name;
+		std::string want;
+		split_last(rest, name, want);
+		static const char* const names[]
+				= {"town", "dungeon", "shrine", "poi", "giver", "target", "step", "pin", "avatar", "place"};
+		std::string got = "not listed";
+		for (const Item& it : mw->items()) {
+			if (it.label.find(name) != std::string::npos) {
+				got = names[int(it.icon)];
+				break;
+			}
+		}
+		report(got == want, got);
 	} else if (cmd == "expect-map-view") {
 		// expect-map-view PCT: the map view takes at least PCT% of the window's height and 55% of its width.
 		int pct = 0;
