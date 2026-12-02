@@ -28,6 +28,13 @@ point MonkIsle 2401 1103 167 79
 point IsleOfCrypts 336 920 40 67.5
 point MadMageIsle 2024 1260 146 87
 point SleepingBull 1248 2216 99 149
+# Measured on the 4x picture (centre of the painted feature against the centre of the place's tile rectangles).
+# Furnace and Claw are wide regions whose painted centre is only good to about 3 px; they pull in opposite directions.
+point Skullcrusher 1130 1120 92 76
+point Spinebreaker 2119 640 152.5 48.7
+point Glacier 1464 704 110 54
+point Furnace 1575 2583 112.5 170
+point Claw 1735 2255 133 150.5
 block NW_corner 0 0 16 15
 block Sunrise_Isle 83 0 133 28
 block NE_strip 134 0 166 15

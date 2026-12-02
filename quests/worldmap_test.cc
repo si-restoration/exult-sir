@@ -511,10 +511,11 @@ static void test_geo() {
 	errs.clear();
 	CHECK(g.parse_text(text, "worldmap_si.txt", errs));
 	CHECK(errs.empty());
-	CHECK(g.valid() && g.points().size() >= 7 && g.blocks().size() >= 10 && g.entrances().size() == 49);
-	// The fit: the landmarks lie within 4 picture pixels, 2 on average.
-	CHECK(g.max_error() < 4.0f);
-	CHECK(g.rms_error() < 2.5f);
+	CHECK(g.valid() && g.points().size() >= 12 && g.blocks().size() >= 10 && g.entrances().size() == 49);
+	// The fit: the 12 landmarks (Skullcrusher, Spinebreaker, Glacier, Furnace, Claw included) lie within 6 picture pixels
+	// (the worst are the wide regions Furnace and Claw), 3.2 on average.
+	CHECK(g.max_error() < 6.0f);
+	CHECK(g.rms_error() < 3.2f);
 	// Overworld: Fawn, Monitor, Moonshade, the Ice Plains; not Sunrise Isle, the Silver Seed, Monk Isle's inside.
 	CHECK(g.is_overworld(1040, 1790) && g.is_overworld(930, 2610) && g.is_overworld(2322, 1914) && g.is_overworld(1236, 466));
 	CHECK(!g.is_overworld(1500, 100) && !g.is_overworld(2700, 2900) && !g.is_overworld(2604, 967));

@@ -156,14 +156,19 @@ whole factor to at most 1608 pixels a side, so 3216x3200 also works. A picture w
 `<PATCH>/worldmap_si.txt` with `picture W H` set to the PNG's size, its own `inner`, `decor` and `point` rows
 (two points at least, apart in x and in y), and the stock `block` and `entrance` rows.
 ### Calibration
-Seven landmarks (centroids of `quest_places.txt` rows and `location_ids.uc` regions, picture positions read from
-the 4x picture): Fawn, Monitor, Moonshade, Monk Isle, Isle of Crypts, Mad Mage Isle, Sleeping Bull. Fit:
-`px = 21.5 + 0.0610 tx`, `py = 9.6 + 0.0622 ty`. Residuals in picture pixels: Fawn 2.4/1.0, Monitor -3.8/0.0,
-Moonshade 0.7/0.7, Monk Isle 1.0/-0.7, Isle of Crypts 2.0/-0.6, Mad Mage Isle -1.0/1.0, Sleeping Bull -1.4/-1.5;
-RMS 2.2, worst 3.8 (Monitor, a large compound). At 4x that is 9 to 15 screen pixels at zoom 1 on 1720x720, about an
-icon. The stock sextant mapping (`tx/16 + 18`, `ty/16 + 9.4`) is 4-6 px off in the east and south. Skullcrusher,
-Spinebreaker, Furnace, the Ice Plains and Claw are not yet measured points (they need a look at the 4x picture);
-`worldmap_test` checks the fit (RMS under 2.5, worst under 4) and that every entrance leads off the overworld.
+Twelve landmarks (centroids of `quest_places.txt` rows and `location_ids.uc` regions against the centre of the painted
+feature, read from the 4x picture): Fawn, Monitor, Moonshade, Monk Isle, Isle of Crypts, Mad Mage Isle, Sleeping Bull, and
+Skullcrusher, Spinebreaker, Glacier, Furnace, Claw. Fit: `px = 21.2 + 0.0613 tx`, `py = 8.8 + 0.0625 ty`.
+Residuals in picture pixels (x/y): Fawn 2.5/0.8, Monitor -3.7/0.1, Moonshade 1.2/0.6, Monk Isle 1.5/-1.2, Isle of Crypts
+1.9/-1.1, Mad Mage Isle -0.6/0.7, Sleeping Bull -1.2/-1.6, Skullcrusher -1.4/2.9, Spinebreaker -1.3/0.2, Glacier 1.1/-1.1,
+Furnace 5.4/0.4, Claw -5.3/-0.6. RMS 3.0, worst 5.4 (Furnace and Claw). Held-out check: the fit of the first seven
+predicted the five new places to Skullcrusher -1.6/3.3, Spinebreaker -1.7/0.8, Glacier 0.8/-0.6, Furnace 5.1/0.4, Claw
+-5.6/-0.5, so the west, north-east and far north are good to 3 px; the south coast (Furnace) and Claw are not. Furnace
+(a 850-tile-wide region) and Claw (a thin strip) have no single painted centre, and their errors are opposite, so a
+better fit is not available from an affine map; at 4x that is up to 22 screen pixels at zoom 1 on 1720x720, a marker still
+inside the same painted feature. The Ice Plains have no tile rectangle (all y < 1024); they were checked by extent: tile
+rows 500..1000 map to picture rows 40..71, the painted snow band. Stock sextant mapping is 4-6 px off in the east and
+south. `worldmap_test` checks the fit (RMS under 3.2, worst under 6) and that every entrance leads off the overworld.
 ### Timings (batch 10, headless, load average about 10, not under the bench lock)
 Building the picture once per game and style (4xBR, grade): 10.6-11.6 ms. Every later opening, first paint of the map
 view (fog compose included when the explored area changed) 1.8-3.1 ms at all five sizes and three styles; zero
