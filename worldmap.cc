@@ -217,6 +217,19 @@ bool World_map::remove_pin(int index) {
 	return true;
 }
 
+const std::string& World_map::tracked() const {
+	static const std::string none;
+	return enabled() ? explored.tracked_quest() : none;
+}
+
+void World_map::set_tracked(const std::string& quest) {
+	if (!enabled() || quest == explored.tracked_quest()) {
+		return;
+	}
+	explored.set_tracked(quest);
+	rev++;
+}
+
 std::vector<const Place_row*> World_map::markers() {
 	if (!enabled() || !quest_markers_on()) {
 		return {};

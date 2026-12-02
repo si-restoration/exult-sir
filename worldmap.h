@@ -72,6 +72,12 @@ public:
 		return place_data;
 	}
 
+	// The quest followed on the map (empty = none; always empty while the map is off).
+	// set_tracked("") stops following. It only stores the id: markers show for the
+	// quests the journal's rule allows, so an unknown id highlights nothing.
+	const std::string& tracked() const;
+	void               set_tracked(const std::string& quest);
+
 	// The quest rows showing now (the journal's rule; all with the show-all
 	// cheat; none when quest markers are off).
 	std::vector<const Place_row*> markers();

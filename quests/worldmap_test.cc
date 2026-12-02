@@ -151,6 +151,36 @@ static void test_roundtrip() {
 	CHECK(h.empty());
 }
 
+static void test_track() {
+	World_store s;
+	CHECK(s.tracked_quest().empty() && s.empty());
+	// Nothing tracked: no "track" line, so a save is as it was before tracking existed.
+	s.visit_place("Fawn");
+	CHECK(s.to_text().find("track") == std::string::npos);
+	s.set_tracked("ledger");
+	CHECK(s.tracked_quest() == "ledger" && !s.empty());
+	const std::string a = s.to_text();
+	CHECK(a.size() > 6 && a.compare(a.size() - 13, 13, "track ledger\n") == 0);
+	World_store              r;
+	std::vector<std::string> errs;
+	r.read_text(a, &errs);
+	CHECK(errs.empty() && r.tracked_quest() == "ledger" && r.to_text() == a);
+	// Only a tracked quest: not empty, so it is saved.
+	World_store t;
+	t.set_tracked("a\nb ");
+	CHECK(t.tracked_quest() == "a b" && !t.empty());
+	t.set_tracked("");
+	CHECK(t.empty() && t.to_text() == "worldmap 1\n");
+	// A save without the line (older saves) reads as nothing tracked; reading replaces; a bare "track" is reported.
+	r.read_text("worldmap 1\nplace Fawn\n", &errs);
+	CHECK(r.tracked_quest().empty());
+	errs.clear();
+	r.read_text("worldmap 1\ntrack\n", &errs);
+	CHECK(errs.size() == 1 && r.tracked_quest().empty());
+	r.set_tracked("x");
+	r.clear();
+	CHECK(r.tracked_quest().empty() && r.empty());
+}
 static void test_fog() {
 	// 192x192 backdrop with no border: one pixel is one chunk.
 	std::vector<uint8_t> back(192 * 192, 7);
@@ -471,6 +501,7 @@ int main(int argc, char** argv) {
 	test_rect();
 	test_places_pins();
 	test_roundtrip();
+	test_track();
 	test_fog();
 	test_art();
 	test_places();

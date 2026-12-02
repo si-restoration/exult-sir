@@ -524,6 +524,261 @@ wait 300
 set-config config/gameplay/quest_journal_show_all none
 display 960 600
 style modern
+# ---- Interaction (FEAT-002): smooth camera, drag, wheel, keys and pad; filters; legend; hover panel; names by zoom;
+# tracking from the map and from the journal.
+set-config config/gameplay/quest_journal_show_all yes
+map-reveal-place Skullcrusher Mine
+map-reveal-place Temple Rock
+map-reveal-place Hidden Spring
+avatar-goto 1500 1500
+display 960 600
+style modern
+open worldmap
+wait 400
+expect-window open
+# Names by zoom: large regions at once, small ones from zoom 4; only places the Avatar has visited.
+map-zoom 1
+wait 200
+expect-map-names 2
+map-zoom 2
+wait 200
+expect-map-names 2
+map-zoom 4
+wait 200
+expect-map-names 6
+expect-map-list Odd Place yes
+expect-map-list Nowhere Visited no
+map-zoom 1
+wait 300
+# The wheel zooms (about the pointer) and the camera settles; once settled the window stops repainting.
+map-wheel 1
+expect-map-zoom 2
+wait 450
+expect-map-settled
+map-paint-mark
+wait 700
+expect-map-paints 0
+map-wheel 1
+map-wheel 1
+expect-map-zoom 4
+wait 450
+expect-map-settled
+map-wheel -1
+expect-map-zoom 3
+wait 450
+expect-map-settled
+# Drag pans: the picture follows the pointer, so dragging left moves the view right.
+map-cam-mark
+map-drag -120 -80
+expect-map-cam-delta + +
+wait 450
+expect-map-settled
+map-cam-mark
+map-drag 60 40
+expect-map-cam-delta - -
+map-paint-mark
+wait 700
+expect-map-paints 0
+# Keys: a pan key and the pad's stick and triggers move the camera and settle.
+map-cam-mark
+key right
+wait 450
+expect-map-cam-delta + 0
+expect-map-settled
+map-cam-mark
+map-pad SCROLL_DOWN
+expect-map-cam-delta 0 +
+wait 450
+expect-map-settled
+map-pad PAGE_UP
+expect-map-zoom 2
+map-pad PAGE_DOWN
+expect-map-zoom 3
+wait 450
+expect-map-settled
+map-paint-mark
+wait 700
+expect-map-paints 0
+# Centre on the party: C, the button and the pad's X. From the whole island it zooms to 2 as well.
+map-zoom 1
+wait 300
+key c
+wait 450
+expect-map-zoom 2
+expect-map-settled
+expect-map-centred 12
+map-zoom 3
+map-cam-mark
+wait 200
+map-pan 1 1
+wait 450
+click worldmap.centre
+wait 450
+expect-map-settled
+expect-map-centred 12
+map-pad PAGE_UP
+wait 450
+map-pan -1 -1
+wait 450
+map-pad SECONDARY
+wait 450
+expect-map-centred 12
+map-zoom 1
+wait 300
+# Filters: window-local, default on; they hide map items and list rows.
+expect-map-filter quests on
+expect-map-filter places on
+expect-map-filter poi on
+expect-map-list Hawk yes
+expect-map-list Fawn yes
+expect-map-list Hidden Spring yes
+click worldmap.filter.quests
+wait 400
+expect-map-filter quests off
+expect-map-list Hawk no
+expect-map-list Fawn yes
+expect-map-legend Quest giver no
+expect-map-legend Town yes
+click worldmap.filter.poi
+wait 400
+expect-map-list Hidden Spring no
+expect-map-list Temple Rock yes
+expect-map-legend Point of interest no
+click worldmap.filter.places
+wait 400
+# (The pin named Fawn, dropped there above, stays: pins are not filtered.)
+expect-map-list Skullcrusher no
+expect-map-list Temple Rock no
+expect-map-names 0
+click worldmap.filter.quests
+click worldmap.filter.poi
+click worldmap.filter.places
+wait 400
+expect-map-list Hawk yes
+expect-map-list Fawn yes
+expect-map-list Hidden Spring yes
+# Legend: a glyph and label for each kind shown (labels only, never place names), and the Avatar.
+expect-map-legend Town yes
+expect-map-legend Dungeon yes
+expect-map-legend Shrine yes
+expect-map-legend Point of interest yes
+expect-map-legend Quest giver yes
+expect-map-legend Quest target yes
+expect-map-legend You yes
+expect-map-legend Fawn no
+# Hover panel: name, kind, and for a quest its title; nothing when nothing is chosen.
+map-hover none
+expect-map-panel Fawn no
+map-hover Fawn
+expect-map-panel Fawn yes
+expect-map-panel Town yes
+map-hover Hawk
+expect-map-panel Quest giver yes
+expect-map-panel Hawk's Tales yes
+expect-map-panel Tracked on map no
+map-hover none
+# Track from the map: the key on the chosen quest row, and the button. Every row of the quest gets the rings.
+map-track none
+map-select-label Hawk
+expect-widget worldmap.track Track on map
+key t
+expect-map-tracked tale
+expect-map-halos 5
+expect-map-panel Tracked on map yes
+expect-widget worldmap.track Stop tracking
+key t
+expect-map-tracked none
+expect-map-halos 0
+click worldmap.track
+wait 300
+expect-map-tracked tale
+expect-map-halos 5
+# A place row cannot be tracked: the button is off and T changes nothing.
+map-select-label Fawn
+expect-widget worldmap.track Track on map
+key t
+expect-map-tracked tale
+map-pad TERTIARY unused
+expect-map-tracked tale
+shot ${SHOTS}/worldmap-tracked-modern.png
+close
+wait 300
+# Saved and restored with the game (zip and flex), and a save without it leaves nothing tracked.
+map-track ledger
+save-game 11 worldmap tracked
+map-track none
+expect-map-tracked none
+restore-game 11
+wait 500
+expect-map-tracked ledger
+save-compression 2
+save-game 12 worldmap tracked flex
+map-track none
+restore-game 12
+wait 500
+expect-map-tracked ledger
+save-compression 0
+# Tracking a quest whose markers do not show highlights nothing and shows nothing: the journal's rule decides.
+set-config config/gameplay/quest_journal_show_all none
+expect-map-markers 2 ledger spare
+map-track tale
+open worldmap
+wait 400
+expect-map-halos 0
+expect-map-list Hawk no
+expect-map-panel Hawk no
+close
+wait 300
+map-track ghost
+open worldmap
+wait 400
+expect-map-halos 0
+expect-map-list ghost no
+map-select-label Erstam
+expect-map-panel Tracked on map no
+expect-map-panel ghost no
+close
+wait 300
+# ...and a quest that does show gets the rings, but only its own markers.
+map-track ledger
+open worldmap
+wait 400
+expect-map-halos 1
+map-select-label Iolo
+expect-map-panel Tracked on map no
+close
+wait 300
+# From the journal: the button and the T key follow the selected quest; off, there is no button.
+set-config config/gameplay/quest_journal_show_all yes
+map-track none
+open quests
+wait 400
+expect-window open
+select-quest Hawk's Tales
+expect-widget quests.track Track on map
+click quests.track
+wait 300
+expect-map-tracked tale
+expect-widget quests.track Stop tracking
+select-quest The Erstam Ledger
+expect-widget quests.track Track on map
+key t
+wait 300
+expect-map-tracked ledger
+key t
+wait 300
+expect-map-tracked none
+close
+wait 300
+worldmap off
+open quests
+wait 400
+expect-no-widget quests.track
+close
+wait 300
+worldmap on
+map-track none
+set-config config/gameplay/quest_journal_show_all none
 # ---- Off after a restore: nothing is loaded or written.
 worldmap off
 save-game 9 worldmap off again

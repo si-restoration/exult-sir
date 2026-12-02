@@ -176,14 +176,24 @@ bool World_store::remove_pin(int index) {
 	return true;
 }
 
+void World_store::set_tracked(const std::string& id) {
+	// One line in the save: no line breaks in an id.
+	track.clear();
+	for (char c : id) {
+		track += (c == '\n' || c == '\r') ? ' ' : c;
+	}
+	track = trim(track);
+}
+
 bool World_store::empty() const {
-	return grids.empty() && places.empty() && pin_list.empty();
+	return grids.empty() && places.empty() && pin_list.empty() && track.empty();
 }
 
 void World_store::clear() {
 	grids.clear();
 	places.clear();
 	pin_list.clear();
+	track.clear();
 }
 
 void World_store::write(std::ostream& out) const {
@@ -200,6 +210,9 @@ void World_store::write(std::ostream& out) const {
 	}
 	for (const auto& p : pin_list) {
 		out << "pin " << p.map << ' ' << p.tx << ' ' << p.ty << ' ' << p.label << '\n';
+	}
+	if (!track.empty()) {
+		out << "track " << track << '\n';
 	}
 }
 
@@ -274,6 +287,13 @@ int World_store::read(std::istream& in, std::vector<std::string>* errors) {
 			std::getline(ls, rest);
 			p.label = trim(rest);
 			pin_list.push_back(p);
+			n++;
+		} else if (key == "track") {
+			set_tracked(t.substr(5));
+			if (track.empty()) {
+				report(errors, lineno, "empty tracked quest");
+				continue;
+			}
 			n++;
 		} else {
 			report(errors, lineno, "unknown line '" + key + "' skipped");

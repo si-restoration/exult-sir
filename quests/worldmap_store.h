@@ -70,12 +70,20 @@ public:
 		return pin_list;
 	}
 
-	// Nothing revealed, visited or pinned.
+	// The quest the player follows on the map (a quest id; empty = none). Saved
+	// as one "track ID" line, only while set.
+	const std::string& tracked_quest() const {
+		return track;
+	}
+
+	void set_tracked(const std::string& id);
+
+	// Nothing revealed, visited, pinned or tracked.
 	bool empty() const;
 	void clear();
 
 	// Save text: "worldmap 1", then "map N <hex grid>" for each map with a
-	// revealed chunk, "place NAME", "pin MAP TX TY LABEL". Deterministic.
+	// revealed chunk, "place NAME", "pin MAP TX TY LABEL", and "track ID" when a quest is tracked. Deterministic.
 	void        write(std::ostream& out) const;
 	std::string to_text() const;
 	// Replace the content. Unknown or bad lines are skipped and reported in
@@ -87,6 +95,7 @@ private:
 	std::map<int, std::vector<uint8_t>> grids;    // Only maps with a revealed chunk.
 	std::set<std::string>               places;
 	std::vector<World_pin>              pin_list;
+	std::string                         track;
 	bool                                set_cell(int map, int cx, int cy);
 };
 

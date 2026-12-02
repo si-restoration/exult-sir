@@ -30,7 +30,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  *  filter, a region filter, a sort order and a search field, and a details
  *  pane for the selected quest. The data comes from Quest_log (questlog.h);
  *  the window only shows it. Filters and the selection are remembered until
- *  the game is closed.
+ *  the game is closed. With the world map on, a Track button (and the T key)
+ *  follows the selected quest on the map.
  */
 class Mui_quest_window : public Mui_window {
 public:
@@ -78,6 +79,8 @@ private:
 	std::string              selected;    // Quest id.
 	Mui_scroll_view*         details_view = nullptr;
 
+	void update_track_button(Mui_button* b = nullptr);
+	void toggle_track();
 	void load_rows();
 	void apply_filters();
 	void choose(const std::string& id);
