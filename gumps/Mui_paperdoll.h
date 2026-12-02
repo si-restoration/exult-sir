@@ -149,6 +149,14 @@ public:
 		return doll_k_;
 	}
 
+	int doll_x() const {
+		return doll_ox_;
+	}
+
+	int doll_y() const {
+		return doll_oy_;
+	}
+
 	// The picture of a spot (or Paperdoll_glyph::plate or ring) comes from a gumps.vga shape (the player's art).
 	static bool glyph_from_shape(int spot);
 

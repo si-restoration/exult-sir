@@ -1109,34 +1109,19 @@ void Mui_paperdoll::paint_skin(Gump_skin& skin) {
 		by0 = my0;
 		by1 = my0 + 81;
 	}
-	// One size for every character in a window size: a whole multiple of the game pixel from a fixed box (the
-	// stock body height with a quarter more for hair, helm and raised weapons; the stock object area's width), so
-	// the dolls keep the game art's relative sizes whatever each one wears. The whole picture places it.
+	// The doll is static (James, 2 Dec): its size and place come from the body picture and a fixed box, never from
+	// what the character wears. The box is the tallest start-kit picture (108 game pixels: body 84 with hair, helm
+	// and a raised weapon) by the stock object area's width, so one whole multiple of the game pixel fits every
+	// character, the smaller multiple the dolls had before the items decided it. The body stands centred and its
+	// foot at a fixed height above the plate's foot.
 	constexpr int ref_w = 104;
-	constexpr int ref_h = 81 + 81 / 4;
-
-	int ax0 = bx0;
-	int ax1 = bx1;
-	int ay0 = by0;
-	int ay1 = by1;
-	for (int v = 0; v < int(doll.get_height()); v++) {
-		for (int u = 0; u < int(doll.get_width()); u++) {
-			if (doll.get_pixel8(u, v) != 255) {
-				ax0 = std::min(ax0, u);
-				ax1 = std::max(ax1, u + 1);
-				ay0 = std::min(ay0, v);
-				ay1 = std::max(ay1, v + 1);
-			}
-		}
-	}
-	const float room_h = 0.95f * float(L.plate.h);
-	const float room_w = 0.94f * float(L.plate.w);
-	const int   k      = std::max(1, int(std::floor(std::min(room_w / float(ref_w), room_h / float(ref_h)))));
-	doll_k_            = k;
-	// The body is centred; the picture's foot stands near the plate's foot.
-	doll_ox_ = L.plate.x + L.plate.w / 2 - ((bx0 + bx1) * k) / 2;
-	doll_ox_ = std::clamp(doll_ox_, L.plate.x + 2 - ax0 * k, L.plate.x + L.plate.w - 2 - ax1 * k);
-	doll_oy_ = L.plate.y + L.plate.h - std::max(2, (L.plate.h - (ay1 - ay0) * k) / 3) - std::max(by1, ay1) * k;
+	constexpr int ref_h  = 108;
+	const float   room_h = 0.95f * float(L.plate.h);
+	const float   room_w = 0.94f * float(L.plate.w);
+	const int     k      = std::max(1, int(std::floor(std::min(room_w / float(ref_w), room_h / float(ref_h)))));
+	doll_k_              = k;
+	doll_ox_             = L.plate.x + L.plate.w / 2 - ((bx0 + bx1) * k) / 2;
+	doll_oy_             = L.plate.y + L.plate.h - std::max(2, (L.plate.h - ref_h * k) / 3) - by1 * k;
 	// ----- Panel layer: frame, plate, wells, stats panel.
 	Mui_window::paint_chrome(bp, fr, abs(TileRect(L.fb, L.fb + L.title_h, L.w - 2 * L.fb, L.h - 2 * L.fb - L.title_h)), bevel);
 	const TileRect pr = abs(L.plate);
