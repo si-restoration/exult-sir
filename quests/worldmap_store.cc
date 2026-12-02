@@ -59,7 +59,7 @@ namespace {
 }    // namespace
 
 bool World_store::set_cell(int map, int cx, int cy) {
-	if (map < 0 || !in_range(cx) || !in_range(cy)) {
+	if (map < 0 || !in_range(cx) || !in_range(cy) || (filter && !filter(map, cx, cy))) {
 		return false;
 	}
 	auto& g = grids[map];
@@ -128,6 +128,9 @@ bool World_store::revealed(int map, int cx, int cy) const {
 	if (!in_range(cx) || !in_range(cy)) {
 		return false;
 	}
+	if (show_all_on) {
+		return true;
+	}
 	auto it = grids.find(map);
 	if (it == grids.end()) {
 		return false;
@@ -194,6 +197,7 @@ void World_store::clear() {
 	places.clear();
 	pin_list.clear();
 	track.clear();
+	surface_x = surface_y = -1;
 }
 
 void World_store::write(std::ostream& out) const {
@@ -213,6 +217,9 @@ void World_store::write(std::ostream& out) const {
 	}
 	if (!track.empty()) {
 		out << "track " << track << '\n';
+	}
+	if (surface_x >= 0) {
+		out << "surface " << surface_x << ' ' << surface_y << '\n';
 	}
 }
 
@@ -287,6 +294,16 @@ int World_store::read(std::istream& in, std::vector<std::string>* errors) {
 			std::getline(ls, rest);
 			p.label = trim(rest);
 			pin_list.push_back(p);
+			n++;
+		} else if (key == "surface") {
+			int x = -1;
+			int y = -1;
+			if (!(ls >> x >> y) || x < 0 || y < 0) {
+				report(errors, lineno, "bad surface");
+				continue;
+			}
+			surface_x = x;
+			surface_y = y;
 			n++;
 		} else if (key == "track") {
 			set_tracked(t.substr(5));

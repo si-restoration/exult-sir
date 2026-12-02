@@ -18,8 +18,10 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "worldmap.h"
 
 #include "Configuration.h"
+#include "databuf.h"
 #include "actors.h"
 #include "fnames.h"
+#include "game.h"
 #include "gamewin.h"
 #include "questlog.h"
 #include "utils.h"
@@ -73,8 +75,40 @@ void World_map::refresh_config() {
 void World_map::clear() {
 	explored.clear();
 	place_data.clear();
+	geography.clear();
 	places_loaded = false;
 	rev++;
+}
+
+// <PATCH>/worldmap_si.txt, else the copy bundled in exult_si.flx (data/si/worldmap_si.txt): the overworld's place
+// on the picture. Only Serpent Isle has one; other games keep the cheat map's layout.
+void World_map::load_geo() {
+	geography.clear();
+	if (Game::get_game_type() == SERPENT_ISLE) {
+		std::vector<std::string> errors;
+		std::string              text;
+		if (is_system_path_defined("<PATCH>") && U7exists(PATCH_WORLDMAP_GEO)) {
+			IFileDataSource in(PATCH_WORLDMAP_GEO, true);
+			if (in.good()) {
+				in.read(text, in.getAvail());
+			}
+		} else if (game) {
+			const str_int_pair& resource = game->get_resource("files/worldmap");
+			if (resource.str && *resource.str) {
+				IExultDataSource in(resource.str, resource.num);
+				if (in.good()) {
+					in.read(text, in.getAvail());
+				}
+			}
+		}
+		geography.parse_text(text, "worldmap_si.txt", errors);
+		report(errors);
+	}
+	explored.set_filter([this](int map, int cx, int cy) {
+		return overworld(
+				map, cx * World_store::tiles_per_chunk + World_store::tiles_per_chunk / 2,
+				cy * World_store::tiles_per_chunk + World_store::tiles_per_chunk / 2);
+	});
 }
 
 void World_map::load_places() {
@@ -82,6 +116,7 @@ void World_map::load_places() {
 		return;
 	}
 	places_loaded = true;
+	load_geo();
 	place_data.clear();
 	if (!is_system_path_defined("<PATCH>") || !U7exists(PATCH_QUEST_PLACES)) {
 		return;
@@ -154,6 +189,10 @@ void World_map::write() {
 void World_map::on_move(int map, int tx, int ty) {
 	if (!enabled()) {
 		return;
+	}
+	if (overworld(map, tx, ty)) {
+		// Remember the last surface tile: the way in, should the Avatar go below ground.
+		explored.set_surface(tx, ty);
 	}
 	int changed = explored.reveal_disc(map, tx / World_store::tiles_per_chunk, ty / World_store::tiles_per_chunk, sight_radius);
 	if (const Region_row* r = place_data.region_at(map, tx, ty)) {
@@ -236,4 +275,26 @@ std::vector<const Place_row*> World_map::markers() {
 	}
 	Quest_log& log = Quest_log::get_instance();
 	return visible_markers(place_data, log.get_defs(), log.get_state(), log.world(), Quest_log::show_all());
+}
+
+void World_map::set_reveal_all(bool on) {
+	if (!enabled() || explored.show_all() == on) {
+		return;
+	}
+	explored.set_show_all(on);
+	rev++;
+}
+bool World_map::reveal_all() {
+	return enabled() && get().explored.show_all();
+}
+bool World_map::surface_for(int map, int tx, int ty, int& sx, int& sy) const {
+	if (overworld(map, tx, ty)) {
+		sx = tx;
+		sy = ty;
+		return true;
+	}
+	if (explored.surface(sx, sy)) {
+		return true;
+	}
+	return geography.nearest_entrance(tx, ty, sx, sy);
 }

@@ -8,10 +8,12 @@
 #include "quest_defs.h"
 #include "quest_state.h"
 #include "worldmap_art.h"
+#include "worldmap_geo.h"
 #include "worldmap_places.h"
 #include "worldmap_store.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -54,6 +56,8 @@ public:
 };
 
 // ---------------------------------------------------------------- store
+
+static World_geo nogeo;    // Not valid: the cheat map layout, no border.
 
 static void test_disc() {
 	World_store s;
@@ -181,6 +185,7 @@ static void test_track() {
 	r.clear();
 	CHECK(r.tracked_quest().empty() && r.empty());
 }
+
 static void test_fog() {
 	// 192x192 backdrop with no border: one pixel is one chunk.
 	std::vector<uint8_t> back(192 * 192, 7);
@@ -199,6 +204,33 @@ static void test_fog() {
 	// Null backdrop: revealed pixels are index 0. Nothing revealed: all fog.
 	compose_fog(nullptr, 192, 192, 0, s, 0, 200, out);
 	CHECK(out[10 * 192 + 10] == 0 && out[0] == 200);
+	{    // clear() forgets the last surface tile of the previous game.
+		World_store cs;
+		int         sx = 0, sy = 0;
+		cs.set_surface(40, 50);
+		CHECK(cs.surface(sx, sy) && sx == 40 && sy == 50);
+		cs.clear();
+		CHECK(!cs.surface(sx, sy));
+	}
+	{    // show_all lifts the fog and marks every place visited, without recording anything.
+		World_store sa;
+		sa.reveal_disc(0, 10, 10, 1);
+		sa.visit_place("Monitor");
+		const std::string before = sa.to_text();
+		const int         count  = sa.revealed_count(0);
+		CHECK(!sa.revealed(0, 100, 100) && !sa.visited("Fawn"));
+		sa.set_show_all(true);
+		CHECK(sa.revealed(0, 100, 100) && sa.revealed(3, 0, 191) && !sa.revealed(0, -1, 5) && !sa.revealed(0, 192, 0));
+		CHECK(sa.visited("Fawn"));
+		CHECK(sa.to_text() == before && sa.revealed_count(0) == count);    // Nothing recorded.
+		std::vector<uint8_t> all(192 * 192, 5), fogged;
+		compose_fog(all.data(), 192, 192, 0, sa, 0, 200, fogged);
+		CHECK(std::all_of(fogged.begin(), fogged.end(), [](uint8_t v) {
+			return v == 5;
+		}));
+		sa.set_show_all(false);
+		CHECK(!sa.revealed(0, 100, 100) && !sa.visited("Fawn") && sa.visited("Monitor") && sa.to_text() == before);
+	}
 	World_store none;
 	compose_fog(back.data(), 192, 192, 0, none, 0, 200, out);
 	CHECK(std::all_of(out.begin(), out.end(), [](uint8_t v) {
@@ -289,9 +321,9 @@ static void test_art() {
 		std::vector<uint8_t> graded_other;
 		grade_backdrop(pic.data(), n, n, pal, st, graded);
 		grade_backdrop(other.data(), n, n, pal, st, graded_other);
-		compose_fog_soft(graded.data(), n, n, 0, s, 0, st, pal, fog_idx, ss, a);
-		compose_fog_soft(graded.data(), n, n, 0, s, 0, st, pal, fog_idx, ss, a2);
-		compose_fog_soft(graded_other.data(), n, n, 0, s, 0, st, pal, fog_idx, ss, b);
+		compose_fog_soft(graded.data(), n, n, nogeo, s, 0, st, pal, fog_idx, ss, 1, a);
+		compose_fog_soft(graded.data(), n, n, nogeo, s, 0, st, pal, fog_idx, ss, 1, a2);
+		compose_fog_soft(graded_other.data(), n, n, nogeo, s, 0, st, pal, fog_idx, ss, 1, b);
 		CHECK(a.size() == size_t(n * ss) * size_t(n * ss));
 		CHECK(a == a2);    // Deterministic.
 		// Unexplored pixels never carry a backdrop pixel: the picture under them does not change them.
@@ -328,15 +360,18 @@ static void test_art() {
 	// Nothing revealed: all fog and no backdrop; a null picture and a degenerate size do not crash.
 	World_store          none;
 	std::vector<uint8_t> out;
-	compose_fog_soft(pic.data(), n, n, 0, none, 0, Art_style::classic, pal, fog_idx, ss, out);
+	compose_fog_soft(pic.data(), n, n, nogeo, none, 0, Art_style::classic, pal, fog_idx, ss, 1, out);
 	CHECK(std::all_of(out.begin(), out.end(), [](uint8_t v) {
 		return v == fog_idx;
 	}));
-	compose_fog_soft(nullptr, n, n, 0, s, 0, Art_style::modern, pal, fog_idx, ss, out);
+	compose_fog_soft(nullptr, n, n, nogeo, s, 0, Art_style::modern, pal, fog_idx, ss, 1, out);
 	CHECK(out.size() == size_t(n * ss) * size_t(n * ss));
-	compose_fog_soft(pic.data(), 4, 4, 2, s, 0, Art_style::modern, pal, fog_idx, ss, out);
+	World_geo border2;
+	border2.legacy_border = 2;
+	compose_fog_soft(pic.data(), 4, 4, border2, s, 0, Art_style::modern, pal, fog_idx, ss, 1, out);
 	CHECK(out.size() == 16u * 9u);
 }
+
 // ---------------------------------------------------------------- places
 
 static std::string slurp(const std::string& path) {
@@ -493,6 +528,87 @@ static void test_real_lines() {
 	CHECK(p.region_at(0, 904, 2616) && p.region_at(0, 904, 2616)->name == "Monitor");
 }
 
+// ---------------------------------------------------------------- geo
+static void test_geo() {
+	std::vector<std::string> errs;
+	World_geo                g;
+	CHECK(!g.parse_text("", "empty", errs) && !g.valid());
+	CHECK(g.is_overworld(100, 100));    // No file: everything counts.
+	const std::string text = slurp(src_dir() + "/../data/si/worldmap_si.txt");
+	errs.clear();
+	CHECK(g.parse_text(text, "worldmap_si.txt", errs));
+	CHECK(errs.empty());
+	CHECK(g.valid() && g.points().size() >= 12 && g.blocks().size() >= 10 && g.entrances().size() == 49);
+	// The fit: the 12 landmarks (Skullcrusher, Spinebreaker, Glacier, Furnace, Claw included) lie within 6 picture pixels
+	// (the worst are the wide regions Furnace and Claw), 3.2 on average.
+	CHECK(g.max_error() < 6.0f);
+	CHECK(g.rms_error() < 3.2f);
+	// Overworld: Fawn, Monitor, Moonshade, the Ice Plains; not Sunrise Isle, the Silver Seed, Monk Isle's inside.
+	CHECK(g.is_overworld(1040, 1790) && g.is_overworld(930, 2610) && g.is_overworld(2322, 1914) && g.is_overworld(1236, 466));
+	CHECK(!g.is_overworld(1500, 100) && !g.is_overworld(2700, 2900) && !g.is_overworld(2604, 967));
+	CHECK(!g.is_overworld(-1, 5) && !g.is_overworld(3072, 5));
+	// Every entrance leaves the overworld and leads into a block.
+	int surface = 0;
+	for (const Geo_entrance& e : g.entrances()) {
+		surface += g.is_overworld(e.sx, e.sy) ? 1 : 0;
+		CHECK(!g.is_overworld(e.dx, e.dy));
+	}
+	CHECK(surface >= 45);
+	int sx = 0, sy = 0;
+	CHECK(g.nearest_entrance(2604, 967, sx, sy) && sx == 2283 && sy == 828);
+	// The picture scale: a 4x picture gives 4x the pixel and the same tile back.
+	float px = 0, py = 0, qx = 0, qy = 0;
+	g.to_picture(1040, 1790, 201, 200, px, py);
+	g.to_picture(1040, 1790, 804, 800, qx, qy);
+	CHECK(std::fabs(qx - 4 * px) < 0.01f && std::fabs(qy - 4 * py) < 0.01f);
+	int tx = 0, ty = 0;
+	g.to_tile(qx, qy, 804, 800, tx, ty);
+	CHECK(std::abs(tx - 1040) <= 17 && std::abs(ty - 1790) <= 17);
+	CHECK(!g.in_world_pixel(3, 100, 201, 200) && g.in_world_pixel(100, 100, 201, 200) && g.in_world_pixel(400, 400, 804, 800));
+	// A bad line is reported and skipped; one point is not a calibration.
+	errs.clear();
+	World_geo b;
+	CHECK(!b.parse_text("point A 1 1 5 5\nbogus 1\nblock X 3 3 1 1\n", "bad.txt", errs));
+	CHECK(errs.size() == 3 && errs[0].find("bad.txt:2:") == 0);
+	// A mod's own file with its own picture size.
+	World_geo m;
+	errs.clear();
+	CHECK(m.parse_text("picture 1000 1000\npoint A 0 0 0 0\npoint B 3000 3000 900 900\n", "m.txt", errs));
+	m.to_picture(1500, 1500, 1000, 1000, px, py);
+	CHECK(std::fabs(px - 450) < 1 && std::fabs(py - 450) < 1);
+	// The fog pass: frame and margin blocks stay in view with nothing explored; an overworld pixel is fogged.
+	{
+		const int            w = 201, h = 200;
+		std::vector<uint8_t> pic(size_t(w) * h, 7);
+		World_store          none;
+		std::vector<uint8_t> out;
+		compose_fog_soft(pic.data(), w, h, g, none, 0, Art_style::classic, test_palette(), 99, 1, 1, out);
+		CHECK(out[size_t(3) * w + 3] == 7);        // Frame.
+		CHECK(out[size_t(20) * w + 80] == 7);      // The banner (decor).
+		CHECK(out[size_t(34) * w + 120] == 99);    // Sea over the Sunrise Isle block, nothing explored.
+		CHECK(out[size_t(120) * w + 85] == 99);    // Fawn, unexplored.
+		World_store seen;
+		seen.reveal_disc(0, 1040 / 16, 1790 / 16, 3);
+		compose_fog_soft(pic.data(), w, h, g, seen, 0, Art_style::classic, test_palette(), 99, 1, 1, out);
+		CHECK(out[size_t(120) * w + 85] == 7);
+	}
+	// The surface tile is saved only while set.
+	World_store st;
+	CHECK(st.to_text().find("surface") == std::string::npos);
+	st.set_surface(5, 6);
+	World_store back;
+	back.read_text(st.to_text());
+	int sx2 = 0, sy2 = 0;
+	CHECK(st.to_text().find("surface 5 6") != std::string::npos && back.surface(sx2, sy2) && sx2 == 5 && sy2 == 6);
+	// Chunks the filter refuses are never recorded.
+	World_store only;
+	only.set_filter([](int, int cx, int) {
+		return cx < 10;
+	});
+	only.reveal_rect_tiles(0, 0, 0, 16 * 20, 16);
+	CHECK(only.revealed(0, 9, 0) && !only.revealed(0, 10, 0) && only.revealed_count(0) == 20);
+}
+
 int main(int argc, char** argv) {
 	if (argc == 3 && std::string(argv[1]) == "--file") {
 		return file_report(argv[2]);
@@ -507,6 +623,7 @@ int main(int argc, char** argv) {
 	test_places();
 	test_regions();
 	test_real_lines();
+	test_geo();
 	std::cout << "worldmap_test: " << passed << " passed, " << failed << " failed\n";
 	return failed ? 1 : 0;
 }

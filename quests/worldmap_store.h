@@ -15,11 +15,13 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #ifndef WORLDMAP_STORE_H
 #define WORLDMAP_STORE_H
 #include <cstdint>
+#include <functional>
 #include <iosfwd>
 #include <map>
 #include <set>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 // A pin the player dropped on the world map.
@@ -48,6 +50,7 @@ public:
 	// Reveal every chunk touched by the tile rectangle (corners in any order,
 	// clamped to the map). Returns the number of newly revealed chunks.
 	int  reveal_rect_tiles(int map, int x0, int y0, int x1, int y1);
+	// True for every chunk of the map (in range) while show_all is on.
 	bool revealed(int map, int cx, int cy) const;
 	int  revealed_count(int map) const;
 
@@ -55,7 +58,7 @@ public:
 	bool visit_place(const std::string& name);    // True if newly visited.
 
 	bool visited(const std::string& name) const {
-		return places.count(name) != 0;
+		return show_all_on || places.count(name) != 0;
 	}
 
 	const std::set<std::string>& visited_places() const {
@@ -78,6 +81,32 @@ public:
 
 	void set_tracked(const std::string& id);
 
+	// The last overworld tile the Avatar stood on before going below ground (-1 = unknown). Saved as one
+	// "surface X Y" line, only while set.
+	void set_surface(int tx, int ty) {
+		surface_x = tx;
+		surface_y = ty;
+	}
+
+	bool surface(int& tx, int& ty) const {
+		tx = surface_x;
+		ty = surface_y;
+		return surface_x >= 0;
+	}
+
+	// Chunks the filter refuses are never recorded (map, cx, cy). Not saved; clear() keeps it. Null = all allowed.
+	void set_filter(std::function<bool(int, int, int)> f) {
+		filter = std::move(f);
+	}
+
+	// Show every chunk as revealed and every place as visited, without recording it. Not saved; clear() keeps it
+	// (a session setting, like the filter). write(), visited_places() and revealed_count() still tell what was explored.
+	void set_show_all(bool on) {
+		show_all_on = on;
+	}
+	bool show_all() const {
+		return show_all_on;
+	}
 	// Nothing revealed, visited, pinned or tracked.
 	bool empty() const;
 	void clear();
@@ -96,6 +125,9 @@ private:
 	std::set<std::string>               places;
 	std::vector<World_pin>              pin_list;
 	std::string                         track;
+	int                                 surface_x = -1, surface_y = -1;
+	std::function<bool(int, int, int)>  filter;
+	bool                                show_all_on = false;
 	bool                                set_cell(int map, int cx, int cy);
 };
 

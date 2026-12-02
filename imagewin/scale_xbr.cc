@@ -378,4 +378,23 @@ struct Scaler4xBR {
 	}
 };
 
+void Xbr4_upscale_8to32(const unsigned char* src, int w, int h, const unsigned int* rgb, unsigned int* dest) {
+	if (!src || !dest || !rgb || w <= 0 || h <= 0) {
+		return;
+	}
+	SDL_Color colors[256];
+	for (int i = 0; i < 256; i++) {
+		colors[i].r = uint8((rgb[i] >> 16) & 0xff);
+		colors[i].g = uint8((rgb[i] >> 8) & 0xff);
+		colors[i].b = uint8(rgb[i] & 0xff);
+		colors[i].a = 255;
+	}
+	const SDL_PixelFormatDetails* fmt = SDL_GetPixelFormatDetails(SDL_PIXELFORMAT_ARGB8888);
+	const Manip8to32              manip(colors, fmt);
+	Scale_xBR<uint32, Manip8to32, Scaler4xBR>(
+			const_cast<uint8*>(src), 0, 0, w, h, w, h, reinterpret_cast<uint32*>(dest), 4 * w, manip);
+	for (size_t i = 0; i < size_t(16) * size_t(w) * size_t(h); i++) {
+		dest[i] &= 0x00ffffffu;
+	}
+}
 #endif    // USE_XBR_SCALER

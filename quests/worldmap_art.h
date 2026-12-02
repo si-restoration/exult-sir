@@ -14,9 +14,12 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 #ifndef WORLDMAP_ART_H
 #define WORLDMAP_ART_H
+#include "worldmap_geo.h"
+
 #include <cstdint>
 #include <vector>
 class World_store;
+
 /*
  *  The world map's painted look (docs/world_map.md): two self-contained
  *  passes with explicit inputs and outputs, no SDL and no game state, so
@@ -51,13 +54,21 @@ private:
 
 // Grade 'pix' (w x h) for 'style'. Classic copies it.
 void grade_backdrop(const uint8_t* pix, int w, int h, const Art_palette& pal, Art_style style, std::vector<uint8_t>& out);
+// The same for a picture in 0x00RRGGBB (the upscaled one; a set top byte marks a transparent pixel); the result is indexed into the
+// palette, with an ordered dither so the 224 colours show smooth ramps. Classic is only quantised.
+void grade_backdrop_rgb(const uint32_t* rgb, int w, int h, const Art_palette& pal, Art_style style, std::vector<uint8_t>& out);
 /*
  *  'graded' is the output of grade_backdrop. The result is (w*ss) x (h*ss). A source pixel in an unrevealed chunk
  *  gives fog and never a backdrop pixel; the soft edge lives inside revealed chunks (alpha from a blurred chunk
- *  mask, bilinear upsample, 4x4 Bayer dither to the palette). Pixel x maps to a tile as in compose_fog
- *  (worldmap_store.h). 'classic_fog' is the plain fog index used for Classic.
+ *  mask of box radius 'blur_r' picture pixels, bilinear upsample, 4x4 Bayer dither to the palette). 'geo' places
+ *  the picture on the world (worldmap_geo.h): its frame and decoration are never fogged, margin blocks clear with their revealed
+ * neighbours, and an invalid 'geo' gives the cheat map's layout (pixel x covers tile (x - legacy_border) * 3072 / (w - 2 *
+ * legacy_border)). 'classic_fog' is the plain fog index used for Classic.
  */
 void compose_fog_soft(
-		const uint8_t* graded, int w, int h, int border, const World_store& store, int map, Art_style style, const Art_palette& pal,
-		uint8_t classic_fog, int ss, std::vector<uint8_t>& out);
+		const uint8_t* graded, int w, int h, const World_geo& geo, const World_store& store, int map, Art_style style,
+		const Art_palette& pal, uint8_t classic_fog, int ss, int blur_r, std::vector<uint8_t>& out);
+// Shrink a picture by averaging: the sw x sh part of 'src' (row pitch 'pitch') into dw x dh, in colour, then back to the
+// palette; index 255 is transparent and is left out (all transparent gives 255). For a picture drawn smaller than it is.
+void minify_8(const uint8_t* src, int sw, int sh, int pitch, int dw, int dh, const Art_palette& pal, std::vector<uint8_t>& out);
 #endif

@@ -8,7 +8,7 @@ player's own pins. Unexplored land is fogged. Edition feature (`feature/world-ma
 - **Opens full screen** from the `WORLD_MAP` key action (unbound by default) or the floating shortcut bar's map
   button. It fills the whole display (`Mui_window::fills_display()`), with the map in the largest square that fits
   and a list of everything shown at the side.
-- **Fog of war.** The map is the game's own cheat-map picture: `<PATCH>/minimaps.vga` (the frame of the current
+- **Fog of war.** Serpent Isle: the illustrated overworld map (see below). Other games: the game's own cheat-map picture: `<PATCH>/minimaps.vga` (the frame of the current
   map) when it exists, else `sprites/cheatmap` frame 1, mapped as `Cheat_map` in `cheat.cc` does (border 2). The fog
   cell is one chunk (16x16 tiles, 192x192 per map). Each time the Avatar enters a chunk
   (`Main_actor::switched_chunks`, walking or teleporting) a rounded disc of radius 2 chunks round it is revealed.
@@ -32,7 +32,9 @@ on hover and selects it on click; Esc, the X or the key action close it.
 | File | Who writes it | Format |
 | --- | --- | --- |
 | `<PATCH>/quest_places.txt` | the mod (`mod/serpent_restored/src/quest_places.txt`, branch `content/quest-data`) | documented at the top of that file: place rows `QUEST \| STAGE \| ROLE \| X \| Y \| Z \| MAP \| FIX \| LABEL \| SOURCE [\| HIDE_WHEN]`, `region NAME \| X0 \| Y0 \| X1 \| Y1 \| CX \| CY \| SOURCE [\| KIND]`, `unplaced QUEST \| WHAT \| WHY`. A bad line is reported on stderr as `quest_places.txt:LINE: message` and skipped. Missing file: no markers and no places, fog and pins still work. |
-| `<GAMEDAT>/worldmap.dat` | the engine, in the save | text: `worldmap 1`, then `map N <hex>` (the 192x192 bit grid, 4608 bytes as 9216 hex digits, only for maps with something revealed), `place NAME`, `pin MAP TX TY LABEL`, and `track QUEST_ID` (last line, only while a quest is tracked). Unknown lines are reported and skipped. |
+| `<GAMEDAT>/worldmap.dat` | the engine, in the save | text: `worldmap 1`, then `map N <hex>` (the 192x192 bit grid, 4608 bytes as 9216 hex digits, only for maps with something revealed), `place NAME`, `pin MAP TX TY LABEL`, `track QUEST_ID` (only while a quest is tracked) and `surface TX TY` (the last overworld tile, batch 10). Unknown lines are reported and skipped. |
+| `worldmap_si.txt` (bundled, `<PATCH>` override) | the engine data, a mod | the overworld's place on the illustrated picture; see "The illustrated overworld map". |
+| `<PATCH>/worldmap_si.png` | a mod or player | optional own map art; see "The illustrated overworld map". |
 
 The save carries `worldmap.dat` only when the world map is on and something was explored. There is no placeholder
 entry, so a save made with the map off has exactly the entries a stock save has
@@ -49,7 +51,7 @@ with 0 errors: `quests/worldmap_test --file .../quest_places.txt` reports 102 pl
 | `config/video/worldmap/quest_markers` | `yes` | Quest markers on the map. |
 
 Both are rows of Options (group World map). Key actions `WORLD_MAP` (0x11D0) and `WORLD_MAP_PIN` (0x11D1), unbound.
-Strings 0x11D0-0x11EB of `data/exultmsg.txt`, registry section 18 (block 0x11D0-0x11EF; 0x11EC-0x11EF free). Batch 9 adds 0x11E6 Centre on party, 0x11E7 Track on map, 0x11E8 Stop tracking, 0x11E9 Tracked on map, 0x11EA Points of interest, 0x11EB the legend labels split at `|` in icon order; 0x11DF is the help line. No new config key.
+Strings 0x11D0-0x11ED of `data/exultmsg.txt`, registry section 18 (block 0x11D0-0x11EF; 0x11EE-0x11EF free). Batch 9 adds 0x11E6 Centre on party, 0x11E7 Track on map, 0x11E8 Stop tracking, 0x11E9 Tracked on map, 0x11EA Points of interest, 0x11EB the legend labels split at `|` in icon order; 0x11DF is the help line. Batch 10 adds 0x11EC (below-ground note) and 0x11ED (below-ground panel line); 0x11EE-0x11EF stay free. No new config key.
 
 ## Intrinsics
 
@@ -103,6 +105,88 @@ UI_world_map_reveal_marks();
 - **Spoilers.** Markers follow the journal's rules only; names only for visited places; the legend and panel never
   list an unknown quest or an unvisited place; the fog hides the backdrop of unexplored chunks.
 
+## The illustrated overworld map (batch 10)
+James (2 Dec): the cheat-map picture shows the interiors and the other lands packed round the island, so the map
+now shows the overworld only, on an upscaled, colour-graded copy of the game's own illustrated map.
+- **Source art** (rule 13): the picture the player sees when reading the cloth map in game, `SPRITES.VGA` shape 22
+  frame 0 (`sprites/map`, `gamemgr/sigame.cc`), 201x200, palette 0. It is read at run time from the installed game
+  like any other game art; nothing of it is in the repository, and the box-art scan is not used. It has the frame,
+  the runic banner and the compass, and no labels, so our icons and place names stay.
+- **Upscale and grade, once per game and style** (`Map_picture` cache in `Mui_world_map.cc`): Enhanced and Modern
+  run Exult's own 4xBR (`Xbr4_upscale_8to32` in `imagewin/scale_xbr.cc`, the `Scale_xBR<..., Scaler4xBR>` the
+  window scaler uses) to 804x800, then `grade_backdrop_rgb` (`quests/worldmap_art.cc`) mixes the picture's own colour
+  with the style ramp and dithers to the palette. Modern keeps 190/256 of the colour, a cooler ramp, a little
+  relief and contrast; Enhanced keeps 110/256 on the warm parchment ramp with paper grain; Classic shows the
+  picture as stored (1x, point scaled, fog 3x as before). When the view is drawn smaller than the picture it is
+  averaged down (`minify_8`), so the dither does not shimmer.
+- **Overworld only** (`World_geo`, `quests/worldmap_geo.*`, pure logic). Serpent Isle has one map: its interiors,
+  dungeons, Sunrise Isle, the Dream World and the Silver Seed are packed into margin blocks of map 0. A tile is on the
+  overworld when it falls inside the picture's world part and in no block. The store never records a chunk that is
+  not overworld (`World_store::set_filter`), so walking a dungeon reveals nothing; the picture over a margin block
+  (sea and painted land only) clears when an overworld chunk within 3 chunks of it is revealed.
+- **Below ground.** Each chunk change on the overworld stores the tile as the last surface tile (`surface X Y` in
+  `worldmap.dat`, only while set). Off the overworld the Avatar's arrow is drawn there, the window opens centred on it
+  at zoom 2 at least, and the side column says "Below ground. The map shows the entrance you used." (0x11EC). If no
+  surface tile is known (an old save), the nearest entrance whose destination is closest is used. Places, quest
+  markers and pins below ground are drawn at the surface end of the nearest entrance, and the panel says "Below
+  ground: shown at its entrance" (0x11ED).
+- **Picture of the world.** `px = a + b * tx`, `py = c + d * ty` in picture pixels, fitted by least squares (each
+  axis) to the `point` rows when the file loads. A picture of another size uses the same numbers scaled.
+### Data: `worldmap_si.txt`
+Bundled in `exult_si.flx` (`data/si/worldmap_si.txt`, `data/si/flx.in` entry after `shortcut_items.txt`, resource
+`files/worldmap`). `<PATCH>/worldmap_si.txt` replaces it whole. Black Gate has no file and keeps the cheat-map
+layout (a later card). The format is in the file's header:
+| Line | Meaning |
+| --- | --- |
+| `picture W H` | the picture size the numbers are for (201 200) |
+| `inner X0 Y0 X1 Y1` | the world part of the picture; outside it is the painted frame, never fogged |
+| `decor X0 Y0 X1 Y1 [round]` | painted decoration shown from the start (the banner; the compass, as an ellipse) |
+| `point NAME TX TY PX PY` | a calibration point: a tile and its picture pixel |
+| `block NAME CX0 CY0 CX1 CY1` | chunks that are not overworld (corners included) |
+| `entrance SX SY DX DY` | a surface tile and where it leads, for placing things below ground |
+The 12 blocks come from the cheat-map chunk grid matched against the SI Fixes `location_ids.uc` rectangles; the 49
+entrances are the teleport eggs of `INITGAME.DAT` from an overworld tile into a block (retail data, before the mod's
+map edits). The investigation, scripts and the list are in the mod's `.agents/tasks/world-map/` (findings-v3.md,
+entrances-v3.csv, v3-scripts/).
+### A player's or mod's own art: `<PATCH>/worldmap_si.png`
+Any PNG (RGB or RGBA, alpha ignored). When it exists it is drawn as given, with no upscale and no style grade (only
+the palette and the Menu opacity apply). It must have the stock picture's layout (the same frame and island), at any
+size; the calibration is scaled by its size. Recommended 1608x1600 (8x); larger pictures are averaged down by a
+whole factor to at most 1608 pixels a side, so 3216x3200 also works. A picture with another layout ships its own
+`<PATCH>/worldmap_si.txt` with `picture W H` set to the PNG's size, its own `inner`, `decor` and `point` rows
+(two points at least, apart in x and in y), and the stock `block` and `entrance` rows.
+### Calibration
+Twelve landmarks (centroids of `quest_places.txt` rows and `location_ids.uc` regions against the centre of the painted
+feature, read from the 4x picture): Fawn, Monitor, Moonshade, Monk Isle, Isle of Crypts, Mad Mage Isle, Sleeping Bull, and
+Skullcrusher, Spinebreaker, Glacier, Furnace, Claw. Fit: `px = 21.2 + 0.0613 tx`, `py = 8.8 + 0.0625 ty`.
+Residuals in picture pixels (x/y): Fawn 2.5/0.8, Monitor -3.7/0.1, Moonshade 1.2/0.6, Monk Isle 1.5/-1.2, Isle of Crypts
+1.9/-1.1, Mad Mage Isle -0.6/0.7, Sleeping Bull -1.2/-1.6, Skullcrusher -1.4/2.9, Spinebreaker -1.3/0.2, Glacier 1.1/-1.1,
+Furnace 5.4/0.4, Claw -5.3/-0.6. RMS 3.0, worst 5.4 (Furnace and Claw). The 5.4 px worst error on the 201x200 picture is accepted for now (James, 2 Dec). Held-out check: the fit of the first seven
+predicted the five new places to Skullcrusher -1.6/3.3, Spinebreaker -1.7/0.8, Glacier 0.8/-0.6, Furnace 5.1/0.4, Claw
+-5.6/-0.5, so the west, north-east and far north are good to 3 px; the south coast (Furnace) and Claw are not. Furnace
+(a 850-tile-wide region) and Claw (a thin strip) have no single painted centre, and their errors are opposite, so a
+better fit is not available from an affine map; at 4x that is up to 22 screen pixels at zoom 1 on 1720x720, a marker still
+inside the same painted feature. The Ice Plains have no tile rectangle (all y < 1024); they were checked by extent: tile
+rows 500..1000 map to picture rows 40..71, the painted snow band. Stock sextant mapping is 4-6 px off in the east and
+south. `worldmap_test` checks the fit (RMS under 3.2, worst under 6) and that every entrance leads off the overworld.
+### Timings (batch 10, headless, load average about 10, not under the bench lock)
+Building the picture once per game and style (4xBR, grade): 10.6-11.6 ms. Every later opening, first paint of the map
+view (fog compose included when the explored area changed) 1.8-3.1 ms at all five sizes and three styles; zero
+repaints while held (1 s, 1720x720). Budget: first paint 40 ms, 0 held.
+### Reveal whole map (cheat)
+Cheats window, World: a **Reveal whole map** toggle (0x11EE, help 0x11EF), shown only while the world map is on. While on, every chunk counts as revealed and every place as visited, so the fog lifts and all places and points of interest show with their names. It records nothing: the explored grid, visited list and `worldmap.dat` are untouched, and switching it off restores the map as explored. It is session-only (off at start, not saved) and `World_store::clear()` keeps it. Quest markers keep the journal's rule (`quest_journal_show_all` shows all). Test: `worldmap_test` (show_all) and `tools/mui/tests/worldmap-revealall.mui`.
+
+### Assumed, James to confirm (batch 10)
+0. Reveal whole map is a toggle, not a one-shot, so off restores the explored map.
+1. The picture is the game's own `sprites/map` (rule 13), 4xBR for Enhanced and Modern, as stored for Classic.
+2. Style grades: Modern keeps most of the blue and green, cooler and with relief; Enhanced is warm parchment with a
+   trace of the colour; Classic is the picture as stored.
+3. Sunrise Isle, the Dream World and the Silver Seed are below ground (they live in the margins of map 0).
+4. The banner and compass show from the start; the margins clear with their overworld neighbours.
+5. Below ground, the Avatar shows at the last surface tile with a note; below-ground places and markers show at the
+   nearest entrance.
+6. `<PATCH>/worldmap_si.png` (stock layout, any size, 1608x1600 recommended) plus an optional
+   `<PATCH>/worldmap_si.txt`.
 ## Design
 
 - **Built on what Exult has** (rule 13): the cheat map's picture and mapping, chunks as fog cells, the quest engine
@@ -140,7 +224,11 @@ a test against the region rectangles.
 
 ## Known limits
 
-- Fog is chunk-sized (softened at the edge); one picture per map; the map picture is small (196x196) and drawn scaled.
+- Fog is chunk-sized (softened at the edge); one picture per map. Serpent Isle's map 0 uses the illustrated
+  picture; other maps and Black Gate keep the cheat map.
+- The margin block edges are good to 1-2 chunks; the entrance list is the retail eggs (the mod's new or retargeted
+  eggs are not in it; the last-surface-tile rule covers them while playing).
+- Doors and stairs into interiors on the island are on the overworld (the house is drawn on the picture).
 - At 320x200 the map is a thin strip and the side column keeps only the list.
 - The SI day palette has few blue-greys, so Modern land grades near grey.
 - Tracking rings overlap where a quest has several close markers.
@@ -151,4 +239,5 @@ a test against the region rectangles.
 
 ## What's next
 
-The minimap reads the same store; markers for other maps when the data has them; a layout for 320x200.
+The minimap reads the same store; markers for other maps when the data has them; a layout for 320x200; more
+calibration points (Skullcrusher, Spinebreaker, Furnace, the Ice Plains, Claw); the Black Gate geography.

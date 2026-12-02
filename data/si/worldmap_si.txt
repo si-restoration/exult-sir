@@ -1,0 +1,98 @@
+# worldmap_si.txt: how the world map (docs/world_map.md) lays Serpent Isle's overworld on its picture.
+# Bundled in exult_si.flx (data/si/flx.in); <PATCH>/worldmap_si.txt replaces it whole (a mod with its own art or
+# entrances).
+# Assumed, James to confirm: the points, the margin blocks and the entrance list below were read from the
+# retail game data (see docs/world_map.md "Calibration"); edges of the blocks are good to about 1-2 chunks.
+#
+# picture W H          size of the picture these numbers are for (the game's sprites/map is 201 x 200).
+#                      A picture of another size is the same layout scaled; give 'picture' when it is not.
+# inner X0 Y0 X1 Y1    the part of the picture that is the world, in picture pixels. The rest is the painted
+#                      frame and is never fogged.
+# decor X0 Y0 X1 Y1 [round]   painted decoration inside the world part (picture pixels, X1 and Y1 excluded) that is shown
+#                      from the start: the banner and the compass ("round": the ellipse in the rectangle). Everything else in the world part is fogged
+#                      until explored, the margin blocks included (they are never recorded, so they stay fogged).
+# point NAME TX TY PX PY   a known place: its tile and where it is on the picture (picture pixels). An affine
+#                      map is fitted to the points by least squares when the file is loaded.
+# block NAME CX0 CY0 CX1 CY1   a chunk rectangle (corners included) that is not overworld: interiors,
+#                      dungeons and other lands packed into the margins of the one map. Never recorded as
+#                      explored, so the picture there stays fogged; nothing is drawn there.
+# entrance SX SY DX DY   a way underground: the surface tile and where it leads (a block tile).
+picture 201 200
+inner 12 12 188 188
+decor 29 14 137 28
+decor 23 135 48 160 round
+point Fawn 1040 1790 82.5 120
+point Monitor 930 2610 82 172
+point Moonshade 2322 1914 162.5 128
+point MonkIsle 2401 1103 167 79
+point IsleOfCrypts 336 920 40 67.5
+point MadMageIsle 2024 1260 146 87
+point SleepingBull 1248 2216 99 149
+# Measured on the 4x picture (centre of the painted feature against the centre of the place's tile rectangles).
+# Furnace and Claw are wide regions whose painted centre is only good to about 3 px; they pull in opposite directions.
+point Skullcrusher 1130 1120 92 76
+point Spinebreaker 2119 640 152.5 48.7
+point Glacier 1464 704 110 54
+point Furnace 1575 2583 112.5 170
+point Claw 1735 2255 133 150.5
+block NW_corner 0 0 16 15
+block Sunrise_Isle 83 0 133 28
+block NE_strip 134 0 166 15
+block NE_corner 167 0 191 16
+block NE_temples 167 17 191 49
+block East_strip 160 50 191 159
+block SE_block 150 160 191 191
+block West_strip 0 64 30 150
+block West_south 0 151 12 175
+block South_A 0 176 34 191
+block South_B 50 184 70 191
+block South_C 82 184 116 191
+entrance 277 916 2896 2021
+entrance 1909 2434 2885 1575
+entrance 2283 828 2604 967
+entrance 2376 1122 2622 1204
+entrance 2385 999 2628 1063
+entrance 2449 999 2675 1032
+entrance 2534 1575 2614 1605
+entrance 2534 1575 2614 1605
+entrance 2534 1575 2614 1605
+entrance 2534 1575 2614 1605
+entrance 1004 2092 2762 220
+entrance 1111 2396 2858 204
+entrance 1223 2119 2810 221
+entrance 1271 1204 2901 232
+entrance 1780 636 2838 125
+entrance 1794 606 2946 86
+entrance 1801 630 2954 103
+entrance 1816 636 2888 124
+entrance 1841 961 3015 81
+entrance 1846 1111 3037 231
+entrance 1442 1826 2514 167
+entrance 1655 1083 2184 104
+entrance 1724 2578 2619 166
+entrance 1766 1361 2489 34
+entrance 1910 2407 2583 98
+entrance 1740 2893 1460 3016
+entrance 678 3043 2662 2585
+entrance 824 2856 2927 2983
+entrance 856 2855 2970 2983
+entrance 1742 2903 2487 2901
+entrance 2326 2824 2532 2856
+entrance 2391 2647 2454 2614
+entrance 519 1926 422 2035
+entrance 549 1706 486 1739
+entrance 605 1755 457 1783
+entrance 679 919 329 2042
+entrance 682 1592 457 1687
+entrance 1013 1734 295 1490
+entrance 1052 1729 391 1382
+entrance 1058 1875 41 1733
+entrance 1080 1575 296 1436
+entrance 1223 620 88 1849
+entrance 1297 2194 388 1736
+entrance 1325 2455 102 1826
+entrance 1666 1746 392 2162
+entrance 1675 1676 391 2082
+entrance 1876 2279 217 1302
+entrance 2103 808 294 1928
+entrance 2321 1919 290 2167

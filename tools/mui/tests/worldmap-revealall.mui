@@ -1,0 +1,46 @@
+# mod: uicq
+# timeout: 300
+# The Reveal whole map cheat (docs/world_map.md): a session toggle in the Cheats window, World. On: every fog
+# lifted and every place visited. The explored record (count, saved text) is untouched, and off restores the
+# map as explored. Shots in Modern at 1280x800.
+display 1280 800
+pause-world on
+wait 1500
+worldmap on
+map-reveal-area 0 600 1500 2500 2900
+map-reveal-place Fawn
+expect-map-cell 0 190 10 fogged
+expect-map-place Moonshade unvisited
+style modern
+open cheats
+wait 400
+tab world
+wait 300
+expect-has cheats.revealmap
+click cheats.revealmap
+wait 300
+expect-map-cell 0 190 10 revealed
+expect-map-place Moonshade visited
+close
+wait 300
+open worldmap
+wait 600
+expect-map-fog clean
+shot ${SHOTS}/revealall-on-modern-1280x800.png
+close
+wait 300
+open cheats
+wait 400
+tab world
+wait 300
+click cheats.revealmap
+wait 300
+expect-map-cell 0 190 10 fogged
+expect-map-place Moonshade unvisited
+expect-map-place Fawn visited
+close
+wait 300
+open worldmap
+wait 600
+shot ${SHOTS}/revealall-off-modern-1280x800.png
+close

@@ -171,45 +171,138 @@ void grade_backdrop(const uint8_t* pix, int w, int h, const Art_palette& pal, Ar
 	}
 }
 
-void compose_fog_soft(
-		const uint8_t* graded, int w, int h, int border, const World_store& store, int map, Art_style style, const Art_palette& pal,
-		uint8_t classic_fog, int ss, std::vector<uint8_t>& out) {
-	ss = std::max(ss, 1);
-	out.assign(size_t(std::max(w, 0)) * size_t(std::max(h, 0)) * size_t(ss) * size_t(ss), classic_fog);
-	const int span  = w - 2 * border;
-	const int spany = h - 2 * border;
-	if (!graded || w <= 0 || h <= 0 || span <= 0 || spany <= 0) {
+void grade_backdrop_rgb(const uint32_t* rgb, int w, int h, const Art_palette& pal, Art_style style, std::vector<uint8_t>& out) {
+	out.assign(size_t(std::max(w, 0)) * size_t(std::max(h, 0)), 0);
+	if (!rgb || w <= 0 || h <= 0) {
 		return;
 	}
-	// Revealed mask per picture pixel (255 or 0), the same pixel to chunk mapping as compose_fog.
-	std::vector<uint8_t> mask(size_t(w) * size_t(h));
+	std::vector<int> lum(out.size());
+	for (size_t i = 0; i < lum.size(); i++) {
+		lum[i] = luminance(rgb[i] & 0x00ffffffu);
+	}
+	auto lum_at = [&](int x, int y) {
+		return lum[size_t(std::clamp(y, 0, h - 1)) * w + size_t(std::clamp(x, 0, w - 1))];
+	};
+	const bool modern = style == Art_style::modern;
+	// How much of the picture's own colour stays: Modern keeps most (it is already blue and green, only
+	// cooler and cleaner); Enhanced keeps a trace so sea and land still differ on the parchment.
+	const int keep = style == Art_style::classic ? 256 : modern ? 190 : 110;
 	for (int y = 0; y < h; y++) {
-		const int ty = std::clamp((y - border) * World_store::tiles_per_side / spany, 0, World_store::tiles_per_side - 1);
 		for (int x = 0; x < w; x++) {
-			const int tx = std::clamp((x - border) * World_store::tiles_per_side / span, 0, World_store::tiles_per_side - 1);
-			mask[size_t(y) * w + x]
-					= store.revealed(map, tx / World_store::tiles_per_chunk, ty / World_store::tiles_per_chunk) ? 255 : 0;
+			const uint32_t src = rgb[size_t(y) * w + x];
+			if (src >> 24) {
+				out[size_t(y) * w + x] = 255;    // Transparent (outside the painted frame).
+				continue;
+			}
+			int l = lum[size_t(y) * w + x];
+			if (style == Art_style::modern) {
+				// Relief: light from the north west, luminance read as height; slightly more contrast.
+				l += (lum_at(x - 2, y - 2) - lum_at(x + 2, y + 2)) / 3;
+				l = 128 + (l - 128) * 9 / 8;
+			} else if (style == Art_style::enhanced) {
+				l += (hash2(x, y, 7) - 128) / 12;    // Paper grain.
+			}
+			uint32_t c = src;
+			if (style != Art_style::classic) {
+				const uint32_t g   = modern ? ramp_colour(modern_ramp, 4, l) : ramp_colour(enhanced_ramp, 4, l);
+				auto           mix = [&](int shift) {
+                    return uint32_t(clamp8((channel(src, shift) * keep + channel(g, shift) * (256 - keep)) >> 8)) << shift;
+				};
+				c = mix(16) | mix(8) | mix(0);
+			}
+			const int bias = (bayer4[y & 3][x & 3] - 8);
+			out[size_t(y) * w + x]
+					= pal.nearest(clamp8(channel(c, 16) + bias), clamp8(channel(c, 8) + bias), clamp8(channel(c, 0) + bias));
 		}
 	}
-	// Blur: 3x3 box, then once more (a small tent), so the ramp is about two pixels wide.
+}
+
+void compose_fog_soft(
+		const uint8_t* graded, int w, int h, const World_geo& geo, const World_store& store, int map, Art_style style,
+		const Art_palette& pal, uint8_t classic_fog, int ss, int blur_r, std::vector<uint8_t>& out) {
+	ss = std::max(ss, 1);
+	out.assign(size_t(std::max(w, 0)) * size_t(std::max(h, 0)) * size_t(ss) * size_t(ss), classic_fog);
+	if (!graded || w <= 0 || h <= 0) {
+		return;
+	}
+	// Revealed per chunk. A chunk in a margin block is never recorded, and the picture there is only sea or
+	// painted land with nothing of the block in it: it shows once an overworld chunk within 'spill' chunks of it
+	// is revealed, so the coast clears with its neighbours and the margins never stay fogged by themselves.
+	constexpr int        side  = World_store::chunks_per_side;
+	constexpr int        spill = 3;
+	std::vector<uint8_t> seen(size_t(side) * side, 0);
+	for (int cy = 0; cy < side; cy++) {
+		for (int cx = 0; cx < side; cx++) {
+			bool on = store.revealed(map, cx, cy);
+			if (!on && geo.valid() && geo.in_block(cx, cy)) {
+				for (int dy = -spill; dy <= spill && !on; dy++) {
+					for (int dx = -spill; dx <= spill && !on; dx++) {
+						const int nx = cx + dx;
+						const int ny = cy + dy;
+						on = nx >= 0 && ny >= 0 && nx < side && ny < side && !geo.in_block(nx, ny) && store.revealed(map, nx, ny);
+					}
+				}
+			}
+			seen[size_t(cy) * side + cx] = on ? 1 : 0;
+		}
+	}
+	// Revealed mask per picture pixel (255 or 0). The painted frame and decoration (banner, compass) always
+	// show; every other pixel takes its chunk (beyond the world's edge, the nearest chunk).
+	std::vector<uint8_t> mask(size_t(w) * size_t(h));
+	for (int y = 0; y < h; y++) {
+		for (int x = 0; x < w; x++) {
+			int  cx    = 0;
+			int  cy    = 0;
+			bool shown = false;
+			if (geo.valid()) {
+				int tx = 0;
+				int ty = 0;
+				geo.to_tile(float(x) + 0.5f, float(y) + 0.5f, w, h, tx, ty);
+				shown = !geo.in_world_pixel(x, y, w, h) || geo.in_decor(x, y, w, h);
+				cx    = std::clamp(tx, 0, World_store::tiles_per_side - 1) / World_store::tiles_per_chunk;
+				cy    = std::clamp(ty, 0, World_store::tiles_per_side - 1) / World_store::tiles_per_chunk;
+			} else {
+				// No calibration: the cheat map's layout (legacy_border pixels round the world).
+				const int b     = geo.legacy_border;
+				const int span  = std::max(1, w - 2 * b);
+				const int spany = std::max(1, h - 2 * b);
+				cx              = std::clamp((x - b) * World_store::tiles_per_side / span, 0, World_store::tiles_per_side - 1)
+					 / World_store::tiles_per_chunk;
+				cy = std::clamp((y - b) * World_store::tiles_per_side / spany, 0, World_store::tiles_per_side - 1)
+					 / World_store::tiles_per_chunk;
+			}
+			mask[size_t(y) * w + x] = shown || seen[size_t(cy) * side + cx] ? 255 : 0;
+		}
+	}
+	// Blur: a box of radius blur_r, twice (a small tent), each pass in two directions.
+	blur_r = std::max(blur_r, 1);
 	std::vector<uint8_t> blur(mask);
 	std::vector<uint8_t> tmp(mask.size());
+	const int            taps = 2 * blur_r + 1;
 	for (int pass = 0; pass < 2; pass++) {
 		for (int y = 0; y < h; y++) {
 			for (int x = 0; x < w; x++) {
 				int sum = 0;
-				for (int dy = -1; dy <= 1; dy++) {
-					for (int dx = -1; dx <= 1; dx++) {
-						sum += blur[size_t(std::clamp(y + dy, 0, h - 1)) * w + size_t(std::clamp(x + dx, 0, w - 1))];
-					}
+				for (int d = -blur_r; d <= blur_r; d++) {
+					sum += blur[size_t(y) * w + size_t(std::clamp(x + d, 0, w - 1))];
 				}
-				tmp[size_t(y) * w + x] = uint8_t(sum / 9);
+				tmp[size_t(y) * w + x] = uint8_t(sum / taps);
 			}
 		}
-		blur.swap(tmp);
+		for (int y = 0; y < h; y++) {
+			for (int x = 0; x < w; x++) {
+				int sum = 0;
+				for (int d = -blur_r; d <= blur_r; d++) {
+					sum += tmp[size_t(std::clamp(y + d, 0, h - 1)) * w + x];
+				}
+				blur[size_t(y) * w + x] = uint8_t(sum / taps);
+			}
+		}
 	}
-	const int W = w * ss;
-	const int H = h * ss;
+	// Noise lattice spacing follows the picture's resolution (the original was tuned for 603 pixels across).
+	const int unit = std::max(1, w * ss / 201);
+	const int W    = w * ss;
+	const int H    = h * ss;
 	for (int Y = 0; Y < H; Y++) {
 		// Bilinear position in 8.8 fixed point, centres aligned.
 		const int sy = std::clamp(((2 * Y + 1) * 256) / (2 * ss) - 128, 0, (h - 1) * 256);
@@ -231,7 +324,7 @@ void compose_fog_soft(
 			uint32_t fog = 0;
 			if (style == Art_style::modern) {
 				// Pale mist: two octaves of cloud.
-				const int cloud = (value_noise(X, Y, 24 * ss / 3 + 1, 1) * 2 + value_noise(X, Y, 9 * ss / 3 + 1, 2)) / 3;
+				const int cloud = (value_noise(X, Y, 8 * unit + 1, 1) * 2 + value_noise(X, Y, 3 * unit + 1, 2)) / 3;
 				const int d     = (cloud - 128) / 6;
 				fog = (uint32_t(clamp8(channel(modern_mist, 16) + d)) << 16) | (uint32_t(clamp8(channel(modern_mist, 8) + d)) << 8)
 					  | uint32_t(clamp8(channel(modern_mist, 0) + d));
@@ -252,7 +345,7 @@ void compose_fog_soft(
 				alpha        = ((a >> 8) * (256 - fy) + (b >> 8) * fy) >> 8;
 			}
 			const uint8_t land = graded[size_t(py) * w + px];
-			if (alpha >= 250 && mask[size_t(py) * w + px]) {
+			if ((alpha >= 250 || land == 255) && mask[size_t(py) * w + px]) {
 				o = land;
 				continue;
 			}
@@ -270,6 +363,39 @@ void compose_fog_soft(
                 return clamp8((channel(fog, shift) * (255 - alpha) + channel(lc, shift) * alpha) / 255 + bias);
 			};
 			o = pal.nearest(mix(16), mix(8), mix(0));
+		}
+	}
+}
+
+void minify_8(const uint8_t* src, int sw, int sh, int pitch, int dw, int dh, const Art_palette& pal, std::vector<uint8_t>& out) {
+	out.assign(size_t(std::max(dw, 0)) * size_t(std::max(dh, 0)), 0);
+	if (!src || sw <= 0 || sh <= 0 || dw <= 0 || dh <= 0) {
+		return;
+	}
+	for (int y = 0; y < dh; y++) {
+		const int y0 = int(int64_t(y) * sh / dh);
+		const int y1 = std::clamp(int(int64_t(y + 1) * sh / dh), y0 + 1, sh);
+		for (int x = 0; x < dw; x++) {
+			const int x0 = int(int64_t(x) * sw / dw);
+			const int x1 = std::clamp(int(int64_t(x + 1) * sw / dw), x0 + 1, sw);
+			int       r  = 0;
+			int       g  = 0;
+			int       b  = 0;
+			int       n  = 0;
+			for (int yy = y0; yy < y1; yy++) {
+				for (int xx = x0; xx < x1; xx++) {
+					const uint8_t i = src[size_t(yy) * pitch + xx];
+					if (i == 255) {
+						continue;    // Transparent: not averaged in.
+					}
+					n++;
+					const uint32_t c = pal.rgb[i];
+					r += channel(c, 16);
+					g += channel(c, 8);
+					b += channel(c, 0);
+				}
+			}
+			out[size_t(y) * dw + x] = n ? pal.nearest(r / n, g / n, b / n) : uint8_t(255);
 		}
 	}
 }

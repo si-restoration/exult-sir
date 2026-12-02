@@ -12,6 +12,8 @@ libquests_la_SOURCES =	\
 	quest_state.h	\
 	worldmap_art.cc	\
 	worldmap_art.h	\
+	worldmap_geo.cc	\
+	worldmap_geo.h	\
 	worldmap_places.cc	\
 	worldmap_places.h	\
 	worldmap_store.cc	\
@@ -23,7 +25,7 @@ quests_test_SOURCES = quests_test.cc quest_defs.cc quest_defs.h quest_expr.cc qu
 quests_test_CPPFLAGS = $(AM_CPPFLAGS)
 quest_hints_test_SOURCES = quest_hints_test.cc quest_hints.cc quest_hints.h quest_defs.cc quest_defs.h quest_expr.cc quest_expr.h
 quest_hints_test_CPPFLAGS = $(AM_CPPFLAGS)
-worldmap_test_SOURCES = worldmap_test.cc worldmap_art.cc worldmap_art.h worldmap_store.cc worldmap_store.h worldmap_places.cc worldmap_places.h \
+worldmap_test_SOURCES = worldmap_test.cc worldmap_art.cc worldmap_art.h worldmap_geo.cc worldmap_geo.h worldmap_store.cc worldmap_store.h worldmap_places.cc worldmap_places.h \
 	quest_defs.cc quest_defs.h quest_expr.cc quest_expr.h quest_state.cc quest_state.h
 worldmap_test_CPPFLAGS = $(AM_CPPFLAGS)
 EXTRA_DIST = 		\

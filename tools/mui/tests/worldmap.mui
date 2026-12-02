@@ -147,10 +147,14 @@ expect-map-markers 0
 expect-map-place Fawn visited
 set-config config/video/worldmap/quest_markers none
 # ---- Usecode reveals (the Fawn Oracle).
-expect-map-cell 0 190 10 fogged
-map-reveal-area 0 3000 100 3071 200
+expect-map-cell 0 127 115 fogged
+map-reveal-area 0 2000 1800 2071 1900
 expect-map-last 35
-expect-map-cell 0 190 10 revealed
+expect-map-cell 0 127 115 revealed
+# The same call over a below-ground block (the north-east margin) records nothing.
+map-reveal-area 0 3000 100 3071 200
+expect-map-last 0
+expect-map-cell 0 190 10 fogged
 expect-map-cell 0 186 10 fogged
 map-reveal-place Moonshade
 expect-map-last 1
@@ -188,29 +192,29 @@ expect-map-pins 2
 # ---- Save and restore keep the explored state; a later walk is undone by the restore.
 save-game 7 worldmap on
 expect-worldmap-file present
-avatar-goto 100 3000
-expect-map-cell 0 6 187 revealed
+avatar-goto 900 2500
+expect-map-cell 0 56 156 revealed
 restore-game 7
 wait 500
-expect-map-cell 0 6 187 fogged
-expect-map-cell 0 190 10 revealed
+expect-map-cell 0 56 156 fogged
+expect-map-cell 0 127 115 revealed
 expect-map-place Moonshade visited
 expect-map-place Fawn visited
 expect-map-pins 2
 # Both zip levels carry the file.
 save-compression 1
 save-game 8 worldmap zip1
-avatar-goto 100 3000
+avatar-goto 900 2500
 restore-game 8
 wait 500
-expect-map-cell 0 6 187 fogged
+expect-map-cell 0 56 156 fogged
 expect-map-pins 2
 save-compression 2
 save-game 8 worldmap zip2
-avatar-goto 100 3000
+avatar-goto 900 2500
 restore-game 8
 wait 500
-expect-map-cell 0 6 187 fogged
+expect-map-cell 0 56 156 fogged
 expect-map-pins 2
 save-compression 0
 # ---- The three styles (shots for James), with the explored state above.
@@ -522,6 +526,54 @@ shot ${SHOTS}/worldmap-icons-1720x720-modern.png
 close
 wait 300
 set-config config/gameplay/quest_journal_show_all none
+# ---- Overworld only (worldmap_si.txt): below ground the picture shows the entrance the party used.
+display 960 600
+expect-map-overworld 1040 1790 yes
+expect-map-overworld 930 2610 yes
+expect-map-overworld 1236 466 yes
+expect-map-overworld 1500 100 no
+expect-map-overworld 2604 967 no
+expect-map-overworld 100 3000 no
+avatar-goto 2103 808
+avatar-goto 294 1928
+expect-map-overworld 294 1928 no
+expect-map-cell 0 18 120 fogged
+style modern
+open worldmap
+wait 300
+expect-window open
+expect-map-below yes
+expect-map-picture 804 800 illustrated
+expect-map-centred 120
+expect-map-fog soft
+shot ${SHOTS}/worldmap-below-modern.png
+close
+wait 300
+style classic
+open worldmap
+wait 300
+expect-map-below yes
+expect-map-picture 201 200 illustrated
+expect-map-fog clean
+shot ${SHOTS}/worldmap-below-classic.png
+close
+wait 300
+style ultima
+open worldmap
+wait 300
+expect-map-below yes
+expect-map-fog soft
+shot ${SHOTS}/worldmap-below-enhanced.png
+close
+wait 300
+style modern
+# Back on the surface: no note.
+avatar-goto 2103 808
+open worldmap
+wait 300
+expect-map-below no
+close
+wait 300
 display 960 600
 style modern
 # ---- Interaction (FEAT-002): smooth camera, drag, wheel, keys and pad; filters; legend; hover panel; names by zoom;
