@@ -381,6 +381,12 @@ namespace {
 		return Game_window::get_instance()->get_npc(npc);
 	}
 
+	// The doll size multiples noted by "inv-pd doll-scale".
+	std::vector<int>& doll_scales() {
+		static std::vector<int> scales;
+		return scales;
+	}
+
 	// The classic gump a "npc:N" or "bag:LABEL" spec is shown in, or nullptr.
 	Gump* classic_gump(const std::string& spec) {
 		Gump_manager* gm = Game_window::get_instance()->get_gump_man();
@@ -1917,6 +1923,25 @@ namespace {
 			}
 			std::cout << "MUI-TEST info paperdoll fit " << got << std::endl;
 			report(ok, "inv-pd " + rest, got);
+		} else if (sub == "doll-scale") {
+			// doll-scale npc:N: note the size multiple of this doll as last drawn (see expect-doll-scales-equal).
+			std::string who;
+			args >> who;
+			auto* pd = dynamic_cast<Mui_paperdoll*>(classic_gump(who));
+			doll_scales().push_back(pd ? pd->doll_scale() : -1);
+			std::cout << "MUI-TEST info paperdoll " << who << " doll x" << (pd ? pd->doll_scale() : -1) << std::endl;
+			report(pd && pd->doll_scale() >= 1, "inv-pd " + rest, pd ? std::to_string(pd->doll_scale()) : "no themed paperdoll");
+		} else if (sub == "expect-doll-scales-equal") {
+			// expect-doll-scales-equal: every doll noted since the last call was drawn at one size multiple.
+			std::string got;
+			bool        same = !doll_scales().empty();
+			for (const int k : doll_scales()) {
+				got += std::to_string(k) + " ";
+				same = same && k == doll_scales().front();
+			}
+			doll_scales().clear();
+			std::cout << "MUI-TEST info paperdoll doll scales " << got << std::endl;
+			report(same, "inv-pd " + rest, got);
 		} else if (sub == "expect-pos") {
 			// expect-pos npc:N X Y [TOL]: the window's top left on the display
 			std::string who;

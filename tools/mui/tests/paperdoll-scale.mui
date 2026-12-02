@@ -1,0 +1,199 @@
+# mod: uic
+# timeout: 600
+# One doll size multiple for every party member in a window size (James, 2 Dec: Iolo's doll was drawn larger
+# than the others'). The Avatar, Iolo, Shamino and Dupre in their starting kit at sizes where each doll's own
+# picture used to give a different multiple (1024x640, 1440x900, 1600x900, 1920x1080) and the standard sizes
+# all draw at one multiple. Shots go to ${SHOTS}/after/paperdoll-scale-<size>-<npc>.png.
+display 1280 800
+wait 1500
+pause-world on
+inv-gump free-avatar
+inv-party 1 2 3
+inv-gather 1 2 3
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/paperdoll/style themed
+style ultima
+display 960 600
+wait 300
+inv-pd open npc:0
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-960x600-0.png
+inv-pd doll-scale npc:0
+inv-gump close-classic npc:0
+inv-pd open npc:1
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-960x600-1.png
+inv-pd doll-scale npc:1
+inv-gump close-classic npc:1
+inv-pd open npc:2
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-960x600-2.png
+inv-pd doll-scale npc:2
+inv-gump close-classic npc:2
+inv-pd open npc:3
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-960x600-3.png
+inv-pd doll-scale npc:3
+inv-gump close-classic npc:3
+inv-pd expect-doll-scales-equal
+display 1024 640
+wait 300
+inv-pd open npc:0
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-1024x640-0.png
+inv-pd doll-scale npc:0
+inv-gump close-classic npc:0
+inv-pd open npc:1
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-1024x640-1.png
+inv-pd doll-scale npc:1
+inv-gump close-classic npc:1
+inv-pd open npc:2
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-1024x640-2.png
+inv-pd doll-scale npc:2
+inv-gump close-classic npc:2
+inv-pd open npc:3
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-1024x640-3.png
+inv-pd doll-scale npc:3
+inv-gump close-classic npc:3
+inv-pd expect-doll-scales-equal
+display 1146 480
+wait 300
+inv-pd open npc:0
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-1146x480-0.png
+inv-pd doll-scale npc:0
+inv-gump close-classic npc:0
+inv-pd open npc:1
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-1146x480-1.png
+inv-pd doll-scale npc:1
+inv-gump close-classic npc:1
+inv-pd open npc:2
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-1146x480-2.png
+inv-pd doll-scale npc:2
+inv-gump close-classic npc:2
+inv-pd open npc:3
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-1146x480-3.png
+inv-pd doll-scale npc:3
+inv-gump close-classic npc:3
+inv-pd expect-doll-scales-equal
+display 1280 800
+wait 300
+inv-pd open npc:0
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-1280x800-0.png
+inv-pd doll-scale npc:0
+inv-gump close-classic npc:0
+inv-pd open npc:1
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-1280x800-1.png
+inv-pd doll-scale npc:1
+inv-gump close-classic npc:1
+inv-pd open npc:2
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-1280x800-2.png
+inv-pd doll-scale npc:2
+inv-gump close-classic npc:2
+inv-pd open npc:3
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-1280x800-3.png
+inv-pd doll-scale npc:3
+inv-gump close-classic npc:3
+inv-pd expect-doll-scales-equal
+display 1440 900
+wait 300
+inv-pd open npc:0
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-1440x900-0.png
+inv-pd doll-scale npc:0
+inv-gump close-classic npc:0
+inv-pd open npc:1
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-1440x900-1.png
+inv-pd doll-scale npc:1
+inv-gump close-classic npc:1
+inv-pd open npc:2
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-1440x900-2.png
+inv-pd doll-scale npc:2
+inv-gump close-classic npc:2
+inv-pd open npc:3
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-1440x900-3.png
+inv-pd doll-scale npc:3
+inv-gump close-classic npc:3
+inv-pd expect-doll-scales-equal
+display 1600 900
+wait 300
+inv-pd open npc:0
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-1600x900-0.png
+inv-pd doll-scale npc:0
+inv-gump close-classic npc:0
+inv-pd open npc:1
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-1600x900-1.png
+inv-pd doll-scale npc:1
+inv-gump close-classic npc:1
+inv-pd open npc:2
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-1600x900-2.png
+inv-pd doll-scale npc:2
+inv-gump close-classic npc:2
+inv-pd open npc:3
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-1600x900-3.png
+inv-pd doll-scale npc:3
+inv-gump close-classic npc:3
+inv-pd expect-doll-scales-equal
+display 1720 720
+wait 300
+inv-pd open npc:0
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-1720x720-0.png
+inv-pd doll-scale npc:0
+inv-gump close-classic npc:0
+inv-pd open npc:1
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-1720x720-1.png
+inv-pd doll-scale npc:1
+inv-gump close-classic npc:1
+inv-pd open npc:2
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-1720x720-2.png
+inv-pd doll-scale npc:2
+inv-gump close-classic npc:2
+inv-pd open npc:3
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-1720x720-3.png
+inv-pd doll-scale npc:3
+inv-gump close-classic npc:3
+inv-pd expect-doll-scales-equal
+display 1920 1080
+wait 300
+inv-pd open npc:0
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-1920x1080-0.png
+inv-pd doll-scale npc:0
+inv-gump close-classic npc:0
+inv-pd open npc:1
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-1920x1080-1.png
+inv-pd doll-scale npc:1
+inv-gump close-classic npc:1
+inv-pd open npc:2
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-1920x1080-2.png
+inv-pd doll-scale npc:2
+inv-gump close-classic npc:2
+inv-pd open npc:3
+wait 300
+shot ${SHOTS}/after/paperdoll-scale-1920x1080-3.png
+inv-pd doll-scale npc:3
+inv-gump close-classic npc:3
+inv-pd expect-doll-scales-equal
