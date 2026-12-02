@@ -139,6 +139,9 @@ public:
 		return mapnum;
 	}
 
+	// Build the picture for the menu style and the map the party is on, and compose its fog, so the first opening
+	// only draws (docs/world_map.md, timings). Once per game and style; nothing when the map is off.
+	static void prepare();
 	// Self-test commands (Mui_selftest calls this first); false if not ours.
 	static bool run_command(const std::string& cmd, const std::string& rest, Mui_window* win);
 

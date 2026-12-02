@@ -169,10 +169,32 @@ better fit is not available from an affine map; at 4x that is up to 22 screen pi
 inside the same painted feature. The Ice Plains have no tile rectangle (all y < 1024); they were checked by extent: tile
 rows 500..1000 map to picture rows 40..71, the painted snow band. Stock sextant mapping is 4-6 px off in the east and
 south. `worldmap_test` checks the fit (RMS under 3.2, worst under 6) and that every entrance leads off the overworld.
-### Timings (batch 10, headless, load average about 10, not under the bench lock)
-Building the picture once per game and style (4xBR, grade): 10.6-11.6 ms. Every later opening, first paint of the map
-view (fog compose included when the explored area changed) 1.8-3.1 ms at all five sizes and three styles; zero
-repaints while held (1 s, 1720x720). Budget: first paint 40 ms, 0 held.
+### Timings (batch 10 fix, headless, UI frame counter, bench lock held, load average 10-12 from other work)
+Building the picture once per game and style (4xBR, grade) takes 10.6-11.6 ms, and the first fog compose of the whole
+picture a few more. Both happen when a game loads, or when the map is switched on (`Mui_world_map_window::prepare()`,
+called from `Game_window::setup_game`, the Options row and the self-test's `worldmap on`), so the first opening only
+draws. In batch 10 as reviewed they ran inside the first paint: the first opening's frame took 40.0-55.8 ms (the "1.8-3.1
+ms" this section gave was later openings only), and every repaint minified the visible part of the 4x picture again
+(UI paint 1.8-3.8 ms p50).
+Now the view keeps the whole fogged picture minified at the scale shown, and a pan or a marker change only blits from it;
+it is minified again when the scale settles at a new zoom or the fog changes (while the zoom moves, the part on show is
+minified as before). A change of the explored area composes the fog again over the changed chunks' rectangle only
+(`compose_fog_soft_rect`, plus the three-chunk reach of the margin blocks and the blur's margin), which gives the same
+pixels as the whole pass (`worldmap_test`). Whether `<PATCH>/worldmap_si.png` exists is looked up at game load and when
+the window opens, not on each paint (that stat was about 1 ms per paint).
+Measured with `go-ui.sh` and `worldmap.mui` (open, hold 120 frames, eleven arrow-key pans, hold), Enhanced and Modern:
+
+| size | first paint (whole frame) | UI paint p50/p95 (pans) | frame p50/p95 (pans) | held repaints |
+|---|---|---|---|---|
+| 960x600 | 12.8-13.5 ms | 0.38-0.43 / 0.56-0.61 ms | 10.3-12.1 / 13.8-16.5 ms | 0 |
+| 1146x480 | 12.0-12.9 ms | 0.23-0.24 / 0.23-0.24 ms | 12.9 / 14.1-14.6 ms | 0 |
+| 1280x800 | 17.0 ms | 0.71-0.73 / 0.75-0.79 ms | 17.0-17.5 / 17.1-27.6 ms | 0 |
+| 1720x720 | 21.9-22.9 ms | 0.57-0.71 / 0.58-1.25 ms | 18.4-26.5 / 18.6-29.2 ms | 0 |
+
+Budget: first paint 40 ms, UI paint 1 ms p50 and 2 ms p95, 0 held. The screenshots of `worldmap-art.mui` (27 shots, three
+styles, five sizes, zoom 1 and 3, below ground) are pixel-identical to the build before the change.
+Limit: switching the menu style while the game runs builds that style's picture at the next opening (one opening of about
+the old cost per style per game).
 ### Reveal whole map (cheat)
 Cheats window, World: a **Reveal whole map** toggle (0x11EE, help 0x11EF), shown only while the world map is on. While on, every chunk counts as revealed and every place as visited, so the fog lifts and all places and points of interest show with their names. It records nothing: the explored grid, visited list and `worldmap.dat` are untouched, and switching it off restores the map as explored. It is session-only (off at start, not saved) and `World_store::clear()` keeps it. Quest markers keep the journal's rule (`quest_journal_show_all` shows all). Test: `worldmap_test` (show_all) and `tools/mui/tests/worldmap-revealall.mui`.
 

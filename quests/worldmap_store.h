@@ -104,6 +104,7 @@ public:
 	void set_show_all(bool on) {
 		show_all_on = on;
 	}
+
 	bool show_all() const {
 		return show_all_on;
 	}

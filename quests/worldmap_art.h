@@ -68,6 +68,12 @@ void grade_backdrop_rgb(const uint32_t* rgb, int w, int h, const Art_palette& pa
 void compose_fog_soft(
 		const uint8_t* graded, int w, int h, const World_geo& geo, const World_store& store, int map, Art_style style,
 		const Art_palette& pal, uint8_t classic_fog, int ss, int blur_r, std::vector<uint8_t>& out);
+// The same pass for the picture pixels rx, ry, rw x rh only, into an 'out' that already holds the whole composed
+// image (size (w*ss) x (h*ss)): the pixels it writes are the ones the whole pass gives. For a change of the
+// explored area, so only the chunks that changed are composed again.
+void compose_fog_soft_rect(
+		const uint8_t* graded, int w, int h, const World_geo& geo, const World_store& store, int map, Art_style style,
+		const Art_palette& pal, uint8_t classic_fog, int ss, int blur_r, int rx, int ry, int rw, int rh, std::vector<uint8_t>& out);
 // Shrink a picture by averaging: the sw x sh part of 'src' (row pitch 'pitch') into dw x dh, in colour, then back to the
 // palette; index 255 is transparent and is left out (all transparent gives 255). For a picture drawn smaller than it is.
 void minify_8(const uint8_t* src, int sw, int sh, int pitch, int dw, int dh, const Art_palette& pal, std::vector<uint8_t>& out);

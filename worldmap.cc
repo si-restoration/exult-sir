@@ -18,8 +18,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "worldmap.h"
 
 #include "Configuration.h"
-#include "databuf.h"
 #include "actors.h"
+#include "databuf.h"
 #include "fnames.h"
 #include "game.h"
 #include "gamewin.h"
@@ -284,9 +284,11 @@ void World_map::set_reveal_all(bool on) {
 	explored.set_show_all(on);
 	rev++;
 }
+
 bool World_map::reveal_all() {
 	return enabled() && get().explored.show_all();
 }
+
 bool World_map::surface_for(int map, int tx, int ty, int& sx, int& sy) const {
 	if (overworld(map, tx, ty)) {
 		sx = tx;

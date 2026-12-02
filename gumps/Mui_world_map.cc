@@ -141,6 +141,8 @@ namespace {
 		unsigned             fog_rev   = ~0u;
 		int                  fog_index = -1;
 		Art_style            fog_style = Art_style::classic;
+		std::vector<uint8_t> fog_seen;       // Revealed per chunk when 'fogged' was composed.
+		unsigned             fog_gen = 0;    // Counts every change of 'fogged' (the minified copy follows it).
 	};
 
 	constexpr int custom_max_side = 1608;    // A <PATCH> picture larger than this is averaged down (whole factors).
@@ -222,8 +224,17 @@ namespace {
 #endif
 	}
 
+	// Whether <PATCH>/worldmap_si.png is there: looked up when a game loads and when the window opens, not on
+	// every paint.
+	bool custom_png_found = false;
+
+	void look_for_custom_png() {
+		custom_png_found
+				= Game::get_game_type() == SERPENT_ISLE && is_system_path_defined("<PATCH>") && U7exists("<PATCH>/worldmap_si.png");
+	}
+
 	bool custom_png_exists() {
-		return Game::get_game_type() == SERPENT_ISLE && is_system_path_defined("<PATCH>") && U7exists("<PATCH>/worldmap_si.png");
+		return custom_png_found;
 	}
 
 	double last_build_ms = 0;    // The last picture built (upscale and grade), for the self-test.
@@ -286,6 +297,98 @@ namespace {
 		}
 		last_build_ms = ms_since(t0);
 		return *cache.emplace(key, std::move(m)).first->second;
+	}
+
+	// The picture pixels a chunk rectangle (cx0..cx1, cy0..cy1 inclusive) covers, with a pixel to spare; a rectangle
+	// on the world's edge runs to the picture's edge (pixels beyond the world take the nearest chunk).
+	void chunk_pixels(
+			const Map_picture& m, const World_geo& geo, int cx0, int cy0, int cx1, int cy1, int& x0, int& y0, int& x1, int& y1) {
+		constexpr int tpc  = World_store::tiles_per_chunk;
+		constexpr int last = World_store::chunks_per_side - 1;
+		const int     t0x  = cx0 * tpc;
+		const int     t0y  = cy0 * tpc;
+		const int     t1x  = (cx1 + 1) * tpc;
+		const int     t1y  = (cy1 + 1) * tpc;
+		float         fx0 = 0, fy0 = 0, fx1 = 0, fy1 = 0;
+		if (geo.valid()) {
+			fx0 = fy0 = 1e9f;
+			fx1 = fy1 = -1e9f;
+			for (const int tx : {t0x, t1x}) {
+				for (const int ty : {t0y, t1y}) {
+					float px = 0;
+					float py = 0;
+					geo.to_picture(tx, ty, m.w, m.h, px, py);
+					fx0 = std::min(fx0, px);
+					fy0 = std::min(fy0, py);
+					fx1 = std::max(fx1, px);
+					fy1 = std::max(fy1, py);
+				}
+			}
+		} else {
+			const int   b  = geo.legacy_border;
+			const float sx = float(std::max(1, m.w - 2 * b)) / float(World_store::tiles_per_side);
+			const float sy = float(std::max(1, m.h - 2 * b)) / float(World_store::tiles_per_side);
+			fx0            = float(b) + float(t0x) * sx;
+			fy0            = float(b) + float(t0y) * sy;
+			fx1            = float(b) + float(t1x) * sx;
+			fy1            = float(b) + float(t1y) * sy;
+		}
+		x0 = cx0 == 0 ? 0 : int(std::floor(fx0)) - 2;
+		y0 = cy0 == 0 ? 0 : int(std::floor(fy0)) - 2;
+		x1 = cx1 == last ? m.w : int(std::ceil(fx1)) + 2;
+		y1 = cy1 == last ? m.h : int(std::ceil(fy1)) + 2;
+	}
+
+	// Bring the fogged picture up to date: the whole of it when the fog colour or style changed or it was never
+	// composed, else only the pixels of the chunks whose state changed (with the margin blocks' reach round them).
+	void update_fog(Map_picture& m, int mapnum, Art_style style, uint8_t fog) {
+		World_map& wm = World_map::get();
+		if (m.fog_rev == wm.revision() && m.fog_index == fog && m.fog_style == style) {
+			return;
+		}
+		constexpr int        side = World_store::chunks_per_side;
+		const World_geo&     geo  = m.illustrated ? wm.geo() : m.legacy;
+		std::vector<uint8_t> seen(size_t(side) * side);
+		for (int cy = 0; cy < side; cy++) {
+			for (int cx = 0; cx < side; cx++) {
+				seen[size_t(cy) * side + cx] = wm.store().revealed(mapnum, cx, cy) ? 1 : 0;
+			}
+		}
+		const bool whole = m.fogged.empty() || m.fog_index != fog || m.fog_style != style || m.fog_seen.size() != seen.size();
+		if (whole) {
+			compose_fog_soft(m.graded.data(), m.w, m.h, geo, wm.store(), mapnum, style, art_palette(), fog, m.ss, m.blur, m.fogged);
+			m.fog_gen++;
+		} else {
+			int cx0 = side;
+			int cy0 = side;
+			int cx1 = -1;
+			int cy1 = -1;
+			for (int cy = 0; cy < side; cy++) {
+				for (int cx = 0; cx < side; cx++) {
+					if (seen[size_t(cy) * side + cx] != m.fog_seen[size_t(cy) * side + cx]) {
+						cx0 = std::min(cx0, cx);
+						cy0 = std::min(cy0, cy);
+						cx1 = std::max(cx1, cx);
+						cy1 = std::max(cy1, cy);
+					}
+				}
+			}
+			if (cx1 >= 0) {
+				constexpr int spill = 3;    // compose_fog_soft: a margin block clears with a neighbour this near.
+				int           x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+				chunk_pixels(
+						m, geo, std::max(0, cx0 - spill), std::max(0, cy0 - spill), std::min(side - 1, cx1 + spill),
+						std::min(side - 1, cy1 + spill), x0, y0, x1, y1);
+				compose_fog_soft_rect(
+						m.graded.data(), m.w, m.h, geo, wm.store(), mapnum, style, art_palette(), fog, m.ss, m.blur, x0, y0,
+						x1 - x0, y1 - y0, m.fogged);
+				m.fog_gen++;
+			}
+		}
+		m.fog_seen  = std::move(seen);
+		m.fog_rev   = wm.revision();
+		m.fog_index = fog;
+		m.fog_style = style;
 	}
 
 	// Marker colour per kind and role (theme roles, so every style draws).
@@ -424,7 +527,11 @@ private:
 
 	Mui_world_map_window& owner;
 	Map_picture*          pic = nullptr;    // The picture for the style now shown (cached for the game).
-	std::vector<uint8_t>  small;            // The minified view.
+	std::vector<uint8_t>  small;            // The minified view while the zoom moves.
+	std::vector<uint8_t>  mini;             // The whole fogged picture minified to the scale shown (mini_w x mini_h).
+	const Map_picture*    mini_pic = nullptr;
+	unsigned              mini_gen = 0;
+	int                   mini_w = 0, mini_h = 0;
 	int                   bw = 0, bh = 0;
 	bool                  centre_done = false;
 	void                  use_picture(Art_style style);
@@ -643,7 +750,6 @@ void World_map_view::paint(Mui_painter& p) {
 	} else {
 		square = rect;
 	}
-	World_map& wm = World_map::get();
 	if (has_picture()) {
 		const Art_style style = art_style();
 		use_picture(style);
@@ -664,14 +770,7 @@ void World_map_view::paint(Mui_painter& p) {
 				fit(rect);
 			}
 		}
-		if (pic->fog_rev != wm.revision() || pic->fog_index != fog || pic->fog_style != style) {
-			compose_fog_soft(
-					pic->graded.data(), bw, bh, pic->illustrated ? wm.geo() : pic->legacy, wm.store(), owner.map_num(), style,
-					art_palette(), uint8_t(fog), pic->ss, pic->blur, pic->fogged);
-			pic->fog_rev   = wm.revision();
-			pic->fog_index = fog;
-			pic->fog_style = style;
-		}
+		update_fog(*pic, owner.map_num(), style, uint8_t(fog));
 		const int fog_ss = pic->ss;
 		// Source from a whole fog pixel; the rest of the offset shifts the picture on screen.
 		const float    fpx  = cox * float(fog_ss);
@@ -686,8 +785,32 @@ void World_map_view::paint(Mui_painter& p) {
 		const TileRect dest(origin_x - shx, origin_y - shy, int(float(srcw) * unit + 0.5f), int(float(srch) * unit + 0.5f));
 		const uint8_t* from = pic->fogged.data() + size_t(sy0) * size_t(bw * fog_ss) + size_t(sx0);
 		p.push_clip(rect);
-		if (style != Art_style::classic && unit < 0.75f && dest.w > 0 && dest.h > 0 && dest.w < 4096 && dest.h < 4096) {
+		// The whole picture at the scale shown, kept while the scale and the fog stay (a pan only blits from it).
+		const int  mw      = int(float(bw) * scale + 0.5f);
+		const int  mh      = int(float(bh) * scale + 0.5f);
+		const bool zooming = animating && cz != float(owner.cam.zoom);
+		if (style != Art_style::classic && unit < 0.75f && !zooming && mw > 0 && mh > 0 && mw < 4096 && mh < 4096) {
 			// Drawn smaller than it is: average, so the dither and the fine paint do not shimmer.
+			if (mini_pic != pic || mini_gen != pic->fog_gen || mini_w != mw || mini_h != mh) {
+				minify_8(pic->fogged.data(), bw * fog_ss, bh * fog_ss, bw * fog_ss, mw, mh, art_palette(), mini);
+				mini_pic = pic;
+				mini_gen = pic->fog_gen;
+				mini_w   = mw;
+				mini_h   = mh;
+			}
+			const float mx = cox * float(mw) / float(bw);
+			const float my = coy * float(mh) / float(bh);
+			const int   x0 = std::clamp(int(mx), 0, mw - 1);
+			const int   y0 = std::clamp(int(my), 0, mh - 1);
+			const int   dx = origin_x - int(mx - float(x0));
+			const int   dy = origin_y - int(my - float(y0));
+			const int   cw = std::min(mw - x0, rect.x + rect.w - dx);
+			const int   ch = std::min(mh - y0, rect.y + rect.h - dy);
+			if (cw > 0 && ch > 0) {
+				p.blit_scaled(mini.data() + size_t(y0) * size_t(mw) + size_t(x0), cw, ch, mw, TileRect(dx, dy, cw, ch), 255);
+			}
+		} else if (style != Art_style::classic && unit < 0.75f && dest.w > 0 && dest.h > 0 && dest.w < 4096 && dest.h < 4096) {
+			// While the zoom moves: the part on show only.
 			minify_8(from, srcw, srch, bw * fog_ss, dest.w, dest.h, art_palette(), small);
 			p.blit_scaled(small.data(), dest.w, dest.h, dest.w, dest, 255);
 		} else {
@@ -1111,8 +1234,30 @@ namespace {
 Mui_world_map_window::Mui_world_map_window() : Mui_window(title_text()) {
 	Game_window* gwin = Game_window::get_instance();
 	mapnum            = gwin->get_map() ? gwin->get_map()->get_num() : 0;
+	look_for_custom_png();
 	load_items();
 	centre_pending = below_ground();
+}
+
+void Mui_world_map_window::prepare() {
+	Game_window* gwin = Game_window::get_instance();
+	if (!World_map::enabled() || !gwin || !gwin->get_main_actor()) {
+		return;
+	}
+	auto theme = Mui_theme::load(Mui::menu_style());
+	if (!theme) {
+		theme = Mui_theme::load("modern");
+	}
+	if (!theme) {
+		return;
+	}
+	look_for_custom_png();
+	const int       mapnum = gwin->get_map() ? gwin->get_map()->get_num() : 0;
+	const Art_style style  = art_style();
+	Map_picture&    m      = map_picture(mapnum, style);
+	if (m.w > 0 && m.h > 0) {
+		update_fog(m, mapnum, style, theme->colour(Mui_colour::frame_dark));
+	}
 }
 
 bool Mui_world_map_window::avatar_map_tile(int& tx, int& ty) const {
@@ -1717,6 +1862,7 @@ bool Mui_world_map_window::run_command(const std::string& cmd, const std::string
 		// worldmap on|off: the option, in memory and the throwaway config.
 		config->set("config/video/worldmap/enabled", rest == "on" ? "yes" : "no", true);
 		wm.refresh_config();
+		prepare();
 	} else if (cmd == "avatar-goto") {
 		// avatar-goto X Y: teleport the Avatar on its map (Main_actor::move).
 		int x = 0;

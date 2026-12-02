@@ -222,9 +222,34 @@ void compose_fog_soft(
 		const Art_palette& pal, uint8_t classic_fog, int ss, int blur_r, std::vector<uint8_t>& out) {
 	ss = std::max(ss, 1);
 	out.assign(size_t(std::max(w, 0)) * size_t(std::max(h, 0)) * size_t(ss) * size_t(ss), classic_fog);
-	if (!graded || w <= 0 || h <= 0) {
+	compose_fog_soft_rect(graded, w, h, geo, store, map, style, pal, classic_fog, ss, blur_r, 0, 0, w, h, out);
+}
+
+void compose_fog_soft_rect(
+		const uint8_t* graded, int w, int h, const World_geo& geo, const World_store& store, int map, Art_style style,
+		const Art_palette& pal, uint8_t classic_fog, int ss, int blur_r, int rx, int ry, int rw, int rh,
+		std::vector<uint8_t>& out) {
+	ss     = std::max(ss, 1);
+	blur_r = std::max(blur_r, 1);
+	if (!graded || w <= 0 || h <= 0 || out.size() != size_t(w) * size_t(h) * size_t(ss) * size_t(ss)) {
 		return;
 	}
+	const int qx0 = std::clamp(rx, 0, w);
+	const int qy0 = std::clamp(ry, 0, h);
+	const int qx1 = std::clamp(rx + rw, 0, w);
+	const int qy1 = std::clamp(ry + rh, 0, h);
+	if (qx0 >= qx1 || qy0 >= qy1) {
+		return;
+	}
+	// The window the mask and blur need round the rectangle: two box passes reach 2 * blur_r, the bilinear
+	// read one more. Where the window meets the picture's edge the result is the whole picture's.
+	const int m   = 2 * blur_r + 2;
+	const int wx0 = std::max(0, qx0 - m);
+	const int wy0 = std::max(0, qy0 - m);
+	const int wx1 = std::min(w, qx1 + m);
+	const int wy1 = std::min(h, qy1 + m);
+	const int ww  = wx1 - wx0;
+	const int wh  = wy1 - wy0;
 	// Revealed per chunk. A chunk in a margin block is never recorded, and the picture there is only sea or
 	// painted land with nothing of the block in it: it shows once an overworld chunk within 'spill' chunks of it
 	// is revealed, so the coast clears with its neighbours and the margins never stay fogged by themselves.
@@ -248,9 +273,9 @@ void compose_fog_soft(
 	}
 	// Revealed mask per picture pixel (255 or 0). The painted frame and decoration (banner, compass) always
 	// show; every other pixel takes its chunk (beyond the world's edge, the nearest chunk).
-	std::vector<uint8_t> mask(size_t(w) * size_t(h));
-	for (int y = 0; y < h; y++) {
-		for (int x = 0; x < w; x++) {
+	std::vector<uint8_t> mask(size_t(ww) * size_t(wh));
+	for (int y = wy0; y < wy1; y++) {
+		for (int x = wx0; x < wx1; x++) {
 			int  cx    = 0;
 			int  cy    = 0;
 			bool shown = false;
@@ -271,49 +296,53 @@ void compose_fog_soft(
 				cy = std::clamp((y - b) * World_store::tiles_per_side / spany, 0, World_store::tiles_per_side - 1)
 					 / World_store::tiles_per_chunk;
 			}
-			mask[size_t(y) * w + x] = shown || seen[size_t(cy) * side + cx] ? 255 : 0;
+			mask[size_t(y - wy0) * ww + (x - wx0)] = shown || seen[size_t(cy) * side + cx] ? 255 : 0;
 		}
 	}
-	// Blur: a box of radius blur_r, twice (a small tent), each pass in two directions.
-	blur_r = std::max(blur_r, 1);
+	// Blur: a box of radius blur_r, twice (a small tent), each pass in two directions (window coordinates).
 	std::vector<uint8_t> blur(mask);
 	std::vector<uint8_t> tmp(mask.size());
 	const int            taps = 2 * blur_r + 1;
 	for (int pass = 0; pass < 2; pass++) {
-		for (int y = 0; y < h; y++) {
-			for (int x = 0; x < w; x++) {
+		for (int y = 0; y < wh; y++) {
+			for (int x = 0; x < ww; x++) {
 				int sum = 0;
 				for (int d = -blur_r; d <= blur_r; d++) {
-					sum += blur[size_t(y) * w + size_t(std::clamp(x + d, 0, w - 1))];
+					sum += blur[size_t(y) * ww + size_t(std::clamp(x + d, 0, ww - 1))];
 				}
-				tmp[size_t(y) * w + x] = uint8_t(sum / taps);
+				tmp[size_t(y) * ww + x] = uint8_t(sum / taps);
 			}
 		}
-		for (int y = 0; y < h; y++) {
-			for (int x = 0; x < w; x++) {
+		for (int y = 0; y < wh; y++) {
+			for (int x = 0; x < ww; x++) {
 				int sum = 0;
 				for (int d = -blur_r; d <= blur_r; d++) {
-					sum += tmp[size_t(std::clamp(y + d, 0, h - 1)) * w + x];
+					sum += tmp[size_t(std::clamp(y + d, 0, wh - 1)) * ww + x];
 				}
-				blur[size_t(y) * w + x] = uint8_t(sum / taps);
+				blur[size_t(y) * ww + x] = uint8_t(sum / taps);
 			}
 		}
 	}
+	auto mask_at = [&](int x, int y) {
+		return mask[size_t(y - wy0) * ww + (x - wx0)];
+	};
+	auto blur_at = [&](int x, int y) {
+		return int(blur[size_t(y - wy0) * ww + (x - wx0)]);
+	};
 	// Noise lattice spacing follows the picture's resolution (the original was tuned for 603 pixels across).
 	const int unit = std::max(1, w * ss / 201);
 	const int W    = w * ss;
-	const int H    = h * ss;
-	for (int Y = 0; Y < H; Y++) {
+	for (int Y = qy0 * ss; Y < qy1 * ss; Y++) {
 		// Bilinear position in 8.8 fixed point, centres aligned.
 		const int sy = std::clamp(((2 * Y + 1) * 256) / (2 * ss) - 128, 0, (h - 1) * 256);
 		const int y0 = sy >> 8;
 		const int y1 = std::min(y0 + 1, h - 1);
 		const int fy = sy & 255;
 		const int py = Y / ss;
-		for (int X = 0; X < W; X++) {
+		for (int X = qx0 * ss; X < qx1 * ss; X++) {
 			const int px = X / ss;
 			uint8_t&  o  = out[size_t(Y) * W + X];
-			if (!mask[size_t(py) * w + px]) {
+			if (!mask_at(px, py)) {
 				// Fog only: nothing of the backdrop is read.
 				if (style == Art_style::classic) {
 					o = classic_fog;
@@ -335,21 +364,21 @@ void compose_fog_soft(
 					  | (uint32_t(clamp8(channel(enhanced_page, 8) + d)) << 8) | uint32_t(clamp8(channel(enhanced_page, 0) + d));
 			}
 			int alpha = 0;    // 0 = all fog, 255 = all land.
-			if (mask[size_t(py) * w + px]) {
+			if (mask_at(px, py)) {
 				const int sx = std::clamp(((2 * X + 1) * 256) / (2 * ss) - 128, 0, (w - 1) * 256);
 				const int x0 = sx >> 8;
 				const int x1 = std::min(x0 + 1, w - 1);
 				const int fx = sx & 255;
-				const int a  = blur[size_t(y0) * w + x0] * (256 - fx) + blur[size_t(y0) * w + x1] * fx;
-				const int b  = blur[size_t(y1) * w + x0] * (256 - fx) + blur[size_t(y1) * w + x1] * fx;
+				const int a  = blur_at(x0, y0) * (256 - fx) + blur_at(x1, y0) * fx;
+				const int b  = blur_at(x0, y1) * (256 - fx) + blur_at(x1, y1) * fx;
 				alpha        = ((a >> 8) * (256 - fy) + (b >> 8) * fy) >> 8;
 			}
 			const uint8_t land = graded[size_t(py) * w + px];
-			if ((alpha >= 250 || land == 255) && mask[size_t(py) * w + px]) {
+			if ((alpha >= 250 || land == 255) && mask_at(px, py)) {
 				o = land;
 				continue;
 			}
-			if (!mask[size_t(py) * w + px]) {
+			if (!mask_at(px, py)) {
 				o = pal.nearest(fog);
 				continue;
 			}
