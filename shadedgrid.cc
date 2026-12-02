@@ -157,6 +157,7 @@ namespace {
 			ends[1][i] = static_cast<int>(std::floor(p[i] + d[i]));
 		}
 		const bool skip_ends = (options & shaded_ray_include_ends) == 0;
+		const bool skip_low  = (options & shaded_ray_skip_low) != 0;
 		int        c[3];
 		int        step[3];
 		double     tmax[3];
@@ -193,7 +194,7 @@ namespace {
 			visit(c[0], c[1], c[2], len, end_cell);
 			if (!end_cell && len > 1e-9) {
 				const size_t  idx = vol.index(c[0], c[1], c[2]);
-				const uint8_t o   = vol.cells[idx];
+				const uint8_t o   = skip_low && (vol.cells[idx + 1] & shaded_cell_low) ? 0 : vol.cells[idx];
 				if (o) {
 					const uint8_t f = vol.cells[idx + 1];
 					if (f & shaded_cell_passes) {
@@ -378,8 +379,10 @@ void Shaded_grid_volume::stamp_box(int x0, int y0, int z0, int x1, int y1, int z
 		for (int y = y0; y <= y1; y++) {
 			uint8_t* cell = &cells[index(x0, y, z)];
 			for (int x = x0; x <= x1; x++, cell += 2) {
-				cell[0] = std::max(cell[0], opa);
-				cell[1] |= flg;
+				// The low flag stays only while every object stamped here is low.
+				const bool keep_low = (flg & shaded_cell_low) && (!(cell[1] & shaded_cell_object) || (cell[1] & shaded_cell_low));
+				cell[0]             = std::max(cell[0], opa);
+				cell[1]             = static_cast<uint8_t>((cell[1] | flg) & (keep_low ? 0xff : ~shaded_cell_low));
 			}
 		}
 	}
@@ -598,6 +601,67 @@ int Shaded_grid_selftest() {
 	const Shaded_grid_hit he = Shaded_grid_cpu::trace(vol, world(12.5f, 9.5f, 1.5f, 14.5f, 9.5f, 1.5f), shaded_ray_include_ends);
 	report(h.transmittance == 1.0f && (he.flags & shaded_hit_blocked), "end-cells",
 		   "skip T=" + Fmt(h.transmittance) + " include T=" + Fmt(he.transmittance));
+	// A sconce in the east wall's own tile (x 4, y 8, lift 2): left in the wall it
+	// lights the outside (west) and not the room's far corners; mounted out of
+	// the wall it lights the room (east) and nothing outside.
+	{
+		const float         ox = static_cast<float>(vol.origin_tx), oy = static_cast<float>(vol.origin_ty);
+		Shaded_light_record l{};
+		l.x         = ox + 4.5f;
+		l.y         = oy + 8.5f;
+		l.z         = 2.0f;
+		l.radius    = 8.0f;
+		l.intensity = 1.0f;
+		Shaded_light_box box;
+		box.lo[0] = ox + 4.0f;
+		box.lo[1] = oy + 8.0f;
+		box.lo[2] = 0.0f;
+		box.hi[0] = ox + 5.0f;
+		box.hi[1] = oy + 9.0f;
+		box.hi[2] = 3.0f;
+		box.valid = 1;
+		const Shaded_point out_w{ox + 2.5f, oy + 8.5f, 1.0f}, room_near{ox + 6.5f, oy + 8.5f, 1.0f},
+				room_slant{ox + 5.5f, oy + 11.5f, 1.0f};
+		const float            leak         = Shaded_cpu::grid_transmittance(vol, l, box, out_w);
+		const float            slant_before = Shaded_cpu::grid_transmittance(vol, l, box, room_slant);
+		const Shaded_light_box none{};    // A mounted light traces without its object's box.
+		Shaded_light_record    m           = l;
+		const bool             moved       = Shaded_cpu::mount_on_open_side(vol, m);
+		const float            w_after     = Shaded_cpu::grid_transmittance(vol, m, none, out_w);
+		const float            near_after  = Shaded_cpu::grid_transmittance(vol, m, none, room_near);
+		const float            slant_after = Shaded_cpu::grid_transmittance(vol, m, none, room_slant);
+		report(leak > 0.9f && slant_before < 0.1f, "wall-mount-before",
+			   "outside " + Fmt(leak) + " room slant " + Fmt(slant_before));
+		report(moved && m.x > ox + 5.0f && m.y == l.y && w_after < 0.01f && near_after > 0.99f && slant_after > 0.99f,
+			   "wall-mount-after",
+			   std::string("moved ") + (moved ? "yes" : "no") + " x " + Fmt(m.x - ox) + " outside " + Fmt(w_after) + " room near "
+					   + Fmt(near_after) + " room slant " + Fmt(slant_after));
+		Shaded_light_record open = l;
+		open.x                   = ox + 8.5f;
+		open.y                   = oy + 8.5f;
+		report(!Shaded_cpu::mount_on_open_side(vol, open) && open.x == ox + 8.5f, "wall-mount-open-light-stays");
+	}
+	// Low furniture: a 2-lift table at (8, 18) is clear for a ray that skips low cells, a
+	// wall stamped over a low cell clears its low flag, and the order does not matter.
+	{
+		vol.stamp_box(8, 18, 0, 8, 18, 1, 255, shaded_cell_solid | shaded_cell_object | shaded_cell_low);
+		const Shaded_grid_hit full = Shaded_grid_cpu::trace(vol, world(6.5f, 18.5f, 0.5f, 10.5f, 18.5f, 0.5f), 0);
+		const Shaded_grid_hit skip = Shaded_grid_cpu::trace(vol, world(6.5f, 18.5f, 0.5f, 10.5f, 18.5f, 0.5f), shaded_ray_skip_low);
+		vol.stamp_box(10, 18, 0, 10, 18, 1, 255, shaded_cell_solid | shaded_cell_object | shaded_cell_low);
+		vol.stamp_box(10, 18, 0, 10, 18, 5, 255, shaded_cell_solid | shaded_cell_object);
+		vol.stamp_box(14, 18, 0, 14, 18, 5, 255, shaded_cell_solid | shaded_cell_object);
+		vol.stamp_box(14, 18, 0, 14, 18, 1, 255, shaded_cell_solid | shaded_cell_object | shaded_cell_low);
+		const bool mixed = !(vol.flags(10, 18, 0) & shaded_cell_low) && !(vol.flags(14, 18, 0) & shaded_cell_low)
+						   && (vol.flags(8, 18, 1) & shaded_cell_low);
+		report(full.transmittance == 0.0f && skip.transmittance == 1.0f && mixed, "low-furniture",
+			   "full T=" + Fmt(full.transmittance) + " skip T=" + Fmt(skip.transmittance) + (mixed ? "" : " flags wrong"));
+		for (const int x : {8, 10, 14}) {    // Clear again for the tests below.
+			for (int z = 0; z <= 5; z++) {
+				vol.cells[vol.index(x, 18, z)]     = 0;
+				vol.cells[vol.index(x, 18, z) + 1] = 0;
+			}
+		}
+	}
 	h = Shaded_grid_cpu::trace(vol, world(-5.5f, 8.5f, 1.5f, 30.5f, 8.5f, 1.5f), 0);
 	report((h.flags & shaded_hit_outside) && (h.flags & shaded_hit_blocked), "outside-flag");
 	// Random rays against dense sampling (1/64 cell steps), over random
@@ -751,6 +815,10 @@ Shaded_grid::Shaded_grid() {
 		}
 		enabled = true;
 	}
+	// EXULT_SHADED_LOW_FURNITURE=0: low furniture shadows from the grid too, as before (comparisons).
+	if (const char* low = std::getenv("EXULT_SHADED_LOW_FURNITURE"); low && *low) {
+		low_furniture = *low != '0';
+	}
 	if (const char* test = std::getenv("EXULT_SHADED_GRID_TEST"); test && *test && *test != '0') {
 		test_mode = true;
 		enabled   = true;
@@ -886,6 +954,9 @@ void Shaded_grid::stamp_object(const Game_object& obj, int sx, int sy) {
 	uint8_t flags   = shaded_cell_object | cover;
 	if (solid) {
 		flags |= shaded_cell_solid;
+		if (!ruled && zt <= shaded_grid_low_lifts && low_furniture) {
+			flags |= shaded_cell_low;
+		}
 	}
 	if (info.is_door()) {
 		flags |= shaded_cell_door;

@@ -1,4 +1,5 @@
 # Shaded light: fog, water and night highlights
+For how the whole renderer works, see [shaded_light.md](shaded_light.md).
 
 Config keys (all under `config/video/shaded_light/`, percent unless noted; they
 belong to the shaded-light prefix block in `docs/sir/registry.md`):
