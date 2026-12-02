@@ -16,13 +16,21 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# Project root: SIR_ROOT, else the directory above tools/exult-src that holds this worktree.
+# Project root: SIR_ROOT, else the nearest ancestor of this script that holds tools/exult-src and
+# tools/bin/exult-preview. Independent of cwd and git worktrees (a mod worktree has no exult-preview,
+# so the walk continues up to the main project root).
 if [ -z "${SIR_ROOT:-}" ]; then
-  case "$SCRIPT_DIR" in
-    */tools/exult-src/*) SIR_ROOT=${SCRIPT_DIR%%/tools/exult-src/*} ;;
-    *) echo "REFUSING: set SIR_ROOT (script is not under <root>/tools/exult-src)" >&2; exit 1 ;;
-  esac
+  d=$SCRIPT_DIR
+  while [ "$d" != / ]; do
+    if [ -d "$d/tools/exult-src" ] && [ -d "$d/tools/bin/exult-preview" ]; then SIR_ROOT=$d; break; fi
+    d=$(dirname "$d")
+  done
+  [ -n "${SIR_ROOT:-}" ] || { echo "REFUSING: no project root with tools/bin/exult-preview above $SCRIPT_DIR; set SIR_ROOT" >&2; exit 1; }
 fi
+if [ -z "${SIR_PREVIEW:-}" ] && [ ! -d "$SIR_ROOT/tools/bin/exult-preview" ]; then
+  echo "REFUSING: $SIR_ROOT has no tools/bin/exult-preview (wrong SIR_ROOT?)" >&2; exit 1
+fi
+echo "Project root: $SIR_ROOT"
 ROOT=$SIR_ROOT
 P=${SIR_PREVIEW:-$ROOT/tools/bin/exult-preview}
 LOCK=${SIR_LOCK:-$ROOT/.agents/tasks/install.lock}
