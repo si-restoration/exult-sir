@@ -593,8 +593,8 @@ bool Mui_paperdoll::glyph_from_shape(int spot) {
 }
 
 /*
- *  The stock buttons (stats, save, combat, combat stats or halo and mode) as a row of icon tiles at the foot of
- *  the stats panel, in window pixels. The skin draws their art there and on_button() maps a press there to the
+ *  The stock buttons that have no other place (Black Gate's halo and mode) as a row of icon tiles at the foot of
+ *  the stats panel, in window pixels. Stats, save, combat and combat stats are keys and shortcut bar buttons. The skin draws their art there and on_button() maps a press there to the
  *  button, so the buttons themselves stay where the stock gump has them. The X of the title bar is the
  *  checkmark's.
  */
@@ -609,12 +609,8 @@ std::vector<Mui_paperdoll::Button_tile> Mui_paperdoll::button_tiles() const {
 		const char*  id;
 		Gump_button* btn;
 	} all[] = {
-			{ "stats",  heart_button},
-            {  "disk",   disk_button},
-            {"combat", combat_button},
-			{"cstats", cstats_button},
-            {  "halo",   halo_button},
-            { "cmode",  cmode_button}
+			{"halo", halo_button},
+            {"cmode", cmode_button}
     };
 
 	int n = 0;
@@ -1065,7 +1061,6 @@ void Mui_paperdoll::paint_skin(Gump_skin& skin) {
 	const uint8 c_dim        = th.colour(Mui_colour::text_dim);
 	const uint8 c_panel      = th.colour(Mui_colour::panel);
 	const uint8 c_plate      = th.colour(Mui_colour::plate);
-	const uint8 c_bracket    = th.colour(Mui_colour::bracket);
 	const uint8 c_rim        = th.colour(Mui_colour::rim);
 	const uint8 c_glyph      = th.colour(Mui_colour::glyph);
 	// ----- The doll, 1:1, in a scratch picture (the object area and a margin), and where the body stands.
@@ -1162,9 +1157,9 @@ void Mui_paperdoll::paint_skin(Gump_skin& skin) {
 		bp.rounded_frame(pr, rad, std::max(1, L.px(1)), c_frame);
 	}
 	const std::vector<Tile> all = layout();
-	// Faint lines from the side tiles to the part of the body they stand for.
+	// Subtle lines from the side tiles to the part of the body they stand for.
 	{
-		const uint8 lc = Mui_theme::blend_index(c_plate, c_rim, 1, 4);
+		const uint8 lc = Mui_theme::blend_index(c_plate, c_rim, 1, 2);
 		bp.push_clip(pr);
 		for (const Tile& t : all) {
 			float fx = 0;
@@ -1177,7 +1172,7 @@ void Mui_paperdoll::paint_skin(Gump_skin& skin) {
 			const int      sy = c.y + c.h / 2;
 			const int      ax = ox + doll_ox_ + int((float(bx0) + fx * float(bx1 - bx0)) * float(k));
 			const int      ay = oy + doll_oy_ + int((float(by0) + fy * float(by1 - by0)) * float(k));
-			bp.line(sx, sy, ax, ay, std::max(1, L.px(1)), lc);
+			bp.line(sx, sy, ax, ay, std::max(1, L.px(1.5f)), lc);
 		}
 		bp.pop_clip();
 	}
@@ -1202,9 +1197,7 @@ void Mui_paperdoll::paint_skin(Gump_skin& skin) {
 				cols.insert(t.col);
 			}
 		}
-		const int trad  = bevel ? 0 : L.px(4);
-		const int thick = std::max(1, L.px(2));
-		const int len   = std::max(3, L.tile / 4);
+		const int trad  = bevel ? 0 : L.px(th.metrics.radius);
 		for (int c = 0; c < grid_cols; c++) {
 			if (cols.count(c) != 0) {
 				continue;
@@ -1219,23 +1212,20 @@ void Mui_paperdoll::paint_skin(Gump_skin& skin) {
 			}
 			bp.pop_clip();
 		}
+		// Each slot has the window's own frame: a box with rounded corners (the window's radius and border,
+		// a bevel in Enhanced) in the theme's darker frame shade, a little below the window colour.
+		const uint8 c_slot = c_dark;
 		for (const Tile& t : all) {
 			const TileRect cell   = abs(t.srect);
 			const bool     shared = t.spot >= 0 && t.alt < 0 && Alias_spot(npc, t.spot) != t.spot;
-			bp.rounded_fill(cell, trad, shared ? c_dark : c_well);
-			// The recess: a darker top and left edge.
-			bp.hline(cell.x + trad, cell.y, cell.w - 2 * trad, c_dark);
-			bp.vline(cell.x, cell.y + trad, cell.h - 2 * trad, c_dark);
-			const TileRect b = cell;
-			// Corner brackets.
-			bp.fill_rect(TileRect(b.x, b.y, len, thick), c_bracket);
-			bp.fill_rect(TileRect(b.x, b.y, thick, len), c_bracket);
-			bp.fill_rect(TileRect(b.x + b.w - len, b.y, len, thick), c_bracket);
-			bp.fill_rect(TileRect(b.x + b.w - thick, b.y, thick, len), c_bracket);
-			bp.fill_rect(TileRect(b.x, b.y + b.h - thick, len, thick), c_bracket);
-			bp.fill_rect(TileRect(b.x, b.y + b.h - len, thick, len), c_bracket);
-			bp.fill_rect(TileRect(b.x + b.w - len, b.y + b.h - thick, len, thick), c_bracket);
-			bp.fill_rect(TileRect(b.x + b.w - thick, b.y + b.h - len, thick, len), c_bracket);
+			const uint8    ground = shared ? Mui_theme::blend_index(c_slot, th.colour(Mui_colour::backdrop), 1, 2) : c_slot;
+			if (bevel) {
+				bp.fill_rect(cell, ground);
+				bp.bevel(cell, std::max(1, L.px(1)), c_dark, th.colour(Mui_colour::frame_light));
+			} else {
+				bp.rounded_fill(cell, trad, ground);
+				bp.rounded_frame(cell, trad, std::max(1, L.px(th.metrics.border)), c_frame);
+			}
 		}
 	}
 	// ----- Main layer: the title, the X.
@@ -1254,7 +1244,7 @@ void Mui_paperdoll::paint_skin(Gump_skin& skin) {
 		close_x.paint(p);
 		close_game = skin.to_game(fr.close);
 	}
-	// The doll: a rim light round its outline, then the art, each pixel of the picture a k x k block. Rows are
+	// The doll: the art, each pixel of the picture a k x k block. Rows are
 	// painted as runs of one colour.
 	{
 		struct Run {
@@ -1281,12 +1271,8 @@ void Mui_paperdoll::paint_skin(Gump_skin& skin) {
 		}
 		const TileRect clip(pr.x + 1, pr.y + 1, pr.w - 2, pr.h - 2);
 		p.push_clip(clip);
-		const int r   = std::max(1, L.px(1.5f));
 		const int dx0 = ox + doll_ox_;
 		const int dy0 = oy + doll_oy_;
-		for (const Run& rn : runs) {
-			p.fill_rect(TileRect(dx0 + rn.x * k - r, dy0 + rn.y * k - r, rn.w * k + 2 * r, k + 2 * r), c_rim);
-		}
 		for (const Run& rn : runs) {
 			p.fill_rect(TileRect(dx0 + rn.x * k, dy0 + rn.y * k, rn.w * k, k), rn.c);
 		}
