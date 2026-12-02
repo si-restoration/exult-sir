@@ -15,11 +15,13 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #ifndef WORLDMAP_STORE_H
 #define WORLDMAP_STORE_H
 #include <cstdint>
+#include <functional>
 #include <iosfwd>
 #include <map>
 #include <set>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 // A pin the player dropped on the world map.
@@ -78,6 +80,24 @@ public:
 
 	void set_tracked(const std::string& id);
 
+	// The last overworld tile the Avatar stood on before going below ground (-1 = unknown). Saved as one
+	// "surface X Y" line, only while set.
+	void set_surface(int tx, int ty) {
+		surface_x = tx;
+		surface_y = ty;
+	}
+
+	bool surface(int& tx, int& ty) const {
+		tx = surface_x;
+		ty = surface_y;
+		return surface_x >= 0;
+	}
+
+	// Chunks the filter refuses are never recorded (map, cx, cy). Not saved; clear() keeps it. Null = all allowed.
+	void set_filter(std::function<bool(int, int, int)> f) {
+		filter = std::move(f);
+	}
+
 	// Nothing revealed, visited, pinned or tracked.
 	bool empty() const;
 	void clear();
@@ -96,6 +116,8 @@ private:
 	std::set<std::string>               places;
 	std::vector<World_pin>              pin_list;
 	std::string                         track;
+	int                                 surface_x = -1, surface_y = -1;
+	std::function<bool(int, int, int)>  filter;
 	bool                                set_cell(int map, int cx, int cy);
 };
 

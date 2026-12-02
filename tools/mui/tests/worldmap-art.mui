@@ -1,0 +1,343 @@
+# mod: uicq
+# timeout: 400
+# The illustrated overworld map (docs/world_map.md, batch 10): the game's own sprites/map picture, 4xBR and
+# graded for Enhanced and Modern, as stored for Classic; overworld only, the margin blocks never recorded; below
+# ground the map shows the entrance used. Shots of every style at the five sizes, zoomed out and in, and the
+# below-ground case, with part of the island explored. The first paint with the picture cached is timed.
+display 960 600
+pause-world on
+wait 1500
+worldmap on
+# Explore the south and middle of the island (Monitor to Moonshade), the Fawn coast and the north-east.
+map-reveal-area 0 600 1500 2500 2900
+map-reveal-area 0 1700 400 2500 1300
+expect-map-cell 0 190 10 fogged
+map-reveal-place Fawn
+avatar-goto 1040 1790
+# ---- Timing: the first opening builds the picture (once per game and style); later openings must paint in 40 ms.
+style modern
+open worldmap
+wait 400
+expect-map-picture 804 800 illustrated
+# Logged only: the one-off build (4xBR, grade) and the fog compose of the first opening.
+expect-map-paint-ms 1000
+close
+wait 300
+open worldmap
+wait 400
+expect-map-paint-ms 40
+close
+wait 300
+style ultima
+open worldmap
+wait 400
+close
+wait 300
+open worldmap
+wait 400
+expect-map-picture 804 800 illustrated
+expect-map-paint-ms 40
+close
+wait 300
+style classic
+open worldmap
+wait 400
+close
+wait 300
+open worldmap
+wait 400
+expect-map-picture 201 200 illustrated
+expect-map-paint-ms 40
+expect-map-fog clean
+close
+wait 300
+display 320 200
+style classic
+open worldmap
+wait 400
+expect-window open
+expect-map-terrain yes
+expect-map-fog clean
+expect-map-paint-ms 40
+shot ${SHOTS}/art-classic-320x200.png
+close
+wait 300
+display 320 200
+style ultima
+open worldmap
+wait 400
+expect-window open
+expect-map-terrain yes
+expect-map-fog clean
+expect-map-paint-ms 40
+shot ${SHOTS}/art-enhanced-320x200.png
+close
+wait 300
+display 320 200
+style modern
+open worldmap
+wait 400
+expect-window open
+expect-map-terrain yes
+expect-map-fog clean
+expect-map-paint-ms 40
+shot ${SHOTS}/art-modern-320x200.png
+close
+wait 300
+display 960 600
+style classic
+open worldmap
+wait 400
+expect-window open
+expect-map-terrain yes
+expect-map-fog clean
+expect-map-paint-ms 40
+shot ${SHOTS}/art-classic-960x600.png
+map-zoom 3
+wait 300
+map-centre
+wait 400
+expect-map-settled
+expect-map-paint-ms 40
+shot ${SHOTS}/art-classic-960x600-zoom3.png
+map-zoom 1
+wait 400
+close
+wait 300
+display 960 600
+style ultima
+open worldmap
+wait 400
+expect-window open
+expect-map-terrain yes
+expect-map-fog clean
+expect-map-paint-ms 40
+shot ${SHOTS}/art-enhanced-960x600.png
+map-zoom 3
+wait 300
+map-centre
+wait 400
+expect-map-settled
+expect-map-paint-ms 40
+shot ${SHOTS}/art-enhanced-960x600-zoom3.png
+map-zoom 1
+wait 400
+close
+wait 300
+display 960 600
+style modern
+open worldmap
+wait 400
+expect-window open
+expect-map-terrain yes
+expect-map-fog clean
+expect-map-paint-ms 40
+shot ${SHOTS}/art-modern-960x600.png
+map-zoom 3
+wait 300
+map-centre
+wait 400
+expect-map-settled
+expect-map-paint-ms 40
+shot ${SHOTS}/art-modern-960x600-zoom3.png
+map-zoom 1
+wait 400
+close
+wait 300
+display 1146 480
+style classic
+open worldmap
+wait 400
+expect-window open
+expect-map-terrain yes
+expect-map-fog clean
+expect-map-paint-ms 40
+shot ${SHOTS}/art-classic-1146x480.png
+close
+wait 300
+display 1146 480
+style ultima
+open worldmap
+wait 400
+expect-window open
+expect-map-terrain yes
+expect-map-fog clean
+expect-map-paint-ms 40
+shot ${SHOTS}/art-enhanced-1146x480.png
+close
+wait 300
+display 1146 480
+style modern
+open worldmap
+wait 400
+expect-window open
+expect-map-terrain yes
+expect-map-fog clean
+expect-map-paint-ms 40
+shot ${SHOTS}/art-modern-1146x480.png
+close
+wait 300
+display 1280 800
+style classic
+open worldmap
+wait 400
+expect-window open
+expect-map-terrain yes
+expect-map-fog clean
+expect-map-paint-ms 40
+shot ${SHOTS}/art-classic-1280x800.png
+close
+wait 300
+display 1280 800
+style ultima
+open worldmap
+wait 400
+expect-window open
+expect-map-terrain yes
+expect-map-fog clean
+expect-map-paint-ms 40
+shot ${SHOTS}/art-enhanced-1280x800.png
+close
+wait 300
+display 1280 800
+style modern
+open worldmap
+wait 400
+expect-window open
+expect-map-terrain yes
+expect-map-fog clean
+expect-map-paint-ms 40
+shot ${SHOTS}/art-modern-1280x800.png
+close
+wait 300
+display 1720 720
+style classic
+open worldmap
+wait 400
+expect-window open
+expect-map-terrain yes
+expect-map-fog clean
+expect-map-paint-ms 40
+shot ${SHOTS}/art-classic-1720x720.png
+map-zoom 3
+wait 300
+map-centre
+wait 400
+expect-map-settled
+expect-map-paint-ms 40
+shot ${SHOTS}/art-classic-1720x720-zoom3.png
+map-zoom 1
+wait 400
+close
+wait 300
+display 1720 720
+style ultima
+open worldmap
+wait 400
+expect-window open
+expect-map-terrain yes
+expect-map-fog clean
+expect-map-paint-ms 40
+shot ${SHOTS}/art-enhanced-1720x720.png
+map-zoom 3
+wait 300
+map-centre
+wait 400
+expect-map-settled
+expect-map-paint-ms 40
+shot ${SHOTS}/art-enhanced-1720x720-zoom3.png
+map-zoom 1
+wait 400
+close
+wait 300
+display 1720 720
+style modern
+open worldmap
+wait 400
+expect-window open
+expect-map-terrain yes
+expect-map-fog clean
+expect-map-paint-ms 40
+shot ${SHOTS}/art-modern-1720x720.png
+map-zoom 3
+wait 300
+map-centre
+wait 400
+expect-map-settled
+expect-map-paint-ms 40
+shot ${SHOTS}/art-modern-1720x720-zoom3.png
+map-zoom 1
+wait 400
+close
+wait 300
+# ---- Held still: no repaint while nothing changes.
+display 1720 720
+style modern
+open worldmap
+wait 500
+map-paint-mark
+wait 1000
+expect-map-paints 0
+close
+wait 300
+# ---- Below ground: in through a cave mouth north of Fawn (teleport egg 1223,620 leads to 88,1849 in the west
+# block); the map opens on the mouth with the note, and nothing below ground is recorded.
+avatar-goto 1223 622
+avatar-goto 88 1849
+expect-map-overworld 88 1849 no
+expect-map-cell 0 5 115 fogged
+display 960 600
+style classic
+open worldmap
+wait 400
+expect-map-below yes
+expect-map-centred 160
+shot ${SHOTS}/art-below-classic-960x600.png
+close
+wait 300
+display 960 600
+style ultima
+open worldmap
+wait 400
+expect-map-below yes
+expect-map-centred 160
+shot ${SHOTS}/art-below-enhanced-960x600.png
+close
+wait 300
+display 960 600
+style modern
+open worldmap
+wait 400
+expect-map-below yes
+expect-map-centred 160
+shot ${SHOTS}/art-below-modern-960x600.png
+close
+wait 300
+display 1720 720
+style classic
+open worldmap
+wait 400
+expect-map-below yes
+expect-map-centred 160
+shot ${SHOTS}/art-below-classic-1720x720.png
+close
+wait 300
+display 1720 720
+style ultima
+open worldmap
+wait 400
+expect-map-below yes
+expect-map-centred 160
+shot ${SHOTS}/art-below-enhanced-1720x720.png
+close
+wait 300
+display 1720 720
+style modern
+open worldmap
+wait 400
+expect-map-below yes
+expect-map-centred 160
+shot ${SHOTS}/art-below-modern-1720x720.png
+close
+wait 300
+expect-map-cell 0 5 115 fogged

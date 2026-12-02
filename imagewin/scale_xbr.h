@@ -476,6 +476,9 @@ struct Scaler2xBR;
 struct Scaler3xBR;
 struct Scaler4xBR;
 
+// 4xBR of a w x h 8-bit picture through 'rgb' (0x00RRGGBB per palette index) into dest (4w x 4h pixels, 0x00RRGGBB).
+// Used by the world map (docs/world_map.md) for its one-off upscale; no window needed.
+void Xbr4_upscale_8to32(const unsigned char* src, int w, int h, const unsigned int* rgb, unsigned int* dest);
 #endif    // USE_XBR_SCALER
 
 #endif    // INCL_SCALE_XBR_H

@@ -41,15 +41,16 @@ public:
 			pin
 		};
 		Kind        kind = Kind::place;
-		std::string label;    // As listed.
-		std::string name;     // The place, quest row or pin on its own (a quest row's label has the quest title in front).
-		std::string role;     // Quest rows: giver, target, step, region.
+		std::string label;          // As listed.
+		std::string name;           // The place, quest row or pin on its own (a quest row's label has the quest title in front).
+		std::string role;           // Quest rows: giver, target, step, region.
 		std::string quest_id;       // Quest rows: the quest.
 		std::string quest_title;    // Quest rows: its title.
 		int         span = 0;       // Places: the larger side of the region in tiles (when its name is drawn).
 		int         tx = 0, ty = 0;
-		int         pin_index = -1;       // Pins: index in World_store::pins().
-		bool        area      = false;    // A quest row placed at a region centre.
+		int         pin_index = -1;                 // Pins: index in World_store::pins().
+		bool        area      = false;              // A quest row placed at a region centre.
+		bool        below     = false;              // Below ground: drawn at its surface entrance.
 		Map_icon    icon      = Map_icon::place;    // Its glyph.
 	};
 
@@ -95,6 +96,14 @@ public:
 	// Centre the view on the Avatar (zooming to 2 from the whole-island view).
 	void centre_on_party();
 
+	// The Avatar's tile on the map picture: its own when on the overworld, else the surface tile of the
+	// entrance used (or the nearest one). False when the Avatar is on another map or nothing is known.
+	bool avatar_map_tile(int& tx, int& ty) const;
+	// The Avatar is below ground (off the overworld picture).
+	bool below_ground() const;
+	// Opened below ground: the view starts on the entrance (consumed by the first paint).
+	bool centre_pending = false;
+
 	void note_paint() {
 		paint_count++;
 	}
@@ -104,8 +113,10 @@ public:
 	}
 
 	// Counted by the last paint, for the self-test.
-	int names_drawn = 0;
-	int halos_drawn = 0;
+	double last_paint_ms  = 0;
+	double first_paint_ms = -1;    // -1 until the first paint.
+	int    names_drawn    = 0;
+	int    halos_drawn    = 0;
 
 	// The view: zoom 1 shows the whole island; more zooms in. ox, oy is the top left in picture pixels.
 	struct Camera {
@@ -118,6 +129,8 @@ public:
 	// For the self-test: the map view's rectangle, and whether a terrain picture is loaded.
 	const TileRect& view_rect() const;
 	bool            has_terrain() const;
+	// The picture size in pixels; true when it is the illustrated map (not the cheat map).
+	bool picture_info(int& w, int& h) const;
 	// Self-test: the composed fog image (soft, 3x) and the picture size; see run_command "expect-map-fog".
 	bool fog_check(std::string& got);
 
@@ -148,8 +161,8 @@ private:
 	int               hovered     = -1;
 	unsigned          paint_count = 0;
 	int               selected    = -1;
-	int               mapnum   = 0;
-	World_map_view*   view     = nullptr;
+	int               mapnum      = 0;
+	World_map_view*   view        = nullptr;
 	void              load_items();
 	void              ask_pin();
 	void              ask_remove();

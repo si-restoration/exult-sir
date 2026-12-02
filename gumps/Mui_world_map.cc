@@ -30,7 +30,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "gamemap.h"
 #include "gamewin.h"
 #include "ibuf8.h"
+#include "pngio.h"
 #include "questlog.h"
+#include "scale_xbr.h"
 #include "shapeid.h"
 #include "utils.h"
 #include "vgafile.h"
@@ -38,6 +40,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "worldmap_art.h"
 
 #include <SDL3/SDL_keyboard.h>
+#include <SDL3/SDL_timer.h>
 
 #include <algorithm>
 #include <map>
@@ -63,26 +66,15 @@ namespace {
 		return s;
 	}
 
-	// The cheat map's picture: <PATCH>/minimaps.vga frame for the map, else
-	// the game's sprites/cheatmap frame 1 (cheat.cc Cheat_map), 1:1 as 8-bit.
+	// The legacy picture (mods without worldmap_<game>.txt, and the other games): <PATCH>/minimaps.vga frame for
+	// the map, else the game's sprites/cheatmap frame 1 (cheat.cc Cheat_map), 1:1 as 8-bit.
 	constexpr int pic_border = 2;
 
-	void load_backdrop_uncached(int mapnum, std::vector<uint8_t>& pix, int& w, int& h) {
+	bool read_frame(Shape_frame* frame, std::vector<uint8_t>& pix, int& w, int& h) {
 		pix.clear();
 		w = h = 0;
-		std::unique_ptr<Vga_file> mini;
-		Shape_frame*              frame = nullptr;
-		if (U7exists(PATCH_MINIMAPS)) {
-			mini = std::make_unique<Vga_file>(PATCH_MINIMAPS);
-			if (!(frame = mini->get_shape(0, mapnum))) {
-				frame = mini->get_shape(0, 0);
-			}
-		} else {
-			const ShapeID mapid(game->get_shape("sprites/cheatmap"), 1, SF_GAME_FLX);
-			frame = mapid.get_shape();
-		}
 		if (!frame || frame->get_width() <= 0 || frame->get_height() <= 0) {
-			return;
+			return false;
 		}
 		w = frame->get_width();
 		h = frame->get_height();
@@ -98,32 +90,22 @@ namespace {
 			const unsigned char* row = tmp.get_bits() + size_t(y) * tmp.get_line_width();
 			std::copy(row, row + w, pix.begin() + size_t(y) * size_t(w));
 		}
+		return true;
 	}
 
-	// The picture is built once per map and game, then reused every time the window opens.
-	struct Backdrop {
-		std::vector<uint8_t> pix;
-		int                  w = 0, h = 0;
-	};
-
-	void load_backdrop(int mapnum, std::vector<uint8_t>& pix, int& w, int& h) {
-		static std::map<std::pair<int, int>, Backdrop> cache;
-		const auto                                     key = std::make_pair(int(Game::get_game_type()), mapnum);
-		auto                                           at  = cache.find(key);
-		if (at == cache.end()) {
-			Backdrop b;
-			load_backdrop_uncached(mapnum, b.pix, b.w, b.h);
-			at = cache.emplace(key, std::move(b)).first;
+	void load_cheatmap(int mapnum, std::vector<uint8_t>& pix, int& w, int& h) {
+		std::unique_ptr<Vga_file> mini;
+		Shape_frame*              frame = nullptr;
+		if (U7exists(PATCH_MINIMAPS)) {
+			mini = std::make_unique<Vga_file>(PATCH_MINIMAPS);
+			if (!(frame = mini->get_shape(0, mapnum))) {
+				frame = mini->get_shape(0, 0);
+			}
+		} else {
+			const ShapeID mapid(game->get_shape("sprites/cheatmap"), 1, SF_GAME_FLX);
+			frame = mapid.get_shape();
 		}
-		pix = at->second.pix;
-		w   = at->second.w;
-		h   = at->second.h;
-	}
-
-	// The style the map is painted in: the menu style (Classic, Enhanced = "ultima", Modern and any mod theme).
-	Art_style art_style() {
-		const std::string s = Mui::menu_style();
-		return s == "classic" ? Art_style::classic : s == "ultima" ? Art_style::enhanced : Art_style::modern;
+		read_frame(frame, pix, w, h);
 	}
 
 	// The day palette as the art passes want it (built once).
@@ -139,18 +121,173 @@ namespace {
 		return pal;
 	}
 
-	// The graded picture, built once per game, map and style.
-	const std::vector<uint8_t>& graded_backdrop(int mapnum, Art_style style, const std::vector<uint8_t>& raw, int w, int h) {
-		static std::map<std::tuple<int, int, int>, std::vector<uint8_t>> cache;
-		const auto key = std::make_tuple(int(Game::get_game_type()), mapnum, int(style));
-		auto       at  = cache.find(key);
-		if (at == cache.end()) {
-			std::vector<uint8_t> g;
-			grade_backdrop(raw.data(), w, h, art_palette(), style, g);
-			at = cache.emplace(key, std::move(g)).first;
-		}
-		return at->second;
+	// The style the map is painted in: the menu style (Classic, Enhanced = "ultima", Modern and any mod theme).
+	Art_style art_style() {
+		const std::string s = Mui::menu_style();
+		return s == "classic" ? Art_style::classic : s == "ultima" ? Art_style::enhanced : Art_style::modern;
 	}
+
+	// A picture ready to draw: built once per game, map and style (one upscale and grade per game), kept for
+	// every later opening. 'fogged' is the picture under the fog as last composed.
+	struct Map_picture {
+		int                  w = 0, h = 0;
+		std::vector<uint8_t> graded;                 // w x h, palette indices.
+		int                  ss          = 3;        // Fog image scale over the picture.
+		int                  blur        = 1;        // Fog edge softness, box radius in picture pixels.
+		bool                 illustrated = false;    // The game's illustrated map (or a <PATCH> picture), not the cheat map.
+		bool                 custom      = false;    // A picture from <PATCH>: shown as given.
+		World_geo            legacy;                 // The cheat map's layout (border pixels), when not illustrated.
+		std::vector<uint8_t> fogged;
+		unsigned             fog_rev   = ~0u;
+		int                  fog_index = -1;
+		Art_style            fog_style = Art_style::classic;
+	};
+
+	constexpr int custom_max_side = 1608;    // A <PATCH> picture larger than this is averaged down (whole factors).
+
+	// <PATCH>/worldmap_<game>.png as 0x00RRGGBB, or false.
+	bool load_custom_png(std::vector<uint32_t>& rgb, int& w, int& h) {
+#ifdef HAVE_PNG_H
+		if (Game::get_game_type() != SERPENT_ISLE || !is_system_path_defined("<PATCH>") || !U7exists("<PATCH>/worldmap_si.png")) {
+			return false;
+		}
+		int            pw = 0, ph = 0, rb = 0, xo = 0, yo = 0;
+		unsigned char* px = nullptr;
+		if (!Import_png32(get_system_path("<PATCH>/worldmap_si.png").c_str(), pw, ph, rb, xo, yo, px, false) || !px) {
+			std::cerr << "World map: cannot read <PATCH>/worldmap_si.png" << std::endl;
+			return false;
+		}
+		const int f = std::max(1, (std::max(pw, ph) + custom_max_side - 1) / custom_max_side);
+		w           = pw / f;
+		h           = ph / f;
+		rgb.assign(size_t(w) * size_t(h), 0);
+		for (int y = 0; y < h; y++) {
+			for (int x = 0; x < w; x++) {
+				int r = 0, g = 0, b = 0;
+				for (int dy = 0; dy < f; dy++) {
+					for (int dx = 0; dx < f; dx++) {
+						const unsigned char* c = px + size_t(y * f + dy) * size_t(rb) + size_t(x * f + dx) * 4;
+						r += c[0];
+						g += c[1];
+						b += c[2];
+					}
+				}
+				rgb[size_t(y) * w + x] = (uint32_t(r / (f * f)) << 16) | (uint32_t(g / (f * f)) << 8) | uint32_t(b / (f * f));
+			}
+		}
+		delete[] px;
+		return w > 0 && h > 0;
+#else
+		ignore_unused(rgb, w, h);
+		return false;
+#endif
+	}
+
+	void upscale4(const std::vector<uint8_t>& raw_in, int w, int h, std::vector<uint32_t>& big) {
+		big.assign(size_t(16) * size_t(w) * size_t(h), 0);
+		// Transparent pixels (the picture's rounded corners) take the colour of the nearest opaque pixel in their
+		// row, so the scaler does not blend the transparent index into the frame.
+		std::vector<uint8_t> raw(raw_in);
+		for (int y = 0; y < h; y++) {
+			uint8_t* row = raw.data() + size_t(y) * w;
+			for (int x = 0; x < w; x++) {
+				if (row[x] == 255) {
+					for (int d = 1; d < w; d++) {
+						if (x - d >= 0 && raw_in[size_t(y) * w + x - d] != 255) {
+							row[x] = raw_in[size_t(y) * w + x - d];
+							break;
+						}
+						if (x + d < w && raw_in[size_t(y) * w + x + d] != 255) {
+							row[x] = raw_in[size_t(y) * w + x + d];
+							break;
+						}
+					}
+				}
+			}
+		}
+#ifdef USE_XBR_SCALER
+		Xbr4_upscale_8to32(raw.data(), w, h, art_palette().rgb, big.data());
+		for (size_t i = 0; i < big.size(); i++) {
+			const int x = int(i % size_t(4 * w)) / 4;
+			const int y = int(i / size_t(4 * w)) / 4;
+			big[i] |= raw_in[size_t(y) * w + x] == 255 ? 0x01000000u : 0u;
+		}
+#else
+		for (int y = 0; y < 4 * h; y++) {
+			for (int x = 0; x < 4 * w; x++) {
+				big[size_t(y) * 4 * w + x] = art_palette().rgb[raw[size_t(y / 4) * w + x / 4]]
+											 | (raw_in[size_t(y / 4) * w + x / 4] == 255 ? 0x01000000u : 0u);
+			}
+		}
+#endif
+	}
+
+	bool custom_png_exists() {
+		return Game::get_game_type() == SERPENT_ISLE && is_system_path_defined("<PATCH>") && U7exists("<PATCH>/worldmap_si.png");
+	}
+
+	double last_build_ms = 0;    // The last picture built (upscale and grade), for the self-test.
+
+	double ms_since(uint64_t t0) {
+		return double(SDL_GetPerformanceCounter() - t0) * 1000.0 / double(SDL_GetPerformanceFrequency());
+	}
+
+	Map_picture& map_picture(int mapnum, Art_style style) {
+		static std::map<std::tuple<int, int, int>, std::unique_ptr<Map_picture>> cache;
+		World_map&                                                               wm           = World_map::get();
+		const bool                                                               illustrated  = wm.geo().valid() && mapnum == 0;
+		const bool                                                               wants_custom = illustrated && custom_png_exists();
+		const auto key = std::make_tuple(int(Game::get_game_type()), mapnum, wants_custom ? -1 : int(style));
+		auto       at  = cache.find(key);
+		if (at != cache.end()) {
+			return *at->second;
+		}
+		std::vector<uint32_t> png;
+		int                   pw = 0, ph = 0;
+		const bool            custom = wants_custom && load_custom_png(png, pw, ph);
+		const uint64_t        t0     = SDL_GetPerformanceCounter();
+		auto                  m      = std::make_unique<Map_picture>();
+		std::vector<uint8_t>  raw;
+		int                   rw = 0, rh = 0;
+		if (custom) {
+			m->w = pw;
+			m->h = ph;
+			grade_backdrop_rgb(png.data(), pw, ph, art_palette(), Art_style::classic, m->graded);
+			m->ss          = 1;
+			m->blur        = std::max(1, pw / 400);
+			m->illustrated = m->custom = true;
+		} else if (illustrated) {
+			const ShapeID mapid(game->get_shape("sprites/map"), 0, SF_SPRITES_VGA);
+			if (read_frame(mapid.get_shape(), raw, rw, rh)) {
+				m->illustrated = true;
+				if (style == Art_style::classic) {
+					// As stored; the fog is 3x as before.
+					m->w      = rw;
+					m->h      = rh;
+					m->graded = raw;
+					m->ss     = 3;
+					m->blur   = 1;
+				} else {
+					std::vector<uint32_t> big;
+					upscale4(raw, rw, rh, big);
+					m->w = 4 * rw;
+					m->h = 4 * rh;
+					grade_backdrop_rgb(big.data(), m->w, m->h, art_palette(), style, m->graded);
+					m->ss   = 1;
+					m->blur = 2;
+				}
+			}
+		}
+		if (!m->illustrated) {
+			// The cheat map's picture, graded as before.
+			m->legacy.legacy_border = pic_border;
+			load_cheatmap(mapnum, raw, m->w, m->h);
+			grade_backdrop(raw.data(), m->w, m->h, art_palette(), style, m->graded);
+		}
+		last_build_ms = ms_since(t0);
+		return *cache.emplace(key, std::move(m)).first->second;
+	}
+
 	// Marker colour per kind and role (theme roles, so every style draws).
 	Mui_colour item_colour(const Mui_world_map_window::Item& it) {
 		using Kind = Mui_world_map_window::Item::Kind;
@@ -170,6 +307,31 @@ namespace {
 	}
 }    // namespace
 
+namespace {
+	// The chunk a picture pixel belongs to; false for the painted frame, the decoration, the world's edge and the
+	// margin blocks (shown by their own rule, see compose_fog_soft).
+	bool pixel_chunk(const World_geo& geo, int w, int h, int x, int y, int& cx, int& cy) {
+		if (geo.valid()) {
+			int tx = 0;
+			int ty = 0;
+			geo.to_tile(float(x) + 0.5f, float(y) + 0.5f, w, h, tx, ty);
+			if (!geo.in_world_pixel(x, y, w, h) || tx < 0 || ty < 0 || tx >= World_store::tiles_per_side
+				|| ty >= World_store::tiles_per_side || geo.in_decor(x, y, w, h)
+				|| geo.in_block(tx / World_store::tiles_per_chunk, ty / World_store::tiles_per_chunk)) {
+				return false;
+			}
+			cx = tx / World_store::tiles_per_chunk;
+			cy = ty / World_store::tiles_per_chunk;
+			return true;
+		}
+		const int b = geo.legacy_border;
+		const int t = World_store::tiles_per_side;
+		cx          = std::clamp((x - b) * t / std::max(1, w - 2 * b), 0, t - 1) / World_store::tiles_per_chunk;
+		cy          = std::clamp((y - b) * t / std::max(1, h - 2 * b), 0, t - 1) / World_store::tiles_per_chunk;
+		return true;
+	}
+}    // namespace
+
 /*
  *  The map itself: the fogged picture in the largest square that fits, and
  *  the places, markers, pins and the Avatar on it. Paints only when the
@@ -179,7 +341,7 @@ namespace {
 class World_map_view : public Mui_widget {
 public:
 	explicit World_map_view(Mui_world_map_window& w) : Mui_widget("worldmap.view"), owner(w) {
-		load_backdrop(w.map_num(), raw, bw, bh);
+		use_picture(art_style());
 	}
 
 	void measure(Mui_painter& p, int avail_w, int& w, int& h) override {
@@ -196,10 +358,15 @@ public:
 
 	bool on_wheel(int x, int y, int dy) override;
 
-	// Picture pixel of a tile.
-	void to_picture(int tx, int ty, int& px, int& py) const {
-		px = pic_border + tx * (bw - 2 * pic_border) / World_store::tiles_per_side;
-		py = pic_border + ty * (bh - 2 * pic_border) / World_store::tiles_per_side;
+	// Picture pixel of a tile (the picture's own coordinates, fractions kept).
+	void to_picture(int tx, int ty, float& px, float& py) const {
+		const World_geo& geo = World_map::get().geo();
+		if (pic && pic->illustrated) {
+			geo.to_picture(tx, ty, bw, bh, px, py);
+		} else {
+			px = float(pic_border) + float(tx) * float(bw - 2 * pic_border) / float(World_store::tiles_per_side) + 0.5f;
+			py = float(pic_border) + float(ty) * float(bh - 2 * pic_border) / float(World_store::tiles_per_side) + 0.5f;
+		}
 	}
 
 	// Screen position of a tile. The picture is drawn at 'scale' screen pixels per picture pixel, as now shown
@@ -208,11 +375,11 @@ public:
 		if (bw <= 0 || bh <= 0 || scale <= 0) {
 			return false;
 		}
-		int px = 0;
-		int py = 0;
+		float px = 0;
+		float py = 0;
 		to_picture(tx, ty, px, py);
-		sx = origin_x + int((float(px) - cox + 0.5f) * scale);
-		sy = origin_y + int((float(py) - coy + 0.5f) * scale);
+		sx = origin_x + int((px - cox) * scale);
+		sy = origin_y + int((py - coy) * scale);
 		return true;
 	}
 
@@ -228,6 +395,12 @@ public:
 
 	const TileRect& get_square() const {
 		return square;
+	}
+
+	bool picture_info(int& w, int& h) const {
+		w = bw;
+		h = bh;
+		return pic && pic->illustrated;
 	}
 
 	bool has_picture() const {
@@ -250,13 +423,11 @@ private:
 	};
 
 	Mui_world_map_window& owner;
-	std::vector<uint8_t>  raw;       // Backdrop as stored, bw x bh.
-	std::vector<uint8_t>  fogged;    // Soft fog over the graded picture, (bw * fog_ss) x (bh * fog_ss).
-	Art_style             composed_style = Art_style::classic;
-	constexpr static int  fog_ss         = 3;
+	Map_picture*          pic = nullptr;    // The picture for the style now shown (cached for the game).
+	std::vector<uint8_t>  small;            // The minified view.
 	int                   bw = 0, bh = 0;
-	unsigned              composed_rev = ~0u;
-	int                   composed_fog = -1;
+	bool                  centre_done = false;
+	void                  use_picture(Art_style style);
 	TileRect              square{0, 0, 0, 0};
 	int                   hover_item = -1;
 	float                 base       = 0;                // Screen pixels per picture pixel at zoom 1.
@@ -359,6 +530,19 @@ bool World_map_view::step(uint32_t now) {
 	return true;
 }
 
+// The cached picture for 'style'. A different size (Classic is 1x, the others 4x) resets the view.
+void World_map_view::use_picture(Art_style style) {
+	pic = &map_picture(owner.map_num(), style);
+	if (pic->w != bw || pic->h != bh) {
+		bw = pic->w;
+		bh = pic->h;
+		if (animating || dragging) {
+			animating = dragging = false;
+		}
+		owner.cam = Mui_world_map_window::Camera();
+	}
+}
+
 void World_map_view::zoom_to(int zoom, int sx, int sy) {
 	// Keep the picture pixel under (sx, sy) where it is.
 	fit(rect);
@@ -407,11 +591,11 @@ void World_map_view::center_on(int tx, int ty, int min_zoom) {
 		owner.cam.zoom = min_zoom;
 		fit_target(rect);
 	}
-	int px = 0;
-	int py = 0;
+	float px = 0;
+	float py = 0;
 	to_picture(tx, ty, px, py);
-	owner.cam.ox = px - int(float(rect.w) / 2 / tscale);
-	owner.cam.oy = py - int(float(rect.h) / 2 / tscale);
+	owner.cam.ox = int(px - float(rect.w) / 2 / tscale);
+	owner.cam.oy = int(py - float(rect.h) / 2 / tscale);
 	animate_from(before);
 	owner.set_dirty();
 }
@@ -444,6 +628,7 @@ namespace {
 }    // namespace
 
 void World_map_view::paint(Mui_painter& p) {
+	const uint64_t paint_t0 = SDL_GetPerformanceCounter();
 	fit(rect);
 	owner.note_paint();
 	owner.names_drawn = 0;
@@ -461,14 +646,33 @@ void World_map_view::paint(Mui_painter& p) {
 	World_map& wm = World_map::get();
 	if (has_picture()) {
 		const Art_style style = art_style();
-		if (composed_rev != wm.revision() || composed_fog != fog || composed_style != style) {
-			const std::vector<uint8_t>& graded = graded_backdrop(owner.map_num(), style, raw, bw, bh);
-			compose_fog_soft(
-					graded.data(), bw, bh, pic_border, wm.store(), owner.map_num(), style, art_palette(), fog, fog_ss, fogged);
-			composed_rev   = wm.revision();
-			composed_fog   = fog;
-			composed_style = style;
+		use_picture(style);
+		if (owner.centre_pending && !centre_done) {
+			// Opened below ground: start on the entrance the party used.
+			centre_done          = true;
+			owner.centre_pending = false;
+			int tx = 0, ty = 0;
+			if (owner.avatar_map_tile(tx, ty)) {
+				float px = 0, py = 0;
+				to_picture(tx, ty, px, py);
+				fit_target(rect);
+				owner.cam.zoom = std::max(owner.cam.zoom, 2);
+				fit_target(rect);
+				owner.cam.ox = int(px - float(rect.w) / 2 / tscale);
+				owner.cam.oy = int(py - float(rect.h) / 2 / tscale);
+				animating    = false;
+				fit(rect);
+			}
 		}
+		if (pic->fog_rev != wm.revision() || pic->fog_index != fog || pic->fog_style != style) {
+			compose_fog_soft(
+					pic->graded.data(), bw, bh, pic->illustrated ? wm.geo() : pic->legacy, wm.store(), owner.map_num(), style,
+					art_palette(), uint8_t(fog), pic->ss, pic->blur, pic->fogged);
+			pic->fog_rev   = wm.revision();
+			pic->fog_index = fog;
+			pic->fog_style = style;
+		}
+		const int fog_ss = pic->ss;
 		// Source from a whole fog pixel; the rest of the offset shifts the picture on screen.
 		const float    fpx  = cox * float(fog_ss);
 		const float    fpy  = coy * float(fog_ss);
@@ -480,8 +684,15 @@ void World_map_view::paint(Mui_painter& p) {
 		const int      srcw = std::min(bw * fog_ss - sx0, int(float(rect.x + rect.w - origin_x + shx) / unit) + 1);
 		const int      srch = std::min(bh * fog_ss - sy0, int(float(rect.y + rect.h - origin_y + shy) / unit) + 1);
 		const TileRect dest(origin_x - shx, origin_y - shy, int(float(srcw) * unit + 0.5f), int(float(srch) * unit + 0.5f));
+		const uint8_t* from = pic->fogged.data() + size_t(sy0) * size_t(bw * fog_ss) + size_t(sx0);
 		p.push_clip(rect);
-		p.blit_scaled(fogged.data() + size_t(sy0) * size_t(bw * fog_ss) + size_t(sx0), srcw, srch, bw * fog_ss, dest, 255);
+		if (style != Art_style::classic && unit < 0.75f && dest.w > 0 && dest.h > 0 && dest.w < 4096 && dest.h < 4096) {
+			// Drawn smaller than it is: average, so the dither and the fine paint do not shimmer.
+			minify_8(from, srcw, srch, bw * fog_ss, dest.w, dest.h, art_palette(), small);
+			p.blit_scaled(small.data(), dest.w, dest.h, dest.w, dest, 255);
+		} else {
+			p.blit_scaled(from, srcw, srch, bw * fog_ss, dest, 255);
+		}
 		p.pop_clip();
 	}
 	p.frame_rect(rect, std::max(1, p.px(1)), p.col(Mui_colour::frame));
@@ -534,51 +745,58 @@ void World_map_view::paint(Mui_painter& p) {
 	Actor*       av   = gwin->get_main_actor();
 	int          ax   = 0;
 	int          ay   = 0;
-	if (av && av->get_map_num() == owner.map_num() && to_screen(av->get_tile().tx, av->get_tile().ty, ax, ay)) {
+	int          atx  = 0;
+	int          aty  = 0;
+	if (av && owner.avatar_map_tile(atx, aty) && to_screen(atx, aty, ax, ay)) {
 		draw_map_avatar(p, ax, ay, isize + isize / 4, av->get_dir_facing());
 	}
 	p.pop_clip();
+	owner.last_paint_ms = ms_since(paint_t0);
+	if (owner.first_paint_ms < 0) {
+		owner.first_paint_ms = owner.last_paint_ms;
+	}
 }
 
 // The spoiler rule, measured: compose the fog again over a different picture and compare. Every pixel of an
 // unexplored chunk must be the same, so none of them carries a backdrop pixel. 'got' tells the counts.
 bool World_map_view::fog_check(std::string& got) {
-	if (fogged.empty() || bw <= 0) {
+	if (!pic || pic->fogged.empty() || bw <= 0) {
 		got = "no fog image";
 		return false;
 	}
-	std::vector<uint8_t> other(raw.size());
+	std::vector<uint8_t> other(pic->graded.size());
 	for (size_t i = 0; i < other.size(); i++) {
 		other[i] = uint8_t((i * 7 + 3) % Art_palette::usable);
 	}
-	std::vector<uint8_t> graded;
+	World_map&           wm  = World_map::get();
+	const World_geo&     geo = pic->illustrated ? wm.geo() : pic->legacy;
 	std::vector<uint8_t> again;
-	grade_backdrop(other.data(), bw, bh, art_palette(), composed_style, graded);
-	World_map& wm = World_map::get();
 	compose_fog_soft(
-			graded.data(), bw, bh, pic_border, wm.store(), owner.map_num(), composed_style, art_palette(), uint8_t(composed_fog),
-			fog_ss, again);
-	const int   W    = bw * fog_ss;
-	const int   span = bw - 2 * pic_border;
-	const int   spy  = bh - 2 * pic_border;
-	long        fogs = 0;
-	long        bad  = 0;
-	long        soft = 0;
-	const auto& mine = graded_backdrop(owner.map_num(), composed_style, raw, bw, bh);
+			other.data(), bw, bh, geo, wm.store(), owner.map_num(), pic->fog_style, art_palette(), uint8_t(pic->fog_index), pic->ss,
+			pic->blur, again);
+	const int   fog_ss = pic->ss;
+	const int   W      = bw * fog_ss;
+	long        fogs   = 0;
+	long        bad    = 0;
+	long        soft   = 0;
+	const auto& mine   = pic->graded;
 	for (int y = 0; y < bh * fog_ss; y++) {
 		const int py = y / fog_ss;
-		const int ty = std::clamp((py - pic_border) * World_store::tiles_per_side / spy, 0, World_store::tiles_per_side - 1);
 		for (int x = 0; x < W; x++) {
 			const int px = x / fog_ss;
-			const int tx = std::clamp((px - pic_border) * World_store::tiles_per_side / span, 0, World_store::tiles_per_side - 1);
+			int       cx = 0;
+			int       cy = 0;
+			if (!pixel_chunk(geo, bw, bh, px, py, cx, cy)) {
+				continue;    // The painted frame and the margin blocks always show.
+			}
 			const size_t at = size_t(y) * W + x;
-			if (!wm.store().revealed(owner.map_num(), tx / World_store::tiles_per_chunk, ty / World_store::tiles_per_chunk)) {
+			if (!wm.store().revealed(owner.map_num(), cx, cy)) {
 				fogs++;
-				bad += fogged[at] != again[at] ? 1 : 0;
-				if (composed_style == Art_style::classic) {
-					bad += fogged[at] != uint8_t(composed_fog) ? 1 : 0;
+				bad += pic->fogged[at] != again[at] ? 1 : 0;
+				if (pic->fog_style == Art_style::classic) {
+					bad += pic->fogged[at] != uint8_t(pic->fog_index) ? 1 : 0;
 				}
-			} else if (fogged[at] != mine[size_t(py) * bw + px]) {
+			} else if (pic->fogged[at] != mine[size_t(py) * bw + px]) {
 				soft++;
 			}
 		}
@@ -614,10 +832,11 @@ bool World_map_view::item_screen(int index, int& sx, int& sy) const {
 }
 
 int World_map_view::avatar_offset() const {
-	Actor* av = Game_window::get_instance()->get_main_actor();
-	int    ax = 0;
-	int    ay = 0;
-	if (!av || av->get_map_num() != owner.map_num() || !to_screen(av->get_tile().tx, av->get_tile().ty, ax, ay)) {
+	int ax  = 0;
+	int ay  = 0;
+	int atx = 0;
+	int aty = 0;
+	if (!owner.avatar_map_tile(atx, aty) || !to_screen(atx, aty, ax, ay)) {
 		return -1;
 	}
 	return std::max(std::abs(ax - (rect.x + rect.w / 2)), std::abs(ay - (rect.y + rect.h / 2)));
@@ -893,6 +1112,25 @@ Mui_world_map_window::Mui_world_map_window() : Mui_window(title_text()) {
 	Game_window* gwin = Game_window::get_instance();
 	mapnum            = gwin->get_map() ? gwin->get_map()->get_num() : 0;
 	load_items();
+	centre_pending = below_ground();
+}
+
+bool Mui_world_map_window::avatar_map_tile(int& tx, int& ty) const {
+	Actor* av = Game_window::get_instance()->get_main_actor();
+	if (!av || av->get_map_num() != mapnum) {
+		return false;
+	}
+	const Tile_coord t = av->get_tile();
+	return World_map::get().surface_for(mapnum, t.tx, t.ty, tx, ty);
+}
+
+bool Mui_world_map_window::below_ground() const {
+	Actor* av = Game_window::get_instance()->get_main_actor();
+	if (!av || av->get_map_num() != mapnum) {
+		return false;
+	}
+	const Tile_coord t = av->get_tile();
+	return !World_map::get().overworld(mapnum, t.tx, t.ty);
 }
 
 Mui_world_map_window::~Mui_world_map_window() = default;
@@ -900,6 +1138,10 @@ Mui_world_map_window::~Mui_world_map_window() = default;
 const TileRect& Mui_world_map_window::view_rect() const {
 	static const TileRect none(0, 0, 0, 0);
 	return view ? view->rect : none;
+}
+
+bool Mui_world_map_window::picture_info(int& w, int& h) const {
+	return view ? view->picture_info(w, h) : (w = h = 0, false);
 }
 
 bool Mui_world_map_window::has_terrain() const {
@@ -914,6 +1156,21 @@ void Mui_world_map_window::preferred_size(float& w, float& h) const {
 
 std::string Mui_world_map_window::default_help() const {
 	return msg(0x11DF, "Drag: pan   Wheel, +/-: zoom   C: centre   T: track quest   P: pin   Esc: close");
+}
+
+// A place, quest row or pin below ground is drawn at the surface entrance that leads to it (data: the
+// entrance lines of worldmap_<game>.txt); with none known it stays where it is.
+static void at_entrance(const World_map& wm, Mui_world_map_window::Item& it) {
+	if (wm.overworld(0, it.tx, it.ty)) {
+		return;
+	}
+	int sx = 0;
+	int sy = 0;
+	if (wm.geo().nearest_entrance(it.tx, it.ty, sx, sy)) {
+		it.tx    = sx;
+		it.ty    = sy;
+		it.below = true;
+	}
 }
 
 void Mui_world_map_window::load_items() {
@@ -935,11 +1192,12 @@ void Mui_world_map_window::load_items() {
 				it.tx    = r.cx;
 				it.ty    = r.cy;
 				it.span  = std::max(r.x1 - r.x0, r.y1 - r.y0);
-				it.icon  = r.kind == Place_kind::town      ? Map_icon::town
-						   : r.kind == Place_kind::dungeon ? Map_icon::dungeon
-						   : r.kind == Place_kind::shrine  ? Map_icon::shrine
-						   : r.kind == Place_kind::poi     ? Map_icon::poi
-														   : Map_icon::place;
+				at_entrance(wm, it);
+				it.icon = r.kind == Place_kind::town      ? Map_icon::town
+						  : r.kind == Place_kind::dungeon ? Map_icon::dungeon
+						  : r.kind == Place_kind::shrine  ? Map_icon::shrine
+						  : r.kind == Place_kind::poi     ? Map_icon::poi
+														  : Map_icon::place;
 				everything.push_back(it);
 			}
 		}
@@ -960,10 +1218,11 @@ void Mui_world_map_window::load_items() {
 		it.role              = row->role;
 		it.tx                = row->x;
 		it.ty                = row->y;
-		it.area              = row->fix == "region";
-		it.icon              = it.area || (row->role != "giver" && row->role != "target") ? Map_icon::quest_step
-							   : row->role == "giver"                                     ? Map_icon::quest_giver
-																						  : Map_icon::quest_target;
+		at_entrance(wm, it);
+		it.area = row->fix == "region";
+		it.icon = it.area || (row->role != "giver" && row->role != "target") ? Map_icon::quest_step
+				  : row->role == "giver"                                     ? Map_icon::quest_giver
+																			 : Map_icon::quest_target;
 		everything.push_back(it);
 	}
 	const auto& pins = wm.store().pins();
@@ -979,6 +1238,7 @@ void Mui_world_map_window::load_items() {
 		it.tx        = pins[i].tx;
 		it.ty        = pins[i].ty;
 		it.pin_index = int(i);
+		at_entrance(wm, it);
 		everything.push_back(it);
 	}
 	// The filters hide quests, places and discovered points of interest; pins always show.
@@ -1076,6 +1336,9 @@ std::vector<std::string> Mui_world_map_window::panel_lines() const {
 	const Item& it = all[size_t(i)];
 	out.push_back(it.name);
 	out.push_back(kind_label(it.icon));
+	if (it.below) {
+		out.push_back(msg(0x11ED, "Below ground: shown at its entrance"));
+	}
 	if (!it.quest_id.empty()) {
 		out.push_back(it.quest_title.empty() ? it.quest_id : it.quest_title);
 		if (is_tracked(it)) {
@@ -1108,10 +1371,11 @@ void Mui_world_map_window::toggle_track() {
 }
 
 void Mui_world_map_window::centre_on_party() {
-	Actor* av = Game_window::get_instance()->get_main_actor();
-	if (view && av && av->get_map_num() == mapnum) {
+	int tx = 0;
+	int ty = 0;
+	if (view && avatar_map_tile(tx, ty)) {
 		// From the whole island there is nothing to centre: zoom in to 2 as well.
-		view->center_on(av->get_tile().tx, av->get_tile().ty, 2);
+		view->center_on(tx, ty, 2);
 	}
 }
 
@@ -1196,6 +1460,11 @@ void Mui_world_map_window::build(Mui_box& body) {
 					+ std::to_string(counts[1]) + "   " + msg(0x11D5, "Pins") + " " + std::to_string(counts[2]),
 			Mui_font_role::small, Mui_colour::text_dim);
 	count->id = "worldmap.count";
+	if (below_ground()) {
+		auto* below = col->add<Mui_label>(
+				msg(0x11EC, "Below ground. The map shows the entrance you used."), Mui_font_role::small, Mui_colour::warning, true);
+		below->id = "worldmap.below";
+	}
 
 	// Filters: what the map and the list show (this window only).
 	struct Filter_def {
@@ -1557,6 +1826,14 @@ bool Mui_world_map_window::run_command(const std::string& cmd, const std::string
 	} else if (cmd == "expect-map-tracked") {
 		const std::string got = wm.tracked().empty() ? std::string("none") : wm.tracked();
 		report(got == rest, got);
+	} else if (cmd == "expect-map-overworld") {
+		// expect-map-overworld TX TY yes|no: the tile is on the overworld picture (worldmap_<game>.txt).
+		int         tx = 0;
+		int         ty = 0;
+		std::string want;
+		args >> tx >> ty >> want;
+		const bool got = wm.overworld(0, tx, ty);
+		report(got == (want == "yes"), got ? "overworld" : "below ground");
 	} else if (!mw) {
 		report(false, "no world map window");
 	} else if (cmd == "map-select") {
@@ -1586,6 +1863,30 @@ bool Mui_world_map_window::run_command(const std::string& cmd, const std::string
 	} else if (cmd == "expect-map-terrain") {
 		// expect-map-terrain yes|no: a backdrop picture is loaded and, with nothing explored, still part visible.
 		report(mw->has_terrain() == (rest == "yes"), mw->has_terrain() ? "terrain" : "no terrain");
+	} else if (cmd == "expect-map-below") {
+		// expect-map-below yes|no: the window shows the below-ground note (the Avatar is off the overworld).
+		const bool got = mw->find("worldmap.below") != nullptr;
+		report(got == (rest == "yes") && mw->below_ground() == got, got ? "note shown" : "no note");
+	} else if (cmd == "expect-map-paint-ms") {
+		// expect-map-paint-ms MAX: the map view's first paint since the window opened and its last paint each took at
+		// most MAX ms; prints the picture build time too.
+		const double want = std::atof(rest.c_str());
+		std::cout << "MUI-TEST info map first paint " << mw->first_paint_ms << " ms, last paint " << mw->last_paint_ms
+				  << " ms, picture built in " << last_build_ms << " ms" << std::endl;
+		report(mw->first_paint_ms <= want && mw->last_paint_ms <= want,
+			   "first paint " + std::to_string(mw->first_paint_ms) + " ms, paint " + std::to_string(mw->last_paint_ms)
+					   + " ms, picture built in " + std::to_string(last_build_ms) + " ms");
+	} else if (cmd == "expect-map-picture") {
+		// expect-map-picture W H illustrated|cheat: the picture the view draws, in pixels.
+		int         w = 0;
+		int         h = 0;
+		std::string kind;
+		args >> w >> h >> kind;
+		int        gw  = 0;
+		int        gh  = 0;
+		const bool ill = mw->picture_info(gw, gh);
+		report(gw == w && gh == h && ill == (kind == "illustrated"),
+			   std::to_string(gw) + "x" + std::to_string(gh) + (ill ? " illustrated" : " cheat"));
 	} else if (cmd == "expect-map-fog") {
 		// expect-map-fog clean|soft: no unexplored pixel carries a backdrop pixel (clean); and, for soft, some
 		// explored pixel next to the fog is between fog and land.

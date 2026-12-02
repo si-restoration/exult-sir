@@ -14,6 +14,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 #ifndef WORLDMAP_H
 #define WORLDMAP_H
+#include "quests/worldmap_geo.h"
 #include "quests/worldmap_places.h"
 #include "quests/worldmap_store.h"
 
@@ -87,6 +88,21 @@ public:
 		return place_data.region_at(map, tx, ty);
 	}
 
+	// How the world lies on the map picture and which part is the overworld (worldmap_<game>.txt; not valid
+	// when the game has none). Chunks outside the overworld are never recorded as explored.
+	const World_geo& geo() const {
+		return geography;
+	}
+
+	// The tile is on the overworld (always true when there is no geography).
+	bool overworld(int map, int tx, int ty) const {
+		return !geography.valid() || (map == 0 && geography.is_overworld(tx, ty));
+	}
+
+	// Where to show a tile that is below ground: the surface tile of the entrance the Avatar used, else the
+	// nearest known entrance. False when there is none (the tile is left where it is).
+	bool surface_for(int map, int tx, int ty, int& sx, int& sy) const;
+
 	// Rises on every change (for windows that show the map).
 	unsigned revision() const {
 		return rev;
@@ -96,9 +112,11 @@ private:
 	World_map() = default;
 	World_store  explored;
 	World_places place_data;
+	World_geo    geography;
 	bool         places_loaded = false;
 	unsigned     rev           = 0;
 	void         load_places();
+	void         load_geo();
 	void         reveal_round_avatar();
 };
 #endif
