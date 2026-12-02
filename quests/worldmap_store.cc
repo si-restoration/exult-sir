@@ -289,7 +289,7 @@ int World_store::read_text(std::string_view text, std::vector<std::string>* erro
 
 void compose_fog(
 		const uint8_t* backdrop, int w, int h, int border, const World_store& store, int map, uint8_t fog_index,
-		std::vector<uint8_t>& out) {
+		std::vector<uint8_t>& out, bool veil) {
 	out.assign(size_t(std::max(w, 0)) * size_t(std::max(h, 0)), 0);
 	const int span  = w - 2 * border;
 	const int spany = h - 2 * border;
@@ -300,10 +300,10 @@ void compose_fog(
 		const int ty = std::clamp((y - border) * World_store::tiles_per_side / spany, 0, World_store::tiles_per_side - 1);
 		const int cy = ty / World_store::tiles_per_chunk;
 		for (int x = 0; x < w; x++) {
-			const int tx = std::clamp((x - border) * World_store::tiles_per_side / span, 0, World_store::tiles_per_side - 1);
-			const int cx = tx / World_store::tiles_per_chunk;
-			out[size_t(y) * w + x]
-					= store.revealed(map, cx, cy) ? (backdrop ? backdrop[size_t(y) * w + x] : uint8_t(0)) : fog_index;
+			const int  tx  = std::clamp((x - border) * World_store::tiles_per_side / span, 0, World_store::tiles_per_side - 1);
+			const int  cx  = tx / World_store::tiles_per_chunk;
+			const bool lit = store.revealed(map, cx, cy) || (veil && backdrop && ((x + y) & 1) == 0);
+			out[size_t(y) * w + x] = lit ? (backdrop ? backdrop[size_t(y) * w + x] : uint8_t(0)) : fog_index;
 		}
 	}
 }

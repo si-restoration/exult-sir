@@ -176,6 +176,13 @@ static void test_fog() {
 	// Another map's reveal does not show.
 	compose_fog(back.data(), 192, 192, 0, s, 1, 200, out);
 	CHECK(out[10 * 192 + 10] == 200);
+	// Veil: the land shows on a checkerboard of the fogged pixels; nothing revealed still has fog on the other half.
+	compose_fog(back.data(), 192, 192, 0, none, 0, 200, out, true);
+	CHECK(out[0] == 7 && out[1] == 200 && out[192] == 200 && out[193] == 7);
+	compose_fog(nullptr, 192, 192, 0, none, 0, 200, out, true);
+	CHECK(std::all_of(out.begin(), out.end(), [](uint8_t v) {
+		return v == 200;
+	}));
 	// A degenerate picture gives an empty or zero output without a crash.
 	compose_fog(back.data(), 4, 4, 2, s, 0, 200, out);
 	CHECK(out.size() == 16);
