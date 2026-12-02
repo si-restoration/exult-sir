@@ -40,6 +40,7 @@
 #include "Gump.h"
 #include "Gump_manager.h"
 #include "ItemMenu_gump.h"
+#include "Mui_world_map.h"
 #include "Notebook_gump.h"
 #include "ShortcutBar_gump.h"
 #include "actions.h"
@@ -2940,6 +2941,7 @@ void Game_window::setup_game(bool map_editing) {
 	usecode->read();    // Read the usecode flags
 	Quest_log::get_instance().load();    // Needs the flags and statics.
 	World_map::get().load();             // After the quests: markers need their state.
+	Mui_world_map_window::prepare();     // The map's picture and fog now, so its first opening only draws.
 	Custom_bar::load_slots();            // Quick slots; none without a shortcutbar.dat.
 	cycle_load_palette();
 

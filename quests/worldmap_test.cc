@@ -326,6 +326,17 @@ static void test_art() {
 		compose_fog_soft(graded_other.data(), n, n, nogeo, s, 0, st, pal, fog_idx, ss, 1, b);
 		CHECK(a.size() == size_t(n * ss) * size_t(n * ss));
 		CHECK(a == a2);    // Deterministic.
+		{
+			// A newly explored patch composed again over its rectangle only gives the whole pass's image.
+			World_store s2 = s;
+			s2.reveal_disc(0, 150, 40, 4);
+			std::vector<uint8_t> whole;
+			compose_fog_soft(graded.data(), n, n, nogeo, s2, 0, st, pal, fog_idx, ss, 1, whole);
+			std::vector<uint8_t> part(a);
+			compose_fog_soft_rect(graded.data(), n, n, nogeo, s2, 0, st, pal, fog_idx, ss, 1, 140, 30, 21, 21, part);
+			CHECK(part == whole);
+			CHECK(part != a);
+		}
 		// Unexplored pixels never carry a backdrop pixel: the picture under them does not change them.
 		int unexplored = 0;
 		int differ     = 0;

@@ -36,6 +36,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_font.h"
 #include "Mui_router.h"
 #include "Mui_theme.h"
+#include "Mui_world_map.h"
 #include "Shortcut_layout.h"
 #include "Tts.h"
 #include "UIOptions_gump.h"
@@ -791,6 +792,7 @@ void Mui_options_model::save_native() {
 		if (r.id == "worldmap_enabled") {
 			// The map caches its switch; record explored ground from now on.
 			World_map::get().refresh_config();
+			Mui_world_map_window::prepare();
 		}
 	}
 }
