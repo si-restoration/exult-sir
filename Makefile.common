@@ -133,7 +133,8 @@ QUEST_OBJS:=\
 	quests/quest_state.o \
 	quests/worldmap_places.o \
 	quests/worldmap_store.o \
-	quests/worldmap_art.o
+	quests/worldmap_art.o \
+	quests/worldmap_geo.o
 CONTROLLER_OBJS:=\
 	controller/Controller.o \
 	controller/Controller_map.o \
@@ -545,7 +546,8 @@ EXULT_SI_FLX_OBJECTS := \
 	data/si/global_flags.txt \
 	data/si/shaded_light.txt \
 	data/si/doctor_rules.txt \
-	data/si/item_categories.txt
+	data/si/item_categories.txt \
+	data/si/worldmap_si.txt
 
 EXULT_BG_PAPERDOL_VGA := data/bg/bg_paperdol.vga data/bg/bg_paperdol_vga.h
 EXULT_BG_PAPERDOL_VGA_OBJECTS := \

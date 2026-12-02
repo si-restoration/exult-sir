@@ -182,7 +182,8 @@ EXULT_SI_FLX_OBJECTS = \
 	si/shaded_light.txt \
 	si/doctor_rules.txt \
 	si/item_categories.txt \
-	si/shortcut_items.txt
+	si/shortcut_items.txt \
+	si/worldmap_si.txt
 
 EXULT_BG_PAPERDOL_VGA_OBJECTS = \
 	bg/amulets.shp \
