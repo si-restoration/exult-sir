@@ -95,7 +95,27 @@ inv-pd expect-slot 14 4 2 0
 inv-pd expect-slot 15 4 3 0
 inv-pd expect-slot 16 4 1 1
 inv-pd expect-slot 17 4 none
-inv-pd expect-stats 0,1,2,3
+# the redesign's grid (set 5): left column, right column, bottom row
+inv-pd expect-slot 0 5 0 0
+inv-pd expect-slot 1 5 7 2
+inv-pd expect-slot 2 5 7 5
+inv-pd expect-slot 3 5 7 4
+inv-pd expect-slot 4 5 3 6
+inv-pd expect-slot 5 5 0 6
+inv-pd expect-slot 6 5 1 6
+inv-pd expect-slot 7 5 2 6
+inv-pd expect-slot 8 5 7 3
+inv-pd expect-slot 9 5 0 4
+inv-pd expect-slot 10 5 0 2
+inv-pd expect-slot 11 5 7 1
+inv-pd expect-slot 12 5 7 0
+inv-pd expect-slot 13 5 7 0
+inv-pd expect-slot 14 5 0 1
+inv-pd expect-slot 15 5 0 3
+inv-pd expect-slot 16 5 0 5
+inv-pd expect-slot 17 5 none
+# armour, weight, strength, dexterity, intelligence, combat, mode
+inv-pd expect-stats 0,1,2,4,5,6,3
 inv-pd expect-blocked 296 0 yes
 inv-pd expect-blocked 296 3 yes
 inv-pd expect-blocked 887 1 yes

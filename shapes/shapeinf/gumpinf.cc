@@ -31,6 +31,7 @@ std::map<int, Shortcutbar_action_entry> Gump_info::shortcutbar_action_map;
 std::map<int, Paperdoll_slot_info>      Gump_info::paperdoll_slot_map;
 std::map<int, Paperdoll_stats_entry>    Gump_info::paperdoll_stats_map;
 std::map<int, Paperdoll_ring_blocked>   Gump_info::paperdoll_ring_blocked_map;
+std::map<int, Paperdoll_glyph>          Gump_info::paperdoll_glyph_map;
 std::map<int, List_layout>              Gump_info::list_layout_map;
 bool                                    Gump_info::any_modified = false;
 
@@ -114,6 +115,7 @@ void Gump_info::clear() {
 	paperdoll_slot_map.clear();
 	paperdoll_stats_map.clear();
 	paperdoll_ring_blocked_map.clear();
+	paperdoll_glyph_map.clear();
 	list_layout_map.clear();
 	any_modified = false;
 }
@@ -178,6 +180,13 @@ std::vector<int> Gump_info::get_paperdoll_stats_fields() {
 	return out;
 }
 
+int Gump_info::get_paperdoll_glyph(int key, int* frame) {
+	auto it = paperdoll_glyph_map.find(key);
+	if (frame) {
+		*frame = it != paperdoll_glyph_map.end() ? it->second.frame : 0;
+	}
+	return it != paperdoll_glyph_map.end() ? it->second.shape : -1;
+}
 bool Gump_info::is_paperdoll_ring_blocked(int shape, int frame) {
 	auto it = paperdoll_ring_blocked_map.find(shape);
 	if (it == paperdoll_ring_blocked_map.end()) {

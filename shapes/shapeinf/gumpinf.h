@@ -99,16 +99,21 @@ struct Shortcutbar_action_entry {
  * gives one position set:
  *   0 = Paperdoll_gump drop spots (hot spots), 1 = where its items are drawn,
  *   2 = the same for the blue gump, 3 = Actor_gump (no paperdolls),
- *   4 = the themed paperdoll's tile cell (column, row).
- * Sets 0-3 are the stock values; only set 4 is read by the themed window.
+ *   4 = the first themed paperdoll's tile cell (column, row; no longer read),
+ *   5 = the redesigned themed paperdoll's tile cell on an 8 x 7 grid: column 0 is
+ *       the left tile column, column 7 the right one, row 6 the bottom row, and
+ *       the doll plate fills columns 1-6 of rows 0-5. Two spots on one cell
+ *       share the tile (the second is its alternative, e.g. back_2h / back_shield).
+ * Sets 0-3 are the stock values; only set 5 is read by the themed window.
  */
 struct Paperdoll_slot_info {
-	constexpr static int set_count = 5;
+	constexpr static int set_count = 6;
 	constexpr static int set_hot   = 0;
 	constexpr static int set_draw  = 1;
 	constexpr static int set_blue  = 2;
 	constexpr static int set_actor = 3;
 	constexpr static int set_cell  = 4;
+	constexpr static int set_grid  = 5;
 
 	struct Pos {
 		int  x     = 0;
@@ -121,12 +126,26 @@ struct Paperdoll_slot_info {
 
 /**
  * One field of the themed paperdoll's stats strip (section paperdoll_stats).
- * The key is the position in the strip, the field is 0 = armour, 1 = weight,
- * 2 = strength, 3 = combat mode.
+ * The key is the position in the list, the field is 0 = armour, 1 = weight,
+ * 2 = strength, 3 = combat mode, 4 = dexterity, 5 = intelligence, 6 = combat.
  */
 struct Paperdoll_stats_entry {
-	constexpr static int field_count = 4;
+	constexpr static int field_count = 7;
 	int                  field       = -1;
+};
+
+/**
+ * The shape in gumps.vga that draws an empty slot's pictogram (section
+ * paperdoll_glyph). The key is the equipment spot (Ready_type_Exult), or
+ * Paperdoll_glyph::plate for the doll's plate backdrop. A <PATCH>/gumps.vga
+ * that carries the shape replaces the code-drawn glyph; shape < 0 or a missing
+ * shape keeps the code-drawn one.
+ */
+struct Paperdoll_glyph {
+	constexpr static int plate = 100;
+	constexpr static int ring  = 101;    // The empty ring slot (spots 4 and 7 use it too, unless they have their own row).
+	int                  shape = -1;
+	int                  frame = 0;
 };
 
 /**
@@ -379,6 +398,7 @@ class Gump_info {
 	static std::map<int, Paperdoll_slot_info>      paperdoll_slot_map;
 	static std::map<int, Paperdoll_stats_entry>    paperdoll_stats_map;
 	static std::map<int, Paperdoll_ring_blocked>   paperdoll_ring_blocked_map;
+	static std::map<int, Paperdoll_glyph>          paperdoll_glyph_map;
 	// list_layout entries: own map, as the key may be -1.
 	static std::map<int, List_layout> list_layout_map;
 	static bool                       any_modified;
@@ -706,6 +726,8 @@ public:
 	// Stats strip fields in strip order (invalid or repeated ones left out).
 	static std::vector<int> get_paperdoll_stats_fields();
 	static bool             is_paperdoll_ring_blocked(int shape, int frame);
+	// The gumps.vga shape and frame of a spot's (or Paperdoll_glyph::plate) picture; shape -1 if none.
+	static int get_paperdoll_glyph(int key, int* frame = nullptr);
 };
 
 #endif

@@ -494,39 +494,7 @@ void Paperdoll_gump::set_to_spot(
  *  Paint on screen.
  */
 
-void Paperdoll_gump::paint() {
-	const Game_object* obj;
-
-	// Paint Objects
-	TileRect box = object_area;    // Paint objects inside.
-	box.shift(x, y);               // Set box to screen location.
-
-	paint_shape(x, y);
-	if (skin_pass) {
-		// Themed: the title bar's X closes it; no checkmark or the strip under it.
-		themed = true;
-		if (const Checkmark_button* check = checkmark()) {
-			Shape_frame* f = get_shape();
-			int          tdx;
-			int          tdy;
-			Gump_skin::tick_centre(tdx, tdy);
-			Gump_skin::erase_band(
-					gwin->get_win()->get_ib8(), *this, x, y, check->get_x() + f->get_xleft() + tdx,
-					check->get_y() + f->get_yabove() + tdy);
-		}
-		for (auto* elem : elems) {
-			if (elem && !dynamic_cast<Checkmark_button*>(elem)) {
-				elem->paint();
-			}
-		}
-	} else {
-		themed = false;
-		last_frame.reset();
-		// Paint red "checkmark".
-		paint_elems();
-	}
-
-	// Get the information required about ourself
+const Paperdoll_npc* Paperdoll_gump::doll_info() const {
 	Actor*               actor = container->as_actor();
 	const Paperdoll_npc* info  = actor->get_info().get_npc_paperdoll();
 
@@ -539,6 +507,14 @@ void Paperdoll_gump::paint() {
 		info                  = inf.get_npc_paperdoll_safe(actor->get_type_flag(Actor::tf_sex));
 	}
 
+	return info;
+}
+
+void Paperdoll_gump::paint_doll(const TileRect& box) {
+	const Game_object* obj;
+	// Get the information required about ourself
+	Actor*               actor = container->as_actor();
+	const Paperdoll_npc* info  = doll_info();
 	// Spots that are female/male specific
 	Position shield;
 	Position back2;
@@ -648,7 +624,38 @@ void Paperdoll_gump::paint() {
 			}
 		}
 	}
+}
 
+void Paperdoll_gump::paint() {
+	// Paint Objects
+	TileRect box = object_area;    // Paint objects inside.
+	box.shift(x, y);               // Set box to screen location.
+
+	paint_shape(x, y);
+	if (skin_pass) {
+		// Themed: the title bar's X closes it; no checkmark or the strip under it.
+		themed = true;
+		if (const Checkmark_button* check = checkmark()) {
+			Shape_frame* f = get_shape();
+			int          tdx;
+			int          tdy;
+			Gump_skin::tick_centre(tdx, tdy);
+			Gump_skin::erase_band(
+					gwin->get_win()->get_ib8(), *this, x, y, check->get_x() + f->get_xleft() + tdx,
+					check->get_y() + f->get_yabove() + tdy);
+		}
+		for (auto* elem : elems) {
+			if (elem && !dynamic_cast<Checkmark_button*>(elem)) {
+				elem->paint();
+			}
+		}
+	} else {
+		themed = false;
+		last_frame.reset();
+		// Paint red "checkmark".
+		paint_elems();
+	}
+	paint_doll(box);
 	// Paint buttons.
 	if (heart_button) {
 		heart_button->paint();
@@ -670,6 +677,7 @@ void Paperdoll_gump::paint() {
 	}
 
 	// Show weight.
+	Actor*    actor      = container->as_actor();
 	const int max_weight = actor->get_max_weight();
 	const int weight     = actor->get_weight() / 10;
 	char      text[20];

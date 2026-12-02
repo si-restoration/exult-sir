@@ -2060,3 +2060,10 @@
 0x11E3:Quest markers
 0x11E4:Show where known quests lead on the world map.
 0x11E5:Remove pin
+0xF32:Vitals
+0xF33:Character
+0xF34:Health
+0xF35:Mana
+0xF36:Dexterity
+0xF37:Intelligence
+0xF38:Combat

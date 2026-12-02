@@ -47,6 +47,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "gamemap.h"
 #include "gamewin.h"
 #include "gumpinf.h"
+#include "imagewin.h"
 #include "misc_buttons.h"
 #include "mouse.h"
 #include "party.h"
@@ -57,6 +58,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "ucinternal.h"
 #include "ucmachine.h"
 
+#include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -1682,6 +1685,37 @@ namespace {
 			if (Actor* npc = member_of(who)) {
 				npc->show_inventory();
 			}
+		} else if (sub == "expect-glyph-shape") {
+			// expect-glyph-shape yes|no: the pictograms and the plate come from gumps.vga shapes (patch art)
+			std::string want;
+			args >> want;
+			bool any = false;
+			for (const int key : {0, 1, 2, 3, 5, 6, 9, 10, 11, 12, 14, 15, 16, Paperdoll_glyph::ring, Paperdoll_glyph::plate}) {
+				any = any || Mui_paperdoll::glyph_from_shape(key);
+			}
+			report(any == (want == "yes"), "inv-pd " + rest, any ? "shape art" : "code-drawn");
+		} else if (sub == "expect-first-paint") {
+			// expect-first-paint npc:N MS: opening the paperdoll and its first full paint take at most MS milliseconds
+			// (the median of five opens; the UI budget's first paint is 40 ms)
+			std::string who;
+			int         want = 40;
+			args >> who >> want;
+			Actor*              npc = member_of(who);
+			std::vector<double> ms;
+			for (int i = 0; npc && i < 5; i++) {
+				const auto t0 = std::chrono::steady_clock::now();
+				npc->show_inventory();
+				Game_window::get_instance()->set_all_dirty();
+				Game_window::get_instance()->paint();
+				ms.push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
+				if (Gump* g = classic_gump(who)) {
+					Game_window::get_instance()->get_gump_man()->close_gump(g);
+				}
+			}
+			std::sort(ms.begin(), ms.end());
+			const double med = ms.empty() ? -1 : ms[ms.size() / 2];
+			std::cout << "MUI-TEST info paperdoll first paint " << med << " ms" << std::endl;
+			report(!ms.empty() && med <= want, "inv-pd " + rest, std::to_string(med) + " ms");
 		} else if (sub == "expect-themed") {
 			// expect-themed npc:N yes|no: the open paperdoll is the themed one
 			std::string who;
@@ -1855,6 +1889,92 @@ namespace {
 			auto*             pd  = dynamic_cast<Mui_paperdoll*>(classic_gump(who));
 			const std::string got = pd ? pd->stats_text() : "no themed paperdoll";
 			report(got.find(text) != std::string::npos, "inv-pd " + rest, got);
+		} else if (sub == "expect-fit") {
+			// expect-fit npc:N MAXW MAXH: the window (display pixels) is at most MAXW% x MAXH% of the display, on it,
+			// and its parts keep their proportions (tile, plate and stats panel heights in step).
+			std::string who;
+			int         mw = 100;
+			int         mh = 100;
+			args >> who >> mw >> mh;
+			auto*               pd = dynamic_cast<Mui_paperdoll*>(classic_gump(who));
+			Mui_paperdoll::Plan L;
+			int                 px  = 0;
+			int                 py  = 0;
+			Image_window*       iw  = Game_window::get_instance()->get_win();
+			const int           dw  = iw->get_display_width();
+			const int           dh  = iw->get_display_height();
+			bool                ok  = pd && pd->plan(L) && pd->display_pos(px, py);
+			std::string         got = "no themed paperdoll";
+			if (ok) {
+				got = std::to_string(L.w) + "x" + std::to_string(L.h) + " at " + std::to_string(px) + "," + std::to_string(py)
+					  + " on " + std::to_string(dw) + "x" + std::to_string(dh) + ", tile " + std::to_string(L.tile) + ", plate "
+					  + std::to_string(L.plate.w) + "x" + std::to_string(L.plate.h) + ", stats " + std::to_string(L.stats.w) + "x"
+					  + std::to_string(L.stats.h) + ", doll x" + std::to_string(pd->doll_scale()) + ", scale "
+					  + std::to_string(L.ps) + " text " + std::to_string(L.ts);
+				ok = L.w * 100 <= mw * dw && L.h * 100 <= mh * dh && px >= -1 && py >= -1 && px + L.w <= dw + 1
+					 && py + L.h <= dh + 1 && L.plate.h == 6 * L.pitch - L.gap && L.stats.h == 7 * L.pitch - L.gap
+					 && pd->doll_scale() >= 1;
+			}
+			std::cout << "MUI-TEST info paperdoll fit " << got << std::endl;
+			report(ok, "inv-pd " + rest, got);
+		} else if (sub == "expect-pos") {
+			// expect-pos npc:N X Y [TOL]: the window's top left on the display
+			std::string who;
+			int         ex  = 0;
+			int         ey  = 0;
+			int         tol = 3;
+			args >> who >> ex >> ey >> tol;
+			auto*      pd = dynamic_cast<Mui_paperdoll*>(classic_gump(who));
+			int        px = 0;
+			int        py = 0;
+			const bool ok = pd && pd->display_pos(px, py) && std::abs(px - ex) <= tol && std::abs(py - ey) <= tol;
+			report(ok, "inv-pd " + rest, std::to_string(px) + "," + std::to_string(py));
+		} else if (sub == "expect-centred") {
+			// expect-centred npc:N [TOL]: the window stands in the middle of the display
+			std::string who;
+			int         tol = 4;
+			args >> who >> tol;
+			auto*               pd = dynamic_cast<Mui_paperdoll*>(classic_gump(who));
+			Mui_paperdoll::Plan L;
+			int                 px = 0;
+			int                 py = 0;
+			Image_window*       iw = Game_window::get_instance()->get_win();
+			const bool          ok = pd && pd->plan(L) && pd->display_pos(px, py)
+							&& std::abs(px - (iw->get_display_width() - L.w) / 2) <= tol
+							&& std::abs(py - (iw->get_display_height() - L.h) / 2) <= tol;
+			report(ok, "inv-pd " + rest, std::to_string(px) + "," + std::to_string(py));
+		} else if (sub == "move") {
+			// move npc:N DX DY: a drag of the window by display pixels (saved as a drag is)
+			std::string who;
+			int         dx = 0;
+			int         dy = 0;
+			args >> who >> dx >> dy;
+			if (auto* pd = dynamic_cast<Mui_paperdoll*>(classic_gump(who))) {
+				pd->move_by_display(dx, dy);
+			} else {
+				report(false, "inv-pd " + rest, "no themed paperdoll");
+			}
+		} else if (sub == "expect-saved-pos") {
+			// expect-saved-pos npc:N yes|no: a place is saved for this display size
+			std::string who;
+			std::string want;
+			args >> who >> want;
+			auto*      pd   = dynamic_cast<Mui_paperdoll*>(classic_gump(who));
+			int        px   = 0;
+			int        py   = 0;
+			const bool have = pd && pd->saved_position(px, py);
+			report(pd && have == (want == "yes"), "inv-pd " + rest,
+				   pd ? (have ? pd->position_key() + " = " + std::to_string(px) + "," + std::to_string(py) : "none")
+					  : "no themed paperdoll");
+		} else if (sub == "expect-skin-opacity") {
+			// expect-skin-opacity npc:N PCT: the window's skin is drawn at this Menu opacity, with the plate and frames
+			// on the faded layer and the doll on the solid one
+			std::string who;
+			int         want = 100;
+			args >> who >> want;
+			Gump*      g  = classic_gump(who);
+			const bool ok = g && g->skin && g->skin->get_opacity() == want && ((want < 100) == (g->skin->get_bg_layer() >= 0));
+			report(ok, "inv-pd " + rest, g && g->skin ? std::to_string(g->skin->get_opacity()) : "no skin");
 		} else if (sub == "write-sidecar") {
 			Actor::write_ring_sidecar();
 		} else {

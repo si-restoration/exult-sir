@@ -54,6 +54,13 @@ enum class Mui_colour : int {
 	badge_changed,
 	cheat_accent,
 	hint,
+	// The themed paperdoll (additive; a theme without them gets values derived from its other roles).
+	plate,         // The doll's plate.
+	plate_glow,    // The soft glow behind the doll.
+	well,          // A slot tile's recessed well.
+	bracket,       // A slot tile's corner brackets.
+	rim,           // The rim light round the doll.
+	glyph,         // The empty-slot pictograms.
 	count
 };
 

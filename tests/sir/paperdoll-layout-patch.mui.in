@@ -10,7 +10,11 @@ inv-pd expect-slot 6 0 55 66
 inv-pd expect-slot 6 1 84 105
 inv-pd expect-slot 5 1 80 80
 inv-pd expect-slot 5 4 2 1
-inv-pd expect-stats 2,0,3
+# Orders 0-2 are replaced (order 2 repeats field 0, listed once), order 3's bad field keeps the bundled
+# dexterity, and orders 4-6 are the bundled intelligence, combat and mode.
+inv-pd expect-stats 2,0,4,5,6,3
+# The redesign's grid row (set 5) of slot 3 stays the bundled one.
+inv-pd expect-slot 3 5 7 4
 inv-pd expect-blocked 887 0 yes
 inv-pd expect-blocked 887 1 yes
 inv-pd expect-blocked 296 2 yes

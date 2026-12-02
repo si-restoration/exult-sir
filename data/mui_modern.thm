@@ -50,6 +50,12 @@
 		<badge_changed>#3d7eff</badge_changed>
 		<cheat_accent>#e0483e</cheat_accent>
 		<hint>#e0c878</hint>
+		<plate>#11151b</plate>
+		<plate_glow>#1d2a44</plate_glow>
+		<well>#2c3442</well>
+		<bracket>#3d7eff</bracket>
+		<rim>#3a6fd8</rim>
+		<glyph>#5d697c</glyph>
 	</colours>
 	<fonts>
 		<title>

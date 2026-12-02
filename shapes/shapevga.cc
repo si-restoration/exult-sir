@@ -506,11 +506,11 @@ void Shapes_vga_file::Read_Gumpinf_text_data_file(bool editing, Exult_Game game_
 		return;
 	}
 	Gump_info::clear();
-	std::array sections{"container_area"sv,        "checkmark_pos"sv, "special"sv,        "snap_zones"sv,
-						"dynamic_buttons"sv,       "dynamic_texts"sv, "dynamic_shapes"sv, "dynamic_sliders"sv,
-						"dynamic_lists"sv,         "gump_name"sv,     "gump_theme"sv,     "shortcutbar_icon"sv,
-						"shortcutbar_action"sv,    "list_layout"sv,   "paperdoll_slot"sv, "paperdoll_stats"sv,
-						"paperdoll_ring_blocked"sv};
+	std::array sections{"container_area"sv,         "checkmark_pos"sv,  "special"sv,        "snap_zones"sv,
+						"dynamic_buttons"sv,        "dynamic_texts"sv,  "dynamic_shapes"sv, "dynamic_sliders"sv,
+						"dynamic_lists"sv,          "gump_name"sv,      "gump_theme"sv,     "shortcutbar_icon"sv,
+						"shortcutbar_action"sv,     "list_layout"sv,    "paperdoll_slot"sv, "paperdoll_stats"sv,
+						"paperdoll_ring_blocked"sv, "paperdoll_glyph"sv};
 
 	// Functor for reading container area
 	// Format: :shape/x/y/w/h[/debug_flags]
@@ -859,7 +859,7 @@ void Shapes_vga_file::Read_Gumpinf_text_data_file(bool editing, Exult_Game game_
 	using Shortcutbar_action_reader = Functor_multidata_reader<Shortcutbar_action_entry, Shortcutbar_action_functor>;
 
 	// Functor for reading paperdoll slot positions
-	// Format: :spot/set/x/y   (set 0-4, see Paperdoll_slot_info)
+	// Format: :spot/set/x/y   (set 0-5, see Paperdoll_slot_info)
 	struct Paperdoll_slot_functor {
 		bool operator()(std::istream& in, int version, bool patch, Exult_Game game, Paperdoll_slot_info& sinfo) const {
 			ignore_unused_variable_warning(version, patch, game);
@@ -880,7 +880,7 @@ void Shapes_vga_file::Read_Gumpinf_text_data_file(bool editing, Exult_Game game_
 	using Paperdoll_slot_reader = Functor_multidata_reader<Paperdoll_slot_info, Paperdoll_slot_functor>;
 
 	// Functor for reading the stats strip fields
-	// Format: :order/field   (field 0 armour, 1 weight, 2 strength, 3 combat mode)
+	// Format: :order/field   (field 0 armour, 1 weight, 2 strength, 3 combat mode, 4 dexterity, 5 intelligence, 6 combat)
 	struct Paperdoll_stats_functor {
 		bool operator()(std::istream& in, int version, bool patch, Exult_Game game, Paperdoll_stats_entry& sinfo) const {
 			ignore_unused_variable_warning(version, patch, game);
@@ -907,7 +907,20 @@ void Shapes_vga_file::Read_Gumpinf_text_data_file(bool editing, Exult_Game game_
 	};
 
 	using Paperdoll_ring_blocked_reader = Functor_multidata_reader<Paperdoll_ring_blocked, Paperdoll_ring_blocked_functor>;
-	std::array readers                  = make_unique_array<Base_reader>(
+
+	// Functor for reading the gumps.vga shape of a pictogram
+	// Format: :key/shape/frame   (key = the spot, 100 = the plate, 101 = the empty ring slot)
+	struct Paperdoll_glyph_functor {
+		bool operator()(std::istream& in, int version, bool patch, Exult_Game game, Paperdoll_glyph& ginfo) const {
+			ignore_unused_variable_warning(version, patch, game);
+			ginfo.shape = ReadInt(in, -1);
+			ginfo.frame = ReadInt(in, 0);
+			return true;
+		}
+	};
+
+	using Paperdoll_glyph_reader = Functor_multidata_reader<Paperdoll_glyph, Paperdoll_glyph_functor>;
+	std::array readers           = make_unique_array<Base_reader>(
             std::make_unique<Container_area_reader>(Gump_info::gump_info_map),
             std::make_unique<Checkmark_pos_reader>(Gump_info::gump_info_map),
             std::make_unique<Special_reader>(Gump_info::gump_info_map),
@@ -923,7 +936,8 @@ void Shapes_vga_file::Read_Gumpinf_text_data_file(bool editing, Exult_Game game_
             std::make_unique<Shortcutbar_action_reader>(Gump_info::shortcutbar_action_map), std::make_unique<List_layout_reader>(),
             std::make_unique<Paperdoll_slot_reader>(Gump_info::paperdoll_slot_map),
             std::make_unique<Paperdoll_stats_reader>(Gump_info::paperdoll_stats_map),
-            std::make_unique<Paperdoll_ring_blocked_reader>(Gump_info::paperdoll_ring_blocked_map));
+            std::make_unique<Paperdoll_ring_blocked_reader>(Gump_info::paperdoll_ring_blocked_map),
+            std::make_unique<Paperdoll_glyph_reader>(Gump_info::paperdoll_glyph_map));
 	static_assert(sections.size() == readers.size());
 
 	const int flxres = game_type == BLACK_GATE ? EXULT_BG_FLX_GUMP_INFO_TXT : EXULT_SI_FLX_GUMP_INFO_TXT;

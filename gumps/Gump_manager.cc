@@ -761,13 +761,8 @@ void Gump_manager::add_gump(
 		if (npc && paperdoll) {
 			// The themed paperdoll (config/gameplay/paperdoll/style = themed, Enhanced or Modern) or the stock one.
 			if (Mui_paperdoll::wanted()) {
+				// It places itself: its saved place for this display size, else the middle, on the display.
 				new_gump = new Mui_paperdoll(npc, x, y, npc->get_npc_num());
-				// The tile panel is right of the art: keep the whole window on the screen.
-				const TileRect pr   = new_gump->get_rect();
-				const int      over = pr.x + pr.w - gwin->get_win()->get_end_x();
-				if (over > 0) {
-					new_gump->set_pos(x - over, y);
-				}
 			} else {
 				new_gump = new Paperdoll_gump(npc, x, y, npc->get_npc_num());
 			}

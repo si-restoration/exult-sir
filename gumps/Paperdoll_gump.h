@@ -55,6 +55,10 @@ protected:
 	// Find index of closest spot to the mouse pointer
 	int find_closest(int mx, int my, int only_empty = 0);
 
+	// The doll: the body and everything worn, painted into the box (the object area at x, y).
+	void paint_doll(const TileRect& box);
+	// The paperdoll art rows of this character (body, head, arms).
+	const Paperdoll_npc* doll_info() const;
 	// Set to location of an object a spot
 	void set_to_spot(Game_object* obj, int index);
 

@@ -1,0 +1,262 @@
+# mod: uic
+# timeout: 600
+# The redesigned themed paperdoll (option C, 2 Dec): at 320x200, 960x600, 1146x480, 1280x800 and 1720x720 in
+# Enhanced and Modern the window fits the display at most 80% of its width and height, stays in proportion
+# (plate six tile pitches high, stats panel seven) and opens in the middle; it honours the Menu opacity (the
+# plate and frames on the faded layer); a drag moves it and saves the place per display size; it reopens there;
+# the focus walk reaches every tile and button. Shots go to ${SHOTS}/after/paperdoll-redesign-.
+wait 1500
+pause-world on
+inv-gump free-avatar
+inv-party 1 2
+inv-gather 1 2
+inv-clear 0
+inv-new sword 599 0 1 npc:0
+inv-new helm 541 0 1 npc:0
+inv-new cl 403 0 1 npc:0
+inv-new ar 569 0 1 npc:0
+inv-new lg 574 0 1 npc:0
+inv-new bt 587 0 1 npc:0
+inv-new r1 887 0 1 npc:0
+inv-new r2 887 0 1 npc:0
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/paperdoll/style themed
+inv-pd slots 4
+# ===== classic: the stock paperdoll at every size (for the shots; the pixel check is paperdoll_classic_test.sh)
+style none
+display 320 200
+wait 500
+inv-pd open npc:0
+wait 400
+inv-pd expect-themed npc:0 no
+shot ${SHOTS}/after/paperdoll-redesign-classic-320x200.png
+inv-gump close-classic npc:0
+wait 200
+display 960 600
+wait 500
+inv-pd open npc:0
+wait 400
+inv-pd expect-themed npc:0 no
+shot ${SHOTS}/after/paperdoll-redesign-classic-960x600.png
+inv-gump close-classic npc:0
+wait 200
+display 1146 480
+wait 500
+inv-pd open npc:0
+wait 400
+inv-pd expect-themed npc:0 no
+shot ${SHOTS}/after/paperdoll-redesign-classic-1146x480.png
+inv-gump close-classic npc:0
+wait 200
+display 1280 800
+wait 500
+inv-pd open npc:0
+wait 400
+inv-pd expect-themed npc:0 no
+shot ${SHOTS}/after/paperdoll-redesign-classic-1280x800.png
+inv-gump close-classic npc:0
+wait 200
+display 1720 720
+wait 500
+inv-pd open npc:0
+wait 400
+inv-pd expect-themed npc:0 no
+shot ${SHOTS}/after/paperdoll-redesign-classic-1720x720.png
+inv-gump close-classic npc:0
+wait 200
+# ===== enhanced
+style ultima
+display 320 200
+wait 500
+inv-pd open npc:0
+wait 400
+inv-pd expect-fit npc:0 81 81
+inv-pd expect-centred npc:0
+inv-pd expect-focus-walk npc:0
+shot ${SHOTS}/after/paperdoll-redesign-enhanced-320x200.png
+inv-gump close-classic npc:0
+wait 200
+display 960 600
+wait 500
+inv-pd open npc:0
+wait 400
+inv-pd expect-fit npc:0 81 81
+inv-pd expect-centred npc:0
+inv-pd expect-focus-walk npc:0
+shot ${SHOTS}/after/paperdoll-redesign-enhanced-960x600.png
+inv-gump close-classic npc:0
+wait 200
+display 1146 480
+wait 500
+inv-pd open npc:0
+wait 400
+inv-pd expect-fit npc:0 81 81
+inv-pd expect-centred npc:0
+inv-pd expect-focus-walk npc:0
+shot ${SHOTS}/after/paperdoll-redesign-enhanced-1146x480.png
+inv-gump close-classic npc:0
+wait 200
+display 1280 800
+wait 500
+inv-pd open npc:0
+wait 400
+inv-pd expect-fit npc:0 81 81
+inv-pd expect-centred npc:0
+inv-pd expect-focus-walk npc:0
+shot ${SHOTS}/after/paperdoll-redesign-enhanced-1280x800.png
+inv-gump close-classic npc:0
+wait 200
+display 1720 720
+wait 500
+inv-pd open npc:0
+wait 400
+inv-pd expect-fit npc:0 81 81
+inv-pd expect-centred npc:0
+inv-pd expect-focus-walk npc:0
+shot ${SHOTS}/after/paperdoll-redesign-enhanced-1720x720.png
+inv-gump close-classic npc:0
+wait 200
+# ===== modern
+style modern
+display 320 200
+wait 500
+inv-pd open npc:0
+wait 400
+inv-pd expect-fit npc:0 81 81
+inv-pd expect-centred npc:0
+inv-pd expect-focus-walk npc:0
+shot ${SHOTS}/after/paperdoll-redesign-modern-320x200.png
+inv-gump close-classic npc:0
+wait 200
+display 960 600
+wait 500
+inv-pd open npc:0
+wait 400
+inv-pd expect-fit npc:0 81 81
+inv-pd expect-centred npc:0
+inv-pd expect-focus-walk npc:0
+shot ${SHOTS}/after/paperdoll-redesign-modern-960x600.png
+inv-gump close-classic npc:0
+wait 200
+display 1146 480
+wait 500
+inv-pd open npc:0
+wait 400
+inv-pd expect-fit npc:0 81 81
+inv-pd expect-centred npc:0
+inv-pd expect-focus-walk npc:0
+shot ${SHOTS}/after/paperdoll-redesign-modern-1146x480.png
+inv-gump close-classic npc:0
+wait 200
+display 1280 800
+wait 500
+inv-pd open npc:0
+wait 400
+inv-pd expect-fit npc:0 81 81
+inv-pd expect-centred npc:0
+inv-pd expect-focus-walk npc:0
+shot ${SHOTS}/after/paperdoll-redesign-modern-1280x800.png
+inv-gump close-classic npc:0
+wait 200
+display 1720 720
+wait 500
+inv-pd open npc:0
+wait 400
+inv-pd expect-fit npc:0 81 81
+inv-pd expect-centred npc:0
+inv-pd expect-focus-walk npc:0
+shot ${SHOTS}/after/paperdoll-redesign-modern-1720x720.png
+inv-gump close-classic npc:0
+wait 200
+style ultima
+display 1280 800
+wait 500
+set-config config/gameplay/menu_opacity 80
+inv-pd open npc:0
+wait 400
+inv-pd expect-skin-opacity npc:0 80
+shot ${SHOTS}/after/paperdoll-redesign-enhanced-1280x800-opacity80.png
+inv-pd expect-saved-pos npc:0 no
+inv-pd move npc:0 -180 -90
+wait 300
+inv-pd expect-saved-pos npc:0 yes
+shot ${SHOTS}/after/paperdoll-redesign-enhanced-1280x800-dragged.png
+inv-gump close-classic npc:0
+wait 200
+inv-pd open npc:0
+wait 400
+inv-pd expect-fit npc:0 81 81
+# reopened where it was dragged to (not in the middle)
+inv-pd expect-focus-walk npc:0
+inv-gump close-classic npc:0
+wait 200
+# another display size has its own place: the middle
+display 960 600
+wait 500
+inv-pd open npc:0
+wait 400
+inv-pd expect-saved-pos npc:0 no
+inv-pd expect-centred npc:0
+inv-gump close-classic npc:0
+wait 200
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/paperdoll/pos_1280x800 none
+style modern
+display 1280 800
+wait 500
+set-config config/gameplay/menu_opacity 80
+inv-pd open npc:0
+wait 400
+inv-pd expect-skin-opacity npc:0 80
+shot ${SHOTS}/after/paperdoll-redesign-modern-1280x800-opacity80.png
+inv-pd expect-saved-pos npc:0 no
+inv-pd move npc:0 -180 -90
+wait 300
+inv-pd expect-saved-pos npc:0 yes
+shot ${SHOTS}/after/paperdoll-redesign-modern-1280x800-dragged.png
+inv-gump close-classic npc:0
+wait 200
+inv-pd open npc:0
+wait 400
+inv-pd expect-fit npc:0 81 81
+# reopened where it was dragged to (not in the middle)
+inv-pd expect-focus-walk npc:0
+inv-gump close-classic npc:0
+wait 200
+# another display size has its own place: the middle
+display 960 600
+wait 500
+inv-pd open npc:0
+wait 400
+inv-pd expect-saved-pos npc:0 no
+inv-pd expect-centred npc:0
+inv-gump close-classic npc:0
+wait 200
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/paperdoll/pos_1280x800 none
+# first paint at 1280x800 and 1720x720 (UI budget: 40 ms)
+style modern
+display 1280 800
+wait 500
+inv-pd expect-first-paint npc:0 40
+display 1720 720
+wait 500
+inv-pd expect-first-paint npc:0 40
+style ultima
+inv-pd expect-first-paint npc:0 40
+# without patch art every pictogram and the plate are code-drawn
+inv-pd expect-glyph-shape no
+# a drag past the edge keeps the window on the display
+style modern
+display 1280 800
+wait 500
+inv-pd open npc:0
+wait 400
+inv-pd move npc:0 -4000 -4000
+wait 300
+inv-pd expect-pos npc:0 0 0
+inv-pd expect-fit npc:0 81 81
+inv-gump close-classic npc:0
+set-config config/gameplay/paperdoll/pos_1280x800 none
+inv-pd slots 2
+quit
