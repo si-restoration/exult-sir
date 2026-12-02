@@ -1,0 +1,157 @@
+# Batch 9 combined check: the world map and the themed paperdoll over live windows, both from the floating
+# shortcut bar's buttons, at 80% Menu opacity, with the Tab focus walk, in all three styles (Classic, Enhanced, Modern).
+# Run with tools/mui/tests/run.sh.
+# mod: uicq
+# timeout: 400
+display 1280 800
+pause-world on
+wait 1500
+inv-gump free-avatar
+inv-party 1
+inv-clear 0
+inv-new sword 599 0 1 npc:0
+inv-new helm 541 0 1 npc:0
+set-config config/gameplay/quest_journal_show_all yes
+set-config config/gameplay/menu_scale none
+set-config config/gameplay/menu_opacity 80
+set-config config/gameplay/paperdoll/style themed
+worldmap on
+shortbar game si
+shortbar stock on
+set-config config/shortcutbar/si/custom yes
+set-config config/shortcutbar/si/quick no
+set-config config/shortcutbar/si/place own
+set-config config/shortcutbar/si/edge top
+set-config config/shortcutbar/si/snap yes
+set-config config/shortcutbar/si/mode floating
+pause-gumps off
+shortbar clear-all
+shortbar dock top
+# ===== modern
+style modern
+wait 300
+inv-gump open
+wait 300
+open quests
+wait 300
+expect-live-windows 1
+open worldmap
+wait 300
+expect-window open
+expect-title World map
+expect-opacity 80
+expect-focus-walk
+shot ${SHOTS}/after/b9-modern-map-over-live.png
+close
+wait 300
+expect-live-windows 1
+close
+wait 300
+inv-gump close
+wait 300
+shortbar click map
+wait 300
+expect-window open
+expect-title World map
+expect-opacity 80
+expect-focus-walk
+close
+wait 300
+shortbar click inventory
+wait 400
+inv-pd expect-themed npc:0 yes
+inv-pd expect-skin-opacity npc:0 80
+inv-pd expect-focus-walk npc:0
+shot ${SHOTS}/after/b9-modern-paperdoll-from-bar.png
+shortbar click map
+wait 300
+expect-window open
+expect-title World map
+expect-focus-walk
+close
+wait 300
+inv-gump close-classic npc:0
+wait 300
+# ===== enhanced
+style ultima
+wait 300
+inv-gump open
+wait 300
+open quests
+wait 300
+expect-live-windows 1
+open worldmap
+wait 300
+expect-window open
+expect-title World map
+expect-opacity 80
+expect-focus-walk
+shot ${SHOTS}/after/b9-enhanced-map-over-live.png
+close
+wait 300
+expect-live-windows 1
+close
+wait 300
+inv-gump close
+wait 300
+shortbar click map
+wait 300
+expect-window open
+expect-title World map
+expect-opacity 80
+expect-focus-walk
+close
+wait 300
+shortbar click inventory
+wait 400
+inv-pd expect-themed npc:0 yes
+inv-pd expect-skin-opacity npc:0 80
+inv-pd expect-focus-walk npc:0
+shot ${SHOTS}/after/b9-enhanced-paperdoll-from-bar.png
+shortbar click map
+wait 300
+expect-window open
+expect-title World map
+expect-focus-walk
+close
+wait 300
+inv-gump close-classic npc:0
+wait 300
+# ===== classic (the stock paperdoll; the map opens in the Modern theme)
+style none
+wait 300
+inv-gump open
+wait 300
+open worldmap
+wait 300
+expect-window open
+expect-title World map
+expect-focus-walk
+shot ${SHOTS}/after/b9-classic-map-over-live.png
+close
+wait 300
+inv-gump close
+wait 300
+shortbar click map
+wait 300
+expect-window open
+expect-title World map
+expect-focus-walk
+close
+wait 300
+shortbar click inventory
+wait 400
+inv-pd expect-themed npc:0 no
+inv-gump close-classic npc:0
+wait 300
+set-config config/gameplay/quest_journal_show_all none
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/paperdoll/style none
+set-config config/shortcutbar/si/custom none
+set-config config/shortcutbar/si/mode none
+set-config config/shortcutbar/si/edge none
+set-config config/shortcutbar/si/snap none
+set-config config/shortcutbar/si/place none
+worldmap off
+style none
+quit
