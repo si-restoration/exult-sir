@@ -318,4 +318,7 @@ Branch `feature/world-map`, cut from `sir-integration` 412cb4144 (transitional e
 | Config keys | `config/video/worldmap/enabled` (no), `config/video/worldmap/quest_markers` (yes) | Each in `data/mui_config_keys.txt`. |
 | Save files | `<GAMEDAT>/worldmap.dat` | Explored cells per map, visited places, pins. Written only with the option on and something to save. |
 | Patch-folder data files | `quest_places.txt` | Format at the top of the file (mod branch `content/quest-data`). Missing means no markers or named places. |
+| exultmsg ids (batch 9) | 0x11E6-0x11EF | The ten free ids of the block are enough for the art, icon and legend work (batch 9); no extra block 0x11F0-0x11FF is taken, so section 1 is unchanged. |
+| `gumps.vga` shape | 256 (`gumps/worldmap_icons`), frames 0-9 | Optional patch override of the built-in map glyphs; frame N is icon kind N (town, dungeon, shrine, POI, quest giver, quest target, quest step/area, pin, Avatar, spare). The number lies above every stock BG and SI shape (highest stock is 91 in SI), so with no patch shape nothing is found and the built-in glyph is drawn. The code uses the number directly, so `bggame.cc`/`sigame.cc` get no `add_shape` line. |
+| `quest_places.txt` region row field | optional trailing `kind` | One of `place`, `town`, `dungeon`, `shrine`, `poi`. Absent or unknown means `place`. |
 | `flx.in` entries | none | |
