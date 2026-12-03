@@ -90,8 +90,9 @@ for STYLE in $STYLES; do
 		cp "$RUN/exult.cfg" "$RUN/exult.run.cfg"
 		echo "== $TAG"
 		THEMED=yes
-		[ "$STYLE" = classic ] && THEMED=no
-		export STYLE W H TAG THEMED SHOTS=$OUT
+		TURN="key space"
+		[ "$STYLE" = classic ] && THEMED=no && TURN="game-click 160 100"
+		export STYLE W H TAG THEMED TURN SHOTS=$OUT
 		SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy EXULT_MUI_TEST="$HERE/book-shots.mui" EXULT_MUI_TEST_TIMEOUT=${EXULT_MUI_TEST_TIMEOUT:-150} \
 			"$BIN" -c "$RUN/exult.run.cfg" --game silverseed --mod bks --nomenu > "$RUN/log-$TAG.txt" 2>&1 < /dev/null || true
 		grep -E "MUI-TEST (FAIL|DONE)" "$RUN/log-$TAG.txt" | tail -3

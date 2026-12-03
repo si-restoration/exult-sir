@@ -56,7 +56,7 @@ public:
 	int show_next_page();
 
 	// Themed reading window. The text buffer stays here, so every usecode path is unchanged.
-	virtual bool is_themed_view() const {
+	bool is_themed_view() const {
 		return themed_view;
 	}
 

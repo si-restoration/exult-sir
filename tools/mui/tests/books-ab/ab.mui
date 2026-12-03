@@ -1,0 +1,38 @@
+# Classic A/B shots (books-ab/run.sh sets AB_STYLE, AB_OPTION, W, H, SHOTS). Real usecode opens a
+# book and a scroll; the original gump paints each. Same script on the base and the branch binary.
+display ${W} ${H}
+wait 1500
+pause-world on
+set-config config/gameplay/menu_opacity 80
+set-config config/gameplay/books/style ${AB_OPTION}
+style ${AB_STYLE}
+wait 300
+call-usecode 0x1FD0
+wait 700
+shot ${SHOTS}/book-1.png
+game-click 160 100
+wait 500
+shot ${SHOTS}/book-2.png
+game-click 160 100
+wait 500
+shot ${SHOTS}/book-3.png
+key escape
+wait 600
+call-usecode 0x1FD1
+wait 700
+shot ${SHOTS}/scroll-1.png
+game-click 160 100
+wait 500
+shot ${SHOTS}/scroll-2.png
+key escape
+wait 600
+call-usecode 0x1FD2
+wait 700
+shot ${SHOTS}/next-1.png
+game-click 160 100
+wait 500
+shot ${SHOTS}/next-2.png
+game-click 160 100
+wait 600
+shot ${SHOTS}/after.png
+expect-gump none

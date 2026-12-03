@@ -29,9 +29,14 @@ Right, Left, Page Down, Page Up turn pages; Home and End go to the first and las
 7. The window title is the title the caller sets (`Text_gump::set_title`), else "Book" or "Scroll". Nothing sets it from the usecode yet; the book's own first line is part of the text.
 8. The default of `books/style` is `classic` (engineering policy rule 3), so the themed window is opt-in even in Enhanced and Modern.
 9. No `book_page` / `book_ink` colour roles were added: the page uses the theme's `panel` and `text`, so the existing themes and mods work unchanged.
+10. Closing a themed book early (Esc, X, a click outside) ends it: the text read so far and the unread rest are both marked shown. The original gump leaves the unread pages pending, so the next `show_pending_text` in the same usecode run (a later `say`, an item call) opens the book again at the next page. The themed window does not reopen a book the reader closed. Text added after the window closes still opens on its own, as in the original. Usecode output and return values do not change.
 
 ## Tests
-`tools/mui/tests/book.mui` (run.sh): the usecode path with the loop counted, paging keys, callbacks, reflow, spread and single page, scrolls, markup, no text, 200 KB text, Serpentine, Classic, `expect-standard`, focus and pad walks, opacity layers. `book-shots-run.sh OUTDIR` writes the three-style screenshots.
+`tools/mui/tests/book.mui` (run.sh): the usecode path with the loop counted, paging keys, callbacks, reflow, spread and single page, scrolls, markup, no text, 200 KB text, Serpentine, Classic, `expect-standard`, focus and pad walks, opacity layers. `book-shots-run.sh OUTDIR` writes the three-style screenshots; the Classic frames turn the original gump's page with a click, the themed ones with a key.
+
+Classic A/B proof: `tools/mui/tests/books-ab/run.sh BASE_EXULT BRANCH_EXULT OUTDIR` (needs `SIR_ROOT`). Real usecode (`books-ab/ab.uc`: `UI_book_mode_ex` and `say`) opens a long book, a long scroll and two books in one usecode run, through `tools/test/run-headless.sh` on both binaries; `books-ab/ab.mui` pages them with clicks and takes a screenshot of each page. Three cases: Classic style with `books/style=themed`, Classic style with `books/style=classic`, Enhanced with `books/style=classic`. Each frame must be byte-identical, or identical inside the gump's rectangle (`books-ab/png_diff.py`, standard library only) when the animated water behind it differs between runs. The script also checks that each click really turned the page. The base binary needs the self-test hook of this branch (`Mui_selftest::on_conversation_wait` steps the script while a `Text_gump` waits for a click) and nothing else; without it the script cannot page a book. Result on 3 Dec: 24 of 24 frames identical in the gump.
 
 ## Known limits
-Timings against the UI budget are measured at integration. The Classic A/B pixel comparison with the base build was not run (record one before merge): the base has no book test command (the Classic code path is unchanged apart from one `themed_view` test in `show_next_page`).
+Timings against the UI budget are measured at integration.
+
+The game's `*` page break becomes a blank line in the themed window, so a page the author ended early runs on into the next once the text re-flows. Starting a new page at `*` is a follow-up.

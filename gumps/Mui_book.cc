@@ -160,9 +160,7 @@ std::string Mui_book_window::title_for(const Text_gump* g) {
 Mui_book_window::Mui_book_window(Text_gump* source_) : Mui_window(title_for(source_)), source(source_) {
 	scroll         = source->is_scroll();
 	const int from = std::clamp(source->get_themed_from(), 0, source->get_text_len());
-	plain          = Book_layout::to_plain(source->get_text() + from, size_t(source->get_text_len() - from), [](uint8 c) {
-		return Font_map::to_unicode(c);
-	});
+	plain          = Book_layout::to_plain(source->get_text() + from, size_t(source->get_text_len() - from), Font_map::to_unicode);
 	apply_settings();
 	if (Mui_selftest::active() && tstate().log_callbacks) {
 		shown_cb = [](int pg, const std::string& text) {
@@ -228,7 +226,8 @@ void Mui_book_window::flow_for(Mui_painter& p, int avail_w, int view_h, int& out
 		key_font         = font;
 		key_two          = two;
 		const int text_w = std::max(font->get_px(), col_w - 2 * margin);
-		lines            = Book_layout::flow(plain, text_w, [this](const std::string& s, int w) {
+
+		lines = Book_layout::flow(plain, text_w, [this](const std::string& s, int w) {
 			return font->wrap_utf8(s, w);
 		});
 		if (scroll) {
@@ -313,19 +312,19 @@ void Mui_book_window::build_footer(Mui_box& footer) {
 	if (scroll) {
 		return;
 	}
-	auto* prev  = footer.add<Mui_button>("book.prev", message_or(0xF50, "Previous"), Mui_button::Style::secondary, [this] {
-		post([this] {
-			turn(-1);
-		});
-	});
+	const auto turn_by = [this](int dir) {
+		return [this, dir] {
+			post([this, dir] {
+				turn(dir);
+			});
+		};
+	};
+
+	auto* prev  = footer.add<Mui_button>("book.prev", message_or(0xF50, "Previous"), Mui_button::Style::secondary, turn_by(-1));
 	prev->help  = message_or(0xF57, "Turn back one page.");
 	auto* label = footer.add<Mui_label>(std::string(), Mui_font_role::small, Mui_colour::text_dim);
 	label->id   = "book.pages";
-	auto* next  = footer.add<Mui_button>("book.next", message_or(0xF51, "Next"), Mui_button::Style::secondary, [this] {
-		post([this] {
-			turn(1);
-		});
-	});
+	auto* next  = footer.add<Mui_button>("book.next", message_or(0xF51, "Next"), Mui_button::Style::secondary, turn_by(1));
 	next->help  = message_or(0xF58, "Turn to the next page.");
 }
 
@@ -521,7 +520,8 @@ bool Mui_book_window::run_command(const std::string& cmd, const std::string& res
 		std::getline(args, want);
 		const auto b = want.find_first_not_of(' ');
 		want         = b == std::string::npos ? std::string() : want.substr(b);
-		auto check   = [&](bool ok, const std::string& got) {
+
+		auto check = [&](bool ok, const std::string& got) {
 			Mui_selftest::report(ok, "book " + what + " " + want, got);
 		};
 		if (what == "sessions") {

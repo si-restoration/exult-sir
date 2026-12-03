@@ -1,6 +1,7 @@
 # Screenshots of books and scrolls for one style and display size (book-shots-run.sh sets STYLE, W, H, TAG, SHOTS):
 # a short book, a long book paged, a scroll and Serpentine books, at 80% window opacity. In Classic the
-# same script shows the original gumps; a key press turns their page as it turns the themed one.
+# same script shows the original gumps. TURN turns a page: a key in the themed window, a click on the
+# game picture for the original gump (its Get_click wait takes a click, not a key).
 display ${W} ${H}
 wait 1500
 set-config config/gameplay/menu_opacity 80
@@ -16,10 +17,10 @@ expect-book last-themed ${THEMED}
 book-read book long
 wait 600
 shot ${SHOTS}/${TAG}-book-long-1.png
-key space
+${TURN}
 wait 400
 shot ${SHOTS}/${TAG}-book-long-2.png
-key space
+${TURN}
 wait 400
 shot ${SHOTS}/${TAG}-book-long-3.png
 key escape
@@ -27,7 +28,7 @@ wait 500
 book-read scroll long
 wait 600
 shot ${SHOTS}/${TAG}-scroll-1.png
-key space
+${TURN}
 wait 400
 shot ${SHOTS}/${TAG}-scroll-2.png
 key escape
