@@ -1901,3 +1901,5 @@
 0x1118:Weather stopped.
 0x1119:Weather set
 0x111A:Time set to
+0x111B:Keep current weather
+0x111C:Off: a weather replaces the one running. On: the weather you start is added to the one running, so fog can go on top of snow, rain or a storm. Until you close the game.
