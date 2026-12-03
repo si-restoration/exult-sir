@@ -50,7 +50,8 @@ Planned (free) blocks. All are above every observed id. Take the whole block whe
 | (free) | 0x11B0-0x11BF | Left for the next shortcut-bar or Screens need. |
 | live-windows | 0x11C0-0x11CF | 16 ids: the themed Options row "Pause while windows are open" (0x11C0) and its help (0x11C1). |
 | world-map | 0x11D0-0x11EF | 32 ids (section 18). |
-| (unassigned) | 0x11F0 and above | Next block goes here. |
+| void-fill | 0x11F0-0x11FF | 16 ids (section 20). |
+| (unassigned) | 0x1200 and above | Next block goes here. |
 
 Free blocks below 0xEB0 inside the used area (0xDA7-0xDBF, 0xE9B-0xE9F, 0xEA8-0xEAF) belong to the feature named in the tables above. 0xE98 and 0xE99 are read by `ActionQuestJournal`; they stay with quest-journal.
 
@@ -109,6 +110,7 @@ Planned: no feature has claimed an intrinsic yet. When one does, take the first 
 | `config/gameplay/quest_journal_show_all` | quest-journal | no | |
 | `config/gameplay/quest_journal_hints` | quest-journal (journal-hints) | no | Hint 1, Hint 2 and Solution entries in the Quest Journal, from `<PATCH>/quest_hints.txt`. |
 | `config/video/worldmap/{enabled,quest_markers}` | world-map | no, yes | `enabled` is off until a playtest. `quest_markers` hides the markers only. Both keys go in `data/mui_config_keys.txt`. |
+| `config/video/void_fill` | void-fill | no | yes or no. One key; the tuning is in `<PATCH>/void_fill.txt`. |
 | `config/gameplay/container_view` | dynamic-list-widget | classic | |
 | `config/gameplay/dialogue_style`, `dialogue_text_size`, `dialogue_auto_advance`, `conversation_scale` | modern-dialogue | | |
 | `config/gameplay/menu_style`, `menu_scale`, `menu_journey_sort`, `menu_journey_view` | modern-ui | classic | |
@@ -141,6 +143,7 @@ Planned: `item_categories` for Black Gate is in the bg flx already. New data fil
 | `sound_map.txt`, `sfx/NNN.wav` | sound-map | stock sounds |
 | `soundscape.txt`, `soundscape/*.ogg` | soundscape | no ambience |
 | `quests.txt` | quest-journal | no quest log, nothing read or saved |
+| `void_fill.txt`, `void_fill.msk` | void-fill | no fill, nothing read unless the option is on |
 | `quest_places.txt` | world-map | no quest markers and no named places; the fog and the pins still work |
 | `worldmap_si.txt`, `worldmap_si.png` | world-map | bundled table; the game's own map picture |
 | `item_categories.txt` | party-inventory | bundled table |
@@ -218,6 +221,7 @@ weather-drops | feature/weather-drops | 0x1120-0x113F | weather-cheat
 valuables-purse | feature/valuables-purse | 0x1160-0x116F | party-inventory
 live-windows | feature/live-windows | 0x11C0-0x11CF | modern-ui,party-inventory,quest-journal
 world-map | feature/world-map | 0x11D0-0x11EF | modern-ui,quest-journal
+void-fill | feature/void-fill | 0x11F0-0x11FF |
 ```
 ---
 ## 10. tts block (29 Nov 2026, Text stream)
@@ -338,3 +342,12 @@ Branch `feature/paperdolls` (batch 9 commits on top of 4f4c0206c). Card: `.agent
 | `gumps.vga` shapes | 257 frames 0-14 (empty-slot pictograms), 258 frame 0 (the plate) | Optional patch override of the code-drawn pictures, named by the `paperdoll_glyph` section of `gump_info.txt`. Above every stock BG and SI shape, beside the world map's 256. No `add_shape` line. 259 is not taken. |
 | `gump_info.txt` sections | `paperdoll_glyph`; set 5 of `paperdoll_slot`; fields 4-6 of `paperdoll_stats` | Names checked against upstream's `gump_info.txt` (none collide). |
 | `flx.in` entries | none | |
+---
+## 20. void-fill block (3 Dec 2026, Systems stream)
+Branch `feature/void-fill`, cut from `sir-integration` 6fde3af1e. Card: `.agents/tasks/pm/cards/void-fill.md`. A renderer-side snow or rock texture over the unfinished black mountain rock of Serpent Isle's overworld, from a mask file.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x11F0-0x11FF | 16 ids. 0x11F0 Options row "Fill empty mountains"; 0x11F1 its help line. 0x11F2-0x11FF free. |
+| Config keys | `config/video/void_fill` | yes or no, default no. In `data/mui_config_keys.txt`. |
+| Patch-folder data files | `void_fill.txt`, `void_fill.msk` | Read only when the option is on. Either missing means nothing is painted. |
+| Key actions, usecode intrinsics, save files, `flx.in` entries | none | |
