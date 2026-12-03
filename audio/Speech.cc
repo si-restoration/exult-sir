@@ -354,14 +354,15 @@ const char* Speech_quality_name(int quality) {
 	return quality >= 2 ? "Premium" : quality == 1 ? "Enhanced" : "Standard";
 }
 
-int Speech_pick_voice(const std::vector<Speech_voice>& voices, const std::string& language) {
+static int pick_voice(const std::vector<Speech_voice>& voices, const std::string& language, const std::string& avoid_id,
+					  int want_gender) {
 	const std::string lang       = lower_ascii(language.empty() ? std::string("en") : language.substr(0, language.find('-')));
 	int               best       = -1;
 	int               best_score = -1;
 	for (size_t i = 0; i < voices.size(); i++) {
 		const Speech_voice& v  = voices[i];
 		const std::string   vl = lower_ascii(v.language);
-		if (v.novelty || vl.compare(0, lang.size(), lang) != 0
+		if ((!avoid_id.empty() && v.id == avoid_id) || v.novelty || vl.compare(0, lang.size(), lang) != 0
 			|| (vl.size() > lang.size() && vl[lang.size()] != '-' && vl[lang.size()] != '_')) {
 			continue;
 		}
@@ -372,13 +373,21 @@ int Speech_pick_voice(const std::vector<Speech_voice>& voices, const std::string
 		} else if (region == lang) {
 			rank = 3;
 		}
-		const int score = v.quality * 10 + rank;
+		const int match = want_gender == 0 ? 0 : v.gender == want_gender ? 200 : v.gender == 0 ? 100 : 0;
+		const int score = match + v.quality * 10 + rank;
 		if (score > best_score) {
 			best_score = score;
 			best       = int(i);
 		}
 	}
 	return best;
+}
+int Speech_pick_voice(const std::vector<Speech_voice>& voices, const std::string& language) {
+	return pick_voice(voices, language, std::string(), 0);
+}
+int Speech_pick_avatar_voice(const std::vector<Speech_voice>& voices, const std::string& language, const std::string& avoid_id,
+							 bool female) {
+	return pick_voice(voices, language, avoid_id, female ? 2 : 1);
 }
 
 std::string Speech_text::clean_name(const std::string& label, const Options& opt) {

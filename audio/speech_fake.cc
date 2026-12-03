@@ -55,8 +55,8 @@ namespace {
 
 		std::vector<Speech_voice> voices() const override {
 			return {
-					{ "fake.low",  "Fake low", "en"},
-                    {"fake.high", "Fake high", "en"}
+					{ "fake.low",  "Fake low", "en", 0, false, 1},
+                    {"fake.high", "Fake high", "en", 0, false, 2}
             };
 		}
 

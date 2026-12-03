@@ -21,8 +21,8 @@ Options, Audio page: **Read aloud** (Off or On) and **Narrator voice**. The voic
 | `command_rate` | 8000 to 96000 | `22050` | Sample rate of raw PCM from the command (a WAV states its own). |
 | `rate` | 50 to 200 | `100` | Speed in per cent of the voice's own. |
 | `volume` | 0 to 100 | `100` | Per cent, on top of the speech volume. |
-| `speak_choices` | `on_show`, `never` | `on_show` | Read the answers when they are shown. |
-| `speaker_names` | `yes`, `no` | `yes` | Name the speaker on the first line after the speaker changes. |
+| `avatar_voice` | a voice id, or empty | empty (auto) | The voice for the answer the player picks. Auto: the best other voice of the Avatar's gender (the narrator's voice is avoided); with one voice installed, the same voice at a lower or higher pitch. |
+| `speaker_names` | `yes`, `no` | `no` | Name the speaker on the first line after the speaker changes. Off by default: only what the NPC says is read. |
 
 ## Choosing the voice
 
@@ -50,9 +50,9 @@ A new line or a stop drops the result of a command that is still running; the pr
 
 ## What is spoken
 
-- Each page of an NPC's text, once, when it is shown. The speaker's name goes in front of the first page after the speaker changes ("Iolo. Well met, friend."), not before every page.
-- The answers, when the answer list is shown (`speak_choices`).
-- Never: menus, help lines, the history, the Avatar's chosen answer.
+- Each page of an NPC's text, once, when it is shown, in the narrator voice. No speaker name is read (`speaker_names` can turn it back on).
+- The answer the player picks, once, in the Avatar's own voice, before the NPC replies. The NPC's next page waits until the answer has been said.
+- Never: the speaker's name (by default), the list of answers while it is on screen, menus, help lines, the history.
 
 The text is cleaned first (`Speech_text::clean`):
 

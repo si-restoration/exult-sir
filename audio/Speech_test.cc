@@ -263,6 +263,26 @@ namespace {
 		q.submit("", Speech_kind::conversation, "", d);
 	}
 
+	// The Avatar gets another voice than the narrator, of the Avatar's gender when there is one.
+	void test_avatar_voice() {
+		const std::vector<Speech_voice> v = {
+				{"m1", "M1", "en-GB", 2, false, 1},
+				{"f1", "F1", "en-GB", 2, false, 2},
+				{"u1", "U1", "en-GB", 2, false, 0},
+				{"m2", "M2", "en-US", 0, false, 1}
+        };
+		const int narrator = Speech_pick_voice(v, "en");
+		expect(narrator >= 0, "a narrator voice");
+		const std::string nid = v[size_t(narrator)].id;
+		int               m   = Speech_pick_avatar_voice(v, "en", nid, false);
+		int               f   = Speech_pick_avatar_voice(v, "en", nid, true);
+		expect(m >= 0 && v[size_t(m)].id != nid && v[size_t(m)].gender == 1, "male Avatar: another male voice");
+		expect(f >= 0 && v[size_t(f)].id != nid && v[size_t(f)].gender == 2, "female Avatar: a female voice");
+		const std::vector<Speech_voice> one = {
+				{"only", "Only", "en", 0, false, 1}
+        };
+		expect(Speech_pick_avatar_voice(one, "en", "only", false) == -1, "one voice: none to pick");
+	}
 	void test_wav() {
 		Speech_pcm pcm;
 		expect(Speech_to_wav(pcm).empty(), "no samples, no wav");
@@ -348,6 +368,7 @@ int main() {
 		test_command();
 #endif
 		test_queue();
+		test_avatar_voice();
 		test_wav();
 		test_backend();
 	} catch (...) {

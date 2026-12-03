@@ -81,23 +81,23 @@ void Tts::configure() {
 		return;
 	}
 	std::string which;
-	std::string choices;
+	std::string avatar_v;
 	std::string names;
 	int         rate_pct = 100;
 	config->value("config/audio/tts/backend", which, "auto");
 	config->value("config/audio/tts/voice", voice_id, "");
 	config->value("config/audio/tts/rate", rate_pct, 100);
 	config->value("config/audio/tts/volume", volume, 100);
-	config->value("config/audio/tts/speak_choices", choices, "on_show");
-	config->value("config/audio/tts/speaker_names", names, "yes");
+	config->value("config/audio/tts/avatar_voice", avatar_v, "");
+	config->value("config/audio/tts/speaker_names", names, "no");
 	config->value("config/audio/tts/command", command, "");
 	config->value("config/audio/tts/command_rate", command_rate, 22050);
 	command_rate    = std::clamp(command_rate, 8000, 96000);
 	language        = game_language();
 	rate            = float(std::clamp(rate_pct, 50, 200)) / 100.0f;
 	volume          = std::clamp(volume, 0, 100);
-	choices_on_show = choices == "on_show";
-	queue.set_speaker_names(names != "no");
+	avatar_voice_id = avatar_v;
+	queue.set_speaker_names(names == "yes" || names == "on");
 	const char* env = std::getenv("EXULT_TTS_LOG");
 	log_on.store(env && *env && *env != '0');
 	const char* dir       = std::getenv("EXULT_TTS_DUMP");
@@ -119,8 +119,13 @@ void Tts::configure() {
 	}
 	on = backend && backend->available();
 	voice_used.clear();
+	voice_list.clear();
+	have_held = false;
+	if (on) {
+		voice_list = backend->voices();
+	}
 	if (on && (voice_id.empty() || voice_id == "auto")) {
-		const std::vector<Speech_voice> list = backend->voices();
+		const std::vector<Speech_voice>& list = voice_list;
 		const int                       pick = Speech_pick_voice(list, language);
 		if (pick >= 0) {
 			voice_used = list[size_t(pick)].id;
@@ -147,13 +152,26 @@ void Tts::set_backend_for_test(std::unique_ptr<Speech_backend> b) {
 	on = backend != nullptr;
 }
 
+// The Avatar's answer is still being rendered or played.
+bool Tts::avatar_line_live() const {
+	return last_kind == Speech_kind::avatar && queue.active() && (ready.load() || busy());
+}
 void Tts::say(const std::string& game_text, Speech_kind kind, const std::string& speaker) {
 	if (!on) {
 		return;
 	}
-	if (kind == Speech_kind::choice && !choices_on_show) {
+	if (kind != Speech_kind::avatar && avatar_line_live()) {    // Let the Avatar finish, then the NPC answers.
+		have_held    = true;
+		held_text    = game_text;
+		held_kind    = kind;
+		held_speaker = speaker;
+		log("hold kind=" + std::to_string(int(kind)) + " (the Avatar is speaking)");
 		return;
 	}
+	have_held = false;
+	speak_now(game_text, kind, speaker);
+}
+void Tts::speak_now(const std::string& game_text, Speech_kind kind, const std::string& speaker) {
 	Speech_text::Options opt;
 	if (Game_window* gwin = Game_window::get_instance()) {
 		if (Main_actor* avatar = gwin->get_main_actor()) {
@@ -166,8 +184,13 @@ void Tts::say(const std::string& game_text, Speech_kind kind, const std::string&
 		translate_font_hex_to_utf8(c, out);
 		return std::string(out);
 	};
-	const std::string  text = Speech_text::clean(game_text, opt);
+	std::string        text = Speech_text::clean(game_text, opt);
 	const std::string  who  = Speech_text::clean_name(speaker, opt);
+	// Never say the speaker's name, even when the text itself begins "Name:".
+	if (kind == Speech_kind::conversation && !who.empty() && text.compare(0, who.size() + 1, who + ":") == 0) {
+		text.erase(0, who.size() + 1);
+		text.erase(0, text.find_first_not_of(' '));
+	}
 	Speech_queue::Line line;
 	if (!queue.submit(text, kind, who, line)) {
 		stop("nothing-to-say");
@@ -180,6 +203,25 @@ void Tts::say(const std::string& game_text, Speech_kind kind, const std::string&
 	}
 	Speech_request req;
 	req.voice_id    = voice_used;
+	if (kind == Speech_kind::avatar) {
+		bool female = false;
+		if (Game_window* gw = Game_window::get_instance()) {
+			if (Main_actor* avatar = gw->get_main_actor()) {
+				female = avatar->get_type_flag(Actor::tf_sex);
+			}
+		}
+		if (!avatar_voice_id.empty() && avatar_voice_id != "auto") {
+			req.voice_id = avatar_voice_id;
+		} else {
+			const int pick = Speech_pick_avatar_voice(voice_list, language, voice_used, female);
+			if (pick >= 0) {
+				req.voice_id = voice_list[size_t(pick)].id;
+			} else {
+				req.pitch = female ? 1.2f : 0.85f;    // Only one voice installed: tell the two apart by pitch.
+			}
+		}
+	}
+	last_kind       = kind;
 	req.language    = language;
 	req.rate        = rate;
 	req.generation  = line.generation;
@@ -187,7 +229,7 @@ void Tts::say(const std::string& game_text, Speech_kind kind, const std::string&
 	req.play_direct = !backend->renders_to_buffer() || !audio || !audio->is_audio_enabled();
 	req.volume      = float(audio ? audio->get_speech_volume() : 100) / 100.0f * float(volume) / 100.0f;
 	log("say gen=" + std::to_string(line.generation) + " kind=" + std::to_string(int(kind))
-		+ " direct=" + (req.play_direct ? "yes" : "no") + " speaker=\"" + who + "\" text=\"" + line.text + "\"");
+		+ " direct=" + (req.play_direct ? "yes" : "no") + " voice=\"" + req.voice_id + "\" pitch=" + std::to_string(req.pitch).substr(0, 4) + " speaker=\"" + who + "\" text=\"" + line.text + "\"");
 	backend->speak(line.text, req);
 	backend->pump();
 }
@@ -214,6 +256,7 @@ void Tts::stop(const char* reason) {
 		return;
 	}
 	const bool was = queue.active();
+	have_held      = false;
 	queue.stop();
 	stop_playing(reason, 0);
 	if (backend) {
@@ -249,6 +292,10 @@ void Tts::pump() {
 	}
 	if (ready.load()) {
 		start_playback();
+	}
+	if (have_held && !avatar_line_live()) {
+		have_held = false;
+		speak_now(held_text, held_kind, held_speaker);
 	}
 }
 
