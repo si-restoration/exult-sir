@@ -34,4 +34,4 @@ Right, Left, Page Down, Page Up turn pages; Home and End go to the first and las
 `tools/mui/tests/book.mui` (run.sh): the usecode path with the loop counted, paging keys, callbacks, reflow, spread and single page, scrolls, markup, no text, 200 KB text, Serpentine, Classic, `expect-standard`, focus and pad walks, opacity layers. `book-shots-run.sh OUTDIR` writes the three-style screenshots.
 
 ## Known limits
-Timings against the UI budget are measured at integration. The Classic A/B pixel comparison with the base build was not run: the base has no book test command (the Classic code path is unchanged apart from one `themed_view` test in `show_next_page`).
+Timings against the UI budget are measured at integration. The Classic A/B pixel comparison with the base build was not run (record one before merge): the base has no book test command (the Classic code path is unchanged apart from one `themed_view` test in `show_next_page`).
