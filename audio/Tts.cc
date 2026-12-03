@@ -171,6 +171,7 @@ void Tts::say(const std::string& game_text, Speech_kind kind, const std::string&
 	have_held = false;
 	speak_now(game_text, kind, speaker);
 }
+
 void Tts::speak_now(const std::string& game_text, Speech_kind kind, const std::string& speaker) {
 	Speech_text::Options opt;
 	if (Game_window* gwin = Game_window::get_instance()) {
@@ -229,7 +230,8 @@ void Tts::speak_now(const std::string& game_text, Speech_kind kind, const std::s
 	req.play_direct = !backend->renders_to_buffer() || !audio || !audio->is_audio_enabled();
 	req.volume      = float(audio ? audio->get_speech_volume() : 100) / 100.0f * float(volume) / 100.0f;
 	log("say gen=" + std::to_string(line.generation) + " kind=" + std::to_string(int(kind))
-		+ " direct=" + (req.play_direct ? "yes" : "no") + " voice=\"" + req.voice_id + "\" pitch=" + std::to_string(req.pitch).substr(0, 4) + " speaker=\"" + who + "\" text=\"" + line.text + "\"");
+		+ " direct=" + (req.play_direct ? "yes" : "no") + " voice=\"" + req.voice_id
+		+ "\" pitch=" + std::to_string(req.pitch).substr(0, 4) + " speaker=\"" + who + "\" text=\"" + line.text + "\"");
 	backend->speak(line.text, req);
 	backend->pump();
 }

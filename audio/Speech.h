@@ -56,8 +56,8 @@ struct Speech_voice {
 int         Speech_pick_voice(const std::vector<Speech_voice>& voices, const std::string& language);
 // The Avatar's voice: like Speech_pick_voice, but never avoid_id (the narrator's voice), and a voice of
 // the Avatar's gender first (female or male; a voice of unknown gender ranks between). -1 if none.
-int         Speech_pick_avatar_voice(const std::vector<Speech_voice>& voices, const std::string& language,
-									 const std::string& avoid_id, bool female);
+int Speech_pick_avatar_voice(
+		const std::vector<Speech_voice>& voices, const std::string& language, const std::string& avoid_id, bool female);
 const char* Speech_quality_name(int quality);
 
 // What a backend gets with a line. Rate and pitch are factors (1 = the

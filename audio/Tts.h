@@ -84,7 +84,7 @@ private:
 	bool                            on              = false;
 	bool                            avatar_line_live() const;
 	void                            speak_now(const std::string& game_text, Speech_kind kind, const std::string& speaker);
-	std::string                     avatar_voice_id;      // As set; empty or auto: another voice of the Avatar's gender.
+	std::string                     avatar_voice_id;    // As set; empty or auto: another voice of the Avatar's gender.
 	std::vector<Speech_voice>       voice_list;
 	bool                            have_held = false;    // A line waits for the Avatar's answer to finish.
 	std::string                     held_text;
