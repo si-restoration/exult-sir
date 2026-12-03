@@ -1,0 +1,191 @@
+# Batch 11 combined check: the static paperdoll (feature/paperdolls) over a live window, at 80% Menu opacity, in
+# all three styles (Classic, Enhanced, Modern). For the Avatar, Iolo, Shamino and Dupre in their start kit, taking
+# off the weapon and the shield changes neither the doll's size multiple nor its place on the plate. Shaded light
+# stays at its default (off). Before Enhanced and Classic each member gets a sword back in hand (inv-new
+# readies it). Run with tools/mui/tests/run.sh.
+# mod: uicq
+# timeout: 600
+display 1280 800
+wait 1500
+pause-world on
+inv-gump free-avatar
+inv-party 1 2 3
+inv-gather 1 2 3
+set-config config/gameplay/quest_journal_show_all yes
+set-config config/gameplay/menu_opacity 80
+set-config config/gameplay/paperdoll/style themed
+pause-gumps off
+# ===== modern
+style modern
+wait 300
+open quests
+wait 300
+expect-live-windows 1
+inv-pd open npc:0
+wait 300
+inv-pd expect-themed npc:0 yes
+inv-pd expect-skin-opacity npc:0 80
+inv-pd note-doll npc:0
+shot ${SHOTS}/after/b11-modern-0-with.png
+inv-pd unready-hands npc:0
+wait 300
+shot ${SHOTS}/after/b11-modern-0-without.png
+inv-pd expect-doll-same npc:0
+expect-live-windows 1
+inv-gump close-classic npc:0
+wait 300
+inv-pd open npc:1
+wait 300
+inv-pd expect-themed npc:1 yes
+inv-pd expect-skin-opacity npc:1 80
+inv-pd note-doll npc:1
+shot ${SHOTS}/after/b11-modern-1-with.png
+inv-pd unready-hands npc:1
+wait 300
+shot ${SHOTS}/after/b11-modern-1-without.png
+inv-pd expect-doll-same npc:1
+expect-live-windows 1
+inv-gump close-classic npc:1
+wait 300
+inv-pd open npc:2
+wait 300
+inv-pd expect-themed npc:2 yes
+inv-pd expect-skin-opacity npc:2 80
+inv-pd note-doll npc:2
+shot ${SHOTS}/after/b11-modern-2-with.png
+inv-pd unready-hands npc:2
+wait 300
+shot ${SHOTS}/after/b11-modern-2-without.png
+inv-pd expect-doll-same npc:2
+expect-live-windows 1
+inv-gump close-classic npc:2
+wait 300
+inv-pd open npc:3
+wait 300
+inv-pd expect-themed npc:3 yes
+inv-pd expect-skin-opacity npc:3 80
+inv-pd note-doll npc:3
+shot ${SHOTS}/after/b11-modern-3-with.png
+inv-pd unready-hands npc:3
+wait 300
+shot ${SHOTS}/after/b11-modern-3-without.png
+inv-pd expect-doll-same npc:3
+expect-live-windows 1
+inv-gump close-classic npc:3
+wait 300
+close-live
+wait 300
+expect-live-windows 0
+inv-new sw00 599 0 1 npc:0
+inv-new sw01 599 0 1 npc:1
+inv-new sw02 599 0 1 npc:2
+inv-new sw03 599 0 1 npc:3
+# ===== enhanced
+style ultima
+wait 300
+open quests
+wait 300
+expect-live-windows 1
+inv-pd open npc:0
+wait 300
+inv-pd expect-themed npc:0 yes
+inv-pd expect-skin-opacity npc:0 80
+inv-pd note-doll npc:0
+shot ${SHOTS}/after/b11-enhanced-0-with.png
+inv-pd unready-hands npc:0
+wait 300
+shot ${SHOTS}/after/b11-enhanced-0-without.png
+inv-pd expect-doll-same npc:0
+expect-live-windows 1
+inv-gump close-classic npc:0
+wait 300
+inv-pd open npc:1
+wait 300
+inv-pd expect-themed npc:1 yes
+inv-pd expect-skin-opacity npc:1 80
+inv-pd note-doll npc:1
+shot ${SHOTS}/after/b11-enhanced-1-with.png
+inv-pd unready-hands npc:1
+wait 300
+shot ${SHOTS}/after/b11-enhanced-1-without.png
+inv-pd expect-doll-same npc:1
+expect-live-windows 1
+inv-gump close-classic npc:1
+wait 300
+inv-pd open npc:2
+wait 300
+inv-pd expect-themed npc:2 yes
+inv-pd expect-skin-opacity npc:2 80
+inv-pd note-doll npc:2
+shot ${SHOTS}/after/b11-enhanced-2-with.png
+inv-pd unready-hands npc:2
+wait 300
+shot ${SHOTS}/after/b11-enhanced-2-without.png
+inv-pd expect-doll-same npc:2
+expect-live-windows 1
+inv-gump close-classic npc:2
+wait 300
+inv-pd open npc:3
+wait 300
+inv-pd expect-themed npc:3 yes
+inv-pd expect-skin-opacity npc:3 80
+inv-pd note-doll npc:3
+shot ${SHOTS}/after/b11-enhanced-3-with.png
+inv-pd unready-hands npc:3
+wait 300
+shot ${SHOTS}/after/b11-enhanced-3-without.png
+inv-pd expect-doll-same npc:3
+expect-live-windows 1
+inv-gump close-classic npc:3
+wait 300
+close-live
+wait 300
+expect-live-windows 0
+inv-new sw10 599 0 1 npc:0
+inv-new sw11 599 0 1 npc:1
+inv-new sw12 599 0 1 npc:2
+inv-new sw13 599 0 1 npc:3
+# ===== classic (the stock paperdoll: no live window, no doll measure; it opens and is not themed)
+style none
+wait 300
+inv-pd open npc:0
+wait 300
+inv-pd expect-themed npc:0 no
+shot ${SHOTS}/after/b11-classic-0-with.png
+inv-pd unready-hands npc:0
+wait 300
+shot ${SHOTS}/after/b11-classic-0-without.png
+inv-gump close-classic npc:0
+wait 300
+inv-pd open npc:1
+wait 300
+inv-pd expect-themed npc:1 no
+shot ${SHOTS}/after/b11-classic-1-with.png
+inv-pd unready-hands npc:1
+wait 300
+shot ${SHOTS}/after/b11-classic-1-without.png
+inv-gump close-classic npc:1
+wait 300
+inv-pd open npc:2
+wait 300
+inv-pd expect-themed npc:2 no
+shot ${SHOTS}/after/b11-classic-2-with.png
+inv-pd unready-hands npc:2
+wait 300
+shot ${SHOTS}/after/b11-classic-2-without.png
+inv-gump close-classic npc:2
+wait 300
+inv-pd open npc:3
+wait 300
+inv-pd expect-themed npc:3 no
+shot ${SHOTS}/after/b11-classic-3-with.png
+inv-pd unready-hands npc:3
+wait 300
+shot ${SHOTS}/after/b11-classic-3-without.png
+inv-gump close-classic npc:3
+wait 300
+set-config config/gameplay/quest_journal_show_all none
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/paperdoll/style none
+style none
+quit
