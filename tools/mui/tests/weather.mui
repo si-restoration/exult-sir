@@ -137,6 +137,117 @@ shot ${SHOTS}/weather-ultima.png
 close
 wait 300
 expect-window none
+# --- Keep current weather (off at start): a kind replaces the one running. The sets are checked
+# with the window open: the world is held, so a weather egg in reach can't change them.
+open cheats
+wait 300
+tab weather
+wait 300
+expect-has cheats.weather.keep
+expect-widget cheats.weather.keep 0
+select cheats.weather.duration 2
+click cheats.weather.snow
+wait 300
+click cheats.weather.fog
+wait 300
+expect-weather-set fog
+click cheats.weather.snow
+wait 300
+expect-weather-set snow
+click cheats.weather.stop
+wait 300
+expect-weather-set none
+# --- on: fog stacks on snow, rain and a storm
+click cheats.weather.keep
+wait 300
+expect-widget cheats.weather.keep 1
+click cheats.weather.snow
+wait 300
+click cheats.weather.fog
+wait 300
+expect-weather-set fog snow
+click cheats.weather.stop
+wait 300
+click cheats.weather.rain
+wait 300
+click cheats.weather.fog
+wait 300
+expect-weather-set fog rain
+click cheats.weather.stop
+wait 300
+click cheats.weather.storm
+wait 300
+click cheats.weather.fog
+wait 300
+expect-weather-set fog storm
+# --- snow, rain or a storm after fog keeps the fog; the same kind twice adds nothing new
+click cheats.weather.stop
+wait 300
+click cheats.weather.fog
+wait 300
+click cheats.weather.snow
+wait 300
+expect-weather-set fog snow
+click cheats.weather.snow
+wait 300
+click cheats.weather.fog
+wait 300
+expect-weather-set fog snow
+click cheats.weather.stop
+wait 300
+click cheats.weather.fog
+wait 300
+click cheats.weather.rain
+wait 300
+expect-weather-set fog rain
+click cheats.weather.stop
+wait 300
+click cheats.weather.fog
+wait 300
+click cheats.weather.storm
+wait 300
+expect-weather-set fog storm
+# --- the fog sets in on top once the world runs (screenshots of snow + fog and rain + fog)
+click cheats.weather.stop
+wait 300
+click cheats.weather.snow
+wait 300
+click cheats.weather.fog
+wait 300
+close
+wait 500
+pause-world on
+expect-weather-set fog snow
+shot ${SHOTS}/combo-snow-fog.png
+pause-world off
+open cheats
+wait 300
+click cheats.weather.stop
+wait 300
+click cheats.weather.rain
+wait 300
+click cheats.weather.fog
+wait 300
+close
+wait 500
+pause-world on
+expect-weather-set fog rain
+shot ${SHOTS}/combo-rain-fog.png
+pause-world off
+open cheats
+wait 300
+# --- off again: one kind at a time
+click cheats.weather.keep
+wait 300
+expect-widget cheats.weather.keep 0
+click cheats.weather.snow
+wait 300
+expect-weather-set snow
+click cheats.weather.stop
+wait 300
+expect-weather-set none
+close
+wait 300
 # --- cheats off: nothing starts, the clock is not touched
 expect-weather-refused
 expect-weather clear

@@ -242,6 +242,14 @@ int Effects_manager::get_weather() {
 }
 
 /**
+ *  Is a weather with this number running (not just the last one added)?
+ */
+bool Effects_manager::has_weather_num(int num) {
+	return std::any_of(effects.cbegin(), effects.cend(), [num](const auto& ef) {
+		return ef->is_weather() && static_cast<Weather_effect*>(ef.get())->get_num() == num;
+	});
+}
+/**
  *  Write the active weather to a savegame: a count byte, then for each
  *  weather (oldest first) its number (1 byte), game minutes left (2 bytes)
  *  and the tile of the egg that started it (3 x 2 bytes, -1 if none).

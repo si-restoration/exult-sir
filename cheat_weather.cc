@@ -27,14 +27,61 @@
 #include "egg.h"
 #include "gameclk.h"
 #include "gamewin.h"
+#include "shadedweather.h"
 
 #include <algorithm>
+#include <memory>
 
 namespace Cheat_weather {
 	namespace {
 		constexpr const char* kind_keys[kind_count]        = {"clear", "cloudy", "overcast", "fog", "rain", "storm", "snow"};
 		constexpr const char* tod_keys[time_of_day_count]  = {"dawn", "noon", "dusk", "night"};
 		constexpr int         tod_hours[time_of_day_count] = {5, 12, 20, 23};
+		bool                  keep_weather                 = false;    // Session only.
+
+		// Add a kind to the weather already running (Keep current weather). Egg_object::set_weather
+		// clears the weather when a kind other than fog starts, so the effects are added directly;
+		// a kind that is already running is left as it is.
+		void add_kind(Effects_manager* eman, Kind kind, int len) {
+			const int minutes = len ? len : 6000;
+			switch (kind) {
+			case Kind::clear:
+				break;
+			case Kind::cloudy:
+				if (!eman->has_weather_num(6)) {
+					eman->add_effect(std::make_unique<Clouds_effect>(minutes, 0, nullptr, 6));
+				}
+				break;
+			case Kind::overcast:
+				if (!eman->has_weather_num(5)) {
+					eman->add_effect(std::make_unique<Clouds_effect>(minutes, 0, nullptr, 5));
+				}
+				break;
+			case Kind::fog:
+				if (!eman->has_weather_num(4)) {
+					eman->add_effect(std::make_unique<Fog_effect>(minutes, 0));
+				}
+				break;
+			case Kind::rain: {
+				Shaded_weather_input in;
+				eman->get_shaded_weather(in);
+				if (!in.rain && !eman->has_weather_num(2)) {
+					eman->start_rain(minutes);
+				}
+				break;
+			}
+			case Kind::storm:
+				if (!eman->has_weather_num(2)) {
+					eman->add_effect(std::make_unique<Storm_effect>(minutes, 0));
+				}
+				break;
+			case Kind::snow:
+				if (!eman->has_weather_num(1)) {
+					eman->add_effect(std::make_unique<Snowstorm_effect>(minutes, 0));
+				}
+				break;
+			}
+		}
 	}    // namespace
 
 	const char* key(Kind kind) {
@@ -60,6 +107,13 @@ namespace Cheat_weather {
 		return std::max(1, real_minutes * 60000 / minute_ms);
 	}
 
+	void set_keep_current(bool keep) {
+		keep_weather = keep;
+	}
+
+	bool keep_current() {
+		return keep_weather;
+	}
 	bool stop() {
 		if (!cheat()) {
 			return false;
@@ -72,10 +126,14 @@ namespace Cheat_weather {
 		if (!cheat()) {
 			return false;
 		}
-		// One kind at a time; this also clears what an egg started.
 		Effects_manager* eman = Game_window::get_instance()->get_effects();
+		const int        len  = game_minutes(real_minutes);
+		if (keep_weather && kind != Kind::clear) {
+			add_kind(eman, kind, len);
+			return true;
+		}
+		// One kind at a time; this also clears what an egg started.
 		eman->remove_weather_effects();
-		const int len = game_minutes(real_minutes);
 		switch (kind) {
 		case Kind::clear:
 			break;

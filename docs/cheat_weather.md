@@ -13,7 +13,11 @@ Only Exult's own effects are used:
 | Rain | The clouds and rain a Storm adds, without the lightning (`Effects_manager::start_rain`) |
 | Clear, Stop weather | `Effects_manager::remove_weather_effects` |
 
-Starting a kind first removes the weather already running. The "Now" line shows what is active.
+Starting a kind first removes the weather already running, unless **Keep current weather** is on. The "Now" line shows the last numbered weather added.
+
+### Keep current weather
+
+A toggle above "Lasts" (off each time the game starts; not saved). On, a kind is added to what is running instead of replacing it, so fog can go on top of snow, rain or a storm, and snow, rain or a storm can follow a fog. A kind already running is not added twice. Clear and Stop weather still remove everything. The effects are added directly (`Fog_effect`, `Snowstorm_effect`, `Storm_effect`, `Clouds_effect`, `Effects_manager::start_rain`), because `Egg_object::set_weather` removes the current weather when anything but fog starts; egg and usecode weather are unchanged. A weather egg that hatches later still replaces the whole set, as in normal play.
 The game loop starts a fog or storm, so it begins when the window is closed (the window holds the world still).
 Shaded light follows these effects as it does any weather (see shaded_light.md, "Weather").
 
@@ -27,4 +31,4 @@ The window only opens with cheats on, and `Cheat_weather::start/stop/set_time` r
 Classic style keeps the text cheat screen unchanged: it has its own Set Time and the Next time period key; Exult has no weather key, and its fixed screen has no free area, so Classic has no weather control. Use the "Classic screen" button to reach it from the themed window.
 
 ## Test
-`tools/mui/tests/weather.mui` (ids `cheats.weather.*`, `cheats.tod.*`; commands `expect-weather`, `expect-weather-refused`).
+`tools/mui/tests/weather.mui` (ids `cheats.weather.*`, `cheats.tod.*`; commands `expect-weather`, `expect-weather-set`, `expect-weather-refused`). Combinations tested with Keep current weather on: snow + fog, rain + fog, storm + fog in both orders; off: the second kind replaces the first.
