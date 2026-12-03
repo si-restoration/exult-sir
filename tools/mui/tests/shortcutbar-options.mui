@@ -6,6 +6,9 @@
 display 1280 800
 wait 2500
 inv-gump free-avatar
+# Hold the world's clock for the whole script: under load the script runs slower in wall time, and a passer-by's
+# talk schedule then starts a conversation, which hides the bar (as it hides the stock one) and takes the keys.
+pause-world on
 shortbar stock on
 set-config config/shortcutbar/si/custom none
 set-config config/shortcutbar/si/quick none
@@ -132,4 +135,5 @@ set-config config/shortcutbar/si/game_1 none
 set-config config/shortcutbar/si/game_2 none
 set-config config/shortcutbar/si/game_4 none
 set-config config/shortcutbar/si/play_1 none
+pause-world off
 quit
