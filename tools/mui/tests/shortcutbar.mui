@@ -5,6 +5,9 @@
 display 1280 800
 wait 2500
 inv-gump free-avatar
+# Hold the world's clock for the whole script: under load the script runs slower in wall time, and a passer-by's
+# talk schedule then starts a conversation, which hides the bar (as it hides the stock one) and takes the keys.
+pause-world on
 inv-party 1
 inv-clear 0
 inv-clear 1
@@ -243,9 +246,7 @@ shortbar focus expect-pad no
 shortbar focus enter
 shortbar focus key escape
 shortbar focus expect-pad no
-# ---- held and untouched it does not repaint; a change repaints it once (the world held, so no passer-by
-# starts a conversation, which hides the bar as it hides the stock one)
-pause-world on
+# ---- held and untouched it does not repaint; a change repaints it once
 wait 300
 shortbar update
 shortbar paint
@@ -261,7 +262,6 @@ shortbar update
 shortbar paint
 shortbar paints expect-more
 shortbar expect-dirty no
-pause-world off
 # ---- the backing follows the window opacity; Classic has none
 shortbar expect-backing-alpha classic 100
 shortbar expect-backing-alpha ultima 80
@@ -295,4 +295,5 @@ shortbar expect-saved no
 set-config config/shortcutbar/si/custom no
 shortbar expect-present no
 shortbar expect-stock yes
+pause-world off
 quit

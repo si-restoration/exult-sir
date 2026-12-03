@@ -7,6 +7,9 @@
 display 1280 800
 wait 2500
 inv-gump free-avatar
+# Hold the world's clock for the whole script: under load the script runs slower in wall time, and a passer-by's
+# talk schedule then starts a conversation, which hides the bar (as it hides the stock one) and takes the keys.
+pause-world on
 inv-party 1
 inv-clear 0
 inv-clear 1
@@ -265,7 +268,6 @@ shortbar expect-inside
 set-config config/shortcutbar/si/quick no
 # no repaint while the bar is held and nothing changes
 shortbar dock left
-pause-world on
 wait 300
 shortbar update
 shortbar paint
@@ -276,7 +278,6 @@ shortbar paint
 wait 1000
 shortbar paint
 shortbar paints expect-same
-pause-world off
 # the v1 focus, keys and pad still work on a vertical bar
 shortbar focus enter
 shortbar focus expect-pad yes
@@ -302,3 +303,4 @@ set-config config/shortcutbar/si/edge none
 set-config config/shortcutbar/si/snap none
 set-config config/shortcutbar/si/place none
 style none
+pause-world off
