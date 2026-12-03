@@ -207,17 +207,19 @@ wait 300
 click cheats.weather.storm
 wait 300
 expect-weather-set fog storm
-# --- the fog sets in on top once the world runs (screenshots of snow + fog and rain + fog)
+# --- the fog sets in on top once the world runs (screenshots of snow + fog and rain + fog). The sets
+# are checked before the window closes: once the world runs, a weather egg in reach (SI's storm
+# eggs, number 2) may replace them, and did in about half the runs under load.
 click cheats.weather.stop
 wait 300
 click cheats.weather.snow
 wait 300
 click cheats.weather.fog
 wait 300
+expect-weather-set fog snow
 close
 wait 500
 pause-world on
-expect-weather-set fog snow
 shot ${SHOTS}/combo-snow-fog.png
 pause-world off
 open cheats
@@ -228,10 +230,10 @@ click cheats.weather.rain
 wait 300
 click cheats.weather.fog
 wait 300
+expect-weather-set fog rain
 close
 wait 500
 pause-world on
-expect-weather-set fog rain
 shot ${SHOTS}/combo-rain-fog.png
 pause-world off
 open cheats
@@ -246,9 +248,9 @@ expect-weather-set snow
 click cheats.weather.stop
 wait 300
 expect-weather-set none
-close
-wait 300
-# --- cheats off: nothing starts, the clock is not touched
+# --- cheats off: nothing starts, the clock is not touched (checked with the world held, as above)
 expect-weather-refused
 expect-weather clear
+close
+wait 300
 quit
