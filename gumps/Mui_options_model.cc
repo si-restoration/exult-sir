@@ -464,6 +464,27 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		rows.back().native_key = rows.back().keys;
 		rows.push_back(row("worldmap_markers", -1, 0x11E3, 0x11E4, "config/video/worldmap/quest_markers"));
 		rows.back().native_key = rows.back().keys;
+		// Books and scrolls in the themed reading window (feature/readable-books).
+		R books_style              = row("books_style", -1, 0xF40, 0xF41, "config/gameplay/books/style");
+		books_style.config_labels  = {msg(0xF48), msg(0xF49)};
+		books_style.config_values  = {"classic", "themed"};
+		books_style.config_default = "classic";
+		rows.push_back(std::move(books_style));
+		R books_size              = row("books_size", -1, 0xF42, 0xF43, "config/gameplay/books/text_size");
+		books_size.config_labels  = {msg(0xDFD), msg(0x620), msg(0xDFE)};
+		books_size.config_values  = {"small", "normal", "large"};
+		books_size.config_default = "normal";
+		rows.push_back(std::move(books_size));
+		R books_face              = row("books_face", -1, 0xF44, 0xF45, "config/gameplay/books/face");
+		books_face.config_labels  = {msg(0xF4A), msg(0xF4B)};
+		books_face.config_values  = {"serif", "sans"};
+		books_face.config_default = "serif";
+		rows.push_back(std::move(books_face));
+		R books_pages              = row("books_pages", -1, 0xF46, 0xF47, "config/gameplay/books/pages");
+		books_pages.config_labels  = {msg(0xF4C), msg(0xF4D), msg(0xF4E)};
+		books_pages.config_values  = {"auto", "one", "two"};
+		books_pages.config_default = "auto";
+		rows.push_back(std::move(books_pages));
 		break;
 	}
 	default:
@@ -538,7 +559,7 @@ const std::vector<Mui_options_model::Group>& Mui_options_model::tree() {
 		{"startup", 0x104D, "", {"display/skip_intro", "display/skip_first_scene", "display/extended_intro",
 			"display/android_autolaunch"}},
 		{"menus", 0x104E, "", {"ui/menu_style", "ui/menu_scale", "ui/menu_opacity", "ui/conversation_scale",
-			"ui/conversation_text", "ui/quest_journal_show_all", "ui/quest_journal_hints", "display/container_view", "ui/inventory_group_by", "ui/ttf"}},
+			"ui/conversation_text", "ui/quest_journal_show_all", "ui/quest_journal_hints", "display/container_view", "ui/inventory_group_by", "ui/ttf", "ui/books_style", "ui/books_size", "ui/books_face", "ui/books_pages"}},
 		{"worldmap", 0x11E0, "", {"ui/worldmap_enabled", "ui/worldmap_markers"}},
 		{"advanced", 0x104F, "", {}},
 	};

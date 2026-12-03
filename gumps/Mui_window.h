@@ -214,6 +214,10 @@ public:
 		return pressed;
 	}
 
+	// The body area (layer pixels), for a screen that sizes its content to it (the reading window).
+	const TileRect& get_body_rect() const {
+		return body_rect;
+	}
 	const TileRect& get_title_rect() const {
 		return title_rect;
 	}

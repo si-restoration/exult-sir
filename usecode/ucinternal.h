@@ -513,6 +513,8 @@ public:
 	friend class Usecode_script;
 	friend class Inv_test_usecode;    // The inventory self-test calls the party count, remove and add functions.
 	Usecode_internal();
+	// Self-test (gumps/Mui_book.cc): show a book or scroll as the usecode does and delete it. True if it was themed.
+	bool selftest_read_book(Text_gump* b);
 	~Usecode_internal() override;
 	// Read in usecode functions.
 	void read_usecode(std::istream& file, bool patch = false) override;

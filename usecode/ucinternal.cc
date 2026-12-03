@@ -29,6 +29,7 @@
 #include "Face_stats.h"
 #include "Gump.h"
 #include "Gump_manager.h"
+#include "Mui_router.h"
 #include "Notebook_gump.h"
 #include "ShortcutBar_gump.h"
 #include "Text_gump.h"
@@ -586,10 +587,15 @@ Tile_coord Usecode_internal::get_position(Usecode_value& itemval) {
 
 void Usecode_internal::show_pending_text() {
 	if (book) {    // Book mode?
-		int x;
-		int y;
-		while (book->show_next_page() && Get_click(x, y, Mouse::hand, nullptr, false, book, true))
-			;
+		if (book->is_themed_view()) {
+			// The themed reading window: one modal session, over when the reader closes it.
+			Mui::read_book(book);
+		} else {
+			int x;
+			int y;
+			while (book->show_next_page() && Get_click(x, y, Mouse::hand, nullptr, false, book, true))
+				;
+		}
 		gwin->paint();
 	}
 	// Normal conversation:
@@ -1726,6 +1732,21 @@ void Usecode_internal::set_book(
 	}
 	delete book;
 	book = b;
+	// Enhanced and Modern with books/style=themed read a stock book or scroll in the themed window.
+	if (book && book->can_theme() && Mui::books_themed()) {
+		book->set_themed_view(true);
+	}
+}
+
+/*
+ *  Self-test entry: the usecode's book path without a usecode function.
+ */
+bool Usecode_internal::selftest_read_book(Text_gump* b) {
+	set_book(b);
+	const bool themed = book && book->is_themed_view();
+	show_pending_text();
+	set_book(nullptr);
+	return themed;
 }
 
 /*

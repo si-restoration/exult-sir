@@ -1,0 +1,199 @@
+# Readable books (docs/readable_books.md): the themed reading window in Enhanced and Modern, the original
+# gumps in Classic and for Serpentine (rune font) books, the page-shown callback, keyboard paging, re-flow
+# that keeps the reading position, scrolls as one page, the usecode book path (set_book, show_pending_text),
+# and the standard window rules. book-read runs the same path as the book_mode intrinsic.
+# Run with tools/mui/tests/run.sh.
+display 1280 800
+wait 1500
+set-config config/gameplay/menu_opacity 80
+set-config config/gameplay/books/style themed
+set-config config/gameplay/books/text_size normal
+set-config config/gameplay/books/pages auto
+# ===== Enhanced: a long book
+style ultima
+book-callbacks
+book-read book long
+wait 400
+expect-book kind book
+expect-book title Test book
+expect-book spread yes
+expect-book pages-atleast 4
+expect-book page 1
+expect-book at-end no
+expect-book page-has Chapter 1
+expect-book callbacks-atleast 1
+expect-book last-callback-page 0
+expect-book last-callback-has Chapter 1
+expect-standard
+expect-opacity 80
+expect-layer bg frame opaque
+expect-layer fg frame clear
+expect-layer fg mui.close opaque
+expect-focus-walk
+expect-pad-walk
+expect-min-hit-size
+shot ${SHOTS}/book-ultima-spread.png
+# Paging: a spread turns two pages at a time. The page-shown callback fires for each turn.
+key right
+wait 200
+expect-book page 3
+expect-book last-callback-page 2
+key pagedown
+wait 200
+expect-book page 5
+key left
+wait 200
+expect-book page 3
+key pageup
+wait 200
+expect-book page 1
+key end
+wait 200
+expect-book at-end yes
+key home
+wait 200
+expect-book page 1
+# Re-flow keeps the first line shown: go to a later page, make the text larger, the same text is still on a page shown.
+key right
+key right
+wait 200
+expect-book page 5
+expect-book page-has Order
+set-config config/gameplay/books/text_size large
+book-settings
+wait 300
+expect-book spread no
+expect-book pages-atleast 8
+expect-book page-has Order
+set-config config/gameplay/books/text_size small
+book-settings
+wait 300
+expect-book spread yes
+expect-book page-has Order
+set-config config/gameplay/books/text_size normal
+book-settings
+wait 300
+# A window size change flows again, and so does the page choice.
+display 960 600
+wait 600
+expect-standard
+expect-book page-has Order
+display 1280 800
+wait 600
+set-config config/gameplay/books/pages one
+book-settings
+wait 300
+expect-book spread no
+set-config config/gameplay/books/pages two
+book-settings
+wait 300
+expect-book spread yes
+set-config config/gameplay/books/pages auto
+book-settings
+wait 300
+# The title bar drags, and Esc closes: the usecode loop ends after exactly one session.
+drag-title 100 60
+wait 300
+expect-frame-moved 100 60
+key escape
+wait 500
+expect-book sessions 1
+# Next past the last page closes the book, as a click on the last page of the original gump does.
+book-read book short
+wait 400
+expect-book pages 1
+expect-book at-end yes
+key return
+wait 500
+expect-book sessions 2
+# The X closes it too.
+book-read book short
+wait 400
+click mui.close
+wait 500
+expect-book sessions 3
+# ===== A scroll is one continuous page in the scroll view
+book-read scroll long
+wait 400
+expect-book kind scroll
+expect-book pages 1
+expect-book spread no
+expect-book scroll 0
+expect-standard
+shot ${SHOTS}/book-ultima-scroll.png
+key end
+wait 200
+expect-book scroll 1
+key home
+wait 200
+expect-book scroll 0
+key pagedown
+wait 200
+expect-book scroll 1
+key escape
+wait 500
+expect-book sessions 4
+# ===== Markup: line ends, page ends, quotes, tabs and font bytes
+book-read book markup
+wait 400
+expect-book plain-has "traveller"
+expect-book plain-has First line
+key escape
+wait 500
+# ===== No text: nothing opens, the usecode goes on
+book-read book empty
+expect-book sessions 6
+# ===== 200 KB of text
+book-read book huge
+wait 800
+expect-book pages-atleast 100
+key end
+wait 300
+expect-book at-end yes
+key escape
+wait 500
+# ===== Serpentine book (font 8): the original gump and the rune font, not the themed window
+book-read book short 8
+wait 300
+shot ${SHOTS}/book-serpentine-ultima.png
+key escape
+wait 300
+expect-book last-themed no
+# ===== Classic keeps the original gumps
+style classic
+book-read book long
+wait 300
+shot ${SHOTS}/book-classic-ultima-setting.png
+key escape
+wait 300
+expect-book last-themed no
+set-config config/gameplay/books/style classic
+style ultima
+book-read book long
+wait 300
+key escape
+wait 300
+expect-book last-themed no
+# ===== Modern
+set-config config/gameplay/books/style themed
+style modern
+book-read book long
+wait 400
+expect-standard
+expect-focus-walk
+expect-book spread yes
+shot ${SHOTS}/book-modern-spread.png
+key right
+wait 200
+expect-book page 3
+key escape
+wait 500
+book-read scroll long
+wait 400
+expect-book kind scroll
+key escape
+wait 500
+set-config config/gameplay/books/style none
+set-config config/gameplay/menu_opacity none
+style ultima
+quit

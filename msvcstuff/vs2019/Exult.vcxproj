@@ -659,6 +659,8 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClCompile Include="..\..\gumps\Valuables_purse.cc" />
     <ClCompile Include="..\..\gumps\Custom_bar.cc" />
     <ClCompile Include="..\..\gumps\Bar_dock.cc" />
+    <ClCompile Include="..\..\gumps\Mui_book.cc" />
+    <ClCompile Include="..\..\gumps\Mui_book_layout.cc" />
     <ClCompile Include="..\..\gumps\Shortcut_layout.cc" />
     <ClCompile Include="..\..\gumps\Tools_model.cc" />
     <ClCompile Include="..\..\gumps\Quick_slots.cc" />
@@ -979,6 +981,8 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClInclude Include="..\..\gumps\Valuables_purse.h" />
     <ClInclude Include="..\..\gumps\Custom_bar.h" />
     <ClInclude Include="..\..\gumps\Bar_dock.h" />
+    <ClInclude Include="..\..\gumps\Mui_book.h" />
+    <ClInclude Include="..\..\gumps\Mui_book_layout.h" />
     <ClInclude Include="..\..\gumps\Shortcut_layout.h" />
     <ClInclude Include="..\..\gumps\Tools_model.h" />
     <ClInclude Include="..\..\gumps\Quick_slots.h" />

@@ -27,6 +27,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Gamemenu_gump.h"
 #include "Gump_button.h"
 #include "Gump_manager.h"
+#include "Mui_book.h"
 #include "Mui_cheats.h"
 #include "Mui_game_menu.h"
 #include "Mui_journey_log.h"
@@ -34,6 +35,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_quest_journal.h"
 #include "Mui_theme.h"
 #include "Mui_world_map.h"
+#include "Text_gump.h"
 #include "cheat.h"
 #include "exult.h"
 #include "gamewin.h"
@@ -127,6 +129,20 @@ namespace Mui {
 		if (restored) {
 			*restored = log.restored_game();
 		}
+		return true;
+	}
+
+	bool books_themed() {
+		std::string style;
+		config->value("config/gameplay/books/style", style, "classic");
+		return style == "themed" && themed();
+	}
+
+	bool read_book(Text_gump* book) {
+		if (!book || !book->is_themed_view()) {
+			return false;
+		}
+		Mui_book_window::read(book);
 		return true;
 	}
 

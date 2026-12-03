@@ -29,6 +29,10 @@ public:
 	Scroll_gump(int fnt = 4, int gump = -1);
 	// Paint it and its contents.
 	void paint() override;
+
+	bool is_scroll() const override {
+		return true;
+	}
 };
 
 #endif
