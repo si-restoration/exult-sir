@@ -86,6 +86,10 @@ namespace {
 					if (@available(macOS 14.0, iOS 17.0, *)) {
 						sv.novelty = (v.voiceTraits & AVSpeechSynthesisVoiceTraitIsNoveltyVoice) != 0;
 					}
+					// AVSpeechSynthesisVoiceGender (macOS 14): 0 unspecified, 1 male, 2 female.
+					if (@available(macOS 14.0, iOS 17.0, *)) {
+						sv.gender = v.gender == AVSpeechSynthesisVoiceGenderMale ? 1 : v.gender == AVSpeechSynthesisVoiceGenderFemale ? 2 : 0;
+					}
 					out.push_back(std::move(sv));
 				}
 			}

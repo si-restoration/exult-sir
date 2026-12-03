@@ -766,6 +766,9 @@ void Mui_dialogue::say(const std::string& raw, bool large) {
 void Mui_dialogue::add_choice(const std::string& who, const std::string& text) {
 	history.push_back(Entry{who, text, true});
 	dirty = true;
+	if (Tts::get().enabled()) {    // The chosen answer, once, in the Avatar's voice, before the NPC replies.
+		Tts::get().say(text, Speech_kind::avatar);
+	}
 }
 
 void Mui_dialogue::clear_history() {
@@ -784,14 +787,7 @@ int Mui_dialogue::choose() {
 	if (answers.empty()) {
 		return -2;
 	}
-	if (Tts::get().enabled() && Tts::get().speak_choices()) {
-		std::string spoken;
-		for (const auto& a : answers) {
-			spoken += a;
-			spoken += a.empty() || std::strchr(".?!", a.back()) ? " " : ". ";
-		}
-		Tts::get().say(spoken, Speech_kind::choice);
-	}
+	// The list of answers is never read aloud; the one the player picks is (add_choice).
 	return wait_input(Wait::choice);
 }
 

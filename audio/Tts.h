@@ -48,7 +48,8 @@ public:
 	// Read the config: creates the backend when read-aloud is on, drops it
 	// when it is off. Called when a conversation starts.
 	void configure();
-	// Speak a line. A new line replaces the one being said.
+	// Speak a line. A new line replaces the one being said, except that the line after an Avatar's
+	// answer waits until the answer has been said.
 	void say(const std::string& game_text, Speech_kind kind, const std::string& speaker = std::string());
 	// Stop at once (a page was advanced, the window closed, Escape).
 	void stop(const char* reason);
@@ -61,9 +62,6 @@ public:
 	void set_paused(bool paused);
 	bool busy() const;
 
-	bool speak_choices() const {
-		return choices_on_show;
-	}
 
 	// For the Options row.
 	const char*               backend_name() const;
@@ -84,7 +82,15 @@ private:
 	std::unique_ptr<Speech_backend> make_backend(const std::string& which) const;
 	void                            load_pronounce();
 	bool                            on              = false;
-	bool                            choices_on_show = true;
+	bool                            avatar_line_live() const;
+	void                            speak_now(const std::string& game_text, Speech_kind kind, const std::string& speaker);
+	std::string                     avatar_voice_id;      // As set; empty or auto: another voice of the Avatar's gender.
+	std::vector<Speech_voice>       voice_list;
+	bool                            have_held = false;    // A line waits for the Avatar's answer to finish.
+	std::string                     held_text;
+	Speech_kind                     held_kind = Speech_kind::conversation;
+	std::string                     held_speaker;
+	Speech_kind                     last_kind = Speech_kind::conversation;
 	std::atomic<bool>               log_on{false};
 	std::string                     voice_id;       // As set; empty or auto: the best installed.
 	std::string                     voice_used;     // What is passed to the backend.

@@ -165,8 +165,8 @@ config/audio/tts/command|string|||now|A command that speaks: it gets the text on
 config/audio/tts/command_rate|int|22050|8000..96000|now|Sample rate of raw PCM from the command (a WAV says its own).
 config/audio/tts/rate|int|100|50..200|now|Speaking speed in per cent of the voice's own speed.
 config/audio/tts/volume|int|100|0..100|now|Read-aloud volume in per cent, on top of the speech volume.
-config/audio/tts/speak_choices|enum|on_show|on_show,never|now|Read the answers aloud when they are shown (on_show), or only the story text (never).
-config/audio/tts/speaker_names|bool|yes||now|Say the speaker's name before the first line after the speaker changes.
+config/audio/tts/avatar_voice|string|||now|Voice for the answer the player picks (empty or auto: another voice of the Avatar's gender than the narrator).
+config/audio/tts/speaker_names|bool|no||now|Say the speaker's name before the first line after the speaker changes (off: only what the NPC says).
 config/audio/midi/enabled|bool|yes||restart|Play music. Anything other than no counts as on.
 config/audio/midi/driver|enum|default|default,Disabled,FMOpl,MT32Emu,Timidity,FluidSynth,CoreAudio,CoreMidi,Alsa,UnixSeq,Windows|restart|MIDI device for music. default picks the best one this platform has; not every device exists on every platform.
 config/audio/midi/use_oggs|bool|no||restart|Play the digital (OGG) music instead of MIDI where it is installed.

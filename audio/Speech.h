@@ -37,7 +37,8 @@ enum class Speech_kind {
 	choice,
 	book,
 	sign,
-	ui
+	ui,
+	avatar    // The answer the player chose, said in the Avatar's voice.
 };
 
 struct Speech_voice {
@@ -46,12 +47,17 @@ struct Speech_voice {
 	std::string language;           // BCP 47, e.g. en-GB.
 	int         quality = 0;        // 0 standard (compact), 1 enhanced, 2 premium.
 	bool        novelty = false;    // A novelty voice (Bells, Zarvox ...): never picked by itself.
+	int         gender  = 0;        // 0 unknown, 1 male, 2 female.
 };
 
 // The voice to use when none is set: the best quality installed for the
 // language (en, fr, de, es), and among equal quality en-GB, en-AU, en-US
 // (for other languages the language's own country first). -1 if none.
 int         Speech_pick_voice(const std::vector<Speech_voice>& voices, const std::string& language);
+// The Avatar's voice: like Speech_pick_voice, but never avoid_id (the narrator's voice), and a voice of
+// the Avatar's gender first (female or male; a voice of unknown gender ranks between). -1 if none.
+int         Speech_pick_avatar_voice(const std::vector<Speech_voice>& voices, const std::string& language,
+									 const std::string& avoid_id, bool female);
 const char* Speech_quality_name(int quality);
 
 // What a backend gets with a line. Rate and pitch are factors (1 = the
