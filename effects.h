@@ -101,6 +101,7 @@ public:
 	bool has_restored_weather(int num, const Tile_coord& eggloc) const;
 	void end_weather_restore();
 	int  get_weather();                  // Get # of last weather added.
+	bool has_weather_num(int num);       // Is a numbered weather (1, 2, 4, 5, 6) running?
 	bool has_active_sprites() const;     // Any sprite anims playing?
 	void set_sprites_always(bool tf);    // Set/clear 'always' on sprites.
 	void paint();                        // Draw all sprites/proj./weather.

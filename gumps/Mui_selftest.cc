@@ -1945,6 +1945,46 @@ namespace {
 										+ " lit_fog " + std::to_string(sl.get_params().fog);
 				expect(ok, "weather " + rest, got);
 			}
+		} else if (cmd == "expect-weather-set") {
+			// The kinds running, exactly (words: fog rain storm snow cloudy overcast, or none). A fog
+			// counts as soon as it is added, so this can run with the window open (the world held,
+			// so no weather egg in reach changes it).
+			Effects_manager*     eman = gwin->get_effects();
+			Shaded_weather_input in;
+			eman->get_shaded_weather(in);
+			std::set<std::string> want;
+			std::string           word;
+			std::istringstream    words(rest);
+			while (words >> word) {
+				if (word != "none") {
+					want.insert(word);
+				}
+			}
+			std::set<std::string> have;
+			const bool            storm = eman->has_weather_num(2);
+			if (in.fog || eman->has_weather_num(4)) {
+				have.insert("fog");
+			}
+			if (in.rain && !storm) {
+				have.insert("rain");
+			}
+			if (storm) {
+				have.insert("storm");
+			}
+			if (in.snow) {
+				have.insert("snow");
+			}
+			if (eman->has_weather_num(6)) {
+				have.insert("cloudy");
+			}
+			if (eman->has_weather_num(5)) {
+				have.insert("overcast");
+			}
+			std::string got;
+			for (const auto& h : have) {
+				got += h + " ";
+			}
+			expect(have == want, "weather set " + rest, got.empty() ? "none" : got);
 		} else if (cmd == "expect-weather-refused") {
 			// With cheats off, the cheat weather and time do nothing: they return false and change nothing.
 			// (The throwaway config of the run is written, as for any cheat switch.)

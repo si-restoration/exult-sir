@@ -686,6 +686,12 @@ void Mui_cheat_window::build_weather(Mui_box& body) {
 	body.add<Mui_section_header>(Strings::Msg(0x1101));
 	body.add<Help_text>(Strings::Msg(0x1102));
 	body.add<Mui_label>(weather_now_text(), Mui_font_role::heading)->id = "cheats.weather.now";
+	// Keep current weather: a kind then joins what is running (session only, off at start).
+	Mui_box* keep_row = control_row(body, Strings::Msg(0x111B), Strings::Msg(0x111C));
+	auto*    keep     = keep_row->add<Mui_toggle>("cheats.weather.keep", Cheat_weather::keep_current(), [this](bool on) {
+        Cheat_weather::set_keep_current(on);
+    });
+	keep->help        = Strings::Msg(0x111C);
 	// How long it lasts.
 	Mui_box* row = control_row(body, Strings::Msg(0x110B), std::string());
 	auto*    dur = row->add<Mui_segmented>(

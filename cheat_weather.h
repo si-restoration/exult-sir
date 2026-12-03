@@ -40,6 +40,10 @@ namespace Cheat_weather {
 	// Names used in scripts ("clear", "cloudy", "overcast", "fog", "rain", "storm", "snow").
 	const char* key(Kind kind);
 	bool        from_key(const std::string& name, Kind& kind);
+	// Keep current weather (this session only, off at start): starting a kind then adds it
+	// to what is running, so snow, rain or a storm can have fog on top. Off: one kind at a time.
+	void set_keep_current(bool keep);
+	bool keep_current();
 	// Real-time minutes the weather lasts; 0 is until changed.
 	// False (and nothing done) with cheats off.
 	bool start(Kind kind, int real_minutes);
