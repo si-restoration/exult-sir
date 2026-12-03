@@ -29,7 +29,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  *  Create scroll display.
  */
 
-Scroll_gump::Scroll_gump(int fnt, int gump) : Text_gump(gump < 0 ? game->get_shape("gumps/scroll") : gump, fnt) {}
+Scroll_gump::Scroll_gump(int fnt, int gump) : Text_gump(gump < 0 ? game->get_shape("gumps/scroll") : gump, fnt) {
+	custom_art = gump >= 0;
+}
 
 /*
  *  Paint scroll.  Updates curend.

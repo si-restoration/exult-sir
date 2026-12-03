@@ -20,6 +20,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define MUI_ROUTER_H
 
 #include <string>
+class Text_gump;
 
 /*
  *  The only switch between the classic gumps and the themed menus. Each
@@ -45,6 +46,11 @@ namespace Mui {
 	// The Quest Journal. False in the classic style or when no quest file
 	// is loaded (Quest_log::available()), so the caller can say why.
 	bool open_quest_journal();
+	// Books and scrolls: true in Enhanced and Modern with config/gameplay/books/style set to "themed"
+	// (default "classic"). The Classic menu style ignores the option. docs/readable_books.md.
+	bool books_themed();
+	// Read a themed Text_gump in the reading window until it is closed (modal). False if it is not themed.
+	bool read_book(Text_gump* book);
 	// The world map (docs/world_map.md). False when config/video/worldmap/enabled
 	// is off or no game is loaded, so the caller keeps its stock action. Opens
 	// in every menu style; Classic uses the Modern theme, as the game doctor does.

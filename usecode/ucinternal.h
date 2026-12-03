@@ -97,6 +97,11 @@ class Usecode_internal : public Usecode_machine {
 
 	void           append_string(const char* str);    // Append to string.
 	void           show_pending_text();               // Make sure user's seen all text.
+public:
+	// Self-test (gumps/Mui_book.cc): show a book or scroll as the usecode does and delete it. True if it was themed.
+	bool selftest_read_book(Text_gump* b);
+
+private:
 	void           show_book();                       // "Say" book/scroll text.
 	void           say_string();                      // "Say" the string.
 	Usecode_value* stack;                             // Stack.

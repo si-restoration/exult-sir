@@ -283,6 +283,9 @@ int Text_gump::paint_page(const TileRect& box, int start) {
  */
 
 int Text_gump::show_next_page() {
+	if (themed_view) {
+		return 0;    // The themed reading window shows the whole text (Usecode_internal::show_pending_text).
+	}
 	if (curend >= textlen) {
 		return 0;    // That's all, folks.
 	}
@@ -303,4 +306,15 @@ int Text_gump::show_next_page() {
 
 	paint();    // Paint.  This updates curend.
 	return 1;
+}
+
+/*
+ *  The page turn sound of the themed reading window, as show_next_page plays it.
+ */
+void Text_gump::play_page_turn(int dir) {
+	Sfx_ctx turn;
+	turn.event     = Sfx_event::Page_turn;
+	turn.gump_kind = Gump_manager::get_gump_sfx_kind(this);
+	turn.dir       = dir;
+	Audio::get_ptr()->play_mapped_sfx(turn);
 }
