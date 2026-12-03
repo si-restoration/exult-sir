@@ -2077,3 +2077,28 @@
 0x11ED:Below ground: shown at its entrance
 0x11EE:Reveal whole map
 0x11EF:Lift all fog on the world map and show every place and point of interest. Off again, the map is as you explored it; nothing is recorded.
+0xF40:Books and scrolls
+0xF41:Read books and scrolls in a themed window (Enhanced and Modern menus only). Serpentine books keep the original look.
+0xF42:Book text size
+0xF43:Size of the text in the themed book window. Small, Medium and Large; the book flows again at once.
+0xF44:Book text face
+0xF45:The letter style of the themed book window.
+0xF46:Book pages
+0xF47:One page, two pages, or Automatic: two when the window is wide enough.
+0xF48:Original
+0xF49:Themed
+0xF4A:Serif
+0xF4B:Sans
+0xF4C:Automatic
+0xF4D:One page
+0xF4E:Two pages
+0xF50:Previous
+0xF51:Next
+0xF52:Page %1 of %2
+0xF53:Pages %1-%2 of %3
+0xF54:Book
+0xF55:Scroll
+0xF56:Up and Down or the wheel: scroll   Esc: close
+0xF57:Turn back one page.
+0xF58:Turn to the next page.
+0xF59:Left and Right or Page Up and Down: turn pages   Home and End: first and last   Esc: close

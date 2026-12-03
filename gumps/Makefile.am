@@ -183,10 +183,14 @@ libgumps_la_SOURCES = \
 	Quick_slots.cc \
 	Quick_slots.h \
 	Bar_dock.cc \
-	Bar_dock.h
+	Bar_dock.h \
+	Mui_book.cc \
+	Mui_book.h \
+	Mui_book_layout.cc \
+	Mui_book_layout.h
 # Unit test of the run-time TrueType rasteriser (make check).
-check_PROGRAMS = mui_ttf_test valuables_purse_test shortcut_layout_test tools_model_test quick_slots_test bar_dock_test
-TESTS = mui_ttf_test valuables_purse_test shortcut_layout_test tools_model_test quick_slots_test bar_dock_test
+check_PROGRAMS = mui_ttf_test valuables_purse_test shortcut_layout_test tools_model_test quick_slots_test bar_dock_test mui_book_layout_test
+TESTS = mui_ttf_test valuables_purse_test shortcut_layout_test tools_model_test quick_slots_test bar_dock_test mui_book_layout_test
 mui_ttf_test_SOURCES = Mui_ttf_test.cc Mui_ttf.cc Mui_ttf.h
 mui_ttf_test_CPPFLAGS = $(AM_CPPFLAGS) -DMUI_TTF_TEST_DIR=\"$(abs_top_srcdir)/data/fonts\"
 # Unit test of the valuables purse's data file and decision rule (make check).
@@ -200,6 +204,8 @@ quick_slots_test_SOURCES = Quick_slots_test.cc Quick_slots.cc Quick_slots.h
 quick_slots_test_CPPFLAGS = $(AM_CPPFLAGS)
 bar_dock_test_SOURCES = Bar_dock_test.cc Bar_dock.cc Bar_dock.h Shortcut_layout.cc Shortcut_layout.h
 bar_dock_test_CPPFLAGS = $(AM_CPPFLAGS)
+mui_book_layout_test_SOURCES = Mui_book_layout_test.cc Mui_book_layout.cc Mui_book_layout.h Mui_ttf.cc Mui_ttf.h
+mui_book_layout_test_CPPFLAGS = $(AM_CPPFLAGS)
 endif
 
 CLEANFILES = *~

@@ -291,3 +291,7 @@ config/gameplay/quest_journal_hints|bool|no||now|Show Hint 1, Hint 2 and the Sol
 config/video/worldmap/enabled|bool|no||now|The world map: a full-screen map with fog over unexplored land, visited places, quest markers and pins. Off: nothing is recorded or saved.
 config/video/worldmap/quest_markers|bool|yes||now|Show the markers of known quests on the world map.
 config/gameplay/paperdoll/pos_*|string|||now|Where the themed paperdoll sits on one display size (the name ends in the size, for example pos_1280x800), as "x,y" in pixels from the top left. Written when you drag the window; delete it to put the window back in the middle.
+config/gameplay/books/style|enum|classic|classic,themed|now|How books and scrolls open: the original gumps (classic) or the themed reading window. Needs the Enhanced or Modern menu style; the Classic menu style always uses the original gumps. Serpentine books keep the original look.
+config/gameplay/books/text_size|enum|normal|small,normal,large|now|Text size in the themed book window. When unset, the conversation text size is used. Read when a book opens.
+config/gameplay/books/face|enum|serif|serif,sans|now|Letter style of the themed book window. Read when a book opens.
+config/gameplay/books/pages|enum|auto|auto,one,two|now|Pages shown in the themed book window: auto shows two when the window is wide enough. Scrolls are always one page.
