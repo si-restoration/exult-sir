@@ -1,0 +1,113 @@
+# Batch 12 combined check: the themed reading window (readable books) over live windows (the Quest Journal and the
+# Inventory open, pause option off) and opened from a shortcut-bar quick slot (the book's own usecode, so the
+# book_mode path), with the floating bar on screen; the live windows are still there after the book closes.
+# Classic keeps the original gumps. Run with tools/mui/tests/run.sh.
+# mod: uicq
+# timeout: 240
+display 1280 800
+pause-world on
+wait 1500
+inv-gump free-avatar
+set-config config/gameplay/quest_journal_show_all yes
+set-config config/gameplay/menu_opacity 80
+set-config config/gameplay/books/style themed
+set-config config/gameplay/books/text_size normal
+set-config config/gameplay/books/pages auto
+shortbar game si
+shortbar stock on
+set-config config/shortcutbar/si/custom yes
+set-config config/shortcutbar/si/quick yes
+set-config config/shortcutbar/si/place own
+set-config config/shortcutbar/si/edge top
+set-config config/shortcutbar/si/snap yes
+set-config config/shortcutbar/si/mode floating
+style modern
+wait 300
+shortbar clear-all
+pause-gumps off
+shortbar dock top
+# ===== a book over the open Journal (a live window)
+open quests
+wait 300
+expect-live-windows 1
+expect-title Quest Journal
+book-callbacks
+book-read book long
+wait 400
+expect-book kind book
+expect-book spread yes
+expect-book page 1
+expect-standard
+shot ${SHOTS}/after/b12-book-over-journal.png
+key right
+wait 200
+expect-book page 3
+key escape
+wait 500
+expect-book sessions 1
+expect-book last-themed yes
+expect-live-windows 1
+expect-title Quest Journal
+# ===== a scroll over the Journal and the Inventory
+inv-gump open
+wait 300
+book-read scroll long
+wait 400
+expect-book kind scroll
+expect-standard
+shot ${SHOTS}/after/b12-scroll-over-both.png
+key escape
+wait 500
+expect-book sessions 2
+expect-live-windows 1
+inv-gump close
+wait 300
+close
+wait 300
+# ===== from a quick slot of the shortcut bar: the book's own usecode opens the reading window
+inv-new sbbook 642 0 1 npc:0
+shortbar select 0
+shortbar assign 1 item 642 -1
+shortbar expect-slot 1 item 642 count 1 usable yes
+shortbar use-quick 1
+wait 800
+expect-book kind book
+expect-standard
+shot ${SHOTS}/after/b12-book-from-bar.png
+key escape
+wait 500
+expect-window none
+shortbar expect-present yes
+# ===== Enhanced: the same over the Journal
+style ultima
+wait 300
+open quests
+wait 300
+book-read book long
+wait 400
+expect-book spread yes
+expect-standard
+key escape
+wait 500
+expect-book last-themed yes
+expect-title Quest Journal
+close
+wait 300
+# ===== Classic: the original gumps, from the script and from the quick slot
+style classic
+wait 300
+book-read book long
+wait 300
+key escape
+wait 300
+expect-book last-themed no
+shortbar use-quick 1
+wait 800
+expect-window none
+key escape
+wait 300
+set-config config/gameplay/books/style none
+set-config config/gameplay/menu_opacity none
+set-config config/gameplay/quest_journal_show_all none
+style ultima
+quit
