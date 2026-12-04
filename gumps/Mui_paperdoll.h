@@ -16,6 +16,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define MUI_PAPERDOLL_H
 #include "Paperdoll_gump.h"
 
+#include <cmath>
 #include <string>
 #include <vector>
 class Actor;
