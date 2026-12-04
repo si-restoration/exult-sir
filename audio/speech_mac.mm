@@ -22,6 +22,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #	include <algorithm>
 #	include <atomic>
+#	include <chrono>
+#	include <cstdio>
+#	include <cstdlib>
 
 /*
  *  macOS (and iOS, same API): AVSpeechSynthesizer. The line is rendered with
@@ -39,6 +42,20 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  *  Compiled with -fobjc-arc.
  */
 namespace {
+	// EXULT_TTS_TRACE=1: one stderr line per buffer the synthesizer delivers (arrival time since the
+	// line was submitted, frames, rate, channels), for measuring gaps and render latency.
+	bool trace_on() {
+		static const bool on = [] {
+			const char* e = std::getenv("EXULT_TTS_TRACE");
+			return e && *e && *e != '0';
+		}();
+		return on;
+	}
+
+	double trace_ms() {
+		using namespace std::chrono;
+		return duration<double, std::milli>(steady_clock::now().time_since_epoch()).count();
+	}
 	class Avspeech_backend : public Speech_backend {
 	public:
 		Avspeech_backend() {
@@ -71,6 +88,46 @@ namespace {
 			return true;
 		}
 
+		// -initWithSSMLRepresentation: (phonemes), macOS 13 and iOS 16.
+		bool supports_ssml() const override {
+			if (@available(macOS 13.0, iOS 16.0, *)) {
+				return true;
+			}
+			return false;
+		}
+
+		// Measured: the first utterance of a voice takes about 450 ms, the next ones about 55 ms each.
+		bool cheap_restart() const override {
+			return true;
+		}
+
+		// A synthesizer of its own, so the first real line (which stops its synthesizer) does not cut the warm-up short.
+		void warm_up(const std::string& voice) override {
+			dispatch_async(queue, ^{
+			  AVSpeechSynthesizer* warmer = [[AVSpeechSynthesizer alloc] init];
+			  AVSpeechUtterance*   utt    = [AVSpeechUtterance speechUtteranceWithString:@"Ready."];
+			  if (!voice.empty()) {
+				  AVSpeechSynthesisVoice* v =
+						  [AVSpeechSynthesisVoice voiceWithIdentifier:[NSString stringWithUTF8String:voice.c_str()]];
+				  if (v) {
+					  utt.voice = v;
+				  }
+			  }
+			  utt.volume = 0.0f;
+			  warmers.push_back(warmer);
+			  // Rendered to a buffer and thrown away; the end of the render lets the synthesizer go.
+			  [warmer writeUtterance:utt
+					  toBufferCallback:^(AVAudioBuffer* buffer) {
+						if (![buffer isKindOfClass:[AVAudioPCMBuffer class]]
+							|| static_cast<AVAudioPCMBuffer*>(buffer).frameLength != 0) {
+							return;
+						}
+						dispatch_async(queue, ^{
+						  warmers.erase(std::remove(warmers.begin(), warmers.end(), warmer), warmers.end());
+						});
+					  }];
+			});
+		}
 		std::vector<Speech_voice> voices() const override {
 			std::vector<Speech_voice> out;
 			@autoreleasepool {
@@ -99,6 +156,7 @@ namespace {
 		void speak(const std::string& utf8, const Speech_request& req) override {
 			active.store(req.generation);
 			working.store(true);
+			const double t0   = trace_on() ? trace_ms() : 0.0;
 			NSString* text = [[NSString alloc] initWithBytes:utf8.data() length:utf8.size() encoding:NSUTF8StringEncoding];
 			if (!text) {    // Not valid UTF-8 after all.
 				finish(req.generation, Speech_pcm(), false);
@@ -110,6 +168,10 @@ namespace {
 			const float       pitch      = req.pitch;
 			const float       volume     = req.volume;
 			const bool        direct     = req.play_direct;
+			NSString*         ssml       = nil;
+			if (!req.ssml.empty()) {
+				ssml = [[NSString alloc] initWithBytes:req.ssml.data() length:req.ssml.size() encoding:NSUTF8StringEncoding];
+			}
 			dispatch_async(queue, ^{
 			  if (active.load() != generation) {    // Stopped before it started.
 				  return;
@@ -120,7 +182,15 @@ namespace {
 				  synth  = engine;
 			  }
 			  [engine stopSpeakingAtBoundary:AVSpeechBoundaryImmediate];
-			  AVSpeechUtterance* utt      = [AVSpeechUtterance speechUtteranceWithString:text];
+			  AVSpeechUtterance* utt = nil;
+			  if (ssml) {    // Nil when the system does not accept the markup: then the plain text is spoken.
+				  if (@available(macOS 13.0, iOS 16.0, *)) {
+					  utt = [[AVSpeechUtterance alloc] initWithSSMLRepresentation:ssml];
+				  }
+			  }
+			  if (!utt) {
+				  utt = [AVSpeechUtterance speechUtteranceWithString:text];
+			  }
 			  NSString*          voice_id = voice.empty() ? nil : [NSString stringWithUTF8String:voice.c_str()];
 			  if (voice_id) {
 				  AVSpeechSynthesisVoice* v = [AVSpeechSynthesisVoice voiceWithIdentifier:voice_id];
@@ -149,6 +219,13 @@ namespace {
 							return;
 						}
 						AVAudioPCMBuffer* b = static_cast<AVAudioPCMBuffer*>(buffer);
+						if (trace_on()) {
+							std::fprintf(
+									stderr, "TTSTRACE gen=%llu t=%.1f frames=%u rate=%.0f ch=%u total=%zu\n",
+									static_cast<unsigned long long>(generation), trace_ms() - t0,
+									static_cast<unsigned>(b.frameLength), b.format.sampleRate,
+									static_cast<unsigned>(b.format.channelCount), pcm->samples.size());
+						}
 						if (b.frameLength == 0) {    // The end of the line.
 							if (!*ended) {
 								*ended = true;
@@ -248,6 +325,7 @@ namespace {
 
 		dispatch_queue_t      queue = nullptr;
 		AVSpeechSynthesizer*  synth = nil;    // Only touched on the queue.
+		std::vector<AVSpeechSynthesizer*> warmers;        // Warming up, until their render ends. Only touched on the queue.
 		std::atomic<uint64_t> active{0};
 		std::atomic<bool>     working{false};
 	};

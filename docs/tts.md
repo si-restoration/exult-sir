@@ -23,6 +23,9 @@ Options, Audio page: **Read aloud** (Off or On) and **Narrator voice**. The voic
 | `volume` | 0 to 100 | `100` | Per cent, on top of the speech volume. |
 | `avatar_voice` | a voice id, or empty | empty (auto) | The voice for the answer the player picks. Auto: the best other voice of the Avatar's gender (the narrator's voice is avoided); with one voice installed, the same voice at a lower or higher pitch. |
 | `speaker_names` | `yes`, `no` | `no` | Name the speaker on the first line after the speaker changes. Off by default: only what the NPC says is read. |
+| `pacing` | `smooth`, `off` | `smooth` | Render a line a sentence at a time and set its pauses (see Pacing). `off`: as the voice makes it. |
+| `pause_sentence` | 0 to 2000 | `280` | Milliseconds between two sentences (pacing `smooth`). |
+| `pause_clause` | 0 to 1000 | `110` | Milliseconds a pause at a comma, colon or semicolon is cut to (pacing `smooth`). |
 
 ## Choosing the voice
 
@@ -51,31 +54,40 @@ A new line or a stop drops the result of a command that is still running; the pr
 ## What is spoken
 
 - Each page of an NPC's text, once, when it is shown, in the narrator voice. No speaker name is read (`speaker_names` can turn it back on).
-- The answer the player picks, once, in the Avatar's own voice, before the NPC replies. The NPC's next page waits until the answer has been said.
+- The answer the player picks, once, in the Avatar's own voice, before the NPC replies. The NPC's next page is rendered at once and starts after the answer has been said.
 - Never: the speaker's name (by default), the list of answers while it is on screen, menus, help lines, the history.
 
 The text is cleaned first (`Speech_text::clean`):
 
 - The click marker `*` and carriage returns are dropped. `^x` is a capital. `@` is a quote. Runs of white space collapse.
-- A line break or `~` page break after unfinished text, and an ellipsis (`...` or `…`), become a sentence pause (a full stop), so the voice breathes where the writer did. Old forms (thee, thou, 'tis) are left alone.
+- A line break or `~` page break after unfinished text, and an ellipsis (`...` or `…`), become a sentence pause (a full stop), so the voice breathes where the writer did. Old forms (thee, thou, 'tis) are left as written and the pronunciation list (below) says how they sound.
 - Control characters are dropped. Bytes of the game fonts are mapped to UTF-8 with the font map.
 - Serpentine runes, and anything set in a rune font, are dropped, so unread script is never spoken.
 - The placeholder `<Avatar>` is replaced with the Avatar's name.
 - A page with nothing speakable is silent and stops the line before it.
 
-## Spoken forms of names
-
-Voices often get names wrong. A mod (or a player) can put `tts_pronounce.txt` in the patch folder (`<PATCH>`), with one word and its spoken form per line:
-
+## Spoken forms of names and old words
+Voices get names and old English wrong ("dost" for "dust", "Iolo" for "eye-OH-low"). Before a line is spoken, each word is looked up in a pronunciation list:
+- **The Edition's list**, `data/tts_pronounce.txt` (bundled in `exult.flx`, 440 or so entries): the Serpent Isle and Ultima names (the companions, the NPCs, places, peoples and things), the spell words (Por, Kal, Vas ...), archaic forms (thee, thou, thy, dost, doth, hast, canst, mayest, knowest, 'tis, o'er, ne'er ...), dialect spellings (somethin, goin, cap'n) and sounds (hmmm, hrmph).
+- **A mod's or player's list**, `<PATCH>/tts_pronounce.txt`, read after the bundled one. A line for a word replaces the bundled line, so a mod can correct or add words.
+One entry per line, `#` starts a comment:
 ```
-# Spoken forms for read-aloud. Whole words, any case.
-Iolo = Eye-oh-low
-Shamino = Sha-mee-no
-Dupre = Doo-pray
+# word = respelling
+dost = dust
+# word = ipa:phonemes | respelling
+iolo = ipa:aɪˈoʊloʊ | eyeoloh
+# an abbreviation takes its full stop
+dr. = Doctor
 ```
-
-Each entry is one word; `Iolo's` becomes `Eye-oh-low's`. The speaker's name is replaced too. Missing file: no change. The file is read when a conversation starts.
-
+The macOS voice takes IPA through SSML (`<phoneme alphabet="ipa">`, measured: the voice honours it and the audio changes with the phonemes). Other voices (Windows, speech-dispatcher, a command) say the respelling, so every entry has one. Matching is on whole words, any case. A word is letters, digits and inner apostrophes (`thou'rt`); a leading apostrophe belongs to the word when the entry has one (`'tis`); a possessive `'s` after a word with an entry is kept (`Iolo's`). The speaker's name goes through the list too. Both files are read when a conversation starts.
+To hear the list: `tools/tts/speak-test.sh` (macOS) speaks the words in `tools/tts/test-words.txt`, or the words you give it, or `--guess` (entries marked `(guess)` in the list: worked out from the spelling, not heard), `--all`, `--compare` (the voice's own reading first). `--no-play DIR` only renders WAV files.
+## Pacing
+A voice pauses as long at a comma as at a full stop. Measured with the macOS Premium en-GB voice (Jamie): 390 ms at a comma, colon or semicolon, 260 ms at a stop. A long NPC line has many commas, so it comes out in short pieces, which sounds like a stutter. With `pacing` = `smooth` (the default) the line is paced like this:
+- A backend that restarts cheaply (macOS, the test voice) renders the line **a sentence at a time**. The sentence ends are found in the text; a title ("Mr.") or a number ("3.5") does not end one.
+- The silence at the start and end of each sentence is dropped; a silence inside a sentence (at a comma) of 160 ms or more is cut to `pause_clause` (110 ms); the sentences are joined with `pause_sentence` (280 ms) of silence. The result is one buffer, so the mixer plays it with no gap of its own.
+- Rendering costs about 55 ms a sentence once the voice is loaded. The first line of a voice takes about 450 ms more, so the voice is loaded (`warm_up`, nothing audible) when read-aloud is switched on.
+- `pacing` = `off` leaves the line as the voice makes it (the earlier behaviour). Backends that play on their own (speech-dispatcher) or that start a program for each piece (a command) are not split.
+- The Avatar's answer and the NPC's reply: the reply is rendered while the answer is playing and starts as soon as the answer ends, after a short pause, instead of waiting for the answer to finish before it is rendered.
 ## Stopping
 
 Speech stops at once when the page is advanced (click, key), an answer is chosen, Escape is pressed, or the conversation window closes. A new page replaces the line being spoken. It never blocks the game loop. A backend works on its own thread (or the platform's), and hands the rendered audio over. The game loop plays it on the main thread while the conversation waits for input. Every line has a generation number, so audio for a line that was stopped is dropped.
@@ -95,7 +107,7 @@ The macOS voice needs the main run loop to turn to deliver its audio. The conver
 
 ## For testers
 
-Diagnostics, for tests and bug reports only: `EXULT_TTS_LOG=1` prints one line per event (`configure`, `voice auto`, `pronounce`, `say`, `start`, `stop`, `drop`). `EXULT_TTS_DUMP=<folder>` keeps each rendered line as a WAV file there. The Windows backend and the speech-dispatcher backend are only compiled in CI. They need a person on that system: turn read-aloud on, talk to an NPC, and check three things: the voice speaks, it stops when the page is advanced, and it follows the speech volume (Windows) or the system volume (Linux).
+Diagnostics, for tests and bug reports only: `EXULT_TTS_LOG=1` prints one line per event (`configure`, `voice auto`, `pronounce`, `say`, `sentence`, `start`, `stop`, `drop`), each ending in `t=<ms>` so the gaps can be measured. `EXULT_TTS_TRACE=1` (macOS) prints one line per buffer the system voice delivers. `EXULT_TTS_DUMP=<folder>` keeps each rendered line as a WAV file there. The Windows backend and the speech-dispatcher backend are only compiled in CI. They need a person on that system: turn read-aloud on, talk to an NPC, and check three things: the voice speaks, it stops when the page is advanced, and it follows the speech volume (Windows) or the system volume (Linux).
 
 ## Files
 

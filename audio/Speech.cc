@@ -17,6 +17,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <algorithm>
 #include <cctype>
 #include <cstring>
+#include <iterator>
 
 Speech_backend::~Speech_backend() = default;
 
@@ -259,7 +260,7 @@ std::string Speech_text::clean(const std::string& game_text, const Options& opt)
 	if (!has_speakable(out)) {
 		return std::string();
 	}
-	return opt.pronounce ? opt.pronounce->apply(out) : out;
+	return opt.pronounce ? opt.pronounce->apply(out, opt.mark_phonemes) : out;
 }
 
 /*
@@ -288,6 +289,7 @@ namespace {
 }    // namespace
 
 size_t Speech_text::Pronounce::parse(const std::string& file_text) {
+	size_t count = 0;
 	size_t start = 0;
 	while (start < file_text.size()) {
 		size_t end = file_text.find('\n', start);
@@ -310,42 +312,418 @@ size_t Speech_text::Pronounce::parse(const std::string& file_text) {
 			continue;
 		}
 		bool one_word = true;
-		for (const char c : word) {
-			one_word = one_word && word_byte(static_cast<unsigned char>(c));
+		for (size_t k = 0; k < word.size(); k++) {
+			const auto c = static_cast<unsigned char>(word[k]);
+			one_word     = one_word && (word_byte(c) || c == '\'' || (c == '.' && k + 1 == word.size() && k > 0));
 		}
-		if (one_word) {
-			words.emplace_back(word, spoken);
+		if (!one_word) {
+			continue;
 		}
+		Entry e;
+		if (spoken.compare(0, 4, "ipa:") == 0) {
+			const size_t bar = spoken.find('|');
+			e.ipa            = trim(spoken.substr(4, bar == std::string::npos ? std::string::npos : bar - 4));
+			e.respelling     = bar == std::string::npos ? std::string() : trim(spoken.substr(bar + 1));
+			if (e.ipa.empty() && e.respelling.empty()) {
+				continue;
+			}
+			if (e.respelling.empty()) {
+				e.respelling = word;    // The word as written, when the voice cannot take IPA.
+			}
+		} else {
+			e.respelling = spoken;
+		}
+		words[word] = std::move(e);
+		count++;
 	}
-	return words.size();
+	return count;
 }
 
-std::string Speech_text::Pronounce::apply(const std::string& text) const {
+const Speech_text::Pronounce::Entry* Speech_text::Pronounce::find(const std::string& lower_word) const {
+	const auto it = words.find(lower_word);
+	return it == words.end() ? nullptr : &it->second;
+}
+
+std::string Speech_text::Pronounce::apply(const std::string& text, bool mark_phonemes) const {
 	if (words.empty()) {
 		return text;
 	}
+	auto is_word = [&](size_t at) {
+		return at < text.size() && word_byte(static_cast<unsigned char>(text[at]));
+	};
 	std::string out;
 	out.reserve(text.size());
 	for (size_t i = 0; i < text.size();) {
-		if (!word_byte(static_cast<unsigned char>(text[i]))) {
+		// A word: letters and digits, with apostrophes between them; a leading apostrophe belongs to it
+		// when it is not closing a quote.
+		const bool lead_apostrophe = text[i] == '\'' && is_word(i + 1) && (i == 0 || !is_word(i - 1));
+		if (!is_word(i) && !lead_apostrophe) {
 			out += text[i++];
 			continue;
 		}
-		size_t j = i;
-		while (j < text.size() && word_byte(static_cast<unsigned char>(text[j]))) {
+		size_t j = lead_apostrophe ? i + 1 : i;
+		while (j < text.size() && (is_word(j) || (text[j] == '\'' && is_word(j + 1)))) {
 			j++;
 		}
-		const std::string word = text.substr(i, j - i);
-		const std::string key  = lower_ascii(word);
-		const auto        it   = std::find_if(words.cbegin(), words.cend(), [&](const auto& w) {
-            return w.first == key;
-        });
-		out += it != words.cend() ? it->second : word;
-		i = j;
+		const std::string key = lower_ascii(text.substr(i, j - i));
+		std::string       head;    // An apostrophe in front that is not part of the entry.
+		std::string       tail;    // A possessive 's after the entry.
+		size_t            end   = j;
+		const Entry*      entry = nullptr;
+		auto              look  = [&](const std::string& k) -> const Entry* {
+            // An abbreviation entry ("dr.") takes the full stop that follows the word.
+            if (end < text.size() && text[end] == '.') {
+                if (const Entry* e = find(k + ".")) {
+                    end++;
+                    return e;
+                }
+            }
+            return find(k);
+		};
+		auto possessive = [&](const std::string& k) {
+			return k.size() > 2 && k.compare(k.size() - 2, 2, "'s") == 0;
+		};
+		entry = look(key);
+		if (!entry && possessive(key)) {
+			if ((entry = look(key.substr(0, key.size() - 2))) != nullptr) {
+				tail = "'s";
+			}
+		}
+		if (!entry && lead_apostrophe) {
+			const std::string bare = key.substr(1);
+			if ((entry = look(bare)) != nullptr) {
+				head = "'";
+			} else if (possessive(bare) && (entry = look(bare.substr(0, bare.size() - 2))) != nullptr) {
+				head = "'";
+				tail = "'s";
+			}
+		}
+		if (!entry) {
+			out.append(text, i, j - i);
+			i = j;
+			continue;
+		}
+		out += head;
+		if (mark_phonemes && !entry->ipa.empty() && tail.empty()) {
+			out += '\x01';
+			out += entry->ipa;
+			out += '\x02';
+			out += entry->respelling;
+			out += '\x03';
+		} else {
+			out += entry->respelling + tail;
+		}
+		i = end;
 	}
 	return out;
 }
 
+/*
+ *  Phoneme marks, SSML and sentences.
+ */
+std::string Speech_text::plain(const std::string& marked) {
+	std::string out;
+	out.reserve(marked.size());
+	bool in_ipa = false;
+	for (const char c : marked) {
+		if (c == '\x01') {
+			in_ipa = true;
+		} else if (c == '\x02') {
+			in_ipa = false;
+		} else if (c != '\x03' && !in_ipa) {
+			out += c;
+		}
+	}
+	return out;
+}
+
+bool Speech_text::has_phonemes(const std::string& marked) {
+	return marked.find('\x01') != std::string::npos;
+}
+
+namespace {
+	void xml_escape_into(std::string& out, const char c) {
+		switch (c) {
+		case '&':
+			out += "&amp;";
+			break;
+		case '<':
+			out += "&lt;";
+			break;
+		case '>':
+			out += "&gt;";
+			break;
+		case '"':
+			out += "&quot;";
+			break;
+		case '\'':
+			out += "&apos;";
+			break;
+		default:
+			out += c;
+		}
+	}
+}    // namespace
+
+std::string Speech_text::ssml(const std::string& marked, const std::string& language) {
+	std::string out = "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\"";
+	if (!language.empty()) {
+		out += " xml:lang=\"";
+		for (const char c : language) {
+			xml_escape_into(out, c);
+		}
+		out += '"';
+	}
+	out += '>';
+	bool in_ipa = false;
+	for (const char c : marked) {
+		if (c == '\x01') {
+			out += "<phoneme alphabet=\"ipa\" ph=\"";
+			in_ipa = true;
+		} else if (c == '\x02') {
+			out += "\">";
+			in_ipa = false;
+		} else if (c == '\x03') {
+			out += "</phoneme>";
+		} else {
+			(void)in_ipa;
+			xml_escape_into(out, c);
+		}
+	}
+	out += "</speak>";
+	return out;
+}
+
+std::vector<std::string> Speech_text::split_sentences(const std::string& marked) {
+	std::vector<std::string> parts;
+	size_t                   begin  = 0;
+	bool                     in_ipa = false;
+	for (size_t i = 0; i < marked.size(); i++) {
+		const char c = marked[i];
+		if (c == '\x01') {
+			in_ipa = true;
+		} else if (c == '\x02') {
+			in_ipa = false;
+		}
+		if (in_ipa || (c != '.' && c != '!' && c != '?')) {
+			continue;
+		}
+		size_t end = i + 1;
+		while (end < marked.size() && (marked[end] == '.' || marked[end] == '!' || marked[end] == '?')) {
+			end++;
+		}
+		if (c == '.' && end == i + 1) {    // A title or abbreviation ("Mr.") does not end a sentence.
+			size_t w = i;
+			while (w > begin && std::isalpha(static_cast<unsigned char>(marked[w - 1]))) {
+				w--;
+			}
+			const std::string        word            = lower_ascii(marked.substr(w, i - w));
+			static const char* const abbreviations[] = {"mr", "mrs", "ms", "dr", "st", "sr", "jr", "lt", "vs", "etc"};
+			if (std::any_of(std::begin(abbreviations), std::end(abbreviations), [&](const char* a) {
+					return word == a;
+				})) {
+				continue;
+			}
+		}
+		while (end < marked.size() && (marked[end] == '"' || marked[end] == '\'' || marked[end] == ')')) {
+			end++;
+		}
+		size_t after = end;
+		while (after < marked.size() && marked[after] == ' ') {
+			after++;
+		}
+		const bool at_end = after >= marked.size();
+		if (!at_end && (after == end || std::islower(static_cast<unsigned char>(marked[after])))) {
+			i = end - 1;
+			continue;    // Not followed by a space, or by a lower case letter: the sentence goes on.
+		}
+		parts.push_back(marked.substr(begin, end - begin));
+		begin = after;
+		i     = after > 0 ? after - 1 : 0;
+	}
+	if (begin < marked.size()) {
+		parts.push_back(marked.substr(begin));
+	}
+	// A piece with nothing to say (a lone quote mark) belongs to the one before it.
+	std::vector<std::string> out;
+	for (auto& part : parts) {
+		if (!out.empty() && !has_speakable(plain(part))) {
+			out.back() += ' ' + part;
+		} else {
+			out.push_back(std::move(part));
+		}
+	}
+	return out;
+}
+
+/*
+ *  Pacing.
+ */
+namespace {
+	constexpr int silent_level = 100;    // |sample| below this is silence (the voices write exact zeros).
+
+	bool frame_silent(const Speech_pcm& pcm, size_t frame) {
+		for (int c = 0; c < pcm.channels; c++) {
+			const int v = pcm.samples[frame * size_t(pcm.channels) + size_t(c)];
+			if (v >= silent_level || v <= -silent_level) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	size_t ms_to_frames(const Speech_pcm& pcm, int ms) {
+		return size_t(std::max(ms, 0)) * size_t(std::max(pcm.rate, 1)) / 1000;
+	}
+}    // namespace
+
+Speech_pcm Speech_shape_sentence(const Speech_pcm& pcm, const Speech_pacing& pacing) {
+	Speech_pcm out;
+	out.rate            = pcm.rate;
+	out.channels        = pcm.channels;
+	const size_t frames = pcm.frames();
+	size_t       first  = 0;
+	while (first < frames && frame_silent(pcm, first)) {
+		first++;
+	}
+	if (first == frames) {
+		return out;    // Nothing but silence.
+	}
+	size_t last = frames;    // One past the last sound.
+	while (last > first && frame_silent(pcm, last - 1)) {
+		last--;
+	}
+	const size_t min_run  = ms_to_frames(pcm, pacing.clause_min_ms);
+	const size_t keep_run = ms_to_frames(pcm, pacing.clause_pause_ms);
+	const size_t ch       = size_t(pcm.channels);
+	out.samples.reserve((last - first) * ch);
+	size_t f = first;
+	while (f < last) {
+		if (!frame_silent(pcm, f)) {
+			out.samples.insert(out.samples.end(), pcm.samples.begin() + long(f * ch), pcm.samples.begin() + long((f + 1) * ch));
+			f++;
+			continue;
+		}
+		size_t run_end = f;
+		while (run_end < last && frame_silent(pcm, run_end)) {
+			run_end++;
+		}
+		const size_t run  = run_end - f;
+		const size_t keep = run >= min_run ? std::min(run, keep_run) : run;
+		out.samples.insert(out.samples.end(), keep * ch, int16_t(0));
+		f = run_end;
+	}
+	return out;
+}
+
+void Speech_append_silence(Speech_pcm& line, int ms) {
+	if (line.samples.empty()) {
+		return;
+	}
+	line.samples.insert(line.samples.end(), ms_to_frames(line, ms) * size_t(line.channels), int16_t(0));
+}
+
+void Speech_append_sentence(Speech_pcm& line, const Speech_pcm& sentence, const Speech_pacing& pacing) {
+	if (sentence.samples.empty()) {
+		return;
+	}
+	if (line.samples.empty()) {
+		line = sentence;
+		return;
+	}
+	if (line.rate != sentence.rate || line.channels != sentence.channels) {
+		return;    // A voice that changes format in the middle of a line: keep what we have.
+	}
+	Speech_append_silence(line, pacing.sentence_pause_ms);
+	line.samples.insert(line.samples.end(), sentence.samples.begin(), sentence.samples.end());
+}
+
+void Speech_renderer::start(
+		Speech_backend& backend, const std::string& marked_text, const Speech_request& request, const Speech_pacing& pacing,
+		const std::string& language) {
+	const std::lock_guard<std::recursive_mutex> lock(mutex);
+	req     = request;
+	pace    = pacing;
+	lang    = language;
+	ssml_ok = backend.supports_ssml();
+	line    = Speech_pcm();
+	any     = false;
+	next    = 0;
+	sentences.clear();
+	shaped = pacing.smooth && backend.cheap_restart();
+	if (shaped) {
+		sentences = Speech_text::split_sentences(marked_text);
+	}
+	if (sentences.empty()) {
+		sentences.push_back(marked_text);
+	}
+	running = true;
+	ask(backend);
+}
+
+void Speech_renderer::ask(Speech_backend& backend) {
+	const std::string& piece = sentences[next++];
+	Speech_request     r     = req;
+	r.ssml.clear();
+	if (ssml_ok && Speech_text::has_phonemes(piece)) {
+		r.ssml = Speech_text::ssml(piece, lang);
+	}
+	backend.speak(Speech_text::plain(piece), r);
+}
+
+bool Speech_renderer::on_done(uint64_t generation, const Speech_pcm& pcm, bool ok, Speech_backend& backend, Speech_pcm& out) {
+	const std::lock_guard<std::recursive_mutex> lock(mutex);
+	if (!running || generation != req.generation) {
+		return false;
+	}
+	if (ok && !pcm.samples.empty()) {
+		any = true;
+		if (shaped) {
+			Speech_append_sentence(line, Speech_shape_sentence(pcm, pace), pace);
+		} else {
+			line = pcm;    // A whole line is left as the voice made it.
+		}
+	}
+	if (next < sentences.size()) {
+		ask(backend);
+		return false;
+	}
+	running = false;
+	out     = any ? std::move(line) : Speech_pcm();
+	line    = Speech_pcm();
+	return true;
+}
+
+void Speech_renderer::cancel() {
+	const std::lock_guard<std::recursive_mutex> lock(mutex);
+	running = false;
+}
+
+bool Speech_renderer::active() const {
+	const std::lock_guard<std::recursive_mutex> lock(mutex);
+	return running;
+}
+
+Speech_voice_choice Speech_voice_for(
+		Speech_kind kind, const std::vector<Speech_voice>& voices, const std::string& language, const std::string& voice_used,
+		const std::string& avatar_voice_id, bool avatar_female) {
+	Speech_voice_choice c;
+	c.voice_id = voice_used;
+	if (kind != Speech_kind::avatar) {
+		return c;
+	}
+	if (!avatar_voice_id.empty() && avatar_voice_id != "auto") {
+		c.voice_id = avatar_voice_id;
+		return c;
+	}
+	const int pick = Speech_pick_avatar_voice(voices, language, voice_used, avatar_female);
+	if (pick >= 0) {
+		c.voice_id = voices[size_t(pick)].id;
+	} else {
+		c.pitch = avatar_female ? 1.2f : 0.85f;    // Only one voice installed: tell the two apart by pitch.
+	}
+	return c;
+}
 /*
  *  Voice choice.
  */
@@ -393,8 +771,9 @@ int Speech_pick_avatar_voice(
 }
 
 std::string Speech_text::clean_name(const std::string& label, const Options& opt) {
-	Options o   = opt;
-	o.max_bytes = 256;
+	Options o       = opt;
+	o.max_bytes     = 256;
+	o.mark_phonemes = false;
 	return clean(label, o);
 }
 

@@ -82,6 +82,8 @@ private:
 	void                            load_pronounce();
 	bool                            on = false;
 	bool                            avatar_line_live() const;
+	bool                            avatar_playing() const;
+	bool                            avatar_is_female() const;
 	void                            speak_now(const std::string& game_text, Speech_kind kind, const std::string& speaker);
 	std::string                     avatar_voice_id;    // As set; empty or auto: another voice of the Avatar's gender.
 	std::vector<Speech_voice>       voice_list;
@@ -104,6 +106,10 @@ private:
 	unsigned                        dump_count = 0;
 	std::unique_ptr<Speech_backend> backend;
 	Speech_queue                    queue;
+	Speech_renderer                 renderer;    // Renders a line sentence by sentence.
+	Speech_pacing                   pacing;
+	bool                            warmed    = false;
+	Speech_kind                     play_kind = Speech_kind::conversation;
 	mutable std::mutex              play_mutex;    // play_id, play_gen and the mixer start/stop.
 	// What the backend's thread rendered, waiting for the main thread to play it
 	// (the mixer's sample reference counts are not safe to touch from two threads).

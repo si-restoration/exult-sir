@@ -18,12 +18,16 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "AudioMixer.h"
 #include "Configuration.h"
 #include "actors.h"
+#include "databuf.h"
+#include "exult_flx.h"
+#include "fnames.h"
 #include "font_map.h"
 #include "game.h"
 #include "gamewin.h"
 #include "utils.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -42,9 +46,13 @@ Tts::~Tts() {
 	}
 }
 
+// A line of the diagnostic log (EXULT_TTS_LOG=1), ending in t=<ms since the first line>, so the gaps between
+// the lines of one speech can be measured.
 void Tts::log(const std::string& line) const {
 	if (log_on.load()) {
-		std::cout << "TTS " << line << '\n' << std::flush;
+		static const auto begin = std::chrono::steady_clock::now();
+		const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - begin).count();
+		std::cout << "TTS " << line << " t=" << ms << '\n' << std::flush;
 	}
 }
 
@@ -78,6 +86,7 @@ void Tts::configure() {
 		}
 		on = false;
 		backend.reset();
+		warmed = false;
 		return;
 	}
 	std::string which;
@@ -90,6 +99,13 @@ void Tts::configure() {
 	config->value("config/audio/tts/volume", volume, 100);
 	config->value("config/audio/tts/avatar_voice", avatar_v, "");
 	config->value("config/audio/tts/speaker_names", names, "no");
+	std::string pace_mode;
+	config->value("config/audio/tts/pacing", pace_mode, "smooth");
+	config->value("config/audio/tts/pause_sentence", pacing.sentence_pause_ms, 280);
+	config->value("config/audio/tts/pause_clause", pacing.clause_pause_ms, 110);
+	pacing.smooth            = pace_mode != "off";
+	pacing.sentence_pause_ms = std::clamp(pacing.sentence_pause_ms, 0, 2000);
+	pacing.clause_pause_ms   = std::clamp(pacing.clause_pause_ms, 0, 1000);
 	config->value("config/audio/tts/command", command, "");
 	config->value("config/audio/tts/command_rate", command_rate, 22050);
 	command_rate    = std::clamp(command_rate, 8000, 96000);
@@ -107,6 +123,7 @@ void Tts::configure() {
 		backend->set_done(nullptr);
 		backend->stop();
 		backend.reset();
+		warmed = false;
 	}
 	backend_key = key;
 	if (!backend) {
@@ -137,6 +154,16 @@ void Tts::configure() {
 	}
 	if (on) {
 		load_pronounce();
+		if (!warmed && backend) {    // The first line of a voice is slow to start; make that happen now.
+			backend->warm_up(voice_used);
+			const std::string avatar_v
+					= Speech_voice_for(Speech_kind::avatar, voice_list, language, voice_used, avatar_voice_id, avatar_is_female())
+							  .voice_id;
+			if (avatar_v != voice_used) {    // The Avatar's voice loads on first use too.
+				backend->warm_up(avatar_v);
+			}
+			warmed = true;
+		}
 	}
 	log(std::string("configure on=") + (on ? "yes" : "no") + " backend=" + (backend ? backend->name() : "none") + " voice=\""
 		+ voice_id + "\" rate=" + std::to_string(rate_pct) + " volume=" + std::to_string(volume));
@@ -152,9 +179,28 @@ void Tts::set_backend_for_test(std::unique_ptr<Speech_backend> b) {
 	on = backend != nullptr;
 }
 
-// The Avatar's answer is still being rendered or played.
+// The Avatar's answer is being rendered, or rendered and not yet started. (Once it plays, the next line
+// is rendered at once and waits for it.)
 bool Tts::avatar_line_live() const {
-	return last_kind == Speech_kind::avatar && queue.active() && (ready.load() || busy());
+	return last_kind == Speech_kind::avatar && queue.active()
+		   && (ready.load() || renderer.active() || (backend && backend->busy()));
+}
+
+// The Avatar's sex, for the choice of voice for the answer.
+bool Tts::avatar_is_female() const {
+	if (Game_window* gw = Game_window::get_instance()) {
+		if (Main_actor* avatar = gw->get_main_actor()) {
+			return avatar->get_type_flag(Actor::tf_sex);
+		}
+	}
+	return false;
+}
+
+// The Avatar's answer is playing in the mixer.
+bool Tts::avatar_playing() const {
+	const std::lock_guard<std::mutex> lock(play_mutex);
+	Pentagram::AudioMixer*            mixer = Pentagram::AudioMixer::get_instance();
+	return play_id >= 0 && play_kind == Speech_kind::avatar && mixer && mixer->isPlaying(play_id);
 }
 
 void Tts::say(const std::string& game_text, Speech_kind kind, const std::string& speaker) {
@@ -180,7 +226,8 @@ void Tts::speak_now(const std::string& game_text, Speech_kind kind, const std::s
 			opt.avatar_name = avatar->get_npc_name();
 		}
 	}
-	opt.pronounce    = &pronounce;
+	opt.pronounce     = &pronounce;
+	opt.mark_phonemes = backend && backend->supports_ssml();
 	opt.byte_to_utf8 = [](unsigned char c) {
 		char out[FONT_MAP_MAX_UTF8_BYTES + 1];
 		translate_font_hex_to_utf8(c, out);
@@ -198,31 +245,24 @@ void Tts::speak_now(const std::string& game_text, Speech_kind kind, const std::s
 		stop("nothing-to-say");
 		return;
 	}
-	// The line before it is stale now; cut it off.
-	stop_playing("new-line", line.generation);
+	// The line before it is stale now; cut it off. The Avatar's answer, once it plays, is let finish: this
+	// line is rendered while it plays and starts after it (start_playback).
+	if (!(kind != Speech_kind::avatar && avatar_playing())) {
+		stop_playing("new-line", line.generation);
+	} else {
+		const std::lock_guard<std::mutex> lock(play_mutex);
+		ready.store(false);
+		ready_pcm = Speech_pcm();
+	}
+	renderer.cancel();
 	if (backend) {
 		backend->stop();
 	}
 	Speech_request req;
-	req.voice_id = voice_used;
-	if (kind == Speech_kind::avatar) {
-		bool female = false;
-		if (Game_window* gw = Game_window::get_instance()) {
-			if (Main_actor* avatar = gw->get_main_actor()) {
-				female = avatar->get_type_flag(Actor::tf_sex);
-			}
-		}
-		if (!avatar_voice_id.empty() && avatar_voice_id != "auto") {
-			req.voice_id = avatar_voice_id;
-		} else {
-			const int pick = Speech_pick_avatar_voice(voice_list, language, voice_used, female);
-			if (pick >= 0) {
-				req.voice_id = voice_list[size_t(pick)].id;
-			} else {
-				req.pitch = female ? 1.2f : 0.85f;    // Only one voice installed: tell the two apart by pitch.
-			}
-		}
-	}
+	const bool                female = kind == Speech_kind::avatar && avatar_is_female();
+	const Speech_voice_choice pick   = Speech_voice_for(kind, voice_list, language, voice_used, avatar_voice_id, female);
+	req.voice_id                     = pick.voice_id;
+	req.pitch                        = pick.pitch;
 	last_kind       = kind;
 	req.language    = language;
 	req.rate        = rate;
@@ -230,10 +270,14 @@ void Tts::speak_now(const std::string& game_text, Speech_kind kind, const std::s
 	Audio* audio    = Audio::get_ptr();
 	req.play_direct = !backend->renders_to_buffer() || !audio || !audio->is_audio_enabled();
 	req.volume      = float(audio ? audio->get_speech_volume() : 100) / 100.0f * float(volume) / 100.0f;
-	log("say gen=" + std::to_string(line.generation) + " kind=" + std::to_string(int(kind))
-		+ " direct=" + (req.play_direct ? "yes" : "no") + " voice=\"" + req.voice_id
-		+ "\" pitch=" + std::to_string(req.pitch).substr(0, 4) + " speaker=\"" + who + "\" text=\"" + line.text + "\"");
-	backend->speak(line.text, req);
+	log("say gen=" + std::to_string(line.generation) + " kind=" + std::to_string(int(kind)) + " direct="
+		+ (req.play_direct ? "yes" : "no") + " voice=\"" + req.voice_id + "\" pitch=" + std::to_string(req.pitch).substr(0, 4)
+		+ " speaker=\"" + who + "\" text=\"" + Speech_text::plain(line.text) + "\"");
+	if (req.play_direct) {    // The platform plays it: one piece, no pacing of ours.
+		backend->speak(Speech_text::plain(line.text), req);
+	} else {
+		renderer.start(*backend, line.text, req, pacing, language);
+	}
 	backend->pump();
 }
 
@@ -261,6 +305,7 @@ void Tts::stop(const char* reason) {
 	const bool was = queue.active();
 	have_held      = false;
 	queue.stop();
+	renderer.cancel();
 	stop_playing(reason, 0);
 	if (backend) {
 		backend->stop();
@@ -282,7 +327,7 @@ void Tts::end_session() {
 void Tts::repeat() {
 	Speech_queue::Line line;
 	if (on && queue.last(line)) {
-		say(line.text, line.kind, std::string());
+		say(Speech_text::plain(line.text), line.kind, std::string());
 	}
 }
 
@@ -320,32 +365,50 @@ bool Tts::busy() const {
 	return play_id >= 0 && mixer && mixer->isPlaying(play_id);
 }
 
-// The backend's thread: a line has been rendered. Only hands it over; the
-// main thread plays it (pump).
+// The backend's thread: a sentence has been rendered. The renderer asks for the next one; when the line
+// is whole, the main thread plays it (pump).
 void Tts::on_audio(uint64_t generation, const Speech_pcm& pcm, bool ok) {
+	if (!queue.is_current(generation)) {
+		log("drop gen=" + std::to_string(generation) + " (stale)");
+		return;
+	}
+	log("sentence gen=" + std::to_string(generation) + " ok=" + (ok ? "yes" : "no")
+		+ " ms=" + std::to_string(pcm.frames() * 1000 / size_t(std::max(pcm.rate, 1))));
+	Speech_pcm line;
+	if (!backend || !renderer.on_done(generation, pcm, ok, *backend, line)) {
+		if (!backend || !renderer.active()) {    // Played by the platform, or not asked of the renderer.
+			if (!ok || pcm.samples.empty()) {
+				log("nosound gen=" + std::to_string(generation) + " (nothing to play)");
+			}
+		}
+		return;
+	}
 	const std::lock_guard<std::mutex> lock(play_mutex);
 	if (!queue.is_current(generation)) {
 		log("drop gen=" + std::to_string(generation) + " (stale)");
 		return;
 	}
-	if (!ok || pcm.samples.empty()) {
+	if (line.samples.empty()) {
 		log("nosound gen=" + std::to_string(generation) + " (render failed)");
 		return;
 	}
-	ready_pcm = pcm;
+	ready_pcm = std::move(line);
 	ready_gen = generation;
 	ready.store(true);
 }
-
 // Main thread: play what the backend handed over, if it is still wanted.
 void Tts::start_playback() {
+	if (last_kind != Speech_kind::avatar && avatar_playing()) {
+		return;    // The Avatar is still saying the answer; this line follows it.
+	}
+	const bool after_avatar = play_kind == Speech_kind::avatar && last_kind != Speech_kind::avatar && play_id >= 0;
 	const std::lock_guard<std::mutex> lock(play_mutex);
 	if (!ready.exchange(false)) {
 		return;
 	}
-	const uint64_t   generation = ready_gen;
-	const Speech_pcm pcm        = std::move(ready_pcm);
-	ready_pcm                   = Speech_pcm();
+	const uint64_t generation = ready_gen;
+	Speech_pcm     pcm        = std::move(ready_pcm);
+	ready_pcm                 = Speech_pcm();
 	if (!queue.is_current(generation)) {
 		log("drop gen=" + std::to_string(generation) + " (stale)");
 		return;
@@ -354,6 +417,15 @@ void Tts::start_playback() {
 	if (!audio || !audio->is_audio_enabled()) {
 		log("nosound gen=" + std::to_string(generation) + " (no audio)");
 		return;
+	}
+	if (after_avatar) {    // The NPC answers a moment after the Avatar has spoken.
+		Speech_pcm gap;
+		gap.rate     = pcm.rate;
+		gap.channels = pcm.channels;
+		gap.samples.assign(
+				size_t(pcm.rate) * size_t(pcm.channels) * size_t(std::max(pacing.sentence_pause_ms, 0)) / 1000, int16_t(0));
+		gap.samples.insert(gap.samples.end(), pcm.samples.begin(), pcm.samples.end());
+		pcm = std::move(gap);
 	}
 	const std::vector<uint8_t> wav = Speech_to_wav(pcm);
 	if (!dump_dir.empty()) {
@@ -368,6 +440,7 @@ void Tts::start_playback() {
 	const int id  = int(audio->play(std::move(buf), uint32(wav.size()), false, vol));
 	play_id       = id;
 	play_gen      = generation;
+	play_kind     = last_kind;
 	// Audio::play drops its reference to the sample after leaving the mixer
 	// lock; asking the mixer (under that lock) orders it before the audio
 	// thread's own release at the end of the sample.
@@ -375,9 +448,9 @@ void Tts::start_playback() {
 	const bool             playing = id >= 0 && mixer && mixer->isPlaying(id);
 	log("start gen=" + std::to_string(generation) + " playing=" + (playing ? "yes" : "no")
 		+ " frames=" + std::to_string(pcm.frames()) + " ms=" + std::to_string(pcm.frames() * 1000 / size_t(std::max(pcm.rate, 1)))
-		+ " rate=" + std::to_string(pcm.rate) + " volume=" + std::to_string(vol) + " id=" + std::to_string(id));
+		+ " rate=" + std::to_string(pcm.rate) + " volume=" + std::to_string(vol) + " id=" + std::to_string(id)
+		+ (after_avatar ? " after-avatar" : ""));
 }
-
 std::string Tts::game_language() {
 	switch (Game::get_game_message_language()) {
 	case Game_Language::FRENCH:
@@ -391,9 +464,19 @@ std::string Tts::game_language() {
 	}
 }
 
-// <PATCH>/tts_pronounce.txt: spoken forms of names. Missing: none.
+// The spoken forms of names and old words: the Edition's list (tts_pronounce.txt in exult.flx), then
+// <PATCH>/tts_pronounce.txt, whose entries replace the bundled ones. A missing file adds nothing.
 void Tts::load_pronounce() {
-	pronounce        = Speech_text::Pronounce();
+	pronounce = Speech_text::Pronounce();
+	try {
+		IExultDataSource ds(File_spec(BUNDLE_CHECK(BUNDLE_EXULT_FLX, EXULT_FLX)), EXULT_FLX_TTS_PRONOUNCE_TXT);
+		if (ds.good() && ds.getSize() > 0) {
+			const std::string text(reinterpret_cast<const char*>(ds.getPtr()), ds.getSize());
+			log("pronounce " + std::to_string(pronounce.parse(text)) + " words from exult.flx");
+		}
+	} catch (const std::exception& e) {
+		log(std::string("pronounce (bundled) not read: ") + e.what());
+	}
 	const char* name = "<PATCH>/tts_pronounce.txt";
 	if (!is_system_path_defined("<PATCH>") || !U7exists(name)) {
 		return;
@@ -409,7 +492,6 @@ void Tts::load_pronounce() {
 		log(std::string("pronounce not read: ") + e.what());
 	}
 }
-
 const char* Tts::backend_name() const {
 	return backend ? backend->name() : "none";
 }
