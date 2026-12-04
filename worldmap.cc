@@ -19,15 +19,23 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "Configuration.h"
 #include "actors.h"
+#include "chunks.h"
 #include "databuf.h"
+#include "egg.h"
 #include "fnames.h"
 #include "game.h"
+#include "gamemap.h"
 #include "gamewin.h"
+#include "objiter.h"
 #include "questlog.h"
 #include "utils.h"
 
+#include <algorithm>
+#include <chrono>
+#include <cstdlib>
 #include <exception>
 #include <iostream>
+#include <iterator>
 
 namespace {
 	int enabled_cache = -1;    // -1 = not read yet.
@@ -68,6 +76,7 @@ void World_map::refresh_config() {
 	enabled_cache  = read_enabled() ? 1 : 0;
 	if (!was && enabled_cache) {
 		load_places();
+		find_pois(std::string());
 		reveal_round_avatar();
 	}
 }
@@ -76,6 +85,9 @@ void World_map::clear() {
 	explored.clear();
 	place_data.clear();
 	geography.clear();
+	poi_rules.clear();
+	poi_found.clear();
+	poi_list.clear();
 	places_loaded = false;
 	rev++;
 }
@@ -84,6 +96,7 @@ void World_map::clear() {
 // on the picture. Only Serpent Isle has one; other games keep the cheat map's layout.
 void World_map::load_geo() {
 	geography.clear();
+	geo_stamp.clear();
 	if (Game::get_game_type() == SERPENT_ISLE) {
 		std::vector<std::string> errors;
 		std::string              text;
@@ -103,6 +116,7 @@ void World_map::load_geo() {
 		}
 		geography.parse_text(text, "worldmap_si.txt", errors);
 		report(errors);
+		geo_stamp = text_stamp(text);
 	}
 	explored.set_filter([this](int map, int cx, int cy) {
 		return overworld(
@@ -111,12 +125,117 @@ void World_map::load_geo() {
 	});
 }
 
+// <PATCH>/worldmap_poi_si.txt, else the copy bundled in exult_si.flx (data/si/worldmap_poi_si.txt): what to look
+// for in the game's objects. Only Serpent Isle has one.
+void World_map::load_poi_rules() {
+	poi_rules.clear();
+	if (Game::get_game_type() != SERPENT_ISLE) {
+		return;
+	}
+	std::vector<std::string> errors;
+	std::string              text;
+	if (is_system_path_defined("<PATCH>") && U7exists(PATCH_WORLDMAP_POI)) {
+		IFileDataSource in(PATCH_WORLDMAP_POI, true);
+		if (in.good()) {
+			in.read(text, in.getAvail());
+		}
+	} else if (game) {
+		const str_int_pair& resource = game->get_resource("files/worldmap_poi");
+		if (resource.str && *resource.str) {
+			IExultDataSource in(resource.str, resource.num);
+			if (in.good()) {
+				in.read(text, in.getAvail());
+			}
+		}
+	}
+	poi_rules.parse_text(text, "worldmap_poi_si.txt", errors);
+	report(errors);
+}
+
+namespace {
+	// Every object of map 0 the rules look at, and every teleport egg with a fixed destination. Loads the
+	// map's superchunks that are not in memory yet (the game reads them as the Avatar comes near anyway).
+	std::vector<Scan_object> collect_objects(const Poi_rules& rules) {
+		std::vector<Scan_object> out;
+		Game_window*             gwin = Game_window::get_instance();
+		Game_map*                map  = gwin ? gwin->get_map(0) : nullptr;
+		if (!map) {
+			return out;
+		}
+		for (int cy = 0; cy < c_num_chunks; cy++) {
+			for (int cx = 0; cx < c_num_chunks; cx++) {
+				map->ensure_chunk_read(cx, cy);
+				Map_chunk* chunk = map->get_chunk_safely(cx, cy);
+				if (!chunk) {
+					continue;
+				}
+				Object_iterator it(chunk->get_objects());
+				Game_object*    obj = nullptr;
+				while ((obj = it.get_next()) != nullptr) {
+					Scan_object so;
+					const int   shape = obj->get_shapenum();
+					if (const Egg_object* egg = obj->as_egg()) {
+						Tile_coord dest;
+						int        dmap = -1;
+						if (!egg->get_teleport_dest(dest, dmap)) {
+							continue;
+						}
+						so.teleport = true;
+						so.dest_map = dmap;
+						so.dest_x   = dest.tx;
+						so.dest_y   = dest.ty;
+					} else if (!rules.wants(shape)) {
+						continue;
+					}
+					const Tile_coord t = obj->get_tile();
+					so.shape           = shape;
+					so.frame           = obj->get_framenum();
+					so.tx              = t.tx;
+					so.ty              = t.ty;
+					so.tz              = t.tz;
+					out.push_back(so);
+				}
+			}
+		}
+		return out;
+	}
+}    // namespace
+
+// Find the points of interest: from the cache text when it is for these rules, else by reading the game's
+// objects (the one slow step, about a second; it is kept in worldmap.dat after that).
+void World_map::find_pois(const std::string& cache) {
+	poi_found.clear();
+	if (poi_rules.empty()) {
+		merge_pois();
+		return;
+	}
+	if (cache.empty() || !poi_cache_read(cache, poi_stamp(), poi_found)) {
+		const auto t0 = std::chrono::steady_clock::now();
+		poi_found     = poi_rules.find(collect_objects(poi_rules), geography);
+		scan_ms       = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+		scans++;
+	}
+	merge_pois();
+}
+
+void World_map::merge_pois() {
+	poi_list = merge_with_places(poi_found, place_data);
+	rev++;
+}
+
+void World_map::rescan_pois() {
+	if (enabled()) {
+		find_pois(std::string());
+	}
+}
+
 void World_map::load_places() {
 	if (places_loaded) {
 		return;
 	}
 	places_loaded = true;
 	load_geo();
+	load_poi_rules();
 	place_data.clear();
 	if (!is_system_path_defined("<PATCH>") || !U7exists(PATCH_QUEST_PLACES)) {
 		return;
@@ -146,17 +265,24 @@ void World_map::reveal_round_avatar() {
 
 void World_map::load() {
 	clear();
-	refresh_config();
+	enabled_cache = read_enabled() ? 1 : 0;    // Not refresh_config(): the POIs come from the save's cache below.
 	if (!enabled()) {
 		return;
 	}
 	load_places();
+	std::string cache;    // The POI cache that follows the explored part of worldmap.dat.
 	if (U7exists(GAMEDAT_WORLDMAP)) {
 		try {
 			auto in = U7open_in(GAMEDAT_WORLDMAP, true);
 			if (in) {
+				std::string text((std::istreambuf_iterator<char>(*in)), std::istreambuf_iterator<char>());
+				size_t      at = text.rfind("worldmap_pois ");
+				if (at != std::string::npos && (at == 0 || text[at - 1] == '\n')) {
+					cache = text.substr(at);
+					text.resize(at);
+				}
 				std::vector<std::string> errors;
-				explored.read(*in, &errors);
+				explored.read_text(text, &errors);
 				report(errors);
 			}
 		} catch (const std::exception& e) {
@@ -164,6 +290,7 @@ void World_map::load() {
 			explored.clear();
 		}
 	}
+	find_pois(cache);
 	reveal_round_avatar();
 	rev++;
 }
@@ -180,6 +307,9 @@ void World_map::write() {
 		auto out = U7open_out(GAMEDAT_WORLDMAP, true);
 		if (out) {
 			explored.write(*out);
+			if (!poi_rules.empty()) {
+				*out << poi_cache_text(poi_stamp(), poi_found);
+			}
 		}
 	} catch (const std::exception& e) {
 		std::cerr << "World map: cannot write worldmap.dat: " << e.what() << std::endl;
@@ -197,6 +327,13 @@ void World_map::on_move(int map, int tx, int ty) {
 	int changed = explored.reveal_disc(map, tx / World_store::tiles_per_chunk, ty / World_store::tiles_per_chunk, sight_radius);
 	if (const Region_row* r = place_data.region_at(map, tx, ty)) {
 		changed += explored.visit_place(r->name) ? 1 : 0;
+	}
+	if (map == 0) {
+		for (const Poi& p : poi_list) {
+			if (std::max(std::abs(p.tx - tx), std::abs(p.ty - ty)) <= p.radius) {
+				changed += explored.visit_place(p.key()) ? 1 : 0;
+			}
+		}
 	}
 	if (changed) {
 		rev++;

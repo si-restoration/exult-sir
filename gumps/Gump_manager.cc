@@ -1051,8 +1051,7 @@ bool Gump_manager::send_pad_action(Pad_logic::Win_action a) {
  *  Forward a mouse wheel event to the topmost gump under the cursor.
  *  Output: true if a gump handled the event.
  */
-bool Gump_manager::handle_mouse_wheel(float y, float x, int mx, int my) {
-	ignore_unused_variable_warning(x);
+bool Gump_manager::handle_mouse_wheel(const SDL_MouseWheelEvent& w, int mx, int my) {
 	Gump* gump = find_gump(mx, my);
 	if (!gump) {
 		return false;
@@ -1060,13 +1059,32 @@ bool Gump_manager::handle_mouse_wheel(float y, float x, int mx, int my) {
 	int gx = mx;
 	int gy = my;
 	map_game_to_gump(gump, mx, my, gx, gy);
-	if (y > 0) {
+	const Wheel_step ws = classify_wheel(w);
+	if (ws.precise) {
+		gump->precise_scroll(gx, gy, ws.dx, ws.dy);
+	} else if (w.y > 0) {
 		gump->mousewheel_up(gx, gy);
-	} else if (y < 0) {
+	} else if (w.y < 0) {
 		gump->mousewheel_down(gx, gy);
 	}
 	// Always consume the event when cursor is over a gump so the
 	// game-world cheat-scroll never fires through an open gump.
+	return true;
+}
+
+/*
+ *  Forward a trackpad pinch to the topmost gump under the pointer (SDL's pinch event has no position).
+ *  Output: true if a gump took it.
+ */
+bool Gump_manager::handle_pinch(float scale, int mx, int my) {
+	Gump* gump = find_gump(mx, my);
+	if (!gump) {
+		return false;
+	}
+	int gx = mx;
+	int gy = my;
+	map_game_to_gump(gump, mx, my, gx, gy);
+	gump->pinch(gx, gy, scale);
 	return true;
 }
 
@@ -1129,6 +1147,9 @@ static Gump_Base::MouseButton SDL_MouseButton_to_Gump(Uint8 sdlbutton) {
 }
 
 bool Gump_manager::handle_modal_gump_event(Modal_gump* gump, SDL_Event& event) {
+	// The pointer in render coordinates, from the last motion event.
+	static float last_motion_x = 0;
+	static float last_motion_y = 0;
 	//  Game_window *gwin = Game_window::get_instance();
 	// int scale_factor = gwin->get_fastmouse() ? 1
 	//          : gwin->get_win()->get_scale();
@@ -1211,6 +1232,9 @@ bool Gump_manager::handle_modal_gump_event(Modal_gump* gump, SDL_Event& event) {
 		break;
 	}
 	case SDL_EVENT_FINGER_MOTION: {
+		if (is_indirect_touch(event.tfinger.touchID)) {
+			break;    // A trackpad: its swipe comes as a wheel event.
+		}
 		SDL_ConvertEventToRenderCoordinates(renderer, &event);
 		gwin->get_win()->screen_to_game(event.button.x, event.button.y, gwin->get_fastmouse(), gx, gy);
 		map_game_to_gump(gump, gx, gy, rgx, rgy);
@@ -1247,26 +1271,45 @@ bool Gump_manager::handle_modal_gump_event(Modal_gump* gump, SDL_Event& event) {
 		int wy;
 		map_game_to_gump(gump, Mouse::mouse()->get_mousex(), Mouse::mouse()->get_mousey(), wx, wy);
 		if (gump->wants_display_coords()) {
-			float fx;
-			float fy;
+			// The event's own pointer position (the same as SDL_GetMouseState for a real wheel, and right for a
+			// queued one).
 			float rx;
 			float ry;
-			SDL_GetMouseState(&fx, &fy);
-			SDL_RenderCoordinatesFromWindow(renderer, fx, fy, &rx, &ry);
+			SDL_RenderCoordinatesFromWindow(renderer, event.wheel.mouse_x, event.wheel.mouse_y, &rx, &ry);
 			gump->display_to_local(int(rx), int(ry), wx, wy);
 		}
-		if (event.wheel.y > 0) {
+		const Wheel_step ws = classify_wheel(event.wheel);
+		if (ws.precise) {
+			gump->precise_scroll(wx, wy, ws.dx, ws.dy);
+		} else if (event.wheel.y > 0) {
 			gump->mousewheel_up(wx, wy);
 		} else if (event.wheel.y < 0) {
 			gump->mousewheel_down(wx, wy);
 		}
 		break;
 	}
+#if SDL_VERSION_ATLEAST(3, 4, 0)
+	// Trackpad pinch (SDL 3.4+): zoom about the pointer, which the event does not carry.
+	case SDL_EVENT_PINCH_BEGIN:
+	case SDL_EVENT_PINCH_UPDATE:
+	case SDL_EVENT_PINCH_END: {
+		int wx;
+		int wy;
+		map_game_to_gump(gump, Mouse::mouse()->get_mousex(), Mouse::mouse()->get_mousey(), wx, wy);
+		if (gump->wants_display_coords()) {
+			gump->display_to_local(int(last_motion_x), int(last_motion_y), wx, wy);
+		}
+		gump->pinch(wx, wy, event.type == SDL_EVENT_PINCH_UPDATE ? event.pinch.scale : 0.0f);
+		break;
+	}
+#endif
 	case SDL_EVENT_MOUSE_MOTION:
 		if (Mouse::use_touch_input && event.motion.which != EXSDL_TOUCH_MOUSEID) {
 			Mouse::use_touch_input = false;
 		}
 		SDL_ConvertEventToRenderCoordinates(renderer, &event);
+		last_motion_x = event.motion.x;    // The pinch centre (SDL's pinch event has no position).
+		last_motion_y = event.motion.y;
 		gwin->get_win()->screen_to_game(event.motion.x, event.motion.y, gwin->get_fastmouse(), gx, gy);
 		map_game_to_gump(gump, gx, gy, rgx, rgy);
 		if (gump->wants_display_coords()) {

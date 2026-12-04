@@ -97,6 +97,18 @@ public:
 		return false;
 	}
 
+	// A trackpad swipe (dx, dy in wheel notches, dy > 0 up, dx > 0 right) and a pinch (scale since the last call,
+	// 0 = began or ended). A widget that does not take them leaves them to the window (whole notches go to on_wheel).
+	virtual bool on_scroll(int x, int y, float dx, float dy) {
+		ignore_unused(x, y, dx, dy);
+		return false;
+	}
+
+	virtual bool on_pinch(int x, int y, float scale) {
+		ignore_unused(x, y, scale);
+		return false;
+	}
+
 	virtual bool on_key(SDL_Keycode key, int unicode) {
 		ignore_unused(key, unicode);
 		return false;
@@ -779,6 +791,7 @@ public:
 	bool        find_part(const std::string& want, TileRect& r) override;
 	void        attach(Mui_window* w) override;
 	bool        on_wheel(int x, int y, int dy) override;
+	bool        on_scroll(int x, int y, float dx, float dy) override;
 	bool        on_mouse_down(int x, int y, int button) override;
 	bool        on_mouse_up(int x, int y, int button, bool inside) override;
 	bool        on_mouse_move(int x, int y, bool held) override;
@@ -791,6 +804,7 @@ private:
 	int                         content_h = 0;
 	int                         bar_w     = 0;
 	int                         drag_y    = -1;
+	float                       swipe     = 0;    // Trackpad scroll not yet a whole pixel.
 	int                         drag_s    = 0;
 	TileRect                    thumb_rect() const;
 	int                         content_w() const;

@@ -597,7 +597,8 @@ wait 200
 expect-map-names 2
 map-zoom 4
 wait 200
-expect-map-names 6
+# (7: six named places and the way below ground at 2103,808 visited above, found in the game's map.)
+expect-map-names 7
 expect-map-list Odd Place yes
 expect-map-list Nowhere Visited no
 map-zoom 1
@@ -631,6 +632,46 @@ expect-map-cam-delta - -
 map-paint-mark
 wait 700
 expect-map-paints 0
+# Trackpad (FEAT-002b): a two-finger swipe (fractional wheel events) pans in any direction and never zooms; a pinch
+# zooms; a real wheel notch still zooms. The pan follows the fingers: dy < 0 (fingers up on natural scrolling) moves
+# the view down, dx > 0 moves it right.
+map-cam-mark
+map-swipe 0 -2
+wait 450
+expect-map-cam-delta 0 +
+expect-map-zoom 3
+expect-map-settled
+map-cam-mark
+map-swipe 2 0
+wait 450
+expect-map-cam-delta + 0
+expect-map-zoom 3
+map-cam-mark
+map-swipe -2 2
+wait 450
+expect-map-cam-delta - -
+expect-map-zoom 3
+expect-map-settled
+map-paint-mark
+wait 700
+expect-map-paints 0
+map-pinch 1.5
+wait 450
+expect-map-zoom 4
+expect-map-settled
+map-pinch 0.6
+wait 450
+expect-map-zoom 3
+map-pinch 1.1
+wait 450
+expect-map-zoom 3
+map-notch 1
+wait 450
+expect-map-zoom 4
+map-notch -1
+wait 450
+expect-map-zoom 3
+expect-map-settled
 # Keys: a pan key and the pad's stick and triggers move the camera and settle.
 map-cam-mark
 key right
@@ -696,15 +737,30 @@ wait 400
 expect-map-list Hidden Spring no
 expect-map-list Temple Rock yes
 expect-map-legend Point of interest no
+# Each kind of place has its own filter (towns, gates, shrines, dungeons, docks; places without a kind).
+click worldmap.filter.dungeons
+wait 400
+expect-map-list Skullcrusher no
+expect-map-list Temple Rock yes
+click worldmap.filter.shrines
+wait 400
+expect-map-list Temple Rock no
 click worldmap.filter.places
+click worldmap.filter.towns
+click worldmap.filter.gates
+click worldmap.filter.docks
 wait 400
 # (The pin named Fawn, dropped there above, stays: pins are not filtered.)
-expect-map-list Skullcrusher no
-expect-map-list Temple Rock no
+expect-map-list Odd Place no
 expect-map-names 0
 click worldmap.filter.quests
 click worldmap.filter.poi
 click worldmap.filter.places
+click worldmap.filter.dungeons
+click worldmap.filter.shrines
+click worldmap.filter.towns
+click worldmap.filter.gates
+click worldmap.filter.docks
 wait 400
 expect-map-list Hawk yes
 expect-map-list Fawn yes

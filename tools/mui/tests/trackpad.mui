@@ -1,0 +1,80 @@
+# mod: uicq
+# Trackpad scrolling (docs/world_map.md, Trackpad): a two-finger swipe arrives as fractional wheel events (SDL 3
+# precise scrolling) and scrolls the themed windows with the fingers; a mouse wheel notch scrolls as before.
+# The world map's own swipe, pinch and notch checks are in worldmap.mui.
+display 1146 480
+pause-world on
+wait 1500
+style modern
+# ---- Options: the sidebar (every group open, so it is taller than the window) scrolls with a swipe, down and back
+# up; a sideways swipe does not; a wheel notch still scrolls.
+set-config config/gameplay/options_tree none
+open options
+wait 500
+tree-expand-all options.tree picture
+tree-expand-all options.tree sound
+tree-expand-all options.tree lighting
+tree-expand-all options.tree controls
+tree-expand-all options.tree advanced
+wait 300
+scroll-mark mui.sidebar
+swipe mui.sidebar 0 -3
+wait 200
+expect-scroll mui.sidebar down
+scroll-mark mui.sidebar
+swipe mui.sidebar 0 2
+wait 200
+expect-scroll mui.sidebar up
+scroll-mark mui.sidebar
+swipe mui.sidebar 3 0
+wait 200
+expect-scroll mui.sidebar same
+scroll-mark mui.sidebar
+wheel mui.sidebar -1
+wait 200
+expect-scroll mui.sidebar down
+scroll-mark mui.sidebar
+wheel mui.sidebar 1
+wait 200
+expect-scroll mui.sidebar up
+close
+wait 300
+# ---- The same in Enhanced.
+style ultima
+open options
+wait 500
+tree-expand-all options.tree picture
+tree-expand-all options.tree sound
+tree-expand-all options.tree lighting
+tree-expand-all options.tree controls
+tree-expand-all options.tree advanced
+wait 300
+scroll-mark mui.sidebar
+swipe mui.sidebar 0 -3
+wait 200
+expect-scroll mui.sidebar down
+close
+wait 300
+# ---- The party inventory's sidebar tree (a classic gump: whole notches from the swipe).
+inv-gump free-avatar
+inv-party 1 2
+inv-gather 1 2
+set-config config/gameplay/inventory_group_by item
+style modern
+inv-gump open
+wait 500
+inv-gump expect-group item
+inv-gump expect-tree-scroll 0
+inv-gump swipe-tree -3
+wait 300
+inv-gump expect-tree-scroll down
+inv-gump swipe-tree 6
+wait 300
+inv-gump expect-tree-scroll 0
+inv-gump wheel-tree -1
+wait 300
+inv-gump expect-tree-scroll down
+inv-gump close
+wait 300
+set-config config/gameplay/inventory_group_by none
+quit

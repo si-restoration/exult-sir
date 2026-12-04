@@ -413,6 +413,9 @@
     <ClCompile Include="..\..\quests\worldmap_geo.cc">
       <Filter>quests</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\quests\worldmap_poi.cc">
+      <Filter>quests</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\quests\quest_expr.cc">
       <Filter>quests</Filter>
     </ClCompile>
@@ -1256,6 +1259,9 @@
       <Filter>quests</Filter>
     </ClInclude>
     <ClInclude Include="..\..\quests\worldmap_geo.h">
+      <Filter>quests</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\quests\worldmap_poi.h">
       <Filter>quests</Filter>
     </ClInclude>
     <ClInclude Include="..\..\quests\quest_expr.h">

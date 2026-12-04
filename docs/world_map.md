@@ -96,6 +96,9 @@ UI_world_map_reveal_marks();
 - **Camera.** Zoom and pan ease over 160 ms (ease-out cubic) toward the target, then the window stops repainting.
   Left-drag pans on empty map (pressing a marker selects it). The wheel zooms one level about the cursor; `Z` still
   cycles 1, 2, 4, 8; `+`/`-` zoom. `C`, the Centre on party button and the pad X centre on the Avatar (zoom 2 if at 1).
+- **Trackpad (4 Dec).** A two-finger swipe pans the map in any direction with the fingers (10 screen pixels per
+  SDL wheel unit, eased like the keys); it never zooms. A pinch zooms one level about the pointer for each 1.3x of
+  pinch. A mouse wheel still zooms one level per notch. See "Trackpad and wheel" below.
 - **Pad.** The stick pans vertically, page up/down zoom out/in, left/right pan when zoomed, X centres, Y tracks the
   selected quest row.
 - **Tracking.** `T`, the Track on map button, or the journal's Track on map button (only while the map is on) tracks
@@ -198,7 +201,36 @@ the old cost per style per game).
 ### Reveal whole map (cheat)
 Cheats window, World: a **Reveal whole map** toggle (0x11EE, help 0x11EF), shown only while the world map is on. While on, every chunk counts as revealed and every place as visited, so the fog lifts and all places and points of interest show with their names. It records nothing: the explored grid, visited list and `worldmap.dat` are untouched, and switching it off restores the map as explored. It is session-only (off at start, not saved) and `World_store::clear()` keeps it. Quest markers keep the journal's rule (`quest_journal_show_all` shows all). Test: `worldmap_test` (show_all) and `tools/mui/tests/worldmap-revealall.mui`.
 
-### Assumed, James to confirm (batch 10)
+### Trackpad and wheel (4 Dec)
+James plays on a MacBook trackpad. SDL 3 (3.4.20 on this Mac; CI may build older 3.x) reports a two-finger
+swipe as a mouse wheel event with fractional x and y (macOS "precise" scrolling: SDL sends scrollingDelta x 0.1, and
+rounds a real wheel's delta to whole notches). There is no device flag, so `classify_wheel()` in `gumps/Gump.h`
+calls an event precise when x or y has a fraction, or when it comes within 300 ms of one (a swipe's whole-number
+events and its momentum tail). `integer_x/y` and `direction` do not tell the two apart: both devices fill them.
+- **Routing.** `Gump_manager` (modal and non-modal) sends a precise event to `Gump::precise_scroll(x, y, dx, dy)`
+  and a notch to `mousewheel_up/down` as before. The default `precise_scroll` adds the amounts up and calls
+  `mousewheel_up/down` once per whole unit, so every classic gump (containers, the party inventory's tree and
+  list) scrolls at a mouse wheel's rate; before, each tiny trackpad event counted as a full notch. `Mui_window`
+  offers the swipe to the widget under the pointer (`Mui_widget::on_scroll`), then falls back to notches.
+  `Mui_scroll_view` (Options, the journal, every themed window's body and sidebar) scrolls 10 pixels per unit, with
+  the fingers. The conversation panel turns a swipe into whole notches. The world map pans (above).
+- **Pinch.** SDL 3.4 added `SDL_EVENT_PINCH_BEGIN/UPDATE/END` (macOS magnify, scale = 1 + magnification). The event
+  has no position, so the pinch centre is the pointer (on a trackpad the pointer stays where the pinch is). Built
+  against SDL older than 3.4, pinch does nothing; the code is behind `SDL_VERSION_ATLEAST(3, 4, 0)`.
+- **Touch.** A trackpad's touches are an indirect touch device; their finger motion is ignored by the touchscreen
+  two-finger scroll code (iOS / Android), which would otherwise scroll a second time. Touchscreens are unchanged.
+- **Unchanged.** A mouse wheel, the keys, the pad and drag behave as before; the world scroll by wheel (cheat) is
+  unchanged. The modal wheel now takes the pointer from the event (`wheel.mouse_x/y`, the same as
+  `SDL_GetMouseState` for a real wheel).
+- **Tests.** `tools/mui/tests/worldmap.mui` pushes fractional wheel events (`map-swipe`), SDL pinch events
+  (`map-pinch`) and whole notches (`map-notch`) through the SDL queue: a swipe pans in each direction without
+  zooming, a pinch of 1.5 zooms in, 0.6 out, 1.1 not at all, a notch still zooms. `tools/mui/tests/trackpad.mui`
+  swipes the Options sidebar (Modern and Enhanced) and the inventory tree: down, back up, sideways does nothing,
+  a notch still scrolls.
+- **Limits.** A swipe whose very first event is a whole number counts as one notch (zooms once on the map). The
+  300 ms window means a mouse wheel turned within 300 ms of a trackpad swipe pans once instead of zooming.
+
+## Assumed, James to confirm (batch 10)
 0. Reveal whole map is a toggle, not a one-shot, so off restores the explored map.
 1. The picture is the game's own `sprites/map` (rule 13), 4xBR for Enhanced and Modern, as stored for Classic.
 2. Style grades: Modern keeps most of the blue and green, cooler and with relief; Enhanced is warm parchment with a
@@ -209,6 +241,73 @@ Cheats window, World: a **Reveal whole map** toggle (0x11EE, help 0x11EF), shown
    nearest entrance.
 6. `<PATCH>/worldmap_si.png` (stock layout, any size, 1608x1600 recommended) plus an optional
    `<PATCH>/worldmap_si.txt`.
+
+## Automatic points of interest (batch 14)
+
+James (4 Dec): "on the map it should auto update POIs, e.g. Serpent Gates, towns etc." The map now finds its points
+of interest in the installed game's own map, so they no longer depend on hand-made `quest_places.txt` rows.
+
+**How it works.** When the map is turned on (at load, or in the Options), `World_map` reads every superchunk of map
+0 (the same `Game_map::ensure_chunk_read` the game uses as the Avatar walks, and that Exult Studio's shape search
+uses) and hands a list of plain `Scan_object`s (shape, frame, tile, and for teleport eggs the destination) to
+`Poi_rules::find` in `quests/worldmap_poi.cc`, which has no game or SDL types (rule 12). The rules come from
+`data/si/worldmap_poi_si.txt` (bundled in `exult_si.flx`, `<PATCH>/worldmap_poi_si.txt` replaces it). The file
+holds only shape numbers and rules; no Origin map data is shipped. Only the overworld (from `worldmap_si.txt`) is
+searched. The found list is kept at the end of `worldmap.dat`, so the scan runs once per game: a restore reads the
+cache unless the rules or `worldmap_si.txt` changed (the cache line carries a hash of both).
+
+| Kind (icon, filter) | Rule in `worldmap_poi_si.txt` | Found in Serpent Isle |
+|---|---|---|
+| Serpent Gate | shape 160 ("serpent gate"), four frames to a gate, grouped within 10 tiles | 13 on the overworld (30 more in the margins: the gates' hub, Sunrise Isle, the Silver Seed; those are below ground and not shown) |
+| Town | 200 or more roof pieces (tile, thatch, slate, wood roofs) within 24 tiles of each other; "Settlement" for 60-199 | 5 towns (Monitor, Fawn, Moonshade, Sleeping Bull, Goblin Village) and 4 settlements (Monk Isle, Mad Mage Isle and two unnamed) |
+| Shrine | the serpent statue on its pedestal (shapes 305, 724) | 7 |
+| Dungeon (way below ground) | teleport eggs from the overworld into a margin block, and cave doors (694); an egg within 20 tiles of a Serpent Gate is the gate's own and is dropped | 50 |
+| Dock | a moored ship's mast (199) and gang planks (150, 781) | 6 |
+| Point of interest (landmark) | stone circles (634), monoliths (894), ophidian obelisks (812), the Wall of Lights (380, 473, 615) | 21 |
+
+The shape numbers come from the game's own shape names (`get_name()` of every object in a dump of map 0 on the
+installed game) and the egg list of batch 10 (`.agents/tasks/world-map/entrances-v3.csv`). The knowledge map
+(`sir-ask`) holds no shapes or retail eggs (its README: "Retail eggs: they live in the game's STATIC files, which the
+map does not read"), so it had nothing to add. The cloth map's town icons are painted into the picture (`sprites/map`
+shape 22): there is no data behind them to read, so towns come from the buildings. `name town X Y R | NAME` rows in
+the rules file name the towns the game is known to have.
+
+**Spoiler rule.** A POI shows once the Avatar has come within its radius (16 tiles or more, so entering its chunk is
+enough; towns add half their size). The visit is saved as a `place poi:KIND:TX:TY` line of `worldmap.dat`. The Reveal
+whole map cheat shows every POI while it is on.
+
+**The mod's say** (`quest_places.txt`, read after the scan):
+- a `region` of the same kind, or any region over a found town, stands for the POI (the mod's name and rectangle win;
+  Fawn, Moonshade and the other mod towns replace the found ones);
+- `poi hide | X | Y | RADIUS` drops every found POI within RADIUS tiles;
+- `poi name | X | Y | RADIUS | NAME [| KIND]` renames the nearest found POI within RADIUS (and changes its kind);
+- region `kind` takes `gate` and `dock` as well.
+
+Quest markers are unchanged and draw above the POIs.
+
+**Window.** Two new icons (Serpent Gate: two posts under a lintel; dock: an anchor; patch frames 10 and 11 of gumps
+shape 256), legend entries from the same kind labels (0x11EB gains "Serpent Gate" and "Dock"), and one filter per
+kind, two to a row: Quests, Places, Town, Serpent Gate, Shrine, Dungeon, Dock, Points of interest. Pins are never
+filtered.
+
+**Timings** (headless, load 6-13 from other work, not under the bench lock): the scan takes 1.2-1.8 s once per game
+(at load with the map on, or when the map is turned on); a restore with the cache takes no scan. First paint of the
+window with every POI shown (Reveal whole map on): 24.2 ms on the first opening at 1280x800 Modern (the picture build
+included), 4.2 ms at 1720x720 and 960x600 later; budget 40 ms. The hook adds one test per POI (about 100) per chunk
+change.
+
+**Tests.** `worldmap_test` (rules parse, grouping, gates in margin blocks left out, the gate's own egg dropped,
+names, determinism, cache round trip and refusal, the mod's hide, name and region rules, the bundled file parses);
+`tools/mui/tests/worldmap-pois.mui` (on the real game: nothing read while off, one scan, counts per kind, the mod's
+hide and rename, hidden until visited, legend and filters, the cache across save and restore, the cheat shows all
+103, first paint, shots).
+
+**Known limits.** The two smaller settlements have no name yet (a `name` row or the mod can give one). The scan
+reads the whole of map 0 into memory, as Exult Studio's shape search does, and the next save writes those
+superchunks back unchanged. A mod that changes the map itself (new u7ifix) keeps an old cache in an existing save
+until `worldmap_poi_si.txt` or `worldmap_si.txt` changes. Below-ground gates are not shown at their entrances (30
+of them would stack on a few entrances).
+
 ## Design
 
 - **Built on what Exult has** (rule 13): the cheat map's picture and mapping, chunks as fog cells, the quest engine

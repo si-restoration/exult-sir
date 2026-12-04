@@ -1123,6 +1123,28 @@ namespace {
 			} else {
 				report((n != nullptr) == (what == "shown"), "inv-gump tree " + spec + " " + what, n ? "in the tree" : "missing");
 			}
+		} else if (sub == "swipe-tree" || sub == "wheel-tree") {
+			// swipe-tree DY: a trackpad two-finger swipe over the sidebar tree (fractional wheel events, DY in
+			// notches, > 0 up). wheel-tree DY: one mouse wheel notch there.
+			float dy = 0;
+			args >> dy;
+			gwin->paint();    // The layout is set when the gump paints.
+			const TileRect r = g->side_game_rect();
+			float          wx;
+			float          wy;
+			if (!Mui_selftest::game_to_window(g, r.x + r.w / 2, r.y + r.h / 2, wx, wy)) {
+				report(false, "inv-gump " + sub, "unmappable");
+			} else if (sub == "swipe-tree") {
+				Mui_selftest::swipe_window(wx, wy, 0, dy);
+			} else {
+				Mui_selftest::wheel_window(wx, wy, int(dy));
+			}
+		} else if (sub == "expect-tree-scroll") {
+			// expect-tree-scroll 0|down: the sidebar tree is at the top, or scrolled down.
+			std::string want;
+			args >> want;
+			const int s = g->get_tree_scroll();
+			report((s > 0 ? "down" : "0") == want, "inv-gump tree scroll " + want, std::to_string(s));
 		} else if (sub == "expect-tree-top") {
 			// The number of top-level nodes (with "all").
 			int want = 0;

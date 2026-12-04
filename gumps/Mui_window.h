@@ -115,6 +115,8 @@ public:
 	bool                                   mouse_drag(int mx, int my) override;
 	bool                                   mousewheel_up(int mx, int my) override;
 	bool                                   mousewheel_down(int mx, int my) override;
+	bool                                   precise_scroll(int mx, int my, float dx, float dy) override;
+	bool                                   pinch(int mx, int my, float scale) override;
 	bool                                   key_down(SDL_Keycode chr, SDL_Keycode unicode) override;
 
 	// Gamepad: every themed window takes window actions.

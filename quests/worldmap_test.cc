@@ -10,6 +10,7 @@
 #include "worldmap_art.h"
 #include "worldmap_geo.h"
 #include "worldmap_places.h"
+#include "worldmap_poi.h"
 #include "worldmap_store.h"
 
 #include <algorithm>
@@ -441,8 +442,9 @@ static void test_places() {
 	const int n = places.parse_text(slurp(src_dir() + "/mui/quest_places.txt"), "quest_places.txt", errs);
 	CHECK(errs.size() == 1);    // The deliberately malformed line.
 	CHECK(!errs.empty() && errs[0].find("quest_places.txt:14:") == 0);
-	CHECK(n == 10 + 6 + 1);
+	CHECK(n == 10 + 6 + 1 + 3);
 	CHECK(places.rows().size() == 10 && places.regions().size() == 6 && places.unplaced().size() == 1);
+	CHECK(places.poi_edits().size() == 3 && places.poi_edits()[0].hide && places.poi_edits()[2].has_kind);
 	CHECK(places.rows()[3].stage == Place_stage::step && places.rows()[3].step_no == 2);
 	CHECK(places.rows()[5].hide_when != nullptr && places.rows()[0].hide_when == nullptr);
 	CHECK(places.unplaced()[0].quest == "oar");
@@ -620,6 +622,165 @@ static void test_geo() {
 	CHECK(only.revealed(0, 9, 0) && !only.revealed(0, 10, 0) && only.revealed_count(0) == 20);
 }
 
+// ---------------------------------------------------------------- automatic points of interest
+static Scan_object obj(int shape, int frame, int tx, int ty) {
+	Scan_object o;
+	o.shape = shape;
+	o.frame = frame;
+	o.tx    = tx;
+	o.ty    = ty;
+	return o;
+}
+
+static Scan_object egg_to(int tx, int ty, int dx, int dy) {
+	Scan_object o;
+	o.shape    = 275;
+	o.tx       = tx;
+	o.ty       = ty;
+	o.teleport = true;
+	o.dest_x   = dx;
+	o.dest_y   = dy;
+	return o;
+}
+
+static int count_kind(const std::vector<Poi>& v, Place_kind k) {
+	return int(std::count_if(v.begin(), v.end(), [k](const Poi& p) {
+		return p.kind == k;
+	}));
+}
+
+static void test_poi_rules() {
+	std::vector<std::string> errs;
+	Poi_rules                r;
+	CHECK(r.parse_text(
+				  "merge 8\n"
+				  "group gate 16 1 * 10 | Serpent Gate | 160\n"
+				  "group town 16 6 * 24 | Town | 156 161\n"
+				  "group town 16 3 5 24 | Settlement | 156 161\n"
+				  "shape 617 * shrine 16 | Well\n"
+				  "entrance dungeon 16 | Way down\n"
+				  "apart dungeon gate 20\n"
+				  "name town 1000 1000 50 | Testville\n"
+				  "group nonsense 1 1 * 1 | X | 1\n"
+				  "shape 5 * gate 16\n"
+				  "group town 16 6 2 24 | Bad | 156\n"
+				  "bogus\n",
+				  "rules", errs)
+		  == 8);
+	CHECK(errs.size() == 4);
+	CHECK(r.groups().size() == 3 && r.shapes().size() == 1 && r.entrances().size() == 1 && r.names().size() == 1);
+	CHECK(r.wants(160) && r.wants(617) && r.wants(161) && !r.wants(162));
+	CHECK(!r.stamp().empty());
+	Poi_rules same;
+	same.parse_text("merge 8\n", "x", errs);
+	CHECK(same.stamp() != r.stamp());
+
+	World_geo         g;
+	const std::string text = slurp(src_dir() + "/../data/si/worldmap_si.txt");
+	g.parse_text(text, "worldmap_si.txt", errs);
+	std::vector<Scan_object> objs;
+	// Two gates of four pieces each, one of them in a margin block (the gates' hub, not overworld).
+	for (int i = 0; i < 4; i++) {
+		objs.push_back(obj(160, i, 1081 + (i % 2) * 4, 1562 + (i / 2) * 4));
+		objs.push_back(obj(160, i, 2807 + (i % 2) * 4, 503 + (i / 2) * 4));
+	}
+	// A town of 8 roof pieces round (1000, 1000), a settlement of 4 at (1500, 1500), a lone roof of 2.
+	for (int i = 0; i < 8; i++) {
+		objs.push_back(obj(156, 0, 990 + (i % 4) * 6, 995 + (i / 4) * 6));
+	}
+	for (int i = 0; i < 4; i++) {
+		objs.push_back(obj(161, 0, 1500 + i * 5, 1500));
+	}
+	objs.push_back(obj(156, 0, 2000, 2000));
+	objs.push_back(obj(156, 0, 2004, 2000));
+	objs.push_back(obj(617, 0, 2279, 313));
+	objs.push_back(obj(999, 0, 2300, 300));    // Not in the rules.
+	// Ways below: one into a margin block, one beside the Fawn gate (its own egg), one overworld to overworld.
+	objs.push_back(egg_to(1223, 620, 88, 1849));
+	objs.push_back(egg_to(1080, 1575, 2807, 503));
+	objs.push_back(egg_to(1402, 472, 1530, 498));
+	const std::vector<Poi> found = r.find(objs, g);
+	CHECK(count_kind(found, Place_kind::gate) == 1);
+	CHECK(count_kind(found, Place_kind::town) == 2);
+	CHECK(count_kind(found, Place_kind::shrine) == 1);
+	CHECK(count_kind(found, Place_kind::dungeon) == 1);
+	CHECK(found.size() == 5);
+	for (const Poi& p : found) {
+		if (p.kind == Place_kind::gate) {
+			CHECK(p.tx == 1083 && p.ty == 1564 && p.count == 4 && p.radius == 16 + 2 && p.name == "Serpent Gate");
+		}
+		if (p.kind == Place_kind::town && p.count == 8) {
+			CHECK(p.name == "Testville");
+		}
+		if (p.kind == Place_kind::town && p.count == 4) {
+			CHECK(p.name == "Settlement");
+		}
+		if (p.kind == Place_kind::dungeon) {
+			CHECK(p.tx == 1223 && p.ty == 620 && p.name == "Way down");
+		}
+	}
+	// Deterministic: the same objects in another order give the same list.
+	std::vector<Scan_object> rev(objs.rbegin(), objs.rend());
+	const std::vector<Poi>   again = r.find(rev, g);
+	CHECK(poi_cache_text("s", again) == poi_cache_text("s", found));
+	// Keys are stable and differ per POI.
+	CHECK(found[0].key() == found[0].key() && found[0].key() != found[1].key());
+	CHECK(found[0].key().rfind("poi:", 0) == 0);
+
+	// Cache: round trip; another stamp or a bad line is refused and leaves the list alone.
+	std::vector<Poi> back;
+	CHECK(poi_cache_read(poi_cache_text("abc", found), "abc", back));
+	CHECK(poi_cache_text("abc", back) == poi_cache_text("abc", found));
+	std::vector<Poi> keep = back;
+	CHECK(!poi_cache_read(poi_cache_text("abc", found), "abd", keep) && keep.size() == back.size());
+	CHECK(!poi_cache_read("worldmap_pois 1 abc 2\npoi gate 1 2 3 4 G\n", "abc", keep));
+	CHECK(!poi_cache_read("worldmap_pois 1 abc 1\npoi castle 1 2 3 4 G\n", "abc", keep));
+	CHECK(poi_cache_read("worldmap_pois 1 abc 0\n", "abc", keep) && keep.empty());
+
+	// The mod's say: a region of the same kind (or any region over a town) stands for the POI; poi rows hide and rename.
+	World_places pl;
+	errs.clear();
+	CHECK(pl.parse_text(
+				  "region Testville Proper | 980 | 980 | 1020 | 1020 | 1000 | 1000 | mod\n"
+				  "region Gate Garden | 1070 | 1550 | 1100 | 1580 | 1085 | 1565 | mod | gate\n"
+				  "poi hide | 1223 | 620 | 4\n"
+				  "poi name | 2279 | 313 | 10 | Well of Enthusiasm\n"
+				  "poi name | 1505 | 1500 | 20 | Old Camp | poi\n"
+				  "poi name | 1 | 1 | 5\n"
+				  "poi move | 1 | 1 | 5\n",
+				  "mod", errs)
+		  == 5);
+	CHECK(errs.size() == 2 && pl.poi_edits().size() == 3);
+	const std::vector<Poi> merged = merge_with_places(found, pl);
+	CHECK(merged.size() == 2);
+	bool well = false;
+	bool camp = false;
+	for (const Poi& p : merged) {
+		well = well || (p.name == "Well of Enthusiasm" && p.kind == Place_kind::shrine);
+		camp = camp || (p.name == "Old Camp" && p.kind == Place_kind::poi);
+	}
+	CHECK(well && camp);
+	// A region without a kind over a gate leaves the gate.
+	World_places plain;
+	plain.parse_text("region Fawn | 858 | 1533 | 1187 | 2007 | 1022 | 1770 | mod\n", "mod", errs);
+	CHECK(count_kind(merge_with_places(found, plain), Place_kind::gate) == 1);
+	// No rules, no POIs; without a geography every tile counts and no egg is an entrance.
+	CHECK(Poi_rules().find(objs, g).empty());
+	CHECK(count_kind(r.find(objs, nogeo), Place_kind::gate) == 2 && count_kind(r.find(objs, nogeo), Place_kind::dungeon) == 0);
+}
+
+static void test_poi_data() {
+	// The bundled rules parse cleanly.
+	std::vector<std::string> errs;
+	Poi_rules                r;
+	CHECK(r.parse_text(slurp(src_dir() + "/../data/si/worldmap_poi_si.txt"), "worldmap_poi_si.txt", errs) > 10);
+	CHECK(errs.empty());
+	for (const auto& e : errs) {
+		std::cerr << e << '\n';
+	}
+	CHECK(r.wants(160) && r.entrances().size() == 1);
+}
+
 int main(int argc, char** argv) {
 	if (argc == 3 && std::string(argv[1]) == "--file") {
 		return file_report(argv[2]);
@@ -635,6 +796,8 @@ int main(int argc, char** argv) {
 	test_regions();
 	test_real_lines();
 	test_geo();
+	test_poi_rules();
+	test_poi_data();
 	std::cout << "worldmap_test: " << passed << " passed, " << failed << " failed\n";
 	return failed ? 1 : 0;
 }

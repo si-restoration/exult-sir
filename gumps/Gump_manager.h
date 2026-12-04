@@ -148,7 +148,8 @@ public:
 	bool gump_to_game(const Gump* g, int lx, int ly, int& gx, int& gy) const;
 	// Sends a pad action to pad_gump(); false when there is none.
 	bool send_pad_action(Pad_logic::Win_action a);
-	bool handle_mouse_wheel(float y, float x, int mx, int my);
+	bool handle_mouse_wheel(const SDL_MouseWheelEvent& w, int mx, int my);
+	bool handle_pinch(float scale, int mx, int my);
 
 	inline bool can_right_click_close() {
 		return right_click_close;

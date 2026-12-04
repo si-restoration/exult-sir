@@ -508,6 +508,15 @@ public:
 		data1 = (data1 & 0xFF00) | get_quality();
 	}
 
+	bool get_teleport_dest(Tile_coord& dest, int& map) const override {
+		if (mapnum == -1 && get_quality() != 255) {
+			return false;    // Jumps to another egg.
+		}
+		dest = Tile_coord(destx, desty, destz);
+		map  = mapnum;
+		return true;
+	}
+
 	void hatch_now(Game_object* obj, bool must) override {
 		ignore_unused_variable_warning(must);
 		Tile_coord pos(-1, -1, -1);    // Get position to jump to.

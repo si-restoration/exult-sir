@@ -1808,6 +1808,28 @@ bool Mui_window::mousewheel_down(int mx, int my) {
 	return true;
 }
 
+bool Mui_window::precise_scroll(int mx, int my, float dx, float dy) {
+	process_pending();
+	for (Mui_widget* t = hit_widget(mx, my); t; t = t->parent) {
+		if (t->is_live() && t->on_scroll(mx, my, dx, dy)) {
+			dirty = true;
+			return true;
+		}
+	}
+	return Gump::precise_scroll(mx, my, dx, dy);
+}
+
+bool Mui_window::pinch(int mx, int my, float scale) {
+	process_pending();
+	for (Mui_widget* t = hit_widget(mx, my); t; t = t->parent) {
+		if (t->is_live() && t->on_pinch(mx, my, scale)) {
+			dirty = true;
+			return true;
+		}
+	}
+	return false;
+}
+
 bool Mui_window::text_input(const char* text) {
 	process_pending();
 	if (focus && focus->wants_text()) {

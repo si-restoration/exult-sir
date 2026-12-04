@@ -65,9 +65,16 @@ public:
 	// Queue a click / a wheel turn at SDL window coordinates.
 	static void click_window(float wx, float wy, int button);
 	static void wheel_window(float wx, float wy, int dy);
+	// A trackpad two-finger swipe at window coordinates: fractional (precise) wheel events in slices of at most 0.37
+	// notch, dy > 0 up, dx > 0 right. A trackpad pinch: SDL pinch begin, update (scale) and end; false when this
+	// SDL has no pinch events (before 3.4).
+	static void swipe_window(float wx, float wy, float dx, float dy);
+	static bool pinch_window(float wx, float wy, float scale);
 	// A game-coordinate point (absolute) of a classic gump, or of the world
 	// (g == nullptr), as SDL window coordinates.
 	static bool game_to_window(const Gump* g, int gx, int gy, float& wx, float& wy);
+	// A themed window's layer pixel as SDL window coordinates.
+	static bool layer_point_to_window(Mui_window* w, int lx, int ly, float& wx, float& wy);
 	// One mouse event at window coordinates: kind 0 move, 1 press, 2 release.
 	static void mouse_event(float wx, float wy, int kind, int button);
 	// Run the next command after ms milliseconds.

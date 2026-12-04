@@ -183,7 +183,8 @@ EXULT_SI_FLX_OBJECTS = \
 	si/doctor_rules.txt \
 	si/item_categories.txt \
 	si/shortcut_items.txt \
-	si/worldmap_si.txt
+	si/worldmap_si.txt \
+	si/worldmap_poi_si.txt
 
 EXULT_BG_PAPERDOL_VGA_OBJECTS = \
 	bg/amulets.shp \
