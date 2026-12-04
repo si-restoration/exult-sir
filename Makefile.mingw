@@ -579,6 +579,22 @@ mapedit/shapefile.o: data/exult_flx.h
 gumps/Mui_config_meta.o: data/exult_flx.h
 gumps/Mui_font.o: data/exult_flx.h
 gumps/Mui_theme.o: data/exult_flx.h
+exult.o: data/exult_flx.h
+game.o: data/exult_flx.h
+gumps/AudioOptions_gump.o: data/exult_flx.h
+gumps/Container_list_gump.o: data/exult_flx.h
+gumps/Dynamic_list_widget.o: data/exult_flx.h
+gumps/Face_stats.o: data/exult_flx.h
+gumps/ItemMenu_gump.o: data/exult_flx.h
+gumps/Mixer_gump.o: data/exult_flx.h
+gumps/Modal_gump.o: data/exult_flx.h
+gumps/Newfile_gump.o: data/exult_flx.h
+gumps/Notebook_gump.o: data/exult_flx.h
+gumps/Scrollable_widget.o: data/exult_flx.h
+gumps/ShortcutBar_gump.o: data/exult_flx.h
+gumps/Stats_gump.o: data/exult_flx.h
+gumps/misc_buttons.o: data/exult_flx.h
+shapes/items.o: data/exult_flx.h
 gumps/Mui_window.o: data/exult_flx.h
 
 ifneq ($(PLUGIN_SRC),$())
