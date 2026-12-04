@@ -68,6 +68,8 @@ void Void_fill::refresh_config() {
 	vf.mask       = Mask();
 	vf.classes[0] = vf.classes[1] = Class_texture();
 	vf.set                        = Settings();
+	vf.built                      = 0;
+	vf.painted                    = 0;
 }
 
 void Void_fill::init() {
@@ -205,6 +207,7 @@ void Void_fill::paint(int x, int y, int w, int h) {
 		trim_cache();
 		return;
 	}
+	painted++;
 	// Ground plane, like paint_chunk_flats: shaded light (torches, night ambient) reaches the fill.
 	if (Shaded_light* const shaded = Shaded_light::recording()) {
 		shaded->record_plane(clip.x0, clip.y0, clip.x1 - clip.x0, clip.y1 - clip.y0, 0, shaded_face_ground);

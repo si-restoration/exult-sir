@@ -69,6 +69,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "ui_frame_timing.h"
 #include "utils.h"
 #include "vgafile.h"
+#include "voidfill.h"
 
 #include <SDL3/SDL.h>
 
@@ -1331,6 +1332,77 @@ namespace {
 			}
 			if (key.rfind("config/shortcutbar/", 0) == 0 || key == "config/gameplay/menu_opacity") {
 				Custom_bar::sync();
+			}
+			if (key == "config/video/void_fill") {
+				Void_fill::refresh_config();
+			}
+		} else if (cmd == "teleport") {
+			// teleport X Y [LIFT]: move the party at once (no eggs) and paint.
+			int tx = 0;
+			int ty = 0;
+			int tz = 0;
+			args >> tx >> ty >> tz;
+			gwin->teleport_party(Tile_coord(tx, ty, tz), true);
+		} else if (cmd == "roof") {
+			// roof LIFT: render as if the party stood under a roof (lift 5 and up skipped) or in the open (31).
+			int lift = 31;
+			args >> lift;
+			gwin->set_above_main_actor(lift);
+		} else if (cmd == "note-black" || cmd == "expect-black") {
+			// note-black: repaint the game and remember how many pixels are palette index 0 (black).
+			// expect-black fewer|same|more: compare a new count with the noted one.
+			gwin->set_all_dirty();
+			gwin->paint();
+			Image_buffer8* ib    = gwin->get_win()->get_ib8();
+			const uint8_t* bits  = ib->get_bits();
+			const size_t   pitch = size_t(ib->get_line_width());
+			size_t         black = 0;
+			for (int yy = 0; yy < int(ib->get_height()); yy++) {
+				for (int xx = 0; xx < int(ib->get_width()); xx++) {
+					black += bits[size_t(yy) * pitch + size_t(xx)] == 0;
+				}
+			}
+			static size_t noted_black = 0;
+			if (cmd == "note-black") {
+				noted_black = black;
+				std::cout << "MUI-TEST info black pixels " << black << std::endl;
+			} else {
+				const bool fewer = black < noted_black;
+				const bool more  = black > noted_black;
+				const bool same  = black == noted_black;
+				expect(rest == "fewer"  ? fewer
+					   : rest == "more" ? more
+										: same,
+					   "expect-black " + rest, std::to_string(black) + " against " + std::to_string(noted_black));
+			}
+		} else if (cmd == "expect-void-fill") {
+			// expect-void-fill off|on: off = the fill never started (option off or no data); on = it is running
+			// and has built at least one chunk layer.
+			const Void_fill& vf  = Void_fill::get();
+			const bool       on  = vf.active() && vf.layers_built() > 0;
+			const bool       off = !vf.active() && vf.layers_built() == 0;
+			expect(rest == "on" ? on : off, "expect-void-fill " + rest,
+				   std::string(vf.active() ? "active" : "inactive") + ", " + std::to_string(vf.layers_built()) + " layers built");
+		} else if (cmd == "note-void" || cmd == "expect-void-delta") {
+			// note-void: remember the layers built and the paints so far. expect-void-delta BUILT PAINTED
+			// (each "same" or "more") after a repaint compares with the note: a still scene builds nothing new
+			// ("same") and paints again ("more"); under a roof it paints nothing ("same").
+			static size_t    noted_built   = 0;
+			static size_t    noted_painted = 0;
+			const Void_fill& vf            = Void_fill::get();
+			if (cmd == "note-void") {
+				noted_built   = vf.layers_built();
+				noted_painted = vf.frames_painted();
+			} else {
+				std::string want_built;
+				std::string want_painted;
+				args >> want_built >> want_painted;
+				const bool built_ok = want_built == "more" ? vf.layers_built() > noted_built : vf.layers_built() == noted_built;
+				const bool painted_ok
+						= want_painted == "more" ? vf.frames_painted() > noted_painted : vf.frames_painted() == noted_painted;
+				expect(built_ok && painted_ok, "expect-void-delta " + rest,
+					   std::to_string(vf.layers_built() - noted_built) + " layers built, "
+							   + std::to_string(vf.frames_painted() - noted_painted) + " paints");
 			}
 		} else if (cmd == "expect-options-coverage") {
 			// expect-options-coverage [ROWS]: every row of the six Options tables is in the tree

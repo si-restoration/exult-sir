@@ -1,0 +1,14 @@
+# Void fill (feature/void-fill): the game's own frames the textures are quilted from.
+map 0
+# class lists: shape:frame (full 64x64 mountain-top frames of shapes 983 and 183)
+snow 983:0 983:4 983:6 983:8 183:0 183:1 183:2 183:4 183:6 183:9 983:2 983:10
+rock 983:2 983:3 983:10 983:11 183:3 183:11
+size 1008
+patch 32
+overlap 8
+tries 96
+seed 7
+noise_tiles 40
+noise_amount 0.16
+edge_shade 0.9
+rock_bias 0.25

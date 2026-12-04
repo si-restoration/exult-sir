@@ -1,0 +1,72 @@
+# mod: uicq
+# The void fill (feature/void-fill, docs/void_fill.md): snow and rock over the unfinished black mountains of the
+# overworld, from <PATCH>/void_fill.txt and void_fill.msk (tests/voidfill/, a slice round the east mountains, copied
+# into the uicq mod by run.sh). Off by default; on, it covers black pixels, builds each chunk once, is hidden under a
+# roof and goes again when the option goes off. Run with tools/mui/tests/voidfill-run.sh.
+# timeout: 180
+display 1720 720
+wait 1500
+style modern
+set-config config/video/void_fill none
+# ---- The Options row: present, off, and a change is in exult.cfg and in effect at once.
+open options screen/look
+wait 500
+expect-has opt.display.void_fill
+expect-widget opt.display.void_fill 0
+select opt.display.void_fill 1
+wait 300
+expect-config config/video/void_fill yes
+select opt.display.void_fill 0
+wait 300
+expect-config config/video/void_fill no
+close
+wait 300
+# ---- Off: the east mountains are black and the fill never starts.
+teleport 2437 1475
+wait 1500
+note-black
+expect-void-fill off
+shot ${SHOTS}/after/voidfill-off.png
+# ---- On: black pixels become texture and the layers are built.
+set-config config/video/void_fill yes
+note-void
+expect-black fewer
+expect-void-fill on
+expect-void-delta more more
+shot ${SHOTS}/after/voidfill-on.png
+# ---- Still: more paints build nothing and give the same picture.
+note-void
+note-black
+expect-black same
+expect-void-delta same more
+# ---- Under a roof the lift-5 tops are skipped and the black is cave rock: nothing is painted.
+roof 5
+note-void
+note-black
+expect-void-delta same same
+roof 31
+note-void
+note-black
+expect-void-delta same more
+# ---- Weather: with snow falling the fill is still painted, from the kept layers.
+open cheats
+wait 400
+tab weather
+wait 300
+click cheats.weather.snow
+wait 300
+close
+wait 1500
+expect-weather-set snow
+note-void
+note-black
+expect-void-delta same more
+shot ${SHOTS}/after/voidfill-snow.png
+# ---- Classic menu style: the same picture (the fill belongs to the world, not to the menu theme).
+style ultima
+note-black
+expect-black same
+# ---- Off again, in effect at once: black as before.
+set-config config/video/void_fill no
+expect-black more
+expect-void-fill off

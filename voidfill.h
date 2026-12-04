@@ -64,6 +64,11 @@ public:
 		return built;
 	}
 
+	// Paints that laid at least one layer over the picture.
+	size_t frames_painted() const {
+		return painted;
+	}
+
 private:
 	enum class State {
 		unknown,
@@ -84,8 +89,9 @@ private:
 	Void_fill_core::Mask                       mask;
 	std::unordered_map<uint32_t, Entry>        cache;
 	std::vector<Void_fill_core::Pending_pixel> pending;
-	uint64_t                                   frame = 0;
-	size_t                                     built = 0;
+	uint64_t                                   frame   = 0;
+	size_t                                     built   = 0;
+	size_t                                     painted = 0;
 	void                                       init();
 	const Void_fill_core::Chunk_layer*         layer_for(int cx, int cy);
 	void                                       trim_cache();
