@@ -33,6 +33,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <thread>
 
 Tts& Tts::get() {
 	static Tts instance;
@@ -48,11 +49,30 @@ Tts::~Tts() {
 
 // A line of the diagnostic log (EXULT_TTS_LOG=1), ending in t=<ms since the first line>, so the gaps between
 // the lines of one speech can be measured.
+// Only the main thread writes to std::cout (it may be teed into the Game Doctor log); a line from the
+// backend's thread waits in log_pending, keeping its time, until the main thread's next line or pump().
 void Tts::log(const std::string& line) const {
 	if (log_on.load()) {
 		static const auto begin = std::chrono::steady_clock::now();
 		const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - begin).count();
-		std::cout << "TTS " << line << " t=" << ms << '\n' << std::flush;
+		const std::string text = "TTS " + line + " t=" + std::to_string(ms) + '\n';
+		const std::lock_guard<std::mutex> lock(log_mutex);
+		if (std::this_thread::get_id() != main_thread) {
+			log_pending += text;
+			return;
+		}
+		std::cout << log_pending << text << std::flush;
+		log_pending.clear();
+	}
+}
+
+void Tts::flush_log() const {
+	if (log_on.load()) {
+		const std::lock_guard<std::mutex> lock(log_mutex);
+		if (!log_pending.empty()) {
+			std::cout << log_pending << std::flush;
+			log_pending.clear();
+		}
 	}
 }
 
@@ -115,6 +135,7 @@ void Tts::configure() {
 	avatar_voice_id = avatar_v;
 	queue.set_speaker_names(names == "yes" || names == "on");
 	const char* env = std::getenv("EXULT_TTS_LOG");
+	main_thread     = std::this_thread::get_id();
 	log_on.store(env && *env && *env != '0');
 	const char* dir       = std::getenv("EXULT_TTS_DUMP");
 	dump_dir              = dir ? dir : "";
@@ -332,6 +353,7 @@ void Tts::repeat() {
 }
 
 void Tts::pump() {
+	flush_log();
 	if (!on) {
 		return;
 	}
