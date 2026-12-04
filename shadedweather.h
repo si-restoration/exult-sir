@@ -197,7 +197,7 @@ inline float Shaded_weather_open(const Shaded_weather_set& set, const Shaded_poi
  *  (darkening multiplied per cloud goes black where many overlap).
  */
 inline float Shaded_cloud_cover(const Shaded_weather_set& set, const Shaded_point& p) {
-	constexpr auto world = static_cast<float>(shaded_world_pixels);
+	constexpr static auto world = static_cast<float>(shaded_world_pixels);
 	// Shortest way round the wrapped world, in pixels.
 	auto wrap = [](float d) {
 		// Subtraction rather than fmod: the compiler may call fmod even when d is inside one world (no errno on macOS).
@@ -310,7 +310,7 @@ inline float Shaded_fog_factor(const Shaded_light_params& params, const Shaded_p
 	if (open <= 0.0f || params.fog_density <= 0.0f) {
 		return 0.0f;
 	}
-	constexpr auto tiles = static_cast<float>(c_num_tiles);
+	constexpr static auto tiles = static_cast<float>(c_num_tiles);
 	// Shortest way round the wrapped world, in tiles.
 	auto wrap = [](float d) {
 		while (d >= tiles) {
@@ -329,8 +329,8 @@ inline float Shaded_fog_factor(const Shaded_light_params& params, const Shaded_p
 	const float dx   = wrap(p.x - params.avatar_x);
 	const float dy   = wrap(p.y - params.avatar_y);
 	const float past = std::max(std::sqrt(dx * dx + dy * dy) - params.fog_clear, 0.0f);
-	const float far  = 1.0f - std::exp(-past / std::max(params.fog_distance, 0.01f));
-	const float d    = params.fog_near + (1.0f - params.fog_near) * far;
+	const float fade = 1.0f - std::exp(-past / std::max(params.fog_distance, 0.01f));
+	const float d    = params.fog_near + (1.0f - params.fog_near) * fade;
 	const float lift = 1.0f - std::exp(-std::max(p.z, 0.0f) / std::max(params.fog_height, 0.01f));
 	const float h    = 1.0f - params.fog_depth * lift;
 	return std::clamp(open * params.fog_density * params.fog_mix * d * h * Shaded_fog_patch(params, p), 0.0f, 7.0f / 8.0f);

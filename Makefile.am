@@ -144,7 +144,10 @@ EXULTSOURCES =	\
 	version.cc	\
 	version.h
 
+# gumps comes first: it uses audio (Tts), quests and shapes (pngio), and a GNU ld pass over static libraries only
+# resolves symbols from libraries that come after the user.
 EXULTLIBS = \
+	gumps/libgumps.la \
 	pathfinder/libpathfinder.la		\
 	audio/libaudio.la	\
 	controller/libcontroller.la	\
@@ -160,7 +163,6 @@ EXULTLIBS = \
 	shapes/libshapes.la \
 	shapes/shapeinf/libshapeinf.la \
 	objs/libobjs.la \
-	gumps/libgumps.la \
 	files/libu7file.la \
 	files/sha1/libsha1.la \
 	files/zip/libminizip.la \
