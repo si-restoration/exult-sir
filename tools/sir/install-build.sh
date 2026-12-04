@@ -11,6 +11,7 @@
 # and tells you to roll back.
 # rollback: restores the *.before-<label> files listed in the manifest written by install.
 # --dry-run: runs every check, prints the plan, touches nothing (no lock, no copies).
+# Also refuses when the build needs a loose mod data file (tools/sir/required-mod-data.txt) that the mod folder lacks.
 # Never touches exult-1.13, exult.cfg files or saves.
 # Test overrides: SIR_ROOT, SIR_PREVIEW, SIR_LOCK, SIR_RUN_PATTERN, SIR_WORKFLOW_ID.
 set -euo pipefail
@@ -75,6 +76,17 @@ install)
   BV=$("$BATCH/exult" --version 2>&1) || true
   case "$BV" in *"${WANT:0:9}"* | *"$WANT"*) ;; *) die "batch binary is not built from $WANT";; esac
   case "$BV" in *'NOT OPTIMISED'*) die "batch binary NOT OPTIMISED";; esac
+  # Loose data files a feature needs (tools/sir/required-mod-data.txt: "marker<TAB>file"). They are not in any .flx and
+  # this script does not copy them: the game reads them from the mod folder the preview links to, so they must already be
+  # there. If the binary carries the marker and the mod lacks the file, the feature would silently do nothing (batch 13,
+  # void fill, 4 Dec): refuse.
+  MODDATA=$P/share/exult/silverseed/mods/serpent_restored/data
+  while IFS=$'\t' read -r marker file; do
+    [ -n "${marker:-}" ] && [ "${marker#\#}" = "$marker" ] || continue
+    if grep -aq -- "$marker" "$BATCH/exult" && [ ! -f "$MODDATA/$file" ]; then
+      die "the build uses '$marker' but the mod has no $file in $MODDATA (merge the mod branch that ships it first)"
+    fi
+  done < "$SCRIPT_DIR/required-mod-data.txt"
   # Every file under share/exult that also exists in the build's data/ and whose content differs
   # (not only .flx; batch 2 failed on a data file the script did not expect). Backups and
   # *.slow-* leftovers are skipped. Names are paths relative to share/exult.

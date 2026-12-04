@@ -1,0 +1,5 @@
+# Loose data files a feature reads from the mod folder (<PATCH>), checked by install-build.sh install.
+# marker (a string only a binary with the feature contains) TAB file in mod/serpent_restored/data
+# Add a pair for every feature whose data is not inside an .flx. Registry: docs/sir/registry.md.
+config/video/void_fill	void_fill.txt
+config/video/void_fill	void_fill.msk
