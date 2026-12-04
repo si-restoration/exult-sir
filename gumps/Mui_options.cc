@@ -314,9 +314,9 @@ Mui_options_window::Mui_options_window(const char* tab) : Mui_window(Strings::Op
 	editor = std::make_unique<Mui_config_editor>(*this, [this](const std::string& focus_id) {
 		rebuild(focus_id);
 	});
-	keys = std::make_unique<Mui_keys_editor>(*this, [this](const std::string& focus_id) {
-		rebuild(focus_id);
-	});
+	keys   = std::make_unique<Mui_keys_editor>(*this, [this](const std::string& focus_id) {
+        rebuild(focus_id);
+    });
 	if (!session_loaded) {
 		session_loaded = true;
 		config->value(tree_config_key, session_tree, "");
@@ -475,16 +475,16 @@ void Mui_options_window::select_node(const std::string& id) {
  */
 
 void Mui_options_window::build_title(Mui_box& bar) {
-	auto* field = bar.add<Mui_text_field>("options.search", search, Strings::SearchPlaceholder());
+	auto* field        = bar.add<Mui_text_field>("options.search", search, Strings::SearchPlaceholder());
 	field->search_icon = true;
 	field->stretch     = true;
 	field->help        = Strings::SearchHelp();
 	field->on_change   = [this](const std::string& s) {
-		post([this, s] {
-			search = s;
-			highlight.clear();
-			rebuild("options.search");
-		});
+        post([this, s] {
+            search = s;
+            highlight.clear();
+            rebuild("options.search");
+        });
 	};
 	field->on_submit = [this](const std::string&) {
 		post([this] {
@@ -652,7 +652,7 @@ void Mui_options_window::build_advanced(Mui_box& body) {
 
 // A leaf group shows its rows; a section shows each of its groups under a header.
 void Mui_options_window::build_group(Mui_box& body, const std::string& id) {
-	body.gap = 6;
+	body.gap      = 6;
 	const auto* g = Model::find_group(id);
 	if (!g) {
 		return;
@@ -728,17 +728,17 @@ void Mui_options_window::build_row(Mui_box& body, int tab, const Row& r) {
 	if (r.kind == Model::Kind::action) {
 		const std::string id = r.id;
 		control              = line->add<Mui_button>(cid, Strings::Open(), Mui_button::Style::secondary, [this, tab, id] {
-			post([this, tab, id] {
-				models[size_t(tab)]->activate(id);
-				rebuild();
-			});
-		});
+            post([this, tab, id] {
+                models[size_t(tab)]->activate(id);
+                rebuild();
+            });
+        });
 	} else {
-		const std::string id = r.id;
-		auto on_change = [this, tab, id](int i) {
-			post([this, tab, id, i] {
-				change(tab, id, i, false);
-			});
+		const std::string id        = r.id;
+		auto              on_change = [this, tab, id](int i) {
+            post([this, tab, id, i] {
+                change(tab, id, i, false);
+            });
 		};
 		const auto& ch = r.choices;
 		if (r.id == "game_area") {
@@ -873,7 +873,7 @@ void Mui_options_window::build_results(Mui_box& body) {
 	const auto*       adv_group = Model::find_group("advanced");
 	const std::string adv_label = adv_group ? Model::group_label(*adv_group) : std::string();
 	for (const auto* e : editor->search(needle)) {
-		const std::string path = e->path;
+		const std::string path  = e->path;
 		std::string       shown = adv_label;
 		shown += " > ";
 		shown += path;
@@ -1005,8 +1005,8 @@ void Mui_options_window::on_reset_page() {
 				if (tab != tab_key(t)) {
 					continue;
 				}
-				Model&     m = *models[size_t(t)];
-				const Row* r = m.find(rid);
+				Model&     m  = *models[size_t(t)];
+				const Row* r  = m.find(rid);
 				const auto it = open_values[size_t(t)].find(rid);
 				if (r && it != open_values[size_t(t)].end() && r->value != it->second && it->second >= 0) {
 					m.set_value(rid, it->second);

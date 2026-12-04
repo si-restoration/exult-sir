@@ -155,14 +155,14 @@ private:
 		TileRect footer;
 		TileRect cue;
 		TileRect large_face;
-		int      line_h      = 1;
-		int      lines       = 3;
-		int      cols        = 1;
-		int      rows        = 0;
-		int      btn_h       = 1;
-		int      gap         = 1;
-		int      content_h   = 0;    // Height of all answer rows.
-		int      bar_w       = 0;
+		int      line_h    = 1;
+		int      lines     = 3;
+		int      cols      = 1;
+		int      rows      = 0;
+		int      btn_h     = 1;
+		int      gap       = 1;
+		int      content_h = 0;    // Height of all answer rows.
+		int      bar_w     = 0;
 	};
 
 	// History mode: the panel grown to 70 % of the display.
@@ -188,25 +188,25 @@ private:
 	};
 
 	std::shared_ptr<Mui_theme> theme;
-	int                        layer      = -1;
-	int                        face_layer = -1;
+	int                        layer        = -1;
+	int                        face_layer   = -1;
 	int                        bg_layer     = -1;    // Panel frame and fills below 100% opacity.
 	int                        opacity_pct  = 100;
-	int                        layer_w    = 0;
-	int                        layer_h    = 0;
-	float                      scale      = 1;
-	float                      text_size  = 1;    // Body text size factor.
+	int                        layer_w      = 0;
+	int                        layer_h      = 0;
+	float                      scale        = 1;
+	float                      text_size    = 1;      // Body text size factor.
 	int                        size_percent = 100;    // Conversation size, percent.
-	bool                       shown      = false;
-	bool                       dirty      = true;
+	bool                       shown        = false;
+	bool                       dirty        = true;
 	std::array<Face, 2>        faces;
-	int                        active    = 0;
+	int                        active = 0;
 	std::vector<std::string>   answers;
-	bool                       choosing  = false;
-	int                        focus     = 0;
-	int                        hover     = -1;
-	int                        scroll    = 0;
-	Wait                       wait      = Wait::none;
+	bool                       choosing = false;
+	int                        focus    = 0;
+	int                        hover    = -1;
+	int                        scroll   = 0;
+	Wait                       wait     = Wait::none;
 	// The shown text and who said it.
 	std::vector<std::string> page_lines;
 	std::string              page_text;
@@ -225,10 +225,10 @@ private:
 	// Auto-advance: milliseconds of reading time per character, 0 = off.
 	int advance_ms = 0;
 
-	bool                 ensure_layers();
-	void                 destroy_layers();
-	const Mui_text_font* body_font() const;
-	void                 layout(Mui_painter& p);
+	bool                                  ensure_layers();
+	void                                  destroy_layers();
+	const Mui_text_font*                  body_font() const;
+	void                                  layout(Mui_painter& p);
 	std::vector<std::vector<std::string>> paginate(const std::string& text, const Mui_text_font* font) const;
 	void                                  show_page(const std::vector<std::string>& lines);
 	TileRect                              answer_rect(int i) const;
@@ -249,7 +249,7 @@ private:
 	// Handle an input while the history is open; true if it was used.
 	bool hist_key(int key);
 	int  wait_input(Wait mode);
-	bool                                  to_layer(int sx, int sy, int& lx, int& ly) const;
+	bool to_layer(int sx, int sy, int& lx, int& ly) const;
 };
 
 #endif

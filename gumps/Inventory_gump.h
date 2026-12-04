@@ -83,12 +83,12 @@ public:
 		search,
 		member,
 		sort,
-		tab,        // arg: Inv_tab
-		action,     // arg: Action
-		popup,      // arg: index of the entry
-		portrait,      // arg: index in the party strip
-		tree,          // A row of the sidebar tree (the point is queued with it).
-		group,         // The Group by button.
+		tab,            // arg: Inv_tab
+		action,         // arg: Action
+		popup,          // arg: index of the entry
+		portrait,       // arg: index in the party strip
+		tree,           // A row of the sidebar tree (the point is queued with it).
+		group,          // The Group by button.
 		group_entry,    // arg: Inv_group
 		sort_entry      // arg: index in the Sort list
 	};
@@ -287,9 +287,9 @@ public:
 		return held_to_;
 	}
 
-	std::string  pad_pick_name() const;
-	void         update_gump() override;
-	void         paint() override;
+	std::string pad_pick_name() const;
+	void        update_gump() override;
+	void        paint() override;
 
 	bool themable() const override {
 		return true;
@@ -348,7 +348,7 @@ private:
 	Inv_model                                  model_;
 	std::vector<const Inv_row*>                view_;
 	std::array<int, Inv_categories::tab_count> counts_{};
-	Inv_tab                                    tab_        = Inv_tab::all;
+	Inv_tab                                    tab_          = Inv_tab::all;
 	bool                                       carried_only_ = false;
 	Inv_group                                  group_        = Inv_group::companion;
 	std::unique_ptr<Mui_tree>                  tree_;
@@ -365,9 +365,9 @@ private:
 	int                                        popup_sel_   = 0;    // Keyboard choice in an action's list.
 	float                                      last_ks_     = 0;    // Skin pixels per reference pixel at the last paint.
 	int                                        last_tree_w_ = 0;
-	int                                        member_npc_ = -1;
-	Inv_sort                                   sort_       = Inv_sort::name;
-	bool                                       descending_ = false;
+	int                                        member_npc_  = -1;
+	Inv_sort                                   sort_        = Inv_sort::name;
+	bool                                       descending_  = false;
 	std::string                                search_;
 	bool                                       search_focus_ = false;
 	Game_object_weak                           selected_;
@@ -414,33 +414,33 @@ private:
 	void        sync_tree(const std::string& id);
 	std::string node_label() const;
 	// Layout, reference grid.
-	std::vector<Vis_row>                      visible_rows() const;
-	TileRect                                  action_rect(Action action, const TileRect& strip) const;
-	TileRect                                  popup_rect() const;
-	TileRect                                  popup_entry_rect(int index) const;
-	int                                       popup_visible() const;
-	std::vector<TileRect>                     portrait_rects() const;
-	int                                       member_at(int mx, int my) const;
-	TileRect                                  close_rect() const;
-	TileRect                                  search_rect() const;
-	TileRect                                  sort_rect() const;
-	TileRect                                  rows_rect() const;
-	bool                                      action_enabled(Action action, const Inv_row& row) const;
-	bool                                      main_action(const Inv_row& row, Action& which) const;
-	int                                       selected_index() const;
-	void                                      ensure_visible();
-	void                                      move_selection(int delta);
-	void                                      apply(Hit hit);
-	void                                      open_popup(Action action);
-	void                                      close_popup();
-	void                                      set_status(const std::string& text);
-	void                                      remember_position() const;
-	Inv_result                                run_action(Action action, const Popup_entry* entry, int quantity);
-	bool                                      key_down_event(SDL_Keycode chr, SDL_Keycode unicode);
-	void                                      pad_hold_status();
-	void                                      pad_put_down();
-	const Inv_row*                            row_of_selection() const;
-	const Inv_row*                            row_at(int mx, int my, int* index = nullptr) const;
+	std::vector<Vis_row>  visible_rows() const;
+	TileRect              action_rect(Action action, const TileRect& strip) const;
+	TileRect              popup_rect() const;
+	TileRect              popup_entry_rect(int index) const;
+	int                   popup_visible() const;
+	std::vector<TileRect> portrait_rects() const;
+	int                   member_at(int mx, int my) const;
+	TileRect              close_rect() const;
+	TileRect              search_rect() const;
+	TileRect              sort_rect() const;
+	TileRect              rows_rect() const;
+	bool                  action_enabled(Action action, const Inv_row& row) const;
+	bool                  main_action(const Inv_row& row, Action& which) const;
+	int                   selected_index() const;
+	void                  ensure_visible();
+	void                  move_selection(int delta);
+	void                  apply(Hit hit);
+	void                  open_popup(Action action);
+	void                  close_popup();
+	void                  set_status(const std::string& text);
+	void                  remember_position() const;
+	Inv_result            run_action(Action action, const Popup_entry* entry, int quantity);
+	bool                  key_down_event(SDL_Keycode chr, SDL_Keycode unicode);
+	void                  pad_hold_status();
+	void                  pad_put_down();
+	const Inv_row*        row_of_selection() const;
+	const Inv_row*        row_at(int mx, int my, int* index = nullptr) const;
 
 	friend class Inv_hit_widget;
 };

@@ -440,6 +440,7 @@ void Audio::Init_sfx() {
 	Init_sfx_pack();
 	Load_sound_map();
 }
+
 /*
  *	Loads <PATCH>/sound_map.txt, if the game or mod has one.
  */
@@ -462,9 +463,9 @@ void Audio::Load_sound_map() {
 		cerr << "SOUNDMAP: sound_map.txt is too large, ignored" << endl;
 		return;
 	}
-	const auto  data = source.readN(size);
-	const string text(reinterpret_cast<const char*>(data.get()), size);
-	const Exult_Game game = Game::get_game_type();
+	const auto       data = source.readN(size);
+	const string     text(reinterpret_cast<const char*>(data.get()), size);
+	const Exult_Game game  = Game::get_game_type();
 	const char*      gname = game == SERPENT_ISLE ? "si" : (game == BLACK_GATE ? "bg" : "other");
 	// A rule target must be a loose file or a sound in the stock pack.
 	const auto valid = [this](int num) {
@@ -476,6 +477,7 @@ void Audio::Load_sound_map() {
 	cout << "Sound map: " << n << " rules loaded from sound_map.txt" << endl;
 	mod_sounds_available_ = mod_sounds_available_ || n > 0;
 }
+
 /*
  *	Asks the Sound_map what to play. Returns the number, or -1 for silence.
  */
@@ -516,6 +518,7 @@ int Audio::map_sfx(const Sfx_ctx& ctx, int* volume) {
 	}
 	return res.sfx;
 }
+
 int Audio::play_mapped_sfx(const Sfx_ctx& ctx, int volume) {
 	const int mapped = map_sfx(ctx, &volume);
 	return mapped < 0 ? -1 : play_sound_effect(mapped, volume);
@@ -548,6 +551,7 @@ int Audio::play_engine_sfx_at(int sfx, const Tile_coord& tile, int volume, int s
 	const int mapped = map_sfx(ctx, &volume);
 	return mapped < 0 ? -1 : play_sound_effect(mapped, tile, volume);
 }
+
 void Audio::Init_sfx_pack() {
 	sfx_file.reset();
 

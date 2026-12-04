@@ -60,7 +60,7 @@ struct Inv_filter {
 	int                    member_npc = -1;         // NPC number, -1 for the whole party.
 	Container_game_object* bag        = nullptr;    // Only this bag and the bags in it.
 	Inv_tab                tab        = Inv_tab::all;
-	std::string            search;    // Case-insensitive part of the name.
+	std::string            search;                  // Case-insensitive part of the name.
 	bool                   carried_only = false;    // Only what a member holds itself, not what is in a bag.
 };
 

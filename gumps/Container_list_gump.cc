@@ -814,6 +814,7 @@ Gump_button* Container_list_gump::on_button(int mx, int my) {
 	}
 	return Gump::on_button(mx, my);
 }
+
 /*
  *  Scrolling: the wheel anywhere on the gump scrolls the list.
  */

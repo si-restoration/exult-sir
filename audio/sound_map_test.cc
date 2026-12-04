@@ -12,14 +12,14 @@
 static int passed = 0;
 static int failed = 0;
 
-#define CHECK(cond)                                                                    \
-	do {                                                                               \
-		if (cond) {                                                                    \
-			passed++;                                                                  \
-		} else {                                                                       \
-			failed++;                                                                  \
-			std::cerr << "FAIL line " << __LINE__ << ": " #cond << std::endl;          \
-		}                                                                              \
+#define CHECK(cond)                                                           \
+	do {                                                                      \
+		if (cond) {                                                           \
+			passed++;                                                         \
+		} else {                                                              \
+			failed++;                                                         \
+			std::cerr << "FAIL line " << __LINE__ << ": " #cond << std::endl; \
+		}                                                                     \
 	} while (0)
 
 static Sfx_ctx ctx(Sfx_event e, int sfx) {
@@ -56,18 +56,17 @@ static void test_fallback() {
 }
 
 static void test_parse() {
-	const char* text =
-			"# whole line comment\n"
-			"\n"
-			"version 1\n"
-			"name Test Mod   # trailing\n"
-			"game si\n"
-			"rule event=usecode sfx=0x37 -> 143   # hex and comment\n"
-			"rule event=usecode sfx=1 -> 2 volume=50\r\n"
-			"rule event=bogus -> 1\n"
-			"rule event=usecode sfx=9\n"
-			"nonsense\n"
-			"rule event=usecode sfx=3 -> 4\n";
+	const char* text = "# whole line comment\n"
+					   "\n"
+					   "version 1\n"
+					   "name Test Mod   # trailing\n"
+					   "game si\n"
+					   "rule event=usecode sfx=0x37 -> 143   # hex and comment\n"
+					   "rule event=usecode sfx=1 -> 2 volume=50\r\n"
+					   "rule event=bogus -> 1\n"
+					   "rule event=usecode sfx=9\n"
+					   "nonsense\n"
+					   "rule event=usecode sfx=3 -> 4\n";
 	CHECK(load(text) == 3);
 	CHECK(Sound_map::mod_name() == "Test Mod");
 	CHECK(Sound_map::resolve(ctx(Sfx_event::Usecode, 55)).sfx == 143);
@@ -89,8 +88,13 @@ static void test_parse() {
 }
 
 static void test_invalid_target() {
-	auto check = [](int n) { return n < 100 || n == 3000; };
-	CHECK(Sound_map::load_text("rule event=usecode sfx=1 -> 50\nrule event=usecode sfx=2 -> 150\nrule event=usecode sfx=3 -> 3000\n", "si", check, "test") == 2);
+	auto check = [](int n) {
+		return n < 100 || n == 3000;
+	};
+	CHECK(Sound_map::load_text(
+				  "rule event=usecode sfx=1 -> 50\nrule event=usecode sfx=2 -> 150\nrule event=usecode sfx=3 -> 3000\n", "si",
+				  check, "test")
+		  == 2);
 	CHECK(Sound_map::resolve(ctx(Sfx_event::Usecode, 2)).sfx == 2);    // dropped: plays the original
 	CHECK(Sound_map::resolve(ctx(Sfx_event::Usecode, 3)).sfx == 3000);
 }
@@ -178,12 +182,12 @@ static void test_classes() {
 	load("rule event=gump_open gump=spellbook -> 1010\n"
 		 "rule event=page_turn gump=spellbook dir=next -> 1012\n"
 		 "rule event=page_turn gump=spellbook -> 1013\n");
-	Sfx_ctx g = ctx(Sfx_event::Gump_open, 94);
+	Sfx_ctx g   = ctx(Sfx_event::Gump_open, 94);
 	g.gump_kind = static_cast<int>(Sfx_gump::Spellbook);
 	CHECK(Sound_map::resolve(g).sfx == 1010);
 	g.gump_kind = static_cast<int>(Sfx_gump::Container);
 	CHECK(Sound_map::resolve(g).sfx == 94);
-	Sfx_ctx p = ctx(Sfx_event::Page_turn, -1);
+	Sfx_ctx p   = ctx(Sfx_event::Page_turn, -1);
 	p.gump_kind = static_cast<int>(Sfx_gump::Spellbook);
 	p.dir       = 1;
 	CHECK(Sound_map::find_layer(p, r) && r.sfx == 1012);
@@ -375,6 +379,7 @@ static void test_usecode_call() {
 	CHECK(!Sound_map::has_call_rules());
 	CHECK(std::string(Sound_map::event_name(Sfx_event::Usecode_call)) == "usecode_call");
 }
+
 int main() {
 	test_fallback();
 	test_parse();

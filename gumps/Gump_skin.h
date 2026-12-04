@@ -213,17 +213,17 @@ private:
 		}
 	};
 
-	int                          layer = -1;
+	int                          layer    = -1;
 	int                          bg_layer = -1;    // Panel and wells when the window opacity is below 100.
 	Image_buffer8*               bg_buf   = nullptr;
 	std::unique_ptr<Mui_painter> bg_paint;
 	int                          opacity = 100;
-	int                          w     = 0;
-	int                          h     = 0;
-	int                          ox    = 0;    // Game coords of the layer's (0, 0)
-	int                          oy    = 0;
-	float                        sx    = 1;    // Skin pixels per game pixel
-	float                        sy    = 1;
+	int                          w       = 0;
+	int                          h       = 0;
+	int                          ox      = 0;    // Game coords of the layer's (0, 0)
+	int                          oy      = 0;
+	float                        sx      = 1;    // Skin pixels per game pixel
+	float                        sy      = 1;
 	TileRect                     bounds{0, 0, 0, 0};    // Game bounds of the layer
 	TileRect                     panel_game{0, 0, 0, 0};
 	const Mui_theme*             theme_ptr = nullptr;
@@ -232,7 +232,7 @@ private:
 	std::vector<unsigned char>   base;    // Cached panel, w * h
 	Base_key                     base_key;
 	Base_key                     pending_key;
-	bool                         has_base = false;
+	bool                         has_base        = false;
 	bool                         last_close_tick = false;
 
 	int                  gx(int x) const;    // Game to skin, one axis
