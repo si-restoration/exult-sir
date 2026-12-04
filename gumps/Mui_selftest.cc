@@ -898,6 +898,53 @@ namespace {
 					expect(false, "click " + rest, "unmappable");
 				}
 			}
+		} else if (cmd == "swipe" || cmd == "wheel") {
+			// swipe ID DX DY: a trackpad two-finger swipe (fractional wheel events, as SDL reports one) over the
+			// middle of a widget, in notches (DY > 0 up, DX > 0 right). wheel ID DY: one mouse wheel notch.
+			std::string id;
+			float       dx = 0;
+			float       dy = 0;
+			args >> id >> dx;
+			if (cmd == "swipe") {
+				args >> dy;
+			}
+			TileRect r;
+			float    wx;
+			float    wy;
+			if (!win || !win->widget_rect(id, r)) {
+				expect(false, cmd + " " + rest, win ? "no such widget" : "no themed window");
+			} else if (!layer_to_window(win, r.x + r.w / 2, r.y + r.h / 2, wx, wy)) {
+				expect(false, cmd + " " + rest, "unmappable");
+			} else if (cmd == "swipe") {
+				Mui_selftest::swipe_window(wx, wy, dx, dy);
+			} else {
+				Mui_selftest::wheel_window(wx, wy, int(dx));
+			}
+		} else if (cmd == "scroll-mark" || cmd == "expect-scroll") {
+			// scroll-mark ID: note a scroll view's or list's offset. expect-scroll ID down|up|same: how it moved since.
+			static std::map<std::string, int> marks;
+			std::string                       id;
+			std::string                       want;
+			args >> id >> want;
+			Mui_widget* w   = win ? win->find(id) : nullptr;
+			int         pos = 0;
+			if (auto* sv = dynamic_cast<Mui_scroll_view*>(w)) {
+				pos = sv->scroll;
+			} else if (auto* li = dynamic_cast<Mui_list*>(w)) {
+				pos = li->scroll;
+			} else {
+				w = nullptr;
+			}
+			if (!w) {
+				expect(false, cmd + " " + rest, "no scroll view or list");
+			} else if (cmd == "scroll-mark") {
+				marks[id] = pos;
+				std::cout << "MUI-TEST info scroll " << id << " " << pos << std::endl;
+			} else {
+				const int         d   = pos - marks[id];
+				const std::string got = d > 0 ? "down" : d < 0 ? "up" : "same";
+				expect(got == want, cmd + " " + rest, got + " (" + std::to_string(pos) + ")");
+			}
 		} else if (cmd == "rclick") {
 			// Right-click at a layer point (outside the window closes it).
 			int x = 0;
@@ -2422,6 +2469,9 @@ void Mui_selftest::click_window(float wx, float wy, int button) {
 	push_click(wx, wy, Uint8(button));
 }
 
+bool Mui_selftest::layer_point_to_window(Mui_window* w, int lx, int ly, float& wx, float& wy) {
+	return layer_to_window(w, lx, ly, wx, wy);
+}
 bool Mui_selftest::game_to_window(const Gump* g, int gx, int gy, float& wx, float& wy) {
 	if (g) {
 		return gump_to_window(g, gx - g->get_x(), gy - g->get_y(), wx, wy);
@@ -2481,6 +2531,52 @@ void Mui_selftest::wheel_window(float wx, float wy, int dy) {
 	SDL_PushEvent(&e);
 }
 
+void Mui_selftest::swipe_window(float wx, float wy, float dx, float dy) {
+	SDL_Event m{};
+	m.type             = SDL_EVENT_MOUSE_MOTION;
+	m.motion.windowID  = SDL_GetWindowID(screen_window());
+	m.motion.x         = wx;
+	m.motion.y         = wy;
+	m.motion.timestamp = SDL_GetTicksNS();
+	SDL_PushEvent(&m);
+	const int slices = std::max(1, int(std::ceil(std::max(std::fabs(dx), std::fabs(dy)) / 0.37f)));
+	for (int i = 0; i < slices; ++i) {
+		SDL_Event e{};
+		e.type            = SDL_EVENT_MOUSE_WHEEL;
+		e.wheel.windowID  = SDL_GetWindowID(screen_window());
+		e.wheel.x         = dx / float(slices);
+		e.wheel.y         = dy / float(slices);
+		e.wheel.direction = SDL_MOUSEWHEEL_NORMAL;
+		e.wheel.mouse_x   = wx;
+		e.wheel.mouse_y   = wy;
+		e.wheel.timestamp = SDL_GetTicksNS();
+		SDL_PushEvent(&e);
+	}
+}
+
+bool Mui_selftest::pinch_window(float wx, float wy, float scale) {
+#if SDL_VERSION_ATLEAST(3, 4, 0)
+	SDL_Event m{};
+	m.type             = SDL_EVENT_MOUSE_MOTION;
+	m.motion.windowID  = SDL_GetWindowID(screen_window());
+	m.motion.x         = wx;
+	m.motion.y         = wy;
+	m.motion.timestamp = SDL_GetTicksNS();
+	SDL_PushEvent(&m);
+	for (const SDL_EventType t : {SDL_EVENT_PINCH_BEGIN, SDL_EVENT_PINCH_UPDATE, SDL_EVENT_PINCH_END}) {
+		SDL_Event e{};
+		e.type            = t;
+		e.pinch.windowID  = SDL_GetWindowID(screen_window());
+		e.pinch.scale     = t == SDL_EVENT_PINCH_UPDATE ? scale : 1.0f;
+		e.pinch.timestamp = SDL_GetTicksNS();
+		SDL_PushEvent(&e);
+	}
+	return true;
+#else
+	ignore_unused_variable_warning(wx, wy, scale);
+	return false;
+#endif
+}
 void Mui_selftest::set_wait(uint32 ms) {
 	state().next_time = SDL_GetTicks() + ms;
 }

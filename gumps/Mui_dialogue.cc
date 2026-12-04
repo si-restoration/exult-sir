@@ -1605,7 +1605,15 @@ int Mui_dialogue::wait_input(Wait mode) {
 				if (!to_layer(int(event.wheel.mouse_x), int(event.wheel.mouse_y), lx, ly)) {
 					break;
 				}
-				const float dy = event.wheel.y;
+				float            dy = event.wheel.y;
+				const Wheel_step ws = classify_wheel(event.wheel);
+				if (ws.precise) {
+					// A trackpad swipe: act per whole notch, not per tiny event.
+					dy = float(wheel_acc.take(ws.dy));
+					if (dy == 0) {
+						break;
+					}
+				}
 				if (hist_open) {
 					const int lines = dy > 0 ? -3 : dy < 0 ? 3 : 0;
 					hist_scroll_to(hist_scroll + lines * hl.line_h);

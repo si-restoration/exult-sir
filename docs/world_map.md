@@ -96,6 +96,9 @@ UI_world_map_reveal_marks();
 - **Camera.** Zoom and pan ease over 160 ms (ease-out cubic) toward the target, then the window stops repainting.
   Left-drag pans on empty map (pressing a marker selects it). The wheel zooms one level about the cursor; `Z` still
   cycles 1, 2, 4, 8; `+`/`-` zoom. `C`, the Centre on party button and the pad X centre on the Avatar (zoom 2 if at 1).
+- **Trackpad (4 Dec).** A two-finger swipe pans the map in any direction with the fingers (10 screen pixels per
+  SDL wheel unit, eased like the keys); it never zooms. A pinch zooms one level about the pointer for each 1.3x of
+  pinch. A mouse wheel still zooms one level per notch. See "Trackpad and wheel" below.
 - **Pad.** The stick pans vertically, page up/down zoom out/in, left/right pan when zoomed, X centres, Y tracks the
   selected quest row.
 - **Tracking.** `T`, the Track on map button, or the journal's Track on map button (only while the map is on) tracks
@@ -198,7 +201,36 @@ the old cost per style per game).
 ### Reveal whole map (cheat)
 Cheats window, World: a **Reveal whole map** toggle (0x11EE, help 0x11EF), shown only while the world map is on. While on, every chunk counts as revealed and every place as visited, so the fog lifts and all places and points of interest show with their names. It records nothing: the explored grid, visited list and `worldmap.dat` are untouched, and switching it off restores the map as explored. It is session-only (off at start, not saved) and `World_store::clear()` keeps it. Quest markers keep the journal's rule (`quest_journal_show_all` shows all). Test: `worldmap_test` (show_all) and `tools/mui/tests/worldmap-revealall.mui`.
 
-### Assumed, James to confirm (batch 10)
+### Trackpad and wheel (4 Dec)
+James plays on a MacBook trackpad. SDL 3 (3.4.20 on this Mac; CI may build older 3.x) reports a two-finger
+swipe as a mouse wheel event with fractional x and y (macOS "precise" scrolling: SDL sends scrollingDelta x 0.1, and
+rounds a real wheel's delta to whole notches). There is no device flag, so `classify_wheel()` in `gumps/Gump.h`
+calls an event precise when x or y has a fraction, or when it comes within 300 ms of one (a swipe's whole-number
+events and its momentum tail). `integer_x/y` and `direction` do not tell the two apart: both devices fill them.
+- **Routing.** `Gump_manager` (modal and non-modal) sends a precise event to `Gump::precise_scroll(x, y, dx, dy)`
+  and a notch to `mousewheel_up/down` as before. The default `precise_scroll` adds the amounts up and calls
+  `mousewheel_up/down` once per whole unit, so every classic gump (containers, the party inventory's tree and
+  list) scrolls at a mouse wheel's rate; before, each tiny trackpad event counted as a full notch. `Mui_window`
+  offers the swipe to the widget under the pointer (`Mui_widget::on_scroll`), then falls back to notches.
+  `Mui_scroll_view` (Options, the journal, every themed window's body and sidebar) scrolls 10 pixels per unit, with
+  the fingers. The conversation panel turns a swipe into whole notches. The world map pans (above).
+- **Pinch.** SDL 3.4 added `SDL_EVENT_PINCH_BEGIN/UPDATE/END` (macOS magnify, scale = 1 + magnification). The event
+  has no position, so the pinch centre is the pointer (on a trackpad the pointer stays where the pinch is). Built
+  against SDL older than 3.4, pinch does nothing; the code is behind `SDL_VERSION_ATLEAST(3, 4, 0)`.
+- **Touch.** A trackpad's touches are an indirect touch device; their finger motion is ignored by the touchscreen
+  two-finger scroll code (iOS / Android), which would otherwise scroll a second time. Touchscreens are unchanged.
+- **Unchanged.** A mouse wheel, the keys, the pad and drag behave as before; the world scroll by wheel (cheat) is
+  unchanged. The modal wheel now takes the pointer from the event (`wheel.mouse_x/y`, the same as
+  `SDL_GetMouseState` for a real wheel).
+- **Tests.** `tools/mui/tests/worldmap.mui` pushes fractional wheel events (`map-swipe`), SDL pinch events
+  (`map-pinch`) and whole notches (`map-notch`) through the SDL queue: a swipe pans in each direction without
+  zooming, a pinch of 1.5 zooms in, 0.6 out, 1.1 not at all, a notch still zooms. `tools/mui/tests/trackpad.mui`
+  swipes the Options sidebar (Modern and Enhanced) and the inventory tree: down, back up, sideways does nothing,
+  a notch still scrolls.
+- **Limits.** A swipe whose very first event is a whole number counts as one notch (zooms once on the map). The
+  300 ms window means a mouse wheel turned within 300 ms of a trackpad swipe pans once instead of zooming.
+
+## Assumed, James to confirm (batch 10)
 0. Reveal whole map is a toggle, not a one-shot, so off restores the explored map.
 1. The picture is the game's own `sprites/map` (rule 13), 4xBR for Enhanced and Modern, as stored for Classic.
 2. Style grades: Modern keeps most of the blue and green, cooler and with relief; Enhanced is warm parchment with a

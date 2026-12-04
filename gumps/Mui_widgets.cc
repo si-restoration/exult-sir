@@ -2403,6 +2403,20 @@ bool Mui_scroll_view::on_wheel(int x, int y, int dy) {
 	return true;
 }
 
+// A trackpad two-finger swipe scrolls with the fingers, a pixel at a time (one notch is 10 pixels of finger travel).
+bool Mui_scroll_view::on_scroll(int x, int y, float dx, float dy) {
+	ignore_unused(x, y, dx);
+	if (content_h <= rect.h) {
+		return false;
+	}
+	swipe -= dy * 10.0f;
+	const int px = int(swipe);
+	swipe -= float(px);
+	if (px != 0) {
+		set_scroll(scroll + px);
+	}
+	return true;
+}
 bool Mui_scroll_view::on_mouse_down(int x, int y, int button) {
 	if (button != 1 || content_h <= rect.h) {
 		return false;

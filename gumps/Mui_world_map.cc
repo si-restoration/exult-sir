@@ -461,6 +461,8 @@ public:
 	bool on_hover_move(int x, int y) override;
 
 	bool on_wheel(int x, int y, int dy) override;
+	bool on_scroll(int x, int y, float dx, float dy) override;
+	bool on_pinch(int x, int y, float scale) override;
 
 	// Picture pixel of a tile (the picture's own coordinates, fractions kept).
 	void to_picture(int tx, int ty, float& px, float& py) const {
@@ -553,6 +555,8 @@ private:
 	void     fit(const TileRect& r);
 	void     animate_from(const Shown& before);
 	int      item_at(int x, int y) const;
+	float    swipe_x = 0, swipe_y = 0;    // Trackpad pan not yet a whole picture pixel.
+	float    pinch_acc = 1;               // Pinch scale since the last zoom step.
 };
 
 // The target: zoom 1 fits the island in the view (letterboxed, never stretched); more zoom fills the view and
@@ -710,6 +714,51 @@ void World_map_view::center_on(int tx, int ty, int min_zoom) {
 
 bool World_map_view::on_wheel(int x, int y, int dy) {
 	zoom_to(owner.cam.zoom + (dy > 0 ? 1 : -1), x, y);
+	return true;
+}
+
+// A trackpad two-finger swipe pans the map with the fingers, in any direction. One notch is 10 screen pixels, the
+// amount SDL gives for 10 points of finger travel. The camera eases toward the new target as for the keys.
+bool World_map_view::on_scroll(int x, int y, float dx, float dy) {
+	ignore_unused(x, y);
+	fit(rect);
+	if (tscale <= 0) {
+		return true;
+	}
+	constexpr float px_per_notch = 10.0f;
+	swipe_x += dx * px_per_notch / tscale;
+	swipe_y -= dy * px_per_notch / tscale;
+	const int mx = int(swipe_x);
+	const int my = int(swipe_y);
+	swipe_x -= float(mx);
+	swipe_y -= float(my);
+	if (mx == 0 && my == 0) {
+		return true;
+	}
+	const Shown before = {cz, cox, coy};
+	owner.cam.ox += mx;
+	owner.cam.oy += my;
+	animate_from(before);
+	owner.set_dirty();
+	return true;
+}
+
+// A trackpad pinch zooms one level about the pointer for each 1.3x of pinch (the zoom levels are whole steps;
+// the camera eases between them). scale 0 means the gesture began or ended.
+bool World_map_view::on_pinch(int x, int y, float scale) {
+	if (scale <= 0) {
+		pinch_acc = 1;
+		return true;
+	}
+	constexpr float step = 1.3f;
+	pinch_acc *= scale;
+	if (pinch_acc >= step) {
+		pinch_acc = 1;
+		zoom_to(owner.cam.zoom + 1, x, y);
+	} else if (pinch_acc <= 1.0f / step) {
+		pinch_acc = 1;
+		zoom_to(owner.cam.zoom - 1, x, y);
+	}
 	return true;
 }
 
@@ -2105,6 +2154,30 @@ bool Mui_world_map_window::run_command(const std::string& cmd, const std::string
 		const TileRect& r = mw->view_rect();
 		if (mw->view) {
 			mw->view->on_wheel(r.x + r.w / 2, r.y + r.h / 2, std::atoi(rest.c_str()));
+		}
+	} else if (cmd == "map-swipe" || cmd == "map-pinch" || cmd == "map-notch") {
+		// map-swipe DX DY: a trackpad two-finger swipe (fractional wheel events through the SDL queue, as SDL reports
+		// it) at the middle of the view; DX, DY in notches (dy > 0 up, dx > 0 right).
+		// map-pinch SCALE: a trackpad pinch (SDL pinch events, SDL 3.4+) at the middle of the view.
+		// map-notch DY: a real mouse wheel notch (a whole-number wheel event through the SDL queue), DY > 0 up.
+		float a = 0;
+		float b = 0;
+		args >> a >> b;
+		const TileRect& r  = mw->view_rect();
+		float           wx = 0;
+		float           wy = 0;
+		if (!mw->view || !Mui_selftest::layer_point_to_window(mw, r.x + r.w / 2, r.y + r.h / 2, wx, wy)) {
+			report(false, "the view is not mapped to the window");
+		} else if (cmd == "map-swipe") {
+			Mui_selftest::swipe_window(wx, wy, a, b);
+		} else if (cmd == "map-notch") {
+			Mui_selftest::wheel_window(wx, wy, int(a));
+		} else if (!Mui_selftest::pinch_window(wx, wy, a)) {
+			// This SDL has no pinch events (before 3.4): drive the widget the way the window would.
+			const TileRect& vr = mw->view_rect();
+			mw->view->on_pinch(0, 0, 0);
+			mw->view->on_pinch(vr.x + vr.w / 2, vr.y + vr.h / 2, a);
+			mw->view->on_pinch(0, 0, 0);
 		}
 	} else if (cmd == "map-pan") {
 		int dx = 0;

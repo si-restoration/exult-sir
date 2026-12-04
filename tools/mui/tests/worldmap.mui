@@ -631,6 +631,46 @@ expect-map-cam-delta - -
 map-paint-mark
 wait 700
 expect-map-paints 0
+# Trackpad (FEAT-002b): a two-finger swipe (fractional wheel events) pans in any direction and never zooms; a pinch
+# zooms; a real wheel notch still zooms. The pan follows the fingers: dy < 0 (fingers up on natural scrolling) moves
+# the view down, dx > 0 moves it right.
+map-cam-mark
+map-swipe 0 -2
+wait 450
+expect-map-cam-delta 0 +
+expect-map-zoom 3
+expect-map-settled
+map-cam-mark
+map-swipe 2 0
+wait 450
+expect-map-cam-delta + 0
+expect-map-zoom 3
+map-cam-mark
+map-swipe -2 2
+wait 450
+expect-map-cam-delta - -
+expect-map-zoom 3
+expect-map-settled
+map-paint-mark
+wait 700
+expect-map-paints 0
+map-pinch 1.5
+wait 450
+expect-map-zoom 4
+expect-map-settled
+map-pinch 0.6
+wait 450
+expect-map-zoom 3
+map-pinch 1.1
+wait 450
+expect-map-zoom 3
+map-notch 1
+wait 450
+expect-map-zoom 4
+map-notch -1
+wait 450
+expect-map-zoom 3
+expect-map-settled
 # Keys: a pan key and the pad's stick and triggers move the camera and settle.
 map-cam-mark
 key right

@@ -150,6 +150,15 @@ public:
 		return subgroup_;
 	}
 
+	// Test driver: the sidebar tree's scroll (skin pixels) and its rectangle in game coordinates.
+	int get_tree_scroll() const {
+		return tree_scroll_;
+	}
+
+	TileRect side_game_rect() const {
+		return to_game(side_rect());
+	}
+
 	bool get_nearby() const {
 		return nearby_only_;
 	}

@@ -2153,7 +2153,7 @@ static void Handle_event(SDL_Event& event) {
 	}
 	// two-finger scrolling of view port with SDL2.
 	case SDL_EVENT_FINGER_MOTION: {
-		if (!cheat() || !gwin->can_scroll_with_mouse()) {
+		if (!cheat() || !gwin->can_scroll_with_mouse() || is_indirect_touch(event.tfinger.touchID)) {
 			break;
 		}
 		static int   numFingers = 0;
@@ -2178,8 +2178,7 @@ static void Handle_event(SDL_Event& event) {
 	// Mousewheel scrolling of view port with SDL2.
 	case SDL_EVENT_MOUSE_WHEEL: {
 		// Try forwarding to open gumps first (dynamic sliders)
-		if (gump_man->handle_mouse_wheel(
-					event.wheel.y, event.wheel.x, Mouse::mouse()->get_mousex(), Mouse::mouse()->get_mousey())) {
+		if (gump_man->handle_mouse_wheel(event.wheel, Mouse::mouse()->get_mousex(), Mouse::mouse()->get_mousey())) {
 			break;    // consumed by gump
 		}
 		if (!cheat() || !gwin->can_scroll_with_mouse()) {
@@ -2206,6 +2205,16 @@ static void Handle_event(SDL_Event& event) {
 		}
 		break;
 	}
+#if SDL_VERSION_ATLEAST(3, 4, 0)
+	// Trackpad pinch (SDL 3.4+) for an open gump, about the pointer (the event carries no position).
+	case SDL_EVENT_PINCH_BEGIN:
+	case SDL_EVENT_PINCH_UPDATE:
+	case SDL_EVENT_PINCH_END:
+		gump_man->handle_pinch(
+				event.type == SDL_EVENT_PINCH_UPDATE ? event.pinch.scale : 0.0f, Mouse::mouse()->get_mousex(),
+				Mouse::mouse()->get_mousey());
+		break;
+#endif
 	case SDL_EVENT_MOUSE_BUTTON_UP: {
 		SDL_SetWindowMouseGrab(gwin->get_win()->get_screen_window(), false);
 		if (dont_move_mode) {

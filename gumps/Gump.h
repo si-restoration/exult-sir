@@ -38,8 +38,50 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #	pragma GCC diagnostic pop
 #endif    // __GNUC__
 
+#include <cmath>
+#include <cstdlib>
 #include <memory>
 #include <vector>
+
+// Wheel input. A mouse wheel turns in whole notches; a Mac trackpad two-finger swipe arrives as many small
+// fractional events (SDL 3 "precise" scrolling, x and y both, then a momentum tail). classify_wheel tells them apart
+// by the fractional amounts, and treats whole-number events within 300 ms of a fractional one as the same swipe.
+struct Wheel_step {
+	bool  precise;    // A trackpad swipe: pan, do not step.
+	float dx, dy;     // Notches; dy > 0 scrolls up, dx > 0 scrolls right.
+};
+
+inline Wheel_step classify_wheel(const SDL_MouseWheelEvent& w) {
+	static Uint64 last_precise_ns = 0;
+	const bool    fractional      = w.x != std::trunc(w.x) || w.y != std::trunc(w.y);
+	if (fractional) {
+		last_precise_ns = w.timestamp != 0 ? w.timestamp : 1;
+	}
+	const bool recent = last_precise_ns != 0 && w.timestamp >= last_precise_ns && w.timestamp - last_precise_ns < 300000000ULL;
+	return {fractional || recent, w.x, w.y};
+}
+
+// A laptop trackpad reports its touches as an indirect touch device. Its two-finger swipe also arrives as a precise
+// wheel event, so the touchscreen two-finger scroll code (finger motion) must leave it alone or it scrolls twice.
+inline bool is_indirect_touch(SDL_TouchID id) {
+	const SDL_TouchDeviceType t = SDL_GetTouchDeviceType(id);
+	return t == SDL_TOUCH_DEVICE_INDIRECT_ABSOLUTE || t == SDL_TOUCH_DEVICE_INDIRECT_RELATIVE;
+}
+
+// Adds up small amounts and hands back whole notches (0 until a notch is reached; a change of direction restarts).
+struct Wheel_accum {
+	float acc = 0;
+
+	int take(float d) {
+		if (d * acc < 0) {
+			acc = 0;
+		}
+		acc += d;
+		const int n = int(acc);
+		acc -= float(n);
+		return n;
+	}
+};
 
 namespace Pad_logic {
 	enum class Win_action : unsigned char;
@@ -102,6 +144,26 @@ public:
 		return false;
 	}
 
+	// A trackpad two-finger swipe (an SDL wheel event with fractional amounts, see classify_wheel). dx, dy are in
+	// wheel notches: dy > 0 scrolls up, dx > 0 scrolls right. The default turns whole notches into
+	// mousewheel_up/down, so every list and page scrolls at the rate of a mouse wheel.
+	virtual bool precise_scroll(int mx, int my, float dx, float dy) {
+		ignore_unused_variable_warning(dx);
+		const int n    = wheel_acc.take(dy);
+		bool      used = false;
+		for (int i = 0; i < std::abs(n) && i < 8; ++i) {
+			used = (n > 0 ? mousewheel_up(mx, my) : mousewheel_down(mx, my)) || used;
+		}
+		return used;
+	}
+
+	// A trackpad pinch (SDL 3.4+). scale is the change since the last call (> 1 zooms in); 0 means the gesture
+	// began or ended. Position is the pointer: SDL's pinch event carries no centre.
+	virtual bool pinch(int mx, int my, float scale) {
+		ignore_unused_variable_warning(mx, my, scale);
+		return false;
+	}
+
 	virtual bool mouse_drag(int mx, int my) {
 		ignore_unused_variable_warning(mx, my);
 		return false;
@@ -138,6 +200,9 @@ public:
 	virtual int get_debug_flags() const {
 		return 0;
 	}
+
+private:
+	Wheel_accum wheel_acc;
 };
 
 /*
