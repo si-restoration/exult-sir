@@ -20,6 +20,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <memory>
 #include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
 
 /*
@@ -75,6 +76,7 @@ private:
 	Tts() = default;
 	~Tts();
 	void                            log(const std::string& line) const;
+	void                            flush_log() const;
 	void                            on_audio(uint64_t generation, const Speech_pcm& pcm, bool ok);
 	void                            start_playback();
 	void                            stop_playing(const char* reason, uint64_t generation);
@@ -93,6 +95,9 @@ private:
 	std::string                     held_speaker;
 	Speech_kind                     last_kind = Speech_kind::conversation;
 	std::atomic<bool>               log_on{false};
+	std::thread::id                 main_thread;    // The thread that may write the log (configure()'s).
+	mutable std::mutex              log_mutex;
+	mutable std::string             log_pending;    // Lines from the backend's thread.
 	std::string                     voice_id;       // As set; empty or auto: the best installed.
 	std::string                     voice_used;     // What is passed to the backend.
 	std::string                     backend_key;    // Backend choice and command it was made for.
