@@ -110,7 +110,7 @@ namespace Void_fill_core {
 		const int cnt = size / stride;
 		Rng       rng{seed ? seed : 1u};
 		auto      at = [&](int x, int y) -> uint8_t& {
-            return out.px[size_t((y % size + size) % size) * size + ((x % size + size) % size)];
+			return out.px[size_t((y % size + size) % size) * size + ((x % size + size) % size)];
 		};
 		std::vector<uint8_t> cand(size_t(patch) * patch), best(size_t(patch) * patch);
 		std::vector<char>    overlap_mask(size_t(patch) * patch), keep(size_t(patch) * patch);
@@ -157,14 +157,14 @@ namespace Void_fill_core {
 					}
 					std::vector<int> err(size_t(patch) * overlap);
 					auto             pos = [&](int line, int depth, int& r, int& c) {
-                        const int d = far_edge ? patch - 1 - depth : depth;
-                        if (vertical) {
-                            r = line;
-                            c = d;
-                        } else {
-                            r = d;
-                            c = line;
-                        }
+						const int d = far_edge ? patch - 1 - depth : depth;
+						if (vertical) {
+							r = line;
+							c = d;
+						} else {
+							r = d;
+							c = line;
+						}
 					};
 					for (int line = 0; line < patch; line++) {
 						for (int depth = 0; depth < overlap; depth++) {
@@ -456,9 +456,9 @@ namespace Void_fill_core {
 					for (int sx = 0; sx < 8; sx++) {
 						const float fu  = (sx + 0.5f) / 8;
 						auto        bil = [&](const std::vector<float>& g) {
-                            const float a = g[k00] + (g[k10] - g[k00]) * fu;
-                            const float b = g[k01] + (g[k11] - g[k01]) * fu;
-                            return a + (b - a) * fv;
+							const float a = g[k00] + (g[k10] - g[k00]) * fu;
+							const float b = g[k01] + (g[k11] - g[k01]) * fu;
+							return a + (b - a) * fv;
 						};
 						const float c = bil(cov);
 						const float f = bil(fade);
@@ -476,13 +476,13 @@ namespace Void_fill_core {
 							const float t     = std::clamp((f - 0.1f) / 0.4f, 0.f, 1.f);
 							const float alpha = t * t * (3 - 2 * t);
 							const float edge  = 0.6f * Value_noise(wx / 7.f, wy / 7.f, par.seed + 21)
-											   + 0.3f * Value_noise(wx / 3.f, wy / 3.f, par.seed + 23) + 0.1f * h2;
-							mode = edge > alpha ? layer_rim : layer_solid;
+												+ 0.3f * Value_noise(wx / 3.f, wy / 3.f, par.seed + 23) + 0.1f * h2;
+							mode              = edge > alpha ? layer_rim : layer_solid;
 						}
 						// Snow or rock: a coherent blob field against the smoothed class share, not per-pixel salt and pepper.
 						const float cn = 0.7f * Value_noise(wx / 48.f, wy / 48.f, par.seed + 9)
 										 + 0.3f * Value_noise(wx / 17.f, wy / 17.f, par.seed + 13);
-						int cl = bil(rock) > std::clamp((cn - 0.5f) * 1.8f + 0.5f + par.rock_bias, 0.02f, 1.5f) ? 1 : 0;
+						int         cl = bil(rock) > std::clamp((cn - 0.5f) * 1.8f + 0.5f + par.rock_bias, 0.02f, 1.5f) ? 1 : 0;
 						if (par.lattice) {
 							// Whole frames: each tile keeps its own class; beyond the mask the nearer share decides.
 							const int own = cls[size_t(tj + gm) * gw + size_t(ti + gm)];
@@ -740,7 +740,7 @@ namespace Void_fill_core {
 		}
 		const bool v2 = data[7] == '2';
 		auto       u8 = [&](size_t p) {
-            return static_cast<uint8_t>(data[p]);
+			return static_cast<uint8_t>(data[p]);
 		};
 		const int    msk_map = u8(8) | (u8(9) << 8);
 		const int    n       = u8(10) | (u8(11) << 8);
@@ -774,8 +774,7 @@ namespace Void_fill_core {
 				for (int dy = -1; dy <= 1; dy++) {
 					for (int dx = -1; dx <= 1; dx++) {
 						near_[size_t((cy + dy + c_world_chunks) % c_world_chunks) * c_world_chunks
-							  + size_t((cx + dx + c_world_chunks) % c_world_chunks)]
-								= 1;
+							  + size_t((cx + dx + c_world_chunks) % c_world_chunks)] = 1;
 					}
 				}
 			}

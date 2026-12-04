@@ -276,7 +276,7 @@ static void test_water() {
 		for (int x = 0; x < c_chunk_px; x++) {
 			const uint8_t v = wet.idx[size_t(y) * c_chunk_px + x];
 			tiles_ok        = tiles_ok && wet.mode[size_t(y) * c_chunk_px + x] == layer_solid && v >= 10 && v <= 13
-					   && v == wet.idx[size_t(y / 8 * 8) * c_chunk_px + x / 8 * 8];    // one frame a tile
+							  && v == wet.idx[size_t(y / 8 * 8) * c_chunk_px + x / 8 * 8];    // one frame a tile
 		}
 	}
 	CHECK(tiles_ok);

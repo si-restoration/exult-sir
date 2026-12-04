@@ -265,7 +265,7 @@ void Void_fill::paint(int x, int y, int w, int h) {
 
 	std::vector<Placed> placed;
 	auto                wrap = [](int t) {
-        return (t % c_world_tiles + c_world_tiles) % c_world_tiles;
+		return (t % c_world_tiles + c_world_tiles) % c_world_tiles;
 	};
 	// Walk the screen in runs of tiles that lie in one world chunk.
 	for (int tj = tj0; tj <= tj1;) {
