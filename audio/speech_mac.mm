@@ -102,7 +102,9 @@ namespace {
 		}
 
 		// A synthesizer of its own, so the first real line (which stops its synthesizer) does not cut the warm-up short.
-		void warm_up(const std::string& voice) override {
+		void warm_up(const std::string& voice_ref) override {
+			// A copy for the block: a block keeps a C++ reference as a reference, and the caller's string may be gone.
+			const std::string voice = voice_ref;
 			dispatch_async(queue, ^{
 			  AVSpeechSynthesizer* warmer = [[AVSpeechSynthesizer alloc] init];
 			  AVSpeechUtterance*   utt    = [AVSpeechUtterance speechUtteranceWithString:@"Ready."];
