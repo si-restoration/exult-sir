@@ -167,6 +167,9 @@ config/audio/tts/rate|int|100|50..200|now|Speaking speed in per cent of the voic
 config/audio/tts/volume|int|100|0..100|now|Read-aloud volume in per cent, on top of the speech volume.
 config/audio/tts/avatar_voice|string|||now|Voice for the answer the player picks (empty or auto: another voice of the Avatar's gender than the narrator).
 config/audio/tts/speaker_names|bool|no||now|Say the speaker's name before the first line after the speaker changes (off: only what the NPC says).
+config/audio/tts/pacing|enum|smooth|smooth,off|now|How a line is paced. smooth: the line is rendered a sentence at a time, the voice's own pause at a comma is cut short and the sentences are joined with a short pause, so the voice does not stutter (macOS and the test voice). off: the line is spoken as the voice makes it.
+config/audio/tts/pause_sentence|int|280|0..2000|now|Milliseconds of silence between two sentences when pacing is smooth.
+config/audio/tts/pause_clause|int|110|0..1000|now|Milliseconds a pause inside a sentence (at a comma, colon or semicolon) is cut to when pacing is smooth.
 config/audio/midi/enabled|bool|yes||restart|Play music. Anything other than no counts as on.
 config/audio/midi/driver|enum|default|default,Disabled,FMOpl,MT32Emu,Timidity,FluidSynth,CoreAudio,CoreMidi,Alsa,UnixSeq,Windows|restart|MIDI device for music. default picks the best one this platform has; not every device exists on every platform.
 config/audio/midi/use_oggs|bool|no||restart|Play the digital (OGG) music instead of MIDI where it is installed.

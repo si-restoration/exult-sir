@@ -14,15 +14,19 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 #include "Speech.h"
 
+#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
 #include <thread>
 
 /*
- *  Test backend: "renders" a short tone (40 ms per character, at most 3 s)
- *  on its own thread, so the mixer path and the stale-buffer rules run
- *  without a real voice.
+ *  Test backend: "renders" a tone on its own thread, so the mixer path and
+ *  the stale-buffer rules run without a real voice. It paces like the real
+ *  voice measured on macOS (Premium en-GB): 40 ms of tone per letter or digit,
+ *  15 ms between words, a 390 ms silence at a comma, semicolon or colon, a
+ *  260 ms one at a full stop, "!" or "?", 30 ms of silence at the end; at most
+ *  20 s. The tests use it to check the pauses of Speech_renderer.
  */
 namespace {
 	class Fake_backend : public Speech_backend {
@@ -50,6 +54,10 @@ namespace {
 		}
 
 		bool renders_to_buffer() const override {
+			return true;
+		}
+
+		bool cheap_restart() const override {
 			return true;
 		}
 
@@ -98,12 +106,32 @@ namespace {
 				pending                   = false;
 				lock.unlock();
 				Speech_pcm   pcm;
-				const size_t frames = std::min<size_t>(line.size() * 40 * 22050 / 1000, 3 * 22050);
-				pcm.samples.resize(frames);
 				const double hz = req.voice_id == "fake.high" ? 660.0 : 440.0;
-				for (size_t k = 0; k < frames; k++) {
-					pcm.samples[k] = int16_t(6000.0 * std::sin(2.0 * 3.14159265358979 * hz * double(k) / 22050.0));
+				auto         tone = [&](int ms) {
+                    const size_t n = size_t(ms) * 22050 / 1000;
+                    for (size_t k = 0; k < n; k++) {
+                        pcm.samples.push_back(
+                                int16_t(6000.0 * std::sin(2.0 * 3.14159265358979 * hz * double(pcm.samples.size()) / 22050.0)));
+                    }
+				};
+				auto silence = [&](int ms) {
+					pcm.samples.insert(pcm.samples.end(), size_t(ms) * 22050 / 1000, int16_t(0));
+				};
+				for (const char c : line) {
+					if (pcm.samples.size() > 20 * 22050) {
+						break;
+					}
+					if (std::isalnum(static_cast<unsigned char>(c)) || static_cast<unsigned char>(c) >= 0x80) {
+						tone(40);
+					} else if (c == ',' || c == ';' || c == ':') {
+						silence(390);
+					} else if (c == '.' || c == '!' || c == '?') {
+						silence(260);
+					} else if (c == ' ') {
+						silence(15);
+					}
 				}
+				silence(30);
 				lock.lock();
 				const bool wanted = mark == cancel && !pending;
 				lock.unlock();

@@ -14,6 +14,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 #include "Speech.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdio>
@@ -298,6 +299,372 @@ namespace {
 		expect(wav[44 + 4] == 0xFE && wav[44 + 5] == 0xFF, "negative sample");
 	}
 
+	// Lengths in ms of the silences (|sample| < 100) at least min_ms long inside the PCM, not counting its ends.
+	std::vector<int> silent_runs(const Speech_pcm& p, int min_ms) {
+		std::vector<int> runs;
+		size_t           run   = 0;
+		bool             heard = false;
+		auto             flush = [&](bool inside) {
+            const int ms = int(run * 1000 / size_t(p.rate));
+            if (inside && heard && ms >= min_ms) {
+                runs.push_back(ms);
+            }
+            run = 0;
+		};
+		for (const int16_t v : p.samples) {
+			if (v > -100 && v < 100) {
+				run++;
+			} else {
+				flush(true);
+				heard = true;
+			}
+		}
+		return runs;
+	}
+
+	// Render a marked line through the renderer on the fake backend (its own thread) and wait for the whole line.
+	bool render_fake(const std::string& text, const Speech_pacing& pacing, Speech_pcm& out) {
+		auto             be = Make_fake_speech_backend();
+		Speech_renderer  r;
+		std::atomic<int> done{0};
+		Speech_pcm       result;
+		std::mutex       m;
+		be->set_done([&](uint64_t g, const Speech_pcm& pcm, bool ok) {
+			Speech_pcm line;
+			if (r.on_done(g, pcm, ok, *be, line)) {
+				const std::lock_guard<std::mutex> lock(m);
+				result = std::move(line);
+				done++;
+			}
+		});
+		Speech_request req;
+		req.generation = 7;
+		r.start(*be, text, req, pacing, "en");
+		for (int i = 0; i < 500 && done == 0; i++) {
+			std::this_thread::sleep_for(std::chrono::milliseconds(10));
+		}
+		be->set_done(nullptr);
+		be.reset();
+		const std::lock_guard<std::mutex> lock(m);
+		out = std::move(result);
+		return done == 1;
+	}
+
+	// The lexicon: apostrophe words, possessives, abbreviations, overrides, IPA marks.
+	void test_lexicon() {
+		Speech_text::Pronounce pr;
+		const size_t           n = pr.parse("dost = dust\n'tis = tiss\no'er = oh air\nthou'rt = thou art\ndr. = Doctor\n"
+													  "iolo = ipa:aɪˈoʊloʊ | eye oh low\nshamino = shah mee no\nshamino = sha-mee-no\nbad key! = x\n");
+		expect(n == 8, "lexicon entries read", std::to_string(n));
+		expect(pr.size() == 7, "a later entry replaces an earlier one", std::to_string(pr.size()));
+		expect_eq(pr.apply("Thou dost love."), "Thou dust love.", "archaic verb form");
+		expect_eq(
+				pr.apply("'Tis well, o'er the sea; thou'rt here."), "tiss well, oh air the sea; thou art here.",
+				"apostrophe words");
+		expect_eq(pr.apply("He said 'dost' twice."), "He said 'dust' twice.", "a quote mark is not part of the word");
+		expect_eq(pr.apply("Shamino's blade."), "sha-mee-no's blade.", "possessive kept; the later entry is used");
+		expect_eq(
+				pr.apply("Dr. Smith, Drake and dr"), "Doctor Smith, Drake and dr",
+				"an abbreviation takes its full stop only with it");
+		expect_eq(pr.apply("Iolo sings"), "eye oh low sings", "without marks the respelling is said");
+		const std::string marked = pr.apply("Iolo sings. Iolo's lute.", true);
+		expect(Speech_text::has_phonemes(marked) && marked.find("eye oh low") != std::string::npos, "IPA marked");
+		expect_eq(Speech_text::plain(marked), "eye oh low sings. eye oh low's lute.", "plain drops the IPA, keeps the respelling");
+		expect_eq(
+				Speech_text::ssml(pr.apply("Iolo & <co>", true), "en-GB"),
+				"<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xml:lang=\"en-GB\">"
+				"<phoneme alphabet=\"ipa\" ph=\"aɪˈoʊloʊ\">eye oh low</phoneme> &amp; &lt;co&gt;</speak>",
+				"SSML phoneme element, escaped");
+		// clean() applies it, and marks only when asked.
+		Speech_text::Options o;
+		o.pronounce = &pr;
+		expect_eq(spoken("Iolo, thou dost.", o), "eye oh low, thou dust.", "clean applies the lexicon");
+		o.mark_phonemes = true;
+		expect(Speech_text::has_phonemes(spoken("Iolo", o)), "clean marks IPA when asked");
+		// A bundled list and a patch list: the patch wins.
+		Speech_text::Pronounce layered;
+		layered.parse("gwenno = gwen oh\nbatlin = bat lin\n");
+		layered.parse("gwenno = gwen no\n");
+		expect_eq(layered.apply("Gwenno and Batlin"), "gwen no and bat lin", "the patch entry replaces the bundled one");
+	}
+
+	void test_sentences() {
+		auto split = [](const std::string& s) {
+			std::string out;
+			for (const auto& p : Speech_text::split_sentences(s)) {
+				out += (out.empty() ? "" : "|") + p;
+			}
+			return out;
+		};
+		expect_eq(
+				split("Well met, friend. Thou art lost! Is it so?"), "Well met, friend.|Thou art lost!|Is it so?",
+				"stop, bang and query");
+		expect_eq(split("One... two. Three"), "One... two.|Three", "an ellipsis then a lower case word does not cut");
+		expect_eq(split("\"Come here.\" He went."), "\"Come here.\"|He went.", "closing quote stays with its sentence");
+		expect_eq(split("It cost 3.5 guilders. Fine."), "It cost 3.5 guilders.|Fine.", "no cut inside a number");
+		expect_eq(split("Ask Mr. Brown later. Then go."), "Ask Mr. Brown later.|Then go.", "a title does not end a sentence");
+		expect_eq(split("no stop at all"), "no stop at all", "one piece");
+		expect_eq(split(""), "", "empty");
+		const std::string ph = "A \x01"
+							   "aɪ.oʊ\x02"
+							   "x\x03 b. C.";
+		expect_eq(
+				split(ph),
+				"A \x01"
+				"aɪ.oʊ\x02"
+				"x\x03 b.|C.",
+				"a stop inside IPA is not a sentence end");
+	}
+
+	// The stutter fix: the voice pauses as long at a comma as at a full stop; a line keeps its pauses at
+	// sentence ends only. Measured against the fake backend, which paces like the real voice.
+	void test_pacing() {
+		const std::string text = "Well met, friend. Thou art lost, and I know, truly. Hark!";
+		Speech_pcm        smooth;
+		Speech_pacing     pacing;    // 280 ms between sentences, 110 ms at a comma.
+		expect(render_fake(text, pacing, smooth), "smooth line rendered");
+		const auto sentence_ends = silent_runs(smooth, 200);
+		expect(sentence_ends.size() == 2, "a pause at each of the two sentence ends only", std::to_string(sentence_ends.size()));
+		for (const int ms : sentence_ends) {
+			expect(ms >= 270 && ms <= 295, "sentence pause is 280 ms", std::to_string(ms));
+		}
+		const auto all = silent_runs(smooth, 60);
+		expect(all.size() == 5, "three clause pauses and two sentence pauses", std::to_string(all.size()));
+		for (const int ms : all) {
+			expect(ms <= 295, "no pause longer than a sentence pause", std::to_string(ms));
+		}
+		// Rollback: pacing off leaves the voice's own pauses (390 ms at a comma).
+		Speech_pcm raw;
+		pacing.smooth = false;
+		expect(render_fake(text, pacing, raw), "unpaced line rendered");
+		int longest = 0;
+		for (const int ms : silent_runs(raw, 60)) {
+			longest = std::max(longest, ms);
+		}
+		expect(longest >= 385, "with pacing off a comma pause stays 390 ms", std::to_string(longest));
+		expect(raw.samples.size() > smooth.samples.size(), "the paced line is shorter");
+		// Pause lengths follow the settings.
+		Speech_pcm    custom;
+		Speech_pacing slow;
+		slow.sentence_pause_ms = 500;
+		slow.clause_pause_ms   = 200;
+		expect(render_fake(text, slow, custom), "custom line rendered");
+		const auto ends = silent_runs(custom, 300);
+		expect(ends.size() == 2 && ends[0] >= 490 && ends[0] <= 515, "sentence pause follows the setting",
+			   std::to_string(ends.size()));
+		// Shaping alone: edges trimmed, short silences left, long ones cut.
+		Speech_pcm raw2;
+		raw2.samples.assign(2205, 0);                                  // 100 ms lead.
+		raw2.samples.insert(raw2.samples.end(), 2205, 5000);           // sound
+		raw2.samples.insert(raw2.samples.end(), 22050 * 4 / 10, 0);    // 400 ms: a clause pause.
+		raw2.samples.insert(raw2.samples.end(), 2205, 5000);
+		raw2.samples.insert(raw2.samples.end(), 22050 * 5 / 100, 0);    // 50 ms: a gap inside a word, kept.
+		raw2.samples.insert(raw2.samples.end(), 2205, 5000);
+		raw2.samples.insert(raw2.samples.end(), 4410, 0);    // 200 ms trail.
+		const Speech_pcm shaped = Speech_shape_sentence(raw2, Speech_pacing());
+		expect(shaped.samples.size() == 2205 + 2425 + 2205 + 1102 + 2205, "edges trimmed, 400 ms cut to 110, 50 ms kept",
+			   std::to_string(shaped.samples.size()));
+	}
+
+	// A backend that answers at once, inside speak(), and keeps what it was asked.
+	class Recording_backend : public Speech_backend {
+	public:
+		struct Call {
+			std::string text;
+			std::string ssml;
+			std::string voice;
+			float       pitch;
+			uint64_t    generation;
+		};
+
+		bool              ssml_ok = true;
+		std::vector<Call> calls;
+
+		const char* name() const override {
+			return "recording";
+		}
+
+		bool available() const override {
+			return true;
+		}
+
+		bool renders_to_buffer() const override {
+			return true;
+		}
+
+		bool cheap_restart() const override {
+			return true;
+		}
+
+		bool supports_ssml() const override {
+			return ssml_ok;
+		}
+
+		std::vector<Speech_voice> voices() const override {
+			return {};
+		}
+
+		void speak(const std::string& utf8, const Speech_request& req) override {
+			calls.push_back({utf8, req.ssml, req.voice_id, req.pitch, req.generation});
+			Speech_pcm pcm;
+			pcm.samples.assign(2205, 4000);
+			deliver(req.generation, pcm, true);
+		}
+
+		void stop() override {}
+
+		bool busy() const override {
+			return false;
+		}
+	};
+
+	void test_renderer() {
+		Recording_backend be;
+		Speech_renderer   r;
+		Speech_pcm        out;
+		bool              complete = false;
+		be.set_done([&](uint64_t g, const Speech_pcm& pcm, bool ok) {
+			if (r.on_done(g, pcm, ok, be, out)) {
+				complete = true;
+			}
+		});
+		Speech_text::Pronounce pr;
+		pr.parse("iolo = ipa:aɪˈoʊloʊ | eye oh low\n");
+		Speech_text::Options o;
+		o.pronounce     = &pr;
+		o.mark_phonemes = true;
+		Speech_request req;
+		req.generation = 5;
+		req.voice_id   = "v1";
+		req.pitch      = 0.9f;
+		r.start(be, spoken("Iolo, come. Thou art here. Hark!", o), req, Speech_pacing(), "en-GB");
+		expect(complete && !r.active(), "all sentences rendered inside speak() without a deadlock");
+		expect(be.calls.size() == 3, "one request per sentence", std::to_string(be.calls.size()));
+		if (be.calls.size() == 3) {
+			expect_eq(be.calls[0].text, "eye oh low, come.", "plain text goes to the backend");
+			expect(be.calls[0].ssml.find("<phoneme alphabet=\"ipa\" ph=\"aɪˈoʊloʊ\">") != std::string::npos,
+				   "SSML for a sentence with IPA");
+			expect(be.calls[1].ssml.empty() && be.calls[2].ssml.empty(), "plain sentences stay plain");
+			expect(be.calls[1].voice == "v1" && be.calls[2].pitch == 0.9f && be.calls[2].generation == 5,
+				   "voice, pitch, generation kept");
+		}
+		// Whole sentences of 2205 samples, two pauses of 280 ms between three sentences.
+		expect(out.samples.size() == 3 * 2205 + 2 * (22050 * 280 / 1000), "joined with the sentence pauses",
+			   std::to_string(out.samples.size()));
+		// A backend without SSML gets the respelling as plain text.
+		be.calls.clear();
+		be.ssml_ok = false;
+		complete   = false;
+		r.start(be, spoken("Iolo.", o), req, Speech_pacing(), "en");
+		expect(complete && be.calls.size() == 1 && be.calls[0].ssml.empty() && be.calls[0].text == "eye oh low.",
+			   "no SSML: respelling");
+		// A generation that is not the line's is ignored.
+		Speech_pcm ignored;
+		expect(!r.on_done(99, out, true, be, ignored) && ignored.samples.empty(), "a stale generation is ignored");
+		// Cancel: nothing more is asked.
+		be.calls.clear();
+
+		struct Silent_backend : Recording_backend {
+			void speak(const std::string& utf8, const Speech_request& req) override {
+				calls.push_back({utf8, req.ssml, req.voice_id, req.pitch, req.generation});
+			}
+		} quiet;
+
+		r.start(quiet, "One. Two. Three.", req, Speech_pacing(), "en");
+		r.cancel();
+		Speech_pcm       late;
+		const Speech_pcm one(Speech_pcm{std::vector<int16_t>(100, 3000), 22050, 1});
+		expect(!r.on_done(5, one, true, quiet, late) && quiet.calls.size() == 1 && !r.active(),
+			   "cancelled: no further sentence asked");
+
+		// A failed sentence is skipped, the rest still plays.
+		struct Failing_backend : Recording_backend {
+			void speak(const std::string& utf8, const Speech_request& req) override {
+				calls.push_back({utf8, req.ssml, req.voice_id, req.pitch, req.generation});
+				Speech_pcm pcm;
+				pcm.samples.assign(2205, 4000);
+				deliver(req.generation, pcm, calls.size() != 2);
+			}
+		} failing;
+
+		Speech_pcm joined;
+		bool       finished = false;
+		failing.set_done([&](uint64_t g, const Speech_pcm& pcm, bool ok) {
+			if (r.on_done(g, pcm, ok, failing, joined)) {
+				finished = true;
+			}
+		});
+		r.start(failing, "One. Two. Three.", req, Speech_pacing(), "en");
+		expect(finished && joined.samples.size() == 2 * 2205 + 22050 * 280 / 1000, "a sentence that fails is skipped",
+			   std::to_string(joined.samples.size()));
+		be.set_done(nullptr);
+		quiet.set_done(nullptr);
+		failing.set_done(nullptr);
+	}
+
+	// The Avatar's answer stays in the Avatar's voice, the NPC's lines in the narrator's.
+	void test_voice_for() {
+		const std::vector<Speech_voice> v = {
+				{"narr",  "Jamie", "en-GB", 2, false, 1},
+				{ "fem", "Serena", "en-GB", 2, false, 2},
+				{"male", "Daniel", "en-GB", 1, false, 1},
+		};
+		auto npc = Speech_voice_for(Speech_kind::conversation, v, "en", "narr", "", true);
+		expect(npc.voice_id == "narr" && npc.pitch == 1.0f, "the NPC is the narrator");
+		auto choice = Speech_voice_for(Speech_kind::choice, v, "en", "narr", "", true);
+		expect(choice.voice_id == "narr", "other kinds are the narrator");
+		auto fem = Speech_voice_for(Speech_kind::avatar, v, "en", "narr", "", true);
+		expect(fem.voice_id == "fem" && fem.pitch == 1.0f, "a female Avatar: another voice of her sex", fem.voice_id);
+		auto male = Speech_voice_for(Speech_kind::avatar, v, "en", "narr", "", false);
+		expect(male.voice_id == "male", "a male Avatar: the best other male voice", male.voice_id);
+		auto set = Speech_voice_for(Speech_kind::avatar, v, "en", "narr", "male", true);
+		expect(set.voice_id == "male", "the configured Avatar voice wins");
+		auto only = Speech_voice_for(Speech_kind::avatar, {v[0]}, "en", "narr", "auto", true);
+		expect(only.voice_id == "narr" && only.pitch > 1.0f, "one voice installed: the same voice, pitched");
+		auto only_m = Speech_voice_for(Speech_kind::avatar, {v[0]}, "en", "narr", "", false);
+		expect(only_m.pitch < 1.0f, "one voice installed, male: lower");
+	}
+
+	// The lexicon the Edition ships (data/tts_pronounce.txt, passed as argv[1] when given).
+	void test_shipped_lexicon(const char* path) {
+		if (!path) {
+			return;
+		}
+		std::FILE* f = std::fopen(path, "rb");
+		expect(f != nullptr, "the shipped lexicon opens", path);
+		if (!f) {
+			return;
+		}
+		std::string text;
+		char        buf[4096];
+		size_t      got;
+		while ((got = std::fread(buf, 1, sizeof buf, f)) > 0) {
+			text.append(buf, got);
+		}
+		std::fclose(f);
+		Speech_text::Pronounce pr;
+		const size_t           n = pr.parse(text);
+		expect(n >= 400, "the shipped lexicon has its words", std::to_string(n));
+		size_t lines = 0;
+		for (size_t at = 0; at < text.size();) {
+			size_t end             = text.find('\n', at);
+			end                    = end == std::string::npos ? text.size() : end;
+			const std::string line = text.substr(at, end - at);
+			at                     = end + 1;
+			if (!line.empty() && line[0] != '#' && line.find('=') != std::string::npos) {
+				lines++;
+			}
+		}
+		expect(lines >= n, "no entry line is lost", std::to_string(lines) + " lines, " + std::to_string(n) + " read");
+		for (const auto& [word, e] : pr.entries()) {
+			expect(!e.respelling.empty(), "every entry has something to say", word);
+		}
+		// The names of the game that must not be left alone.
+		for (const char* w :
+			 {"iolo", "shamino", "dupre", "gwenno", "batlin", "kylista", "dost", "doth", "hast", "'tis", "mayest", "thee"}) {
+			expect(pr.find(w) != nullptr, "the lexicon has", w);
+		}
+	}
 	// The fake backend renders on its thread; the queue drops what went stale.
 	void test_backend() {
 		auto be = Make_fake_speech_backend();
@@ -363,6 +730,14 @@ int main() {
 		test_size();
 		test_shaping();
 		test_pronounce();
+		test_lexicon();
+		test_sentences();
+		test_pacing();
+		test_renderer();
+		test_voice_for();
+#ifdef TTS_LEXICON_PATH
+		test_shipped_lexicon(TTS_LEXICON_PATH);
+#endif
 		test_pick_voice();
 		test_wav_read();
 #ifndef _WIN32

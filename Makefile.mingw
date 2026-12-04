@@ -597,6 +597,7 @@ gumps/misc_buttons.o: data/exult_flx.h
 shapes/items.o: data/exult_flx.h
 controller/Controller.o: data/exult_flx.h
 gumps/Mui_window.o: data/exult_flx.h
+audio/Tts.o: data/exult_flx.h
 
 ifneq ($(PLUGIN_SRC),$())
 tools/gimp_plugin/u7shp.o: tools/gimp_plugin/$(PLUGIN_SRC).cc
