@@ -334,6 +334,7 @@ bool Paperdoll_gump::close_centre(int& gx, int& gy) const {
 	gy = close_game.y + close_game.h / 2;
 	return true;
 }
+
 void Paperdoll_gump::paint_skin(Gump_skin& skin) {
 	const Mui_theme& th   = skin.theme();
 	Image_window*    iwin = gwin->get_win();

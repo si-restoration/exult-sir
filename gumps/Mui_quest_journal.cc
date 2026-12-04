@@ -84,7 +84,6 @@ namespace {
 			return Msg(0xE37);
 		}
 
-
 		static auto GivenBy() {
 			return Msg(0xE39);
 		}
@@ -148,7 +147,6 @@ namespace {
 		static auto ResetHelp() {
 			return Msg(0xE4E);
 		}
-
 
 		static auto Done() {
 			return Msg(0xE93);
@@ -355,7 +353,7 @@ namespace {
 				children[i]->layout(p);
 				y += ch + g;
 			}
-			const int ph = std::max(1, rect.y + rect.h - y);
+			const int ph     = std::max(1, rect.y + rect.h - y);
 			int       tree_w = 0;
 			int       lw     = 0;
 			int       rw     = 0;
@@ -850,16 +848,16 @@ void Mui_quest_window::build_title(Mui_box& bar) {
             if (shown_index(selected) < 0) {
                 select_default();
             }
-			// A search opens the groups it found something in.
-			if (!search.empty()) {
-				for (const bool main : {true, false}) {
-					if (group_count(main) > 0) {
-						memory().tree.set_open(main ? "main" : "side", true);
-					}
-				}
-			}
-			reveal_selected();
-			rebuild("quests.search");
+            // A search opens the groups it found something in.
+            if (!search.empty()) {
+                for (const bool main : {true, false}) {
+                    if (group_count(main) > 0) {
+                        memory().tree.set_open(main ? "main" : "side", true);
+                    }
+                }
+            }
+            reveal_selected();
+            rebuild("quests.search");
         });
 	};
 	field->on_submit = [this](const std::string&) {

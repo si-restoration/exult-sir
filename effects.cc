@@ -1750,6 +1750,7 @@ public:
 		field.step(drop_kind, set, view, field_count);
 		dirty_field(set, ax, ay);
 	}
+
 	void paint_field(const Weather_drops::Settings& set, int scrolltx, int scrollty, int w, int h) {
 		const int   reach = Weather_drops::Field::reach(drop_kind, set);
 		const int   ax    = scrolltx * c_tilesize;

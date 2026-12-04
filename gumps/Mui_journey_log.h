@@ -74,6 +74,7 @@ public:
 	int card_count() const {
 		return int(cards.size());
 	}
+
 	// Test driver: what the row or card painters laid out on their last paint. Entry 0 is the row (card)
 	// rectangle, the rest its thumbnail (with its frame) and text rectangles.
 	std::string check_rows_clean(int& rows_checked) const;
@@ -95,21 +96,21 @@ private:
 		day
 	};
 
-	std::vector<std::unique_ptr<Save>> saves;      // Numbered saves.
-	std::unique_ptr<Save>              current;    // The game being played.
-	std::unique_ptr<Save>              quick;      // Gamedat, if it has details.
-	std::vector<Save*>                 cards;      // Shown, in order.
+	std::vector<std::unique_ptr<Save>>           saves;      // Numbered saves.
+	std::unique_ptr<Save>                        current;    // The game being played.
+	std::unique_ptr<Save>                        quick;      // Gamedat, if it has details.
+	std::vector<Save*>                           cards;      // Shown, in order.
 	mutable std::map<int, std::vector<TileRect>> row_probe;
-	int                                first_free = 0;
-	int                                sel_slot   = -3;    // -2 current, -1 quick, else slot number.
-	std::string                        search;
-	Sort                               sort          = Sort::newest;
-	bool                               list_view     = false;
-	bool                               restored      = false;
-	Mui_button*                        load_button   = nullptr;
-	Mui_button*                        save_button   = nullptr;
-	Mui_button*                        rename_button = nullptr;
-	Mui_button*                        delete_button = nullptr;
+	int                                          first_free = 0;
+	int                                          sel_slot   = -3;    // -2 current, -1 quick, else slot number.
+	std::string                                  search;
+	Sort                                         sort          = Sort::newest;
+	bool                                         list_view     = false;
+	bool                                         restored      = false;
+	Mui_button*                                  load_button   = nullptr;
+	Mui_button*                                  save_button   = nullptr;
+	Mui_button*                                  rename_button = nullptr;
+	Mui_button*                                  delete_button = nullptr;
 
 	void load_model();
 	void make_cards();

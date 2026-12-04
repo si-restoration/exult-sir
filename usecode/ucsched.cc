@@ -628,12 +628,12 @@ int Usecode_script::exec(
 			const int            sfx_id = val.get_int_value();
 			// Skip if this exact SFX is already playing
 			Sfx_ctx ctx;
-			ctx.event = Sfx_event::Script;
-			ctx.sfx   = sfx_id;
-			ctx.fn    = creator_fn;
+			ctx.event        = Sfx_event::Script;
+			ctx.sfx          = sfx_id;
+			ctx.fn           = creator_fn;
 			ctx.site         = sfx_site;
-			ctx.shape = optr->get_shapenum();
-			ctx.frame = optr->get_framenum();
+			ctx.shape        = optr->get_shapenum();
+			ctx.frame        = optr->get_framenum();
 			int       volume = AUDIO_MAX_VOLUME;
 			const int mapped = Audio::map_sfx(ctx, &volume);
 			if (mapped >= 0 && !Audio::get_ptr()->is_sfx_playing(mapped)) {

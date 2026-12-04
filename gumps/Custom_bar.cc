@@ -334,6 +334,7 @@ bool Custom_bar::capture_drop(int x, int y, int shape, int frame) {
 	const int slot = bar->slot_at(x, y);
 	return slot >= 0 && bar->assign_item(slot, shape, frame);
 }
+
 void Custom_bar::sync() {
 	Game_window* gwin = window();
 	if (!gwin || gwin->is_in_exult_menu() || !gwin->get_main_actor()) {

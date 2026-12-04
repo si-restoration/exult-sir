@@ -49,6 +49,7 @@ struct Inv_subgroup {
 	std::string key;      // Lower case, unique over all tabs.
 	std::string label;    // As the data file spells it.
 };
+
 namespace Inv_categories {
 	constexpr int tab_count = static_cast<int>(Inv_tab::count_);
 

@@ -66,6 +66,7 @@ void Object_sfx::Play(Game_object* obj, const Sfx_ctx& ctx, int delay) {
 		Play(obj, sfx, delay, volume);
 	}
 }
+
 void Object_sfx::Play(Game_object* obj, int sfx, int delay, int volume) {
 	auto* osfx = new Object_sfx(obj, sfx, volume);
 
@@ -258,10 +259,10 @@ void Shape_sfx::update(bool play) {
 		if (play && channel[i] == -1 && sfxnum[i] > -1) {    // First time?
 			// Start playing.
 			Sfx_ctx ctx;
-			ctx.event = Sfx_event::Shape_sfx;
-			ctx.sfx   = sfxnum[i];
-			ctx.shape = obj->get_shapenum();
-			ctx.frame = obj->get_framenum();
+			ctx.event        = Sfx_event::Shape_sfx;
+			ctx.sfx          = sfxnum[i];
+			ctx.shape        = obj->get_shapenum();
+			ctx.frame        = obj->get_framenum();
 			int       vol    = volume;
 			const int mapped = Audio::map_sfx(ctx, &vol);
 			if (mapped >= 0) {

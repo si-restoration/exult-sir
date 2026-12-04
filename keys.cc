@@ -793,7 +793,7 @@ void KeyBinder::ParseLine(char* line, int lineNumber) {
 	AddKeyBinding(k.key, k.mod, a.action, np, a.params);
 
 	Binding b;
-	b.key = k;
+	b.key    = k;
 	b.action = a.action->s;
 	to_lowercase_ascii(b.action);
 	b.nparams = np;
@@ -904,7 +904,7 @@ void KeyBinder::LoadConfigured() {
 }
 
 void KeyBinder::LoadFromText(const std::string& text, Source source) {
-	cur_source = source;
+	cur_source      = source;
 	std::string buf = text;
 	if (buf.empty() || buf.back() != '\n') {
 		buf += '\n';
@@ -915,7 +915,7 @@ void KeyBinder::LoadFromText(const std::string& text, Source source) {
 }
 
 std::vector<KeyBinder::Binding> KeyBinder::ListBindings() const {
-	std::vector<Binding> out = log;
+	std::vector<Binding>                   out = log;
 	std::map<ExultKey, size_t, ltExultKey> last;
 	for (size_t i = 0; i < out.size(); i++) {
 		last[out[i].key] = i;
@@ -950,8 +950,8 @@ std::vector<KeyBinder::ActionInfo> KeyBinder::ListActions() {
 		if (info.type != ActionInfo::Type::hidden) {
 			info.label = a.desc();
 		}
-		info.game = a.game;
-		const string n = a.s;
+		info.game         = a.game;
+		const string n    = a.s;
 		info.needs_params = n == "USEITEM" || n == "CALL_USECODE" || n == "MOVE_SELECTED" || n == "CYCLE_FRAMES_NEXT"
 							|| n == "CYCLE_FRAMES_PREV" || n == "PLAY_MUSIC" || n == "QUICK_SLOT";
 		out.push_back(std::move(info));

@@ -3505,9 +3505,9 @@ USECODE_INTRINSIC(play_sound_effect) {
 	COUT("Sound effect " << parms[0].get_int_value() << " request in usecode");
 
 	Sfx_ctx ctx;
-	ctx.event                = Sfx_event::Usecode;
-	ctx.sfx                  = parms[0].get_int_value();
-	ctx.fn                   = get_running_function();
+	ctx.event                 = Sfx_event::Usecode;
+	ctx.sfx                   = parms[0].get_int_value();
+	ctx.fn                    = get_running_function();
 	const Game_object* caller = get_running_caller();
 	if (caller) {
 		ctx.shape = caller->get_shapenum();
