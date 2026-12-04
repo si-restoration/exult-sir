@@ -6,6 +6,7 @@
 #include "quest_defs.h"
 #include "quest_expr.h"
 #include "quest_state.h"
+
 #include <iostream>
 #include <map>
 #include <string>
@@ -22,6 +23,7 @@ static int failed = 0;
 			std::cerr << "FAIL line " << __LINE__ << ": " #cond << '\n' << std::flush; \
 		}                                                                              \
 	} while (0)
+
 // A world made of maps, counting every call.
 class Fake_world : public Quest_world {
 public:
@@ -31,15 +33,18 @@ public:
 	int                                have_count = 0;    // Result of have().
 	int                                last_shape = 0, last_frame = 0, last_qual = 0;
 	int                                calls = 0;
+
 	int flag(int n) override {
 		calls++;
 		return flags.count(n) ? flags[n] : 0;
 	}
+
 	int npcflag(int npc, int f) override {
 		calls++;
 		auto it = npcflags.find({npc, f});
 		return it == npcflags.end() ? 0 : it->second;
 	}
+
 	int have(int shape, int frame, int qual) override {
 		calls++;
 		last_shape = shape;
@@ -47,22 +52,26 @@ public:
 		last_qual  = qual;
 		return have_count;
 	}
+
 	int static_int(int n) override {
 		calls++;
 		return statics.count(n) ? statics[n] : 0;
 	}
 };
+
 // Evaluate; -999 if it does not parse.
 static int ev(const std::string& text, Fake_world& w) {
 	std::string err;
 	auto        e = Quest_expr::parse(text, err);
 	return e ? e->eval(w) : -999;
 }
+
 static bool bad(const std::string& text) {
 	std::string err;
 	auto        e = Quest_expr::parse(text, err);
 	return !e && !err.empty();
 }
+
 static void test_operators() {
 	Fake_world w;
 	w.flags[1] = 1;
@@ -96,6 +105,7 @@ static void test_operators() {
 	CHECK(ev("1 AND NOT 0", w) == 1);
 	CHECK(ev("0 Or 1", w) == 1);
 }
+
 static void test_precedence() {
 	Fake_world w;
 	// and binds tighter than or.
@@ -120,6 +130,7 @@ static void test_precedence() {
 	// Nesting.
 	CHECK(ev("((((1))))", w) == 1);
 }
+
 static void test_calls() {
 	Fake_world w;
 	w.flags[0x22B]      = 1;
@@ -148,6 +159,7 @@ static void test_calls() {
 	CHECK(ev("flag(static(12) == 33)", w) == 1);
 	CHECK(ev("have(649) >= 3 and have(649) < 4", w) == 1);
 }
+
 static void test_short_circuit() {
 	Fake_world w;
 	w.flags[1] = 0;
@@ -172,6 +184,7 @@ static void test_short_circuit() {
 	CHECK(ev("flag(2) or flag(1) and have(5)", w) == 1);
 	CHECK(w.calls == 1);
 }
+
 static void test_malformed() {
 	CHECK(bad(""));
 	CHECK(bad("   "));
@@ -220,6 +233,7 @@ static void test_malformed() {
 	ok += "1" + std::string(20, ')');
 	CHECK(ev(ok, w) == 1);
 }
+
 // Parse a file and return the defs; errors are collected.
 static Quest_defs load(const std::string& text, std::vector<std::string>& errors, int* added = nullptr) {
 	Quest_defs defs;
@@ -229,6 +243,7 @@ static Quest_defs load(const std::string& text, std::vector<std::string>& errors
 	}
 	return defs;
 }
+
 static void test_defs_basic() {
 	const char*              text = "# a comment\n"
 									"\n"
@@ -286,6 +301,7 @@ static void test_defs_basic() {
 	w.flags[1555] = 0;    // The last true one still wins.
 	CHECK(q->current_step(w) == 1);
 }
+
 static void test_defs_formats() {
 	std::vector<std::string> errors;
 	// CRLF, BOM, tabs, hex giver, case-insensitive keys.
@@ -343,6 +359,7 @@ static void test_defs_formats() {
 	defs = load("quest e\n title: E", errors);
 	CHECK(errors.empty() && defs.find("e"));
 }
+
 static void test_fallback_text() {
 	std::vector<std::string> errors;
 	Quest_defs               defs
@@ -374,6 +391,7 @@ static void test_fallback_text() {
 	CHECK(d->text_for(Quest_status::completed) == "S");
 	CHECK(d->text_for(Quest_status::failed) == "F");
 }
+
 static void test_defs_errors() {
 	std::vector<std::string> errors;
 	int                      added = 0;
@@ -418,6 +436,7 @@ static void test_defs_errors() {
 	defs = load("  + lost continuation\nquest ok\n title: OK\n", errors, &added);
 	CHECK(errors.size() == 1 && defs.find("ok"));
 }
+
 static void test_duplicate_ids() {
 	std::vector<std::string> errors;
 	Quest_defs               defs;
@@ -440,6 +459,7 @@ static void test_duplicate_ids() {
 	defs.clear();
 	CHECK(defs.quests().empty());
 }
+
 static void test_empty_file() {
 	std::vector<std::string> errors;
 	int                      added = -1;
@@ -452,6 +472,7 @@ static void test_empty_file() {
 	CHECK(st.evaluate(defs, w, 1) == 0);
 	CHECK(st.entries().empty() && st.to_text().empty());
 }
+
 // A small file used by the state tests.
 static Quest_defs state_defs() {
 	std::vector<std::string> errors;
@@ -463,6 +484,7 @@ static Quest_defs state_defs() {
 	CHECK(errors.empty());
 	return defs;
 }
+
 static void test_state_rise() {
 	Quest_defs  defs = state_defs();
 	Quest_state st;
@@ -500,6 +522,7 @@ static void test_state_rise() {
 	CHECK(st.status("q") == Quest_status::completed);
 	CHECK(st.find("q")->day == 6);
 }
+
 static void test_state_monotone() {
 	Quest_defs  defs = state_defs();
 	Quest_state st;
@@ -552,6 +575,7 @@ static void test_state_monotone() {
 	st4.evaluate(defs, w4, 2);
 	CHECK(w4.calls == 2);    // only 'always' (started) and 'hidden' (heard)
 }
+
 static void test_state_file() {
 	Quest_defs  defs = state_defs();
 	Quest_state st;
@@ -614,6 +638,7 @@ static void test_state_file() {
 	st.clear();
 	CHECK(st.entries().empty() && st.last_seq() == 0);
 }
+
 static void test_status_names() {
 	for (Quest_status s : {Quest_status::known, Quest_status::started, Quest_status::completed, Quest_status::failed}) {
 		Quest_status back = Quest_status::unknown;
@@ -625,6 +650,7 @@ static void test_status_names() {
 	CHECK(quest_status_terminal(Quest_status::completed) && quest_status_terminal(Quest_status::failed));
 	CHECK(!quest_status_terminal(Quest_status::started));
 }
+
 static void run(const char* name, void (*fn)()) {
 	const int before = failed;
 	fn();

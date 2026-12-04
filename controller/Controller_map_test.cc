@@ -415,6 +415,7 @@ static void test_window_map() {
 	}
 	CHECK(unknown == 1);
 }
+
 int main() {
 	test_buttons();
 	test_parse_good();

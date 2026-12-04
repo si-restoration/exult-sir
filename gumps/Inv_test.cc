@@ -515,7 +515,7 @@ namespace {
 
 	// Every item is under exactly one top-level node (besides "all") in each grouping.
 	std::string check_group_once(Inv_model& m, Inv_group group) {
-		const std::vector<Inv_node>       nodes = m.tree(group, Inv_filter{}, "all", "carried");
+		const std::vector<Inv_node> nodes = m.tree(group, Inv_filter{}, "all", "carried");
 		// (a category's subgroups are children of its node, so they never count twice)
 		std::map<const Game_object*, int> seen;
 		for (const Inv_node& n : nodes) {
@@ -680,8 +680,8 @@ namespace {
 					   lg->picture_side_left() ? "left" : "right");
 				return;
 			}
-			int pc = 0;
-			int wc = 0;
+			int      pc = 0;
+			int      wc = 0;
 			TileRect body;
 			TileRect window;
 			if (!lg->picture_centres_y(pc, wc) || !lg->picture_rects(body, window)) {

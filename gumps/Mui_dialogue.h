@@ -230,38 +230,38 @@ private:
 	};
 
 	std::shared_ptr<Mui_theme> theme;
-	int                        layer      = -1;
-	int                        face_layer = -1;
+	int                        layer        = -1;
+	int                        face_layer   = -1;
 	int                        bg_layer     = -1;    // Panel frame and fills below 100% opacity.
 	int                        opacity_pct  = 100;
-	int                        layer_w    = 0;
-	int                        layer_h    = 0;
-	float                      scale      = 1;
-	float                      text_size  = 1;    // Body text size factor.
+	int                        layer_w      = 0;
+	int                        layer_h      = 0;
+	float                      scale        = 1;
+	float                      text_size    = 1;      // Body text size factor.
 	int                        size_percent = 100;    // Conversation size, percent.
 	// The window: a side by default, or where the player put it.
-	bool                       side_decided = false;
-	bool                       side_right   = false;
-	bool                       user_pos     = false;
-	int                        user_x       = 0;
-	int                        user_y       = 0;
-	bool                       drag         = false;
-	bool                       drag_moved   = false;
-	int                        grab_x       = 0;    // Pointer offset into the window.
-	int                        grab_y       = 0;
-	bool                       close_press  = false;
-	int                        pos_w        = 0;    // Layer size the saved position was read for.
-	int                        pos_h        = 0;
-	bool                       shown      = false;
-	bool                       dirty      = true;
-	std::array<Face, 2>        faces;
-	int                        active    = 0;
-	std::vector<std::string>   answers;
-	bool                       choosing  = false;
-	int                        focus     = 0;
-	int                        hover     = -1;
-	int                        scroll    = 0;
-	Wait                       wait      = Wait::none;
+	bool                     side_decided = false;
+	bool                     side_right   = false;
+	bool                     user_pos     = false;
+	int                      user_x       = 0;
+	int                      user_y       = 0;
+	bool                     drag         = false;
+	bool                     drag_moved   = false;
+	int                      grab_x       = 0;    // Pointer offset into the window.
+	int                      grab_y       = 0;
+	bool                     close_press  = false;
+	int                      pos_w        = 0;    // Layer size the saved position was read for.
+	int                      pos_h        = 0;
+	bool                     shown        = false;
+	bool                     dirty        = true;
+	std::array<Face, 2>      faces;
+	int                      active = 0;
+	std::vector<std::string> answers;
+	bool                     choosing = false;
+	int                      focus    = 0;
+	int                      hover    = -1;
+	int                      scroll   = 0;
+	Wait                     wait     = Wait::none;
 	// The shown text and who said it.
 	std::vector<std::string> page_lines;
 	std::string              page_text;
@@ -280,10 +280,10 @@ private:
 	// Auto-advance: milliseconds of reading time per character, 0 = off.
 	int advance_ms = 0;
 
-	bool                 ensure_layers();
-	void                 destroy_layers();
-	const Mui_text_font* body_font() const;
-	void                 layout(Mui_painter& p);
+	bool                                  ensure_layers();
+	void                                  destroy_layers();
+	const Mui_text_font*                  body_font() const;
+	void                                  layout(Mui_painter& p);
 	void                                  place_window(Layout& L, int margin);
 	void                                  set_window_pos(int x, int y);
 	void                                  load_position();
@@ -308,7 +308,7 @@ private:
 	// Handle an input while the history is open; true if it was used.
 	bool hist_key(int key);
 	int  wait_input(Wait mode);
-	bool                                  to_layer(int sx, int sy, int& lx, int& ly) const;
+	bool to_layer(int sx, int sy, int& lx, int& ly) const;
 };
 
 #endif

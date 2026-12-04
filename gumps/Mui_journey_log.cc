@@ -275,9 +275,9 @@ namespace {
 	constexpr const char* sort_keys[] = {"newest", "oldest", "name", "day"};
 
 	// Card and row sizes (reference pixels).
-	constexpr float card_w_ref    = 216;
-	constexpr float card_h_ref    = 212;
-	constexpr float thumb_h_ref   = 124;
+	constexpr float card_w_ref  = 216;
+	constexpr float card_h_ref  = 212;
+	constexpr float thumb_h_ref = 124;
 
 	std::string lower(std::string s) {
 		for (auto& c : s) {
@@ -1119,8 +1119,8 @@ void Mui_journey_window::build(Mui_box& body) {
             const uint8 ink = p.col(is_sel ? Mui_colour::text_on_accent : Mui_colour::text);
             const uint8 dim = is_sel ? ink : p.col(Mui_colour::text_dim);
             const int   pad = p.px(6);
-			TileRect    tr(r.x + pad, r.y + pad, (r.h - 2 * pad) * 8 / 5, r.h - 2 * pad);
-			paint_thumb(p, s, tr, 2);
+            TileRect    tr(r.x + pad, r.y + pad, (r.h - 2 * pad) * 8 / 5, r.h - 2 * pad);
+            paint_thumb(p, s, tr, 2);
             const int x   = tr.x + tr.w + p.px(12);
             const int w   = r.x + r.w - pad - x;
             const int bd  = p.line_height(Mui_font_role::body);

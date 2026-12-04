@@ -126,7 +126,7 @@ namespace {
 }    // namespace
 
 Mui_window::Mui_window(std::string title_) : Modal_gump(nullptr, -1), title(std::move(title_)) {
-	theme_ptr   = Mui_theme::load(Mui::menu_style());
+	theme_ptr = Mui_theme::load(Mui::menu_style());
 	if (!theme_ptr) {
 		theme_ptr = Mui_theme::load("modern");
 	}
@@ -174,8 +174,8 @@ bool Mui_window::ensure_layers() {
 		return true;
 	}
 	destroy_layers();
-	layer_w = dw;
-	layer_h = dh;
+	layer_w     = dw;
+	layer_h     = dh;
 	opacity_pct = opa;
 	// Layers from the bottom: scrim, frame and fills (only below 100%), text
 	// and controls. At 100% the frame is painted into the top layer as before.
@@ -183,7 +183,7 @@ bool Mui_window::ensure_layers() {
 	if (opacity_pct < 100) {
 		bg_layer = w->create_layer("mui bg", dw, dh, 255, 0, z_hint - 1);
 	}
-	layer   = w->create_layer("mui", dw, dh, 255, 0, z_hint);
+	layer = w->create_layer("mui", dw, dh, 255, 0, z_hint);
 	if (layer < 0 || scrim < 0 || (opacity_pct < 100 && bg_layer < 0)) {
 		destroy_layers();
 		return false;
@@ -321,8 +321,8 @@ void Mui_window::rebuild(const std::string& focus_id) {
 }
 
 void Mui_window::clear_pointers() {
-	hover   = nullptr;
-	pressed = nullptr;
+	hover     = nullptr;
+	pressed   = nullptr;
 	tip_owner = nullptr;
 	tip_shown = false;
 	if (focus) {
@@ -489,9 +489,9 @@ void Mui_window::layout_all() {
 	frame_rects       = frame_layout(*theme_ptr, scale, frame_rect, title_bar ? title_bar_width() : 0);
 	const TileRect in = frame_rects.inner;
 	title_rect        = frame_rects.title;
-	footer_rect = TileRect(in.x, in.y + in.h - foot_h, in.w, foot_h);
-	help_rect   = TileRect(in.x, footer_rect.y - help_h, in.w, help_h);
-	int top     = title_rect.y + title_h;
+	footer_rect       = TileRect(in.x, in.y + in.h - foot_h, in.w, foot_h);
+	help_rect         = TileRect(in.x, footer_rect.y - help_h, in.w, help_h);
+	int top           = title_rect.y + title_h;
 	if (sidebar) {
 		tabs_rect     = TileRect(in.x + pad / 2, top + pad / 2, side_w - pad, help_rect.y - top - pad);
 		sidebar->rect = tabs_rect;
@@ -567,7 +567,7 @@ void Mui_window::paint_gump_box_on(Mui_painter& p, const Mui_theme& th, const Ti
 	// As Modal_gump's procedural background: a black outline round a brown
 	// body with a light top-left and dark bottom-right edge, at full
 	// resolution.
-	const int   ol = std::max(1, p.px(1.5f));
+	const int ol = std::max(1, p.px(1.5f));
 	p.fill_rect(r, 0);
 	TileRect body(r.x + ol, r.y + ol, r.w - 2 * ol, r.h - 2 * ol);
 	p.fill_rect(body, th.colour(Mui_colour::window));
@@ -1329,6 +1329,7 @@ bool Mui_dialog_window::pad_action(Pad_logic::Win_action a) {
 	}
 	return Mui_window::pad_action(a);
 }
+
 void Mui_window::set_focus(Mui_widget* w) {
 	if (w == focus) {
 		// Same widget, or none after clear_pointers(): text input must still follow it.
@@ -1549,8 +1550,8 @@ bool Mui_window::mouse_down(int mx, int my, MouseButton button) {
 		drag_base_y = drag_dy;
 		return true;
 	}
-	hover         = w;
-	pressed       = nullptr;
+	hover   = w;
+	pressed = nullptr;
 	// Bubble to the first widget that takes the press.
 	for (Mui_widget* t = w; t; t = t->parent) {
 		if (t->is_live() && t->on_mouse_down(mx, my, b)) {
@@ -1660,6 +1661,7 @@ bool Mui_window::text_input(const char* text) {
 void Mui_window::raw_key_event(const SDL_Event& ev) {
 	raw_key = ev;
 }
+
 bool Mui_window::key_down(SDL_Keycode chr, SDL_Keycode unicode) {
 	process_pending();
 	dirty = true;

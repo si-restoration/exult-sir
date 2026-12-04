@@ -176,14 +176,14 @@ void Inv_model::collect_from(Actor* member, Container_game_object* cont, int dep
 			continue;
 		}
 		Inv_row row;
-		row.obj      = obj;
-		row.member   = member;
-		row.parent   = cont;
-		row.depth    = depth;
+		row.obj                      = obj;
+		row.member                   = member;
+		row.parent                   = cont;
+		row.depth                    = depth;
 		row.nearby                   = nearby;
 		row.slot                     = depth == 0 && member ? member->find_readied(obj) : -1;
-		row.quantity = std::max(1, obj->get_quantity());
-		row.weight   = obj->get_weight();
+		row.quantity                 = std::max(1, obj->get_quantity());
+		row.weight                   = obj->get_weight();
 		Container_game_object* inner = obj->as_container();
 		row.is_bag                   = inner != nullptr && !obj->as_actor();
 		row.tab                      = Inv_categories::categorise(obj);
@@ -405,6 +405,7 @@ namespace {
 		});
 	}
 }    // namespace
+
 bool Inv_model::node_filter(const std::string& id, Inv_filter& out) const {
 	out.member_npc   = -1;
 	out.bag          = nullptr;
@@ -604,12 +605,12 @@ std::vector<Inv_node> Inv_model::tree(
 namespace {
 	template <class Place>
 	Inv_result move_stack(const Inv_row& row, int quantity, Game_object* owner, bool theft_check, Place place) {
-		Game_object*       obj          = row.obj;
-		Container_game_object* from     = row.parent;
-		const int          slot         = row.slot;
-		const bool         okay_to_move = obj->get_flag(Obj_flags::okay_to_take);
-		const int          total        = obj->get_quantity();
-		const Game_object_shared keep   = obj->shared_from_this();
+		Game_object*             obj          = row.obj;
+		Container_game_object*   from         = row.parent;
+		const int                slot         = row.slot;
+		const bool               okay_to_move = obj->get_flag(Obj_flags::okay_to_take);
+		const int                total        = obj->get_quantity();
+		const Game_object_shared keep         = obj->shared_from_this();
 		from->remove(obj);
 		Game_object*       to_drop = obj;
 		Game_object_shared copy;
@@ -648,11 +649,11 @@ Inv_result Inv_model::ready(Game_object* obj, Actor* to) {
 	if (!found) {
 		return fail(Inv_fail::not_found, false);
 	}
-	const Inv_row row    = *found;
+	const Inv_row row = *found;
 	if (row.nearby) {
 		return fail(Inv_fail::not_allowed);
 	}
-	Actor*        target = to ? to : row.member;
+	Actor* target = to ? to : row.member;
 	if (std::none_of(members_.begin(), members_.end(), [target](const Inv_member& m) {
 			return m.actor == target;
 		})) {
@@ -700,10 +701,9 @@ Inv_result Inv_model::give(Game_object* obj, Actor* to, int quantity) {
 	if (row.nearby) {
 		return fail(Inv_fail::not_allowed);
 	}
-	if (!to || to == row.member || to == obj
-		|| std::none_of(members_.begin(), members_.end(), [to](const Inv_member& m) {
-			   return m.actor == to;
-		   })) {
+	if (!to || to == row.member || to == obj || std::none_of(members_.begin(), members_.end(), [to](const Inv_member& m) {
+			return m.actor == to;
+		})) {
 		return fail(Inv_fail::not_allowed);
 	}
 	if (!reachable(row.member) || !reachable(to)) {
@@ -725,7 +725,7 @@ Inv_result Inv_model::put_in(Game_object* obj, Container_game_object* bag, int q
 	if (!found) {
 		return fail(Inv_fail::not_found, false);
 	}
-	const Inv_row row = *found;
+	const Inv_row  row     = *found;
 	const Inv_row* bag_row = bag ? find(bag) : nullptr;
 	// Only an ordinary bag of the party's own inventory, never the item itself,
 	// the bag it is in already or a bag inside it.

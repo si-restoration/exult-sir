@@ -214,21 +214,21 @@ private:
 	Bar_layout::Point        own_pos;    // game pixels relative to the area, when the player placed it
 	bool                     has_own = false;
 	// Floating mode (v2): settings, and the state kept while the keys or pad move the bar.
-	bool                     floating   = false;
-	bool                     snap_on    = true;
-	Bar_dock::Edge           edge       = Bar_dock::Edge::top;
-	int                      edge_seen  = -1;    // the edge last read from the config (-1: none yet)
-	bool                     moving     = false;
-	Bar_layout::Place        move_place = Bar_layout::Place::own;
-	Bar_dock::Edge           move_edge  = Bar_dock::Edge::top;
-	Bar_layout::Point        move_pos;
-	bool                     move_has_own = false;
-	void                     load_table();
-	void                     load_choices();
-	void                     rebuild();
-	void                     layout();
-	int                      hit(int gx, int gy) const;
-	int                      geometry_signature() const;
-	void                     set_backing();
+	bool              floating   = false;
+	bool              snap_on    = true;
+	Bar_dock::Edge    edge       = Bar_dock::Edge::top;
+	int               edge_seen  = -1;    // the edge last read from the config (-1: none yet)
+	bool              moving     = false;
+	Bar_layout::Place move_place = Bar_layout::Place::own;
+	Bar_dock::Edge    move_edge  = Bar_dock::Edge::top;
+	Bar_layout::Point move_pos;
+	bool              move_has_own = false;
+	void              load_table();
+	void              load_choices();
+	void              rebuild();
+	void              layout();
+	int               hit(int gx, int gy) const;
+	int               geometry_signature() const;
+	void              set_backing();
 };
 #endif

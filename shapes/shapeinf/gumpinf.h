@@ -642,8 +642,9 @@ public:
 	// Effective list view layout for a container gump shape: the built-in
 	// layout, overlaid with the -1 entry's parts, then the shape's own.
 	// off if either entry has it.
-	static List_layout                       get_list_layout(int gump_shape);
-	static List_layout&                      get_or_create_list_layout(int key);
+	static List_layout  get_list_layout(int gump_shape);
+	static List_layout& get_or_create_list_layout(int key);
+
 	static const std::map<int, List_layout>& get_list_layouts() {
 		return list_layout_map;
 	}

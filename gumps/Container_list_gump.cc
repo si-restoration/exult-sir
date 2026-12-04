@@ -815,9 +815,9 @@ void Container_list_gump::paint_skin(Gump_skin& skin) {
 		set_pos();
 		gwin->set_all_dirty();
 	}
-	const Mui_theme& th   = skin.theme();
-	Image_window*    iwin = gwin->get_win();
-	const float      s    = Mui_theme::ui_scale(iwin->get_display_width(), iwin->get_display_height(), Mui::menu_scale());
+	const Mui_theme&      th   = skin.theme();
+	Image_window*         iwin = gwin->get_win();
+	const float           s    = Mui_theme::ui_scale(iwin->get_display_width(), iwin->get_display_height(), Mui::menu_scale());
 	const TileRect        panel(x, y, win_w, win_h);
 	const Mui_frame_rects fr = Mui_window::frame_layout(th, s, skin.to_skin(panel), 0);
 	const TileRect        none(0, 0, 0, 0);
@@ -906,7 +906,7 @@ void Container_list_gump::paint_skin(Gump_skin& skin) {
 	}
 
 	// The selected item: its name, the item enlarged in its box, and its details.
-	Game_object* obj = list->get_object(0);
+	Game_object*   obj = list->get_object(0);
 	const TileRect gd(x + col_detail.x, y + col_detail.y, col_detail.w, col_detail.h);
 	const int      small_h
 			= std::max(8, static_cast<int>(std::lround(float(p.line_height(Mui_font_role::small)) * 1.35f / float(skin_k))));
@@ -1005,6 +1005,7 @@ bool Container_list_gump::close_centre(int& gx, int& gy) const {
 	gy = close_rect.y + close_rect.h / 2;
 	return true;
 }
+
 Gump_button* Container_list_gump::on_button(int mx, int my) {
 	if (close_rect.w > 0 && close_rect.has_point(mx, my)) {
 		return check;
@@ -1298,6 +1299,7 @@ bool Container_list_gump::picture_rects(TileRect& body, TileRect& window) const 
 	window = TileRect(x, y, win_w, win_h);
 	return true;
 }
+
 /*
  *  Scrolling: the wheel anywhere on the gump scrolls the list.
  */
