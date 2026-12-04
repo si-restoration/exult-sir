@@ -55,7 +55,7 @@ void Tts::log(const std::string& line) const {
 	if (log_on.load()) {
 		static const auto begin = std::chrono::steady_clock::now();
 		const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - begin).count();
-		const std::string text = "TTS " + line + " t=" + std::to_string(ms) + '\n';
+		const std::string                 text = "TTS " + line + " t=" + std::to_string(ms) + '\n';
 		const std::lock_guard<std::mutex> lock(log_mutex);
 		if (std::this_thread::get_id() != main_thread) {
 			log_pending += text;
@@ -249,10 +249,10 @@ void Tts::speak_now(const std::string& game_text, Speech_kind kind, const std::s
 	}
 	opt.pronounce     = &pronounce;
 	opt.mark_phonemes = backend && backend->supports_ssml();
-	opt.byte_to_utf8 = [](unsigned char c) {
-		char out[FONT_MAP_MAX_UTF8_BYTES + 1];
-		translate_font_hex_to_utf8(c, out);
-		return std::string(out);
+	opt.byte_to_utf8  = [](unsigned char c) {
+        char out[FONT_MAP_MAX_UTF8_BYTES + 1];
+        translate_font_hex_to_utf8(c, out);
+        return std::string(out);
 	};
 	std::string       text = Speech_text::clean(game_text, opt);
 	const std::string who  = Speech_text::clean_name(speaker, opt);
@@ -279,18 +279,18 @@ void Tts::speak_now(const std::string& game_text, Speech_kind kind, const std::s
 	if (backend) {
 		backend->stop();
 	}
-	Speech_request req;
+	Speech_request            req;
 	const bool                female = kind == Speech_kind::avatar && avatar_is_female();
 	const Speech_voice_choice pick   = Speech_voice_for(kind, voice_list, language, voice_used, avatar_voice_id, female);
 	req.voice_id                     = pick.voice_id;
 	req.pitch                        = pick.pitch;
-	last_kind       = kind;
-	req.language    = language;
-	req.rate        = rate;
-	req.generation  = line.generation;
-	Audio* audio    = Audio::get_ptr();
-	req.play_direct = !backend->renders_to_buffer() || !audio || !audio->is_audio_enabled();
-	req.volume      = float(audio ? audio->get_speech_volume() : 100) / 100.0f * float(volume) / 100.0f;
+	last_kind                        = kind;
+	req.language                     = language;
+	req.rate                         = rate;
+	req.generation                   = line.generation;
+	Audio* audio                     = Audio::get_ptr();
+	req.play_direct                  = !backend->renders_to_buffer() || !audio || !audio->is_audio_enabled();
+	req.volume                       = float(audio ? audio->get_speech_volume() : 100) / 100.0f * float(volume) / 100.0f;
 	log("say gen=" + std::to_string(line.generation) + " kind=" + std::to_string(int(kind)) + " direct="
 		+ (req.play_direct ? "yes" : "no") + " voice=\"" + req.voice_id + "\" pitch=" + std::to_string(req.pitch).substr(0, 4)
 		+ " speaker=\"" + who + "\" text=\"" + Speech_text::plain(line.text) + "\"");
@@ -418,6 +418,7 @@ void Tts::on_audio(uint64_t generation, const Speech_pcm& pcm, bool ok) {
 	ready_gen = generation;
 	ready.store(true);
 }
+
 // Main thread: play what the backend handed over, if it is still wanted.
 void Tts::start_playback() {
 	if (last_kind != Speech_kind::avatar && avatar_playing()) {
@@ -473,6 +474,7 @@ void Tts::start_playback() {
 		+ " rate=" + std::to_string(pcm.rate) + " volume=" + std::to_string(vol) + " id=" + std::to_string(id)
 		+ (after_avatar ? " after-avatar" : ""));
 }
+
 std::string Tts::game_language() {
 	switch (Game::get_game_message_language()) {
 	case Game_Language::FRENCH:
@@ -514,6 +516,7 @@ void Tts::load_pronounce() {
 		log(std::string("pronounce not read: ") + e.what());
 	}
 }
+
 const char* Tts::backend_name() const {
 	return backend ? backend->name() : "none";
 }

@@ -665,6 +665,7 @@ namespace {
 			expect(pr.find(w) != nullptr, "the lexicon has", w);
 		}
 	}
+
 	// The fake backend renders on its thread; the queue drops what went stale.
 	void test_backend() {
 		auto be = Make_fake_speech_backend();

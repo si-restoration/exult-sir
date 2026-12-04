@@ -106,7 +106,7 @@ namespace {
 				pending                   = false;
 				lock.unlock();
 				Speech_pcm   pcm;
-				const double hz = req.voice_id == "fake.high" ? 660.0 : 440.0;
+				const double hz   = req.voice_id == "fake.high" ? 660.0 : 440.0;
 				auto         tone = [&](int ms) {
                     const size_t n = size_t(ms) * 22050 / 1000;
                     for (size_t k = 0; k < n; k++) {

@@ -115,6 +115,7 @@ public:
 
 	// Load the engine and this voice now (nothing is audible), so the first line is not slow.
 	virtual void warm_up(const std::string& /*voice_id*/) {}
+
 	// Only for backends that play on their own.
 	virtual void set_paused(bool) {}
 
@@ -175,6 +176,7 @@ namespace Speech_text {
 			std::string respelling;    // Plain text said in its place (never empty).
 			std::string ipa;           // IPA phonemes for an SSML backend, or empty.
 		};
+
 		// Returns the number of entries read.
 		size_t parse(const std::string& file_text);
 		// Replace the words that have an entry. With mark_phonemes, a word with IPA comes out as
@@ -197,6 +199,7 @@ namespace Speech_text {
 	private:
 		std::map<std::string, Entry> words;    // Lower-case word.
 	};
+
 	struct Options {
 		// The Avatar's name. Replaces the placeholder <Avatar> (any case)
 		// that a mod or the pronunciation file may use. Empty: the
