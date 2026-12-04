@@ -2544,6 +2544,7 @@ void Game_window::remove_nearby_npc(Npc_actor* npc) {
 		npc_prox->remove(npc);
 	}
 }
+
 /*
  *  Remove every nearby-list entry for an NPC, regardless of its 'nearby'
  *  flag.  The proximity handler keeps raw Npc_actor pointers as time-queue
@@ -2950,7 +2951,7 @@ void Game_window::setup_game(bool map_editing) {
 		}
 	}
 
-	usecode->read();    // Read the usecode flags
+	usecode->read();                     // Read the usecode flags
 	Quest_log::get_instance().load();    // Needs the flags and statics.
 	World_map::get().load();             // After the quests: markers need their state.
 	Mui_world_map_window::prepare();     // The map's picture and fog now, so its first opening only draws.

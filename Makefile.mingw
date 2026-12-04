@@ -515,7 +515,7 @@ CPPFLAGS:=$(strip -DVERSION=\"$(VERSION)\" -DEXULT_DATADIR=\"data\" \
 	-DHAVE_FREETYPE2 -DUSE_HQ2X_SCALER -DUSE_HQ3X_SCALER -DUSE_HQ4X_SCALER -DUSE_XBR_SCALER \
 	-I$(SRC) -I$(SRC)/audio -I$(SRC)/audio/midi_drivers -I$(SRC)/conf -I$(SRC)/data \
 	-I$(SRC)/files -I$(SRC)/files/zip -I$(SRC)/gamemgr -I$(SRC)/gumps -I$(SRC)/headers \
-	-I$(SRC)/imagewin -I$(SRC)/ios/include -I$(SRC)/objs -I$(SRC)/pathfinder -I$(SRC)/quests -I$(SRC)/server \
+	-I$(SRC)/imagewin -I$(SRC)/ios/include -I$(SRC)/objs -I$(SRC)/pathfinder -I$(SRC)/quests -I$(SRC)/controller -I$(SRC)/server \
 	-I$(SRC)/shapes -I$(SRC)/tools -I$(SRC)/usecode -I$(SRC)/tools/compiler \
 	-I$(SRC)/tools/ucxt/include -I$(SRC)/mapedit -I$(SRC)/shapes/shapeinf \
 	$(call make_system, $(call clean_includes, $(FLUIDSYNTH_CFLAGS) $(TIMIDITY_CFLAGS) $(SDL_CFLAGS) $(ZIP_CFLAGS) $(MT32EMU_CFLAGS) $(ES_INCLUDES))) \
@@ -532,7 +532,7 @@ PLUGIN_CPPFLAGS:=$(strip -DVERSION=\"$(VERSION)\" -DEXULT_DATADIR=\"data\" \
 	-DHAVE_FREETYPE2 -DUSE_HQ2X_SCALER -DUSE_HQ3X_SCALER -DUSE_HQ4X_SCALER -DUSE_XBR_SCALER \
 	-I$(SRC) -I$(SRC)/audio -I$(SRC)/audio/midi_drivers -I$(SRC)/conf -I$(SRC)/data \
 	-I$(SRC)/files -I$(SRC)/files/zip -I$(SRC)/gamemgr -I$(SRC)/gumps -I$(SRC)/headers \
-	-I$(SRC)/imagewin -I$(SRC)/ios/include -I$(SRC)/objs -I$(SRC)/pathfinder -I$(SRC)/quests -I$(SRC)/server \
+	-I$(SRC)/imagewin -I$(SRC)/ios/include -I$(SRC)/objs -I$(SRC)/pathfinder -I$(SRC)/quests -I$(SRC)/controller -I$(SRC)/server \
 	-I$(SRC)/shapes -I$(SRC)/tools -I$(SRC)/usecode -I$(SRC)/tools/compiler \
 	-I$(SRC)/tools/ucxt/include -I$(SRC)/mapedit -I$(SRC)/shapes/shapeinf \
 	$(call make_system, $(call clean_includes, $(GIMP_INCLUDES))) \
@@ -579,6 +579,24 @@ mapedit/shapefile.o: data/exult_flx.h
 gumps/Mui_config_meta.o: data/exult_flx.h
 gumps/Mui_font.o: data/exult_flx.h
 gumps/Mui_theme.o: data/exult_flx.h
+exult.o: data/exult_flx.h
+game.o: data/exult_flx.h
+gumps/AudioOptions_gump.o: data/exult_flx.h
+gumps/Container_list_gump.o: data/exult_flx.h
+gumps/Dynamic_list_widget.o: data/exult_flx.h
+gumps/Face_stats.o: data/exult_flx.h
+gumps/ItemMenu_gump.o: data/exult_flx.h
+gumps/Mixer_gump.o: data/exult_flx.h
+gumps/Modal_gump.o: data/exult_flx.h
+gumps/Newfile_gump.o: data/exult_flx.h
+gumps/Notebook_gump.o: data/exult_flx.h
+gumps/Scrollable_widget.o: data/exult_flx.h
+gumps/ShortcutBar_gump.o: data/exult_flx.h
+gumps/Stats_gump.o: data/exult_flx.h
+gumps/misc_buttons.o: data/exult_flx.h
+shapes/items.o: data/exult_flx.h
+controller/Controller.o: data/exult_flx.h
+gumps/Mui_window.o: data/exult_flx.h
 
 ifneq ($(PLUGIN_SRC),$())
 tools/gimp_plugin/u7shp.o: tools/gimp_plugin/$(PLUGIN_SRC).cc

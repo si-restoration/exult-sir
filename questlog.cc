@@ -36,6 +36,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 namespace {
 	// The hint file, next to quests.txt in the patch folder.
 	constexpr const char* QUEST_HINTS_FILE = "<PATCH>/quest_hints.txt";
+
 	// Quest conditions asking the running game.
 	class Game_quest_world : public Quest_world {
 	public:
@@ -292,6 +293,7 @@ bool Quest_log::hint_revealed(const Quest_def& def, int rank, int tier) const {
 bool Quest_log::reveal_hint(const Quest_def& def, int rank, int tier) {
 	return reveals.reveal(def.id, rank, tier);
 }
+
 bool Quest_log::show_all() {
 	std::string yn;
 	config->value("config/gameplay/quest_journal_show_all", yn, "no");

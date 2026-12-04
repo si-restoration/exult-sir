@@ -283,6 +283,7 @@ namespace {
         };
 		expect(Speech_pick_avatar_voice(one, "en", "only", false) == -1, "one voice: none to pick");
 	}
+
 	void test_wav() {
 		Speech_pcm pcm;
 		expect(Speech_to_wav(pcm).empty(), "no samples, no wav");

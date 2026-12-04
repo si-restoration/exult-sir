@@ -80,12 +80,12 @@ private:
 	using Model = Mui_options_model;
 	using Row   = Mui_options_model::Row;
 
-	std::vector<std::unique_ptr<Model>> models;    // One per classic tab.
-	std::unique_ptr<Mui_config_editor>  editor;    // The Advanced node.
-	std::unique_ptr<Mui_keys_editor>    keys;      // Key bindings, in Controls.
+	std::vector<std::unique_ptr<Model>> models;        // One per classic tab.
+	std::unique_ptr<Mui_config_editor>  editor;        // The Advanced node.
+	std::unique_ptr<Mui_keys_editor>    keys;          // Key bindings, in Controls.
 	Mui_tree_state                      tree_state;    // Open groups and the selected one.
 	std::string                         search;
-	std::string                         highlight;    // Control id of a found row.
+	std::string                         highlight;         // Control id of a found row.
 	bool                                failed = false;    // The last apply did not write everything.
 	// The value of every row when the window opened, per page (for Revert changes).
 	std::vector<std::map<std::string, int>> open_values;
@@ -105,12 +105,12 @@ private:
 	bool                       matches(const Model& m, const Row& r, const std::string& needle) const;
 	void                       change(int tab, const std::string& id, int index, bool defer_rebuild);
 	// keep_seconds: the display page's keep countdown (0: none, for a revert).
-	void                       apply_all(int keep_seconds = 15);
-	bool                       group_changed(const std::string& id) const;
-	void                       jump_to(int tab, const std::string& id);
-	void                       jump_to_key(const std::string& path);
-	void                       jump_to_key_row(const std::string& id);
-	void                       jump_to_key_section();
+	void apply_all(int keep_seconds = 15);
+	bool group_changed(const std::string& id) const;
+	void jump_to(int tab, const std::string& id);
+	void jump_to_key(const std::string& path);
+	void jump_to_key_row(const std::string& id);
+	void jump_to_key_section();
 };
 
 #endif

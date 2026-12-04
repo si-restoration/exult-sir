@@ -114,6 +114,7 @@ namespace Cheat_weather {
 	bool keep_current() {
 		return keep_weather;
 	}
+
 	bool stop() {
 		if (!cheat()) {
 			return false;

@@ -120,6 +120,7 @@ public:
 	virtual bool wants_raw_keys() const {
 		return false;
 	}
+
 	// Called when the widget loses keyboard focus.
 	virtual void on_blur() {}
 
@@ -558,10 +559,10 @@ public:
 	bool pad_leaves(Pad_logic::Dir d) override;
 	Mui_grid(std::string id_, int count_, float card_w_ref, float card_h_ref);
 
-	int                                                           count;
-	float                                                         card_w, card_h;    // Reference px.
-	int                                                           selected = -1;
-	bool fill_width = false;    // Widen the cards so the columns fill the width (no empty strip at the right).
+	int   count;
+	float card_w, card_h;    // Reference px.
+	int   selected   = -1;
+	bool  fill_width = false;    // Widen the cards so the columns fill the width (no empty strip at the right).
 	std::function<void(Mui_painter&, int, const TileRect&, bool)> paint_card;
 	std::function<void(int)>                                      on_select;
 	std::function<void(int)>                                      on_activate;
@@ -718,7 +719,8 @@ public:
 	bool on_hover_move(int x, int y) override;
 	bool on_key(SDL_Keycode key, int unicode) override;
 	bool activate() override;
-	bool        find_part(const std::string& want, TileRect& r) override;
+	bool find_part(const std::string& want, TileRect& r) override;
+
 	std::string value_text() const override {
 		return state.serialise();
 	}

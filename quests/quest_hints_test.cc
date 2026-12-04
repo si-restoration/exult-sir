@@ -33,6 +33,7 @@ static int failed = 0;
 		}                                                                              \
 	} while (0)
 using S = Quest_status;
+
 static Quest_hints load(const std::string& text, std::vector<std::string>& errors) {
 	Quest_hints h;
 	h.parse_text(text, "quest_hints.txt", errors);
@@ -44,6 +45,7 @@ static std::string at(const Quest_hints& h, const char* id, S st, int step, int 
 	const std::string* p = h.pick(id, st, step, tier);
 	return p ? *p : std::string("<none>");
 }
+
 static const char* good = "# a comment\n"
 						  "hints tale\n"
 						  "  hint: known/nudge     => Ask around.\n"
@@ -55,6 +57,7 @@ static const char* good = "# a comment\n"
 						  "  hint: step:2/answer   => Go to the inn.   # trailing comment\n"
 						  "hints ledger\n"
 						  "  hint: started/nudge => The storeroom.\n";
+
 static void test_basic() {
 	std::vector<std::string> e;
 	Quest_hints              h = load(good, e);
@@ -64,7 +67,7 @@ static void test_basic() {
 	CHECK(at(h, "tale", S::started, -1, 0) == "Hear him out.");
 	// A continuation line joins with a space; a comment is dropped.
 	CHECK(at(h, "tale", S::started, -1, 1) == "He tells it in parts, over many visits.");
-    CHECK(at(h, "tale", S::started, 1, 2) == "Go to the inn.");
+	CHECK(at(h, "tale", S::started, 1, 2) == "Go to the inn.");
 }
 
 // Hints belong to a stage; all three tiers of the stage are given, no time gating.
@@ -105,7 +108,8 @@ static void test_stages_and_tiers() {
 // The old 'reveal: D A' line still loads and no longer changes what is picked.
 static void test_reveal_line() {
 	std::vector<std::string> e;
-	Quest_hints              h = load("reveal: 2 5\nhints a\n hint: started/nudge => N\n hint: started/direction => D\n hint: started/answer => A\n", e);
+	Quest_hints              h = load(
+            "reveal: 2 5\nhints a\n hint: started/nudge => N\n hint: started/direction => D\n hint: started/answer => A\n", e);
 	CHECK(e.empty());
 	CHECK(at(h, "a", S::started, -1, 0) == "N" && at(h, "a", S::started, -1, 1) == "D" && at(h, "a", S::started, -1, 2) == "A");
 	// A bad or repeated line is still reported, as before.
@@ -140,27 +144,28 @@ static void test_reveals() {
 	Quest_hint_reveals none;
 	CHECK(none.read_text("", &e) == 0 && none.empty());
 }
+
 static void test_errors() {
 	std::vector<std::string> e;
 	// Each bad hint is skipped on its own; the good ones stay.
-	Quest_hints h = load(
-			"hint: known/nudge => no block\n"                   // 1
-			"hints Bad Id\n"                                    // 2
-			"  hint: known/nudge => lost\n"                     // 3 (skipped silently)
-			"hints a\n"                                         // 4
-			"  hint: nowhere/nudge => bad stage\n"              // 5
-			"  + its continuation is not reported again\n"      // 6
-			"  hint: known/shout => bad tier\n"                 // 7
-			"  hint: known nudge => no slash\n"                 // 8
-			"  hint: step:0/nudge => step numbers start at 1\n" // 9
-			"  hint: known/nudge =>\n"                          // 10
-			"  hint: known/nudge => good one\n"                 // 11
-			"  hint: known/nudge => repeated\n"                 // 12
-			"  colour: red\n"                                   // 13
-			"  garbage\n"                                       // 14
-			"hints b\n"
-			"  hint: started/answer => fine\n",
-			e);
+	Quest_hints h
+			= load("hint: known/nudge => no block\n"                      // 1
+				   "hints Bad Id\n"                                       // 2
+				   "  hint: known/nudge => lost\n"                        // 3 (skipped silently)
+				   "hints a\n"                                            // 4
+				   "  hint: nowhere/nudge => bad stage\n"                 // 5
+				   "  + its continuation is not reported again\n"         // 6
+				   "  hint: known/shout => bad tier\n"                    // 7
+				   "  hint: known nudge => no slash\n"                    // 8
+				   "  hint: step:0/nudge => step numbers start at 1\n"    // 9
+				   "  hint: known/nudge =>\n"                             // 10
+				   "  hint: known/nudge => good one\n"                    // 11
+				   "  hint: known/nudge => repeated\n"                    // 12
+				   "  colour: red\n"                                      // 13
+				   "  garbage\n"                                          // 14
+				   "hints b\n"
+				   "  hint: started/answer => fine\n",
+				   e);
 	CHECK(e.size() == 10);
 	CHECK(!e.empty() && e[0] == "quest_hints.txt:1: hint outside a hints block");
 	CHECK(e.size() > 1 && e[1] == "quest_hints.txt:2: bad quest id 'Bad Id' (use a-z, 0-9, _)");
@@ -183,12 +188,13 @@ static void test_errors() {
 	Quest_hints crlf = load("\xEF\xBB\xBFhints a\r\n hint: known/nudge => x\r\n hint: known/answer => y", e);
 	CHECK(e.empty() && at(crlf, "a", S::known, -1, 2) == "y" && at(crlf, "a", S::known, -1, 0) == "x");
 	// Tiers out of order and a repeated block: the later block replaces the earlier.
-	Quest_hints ooo = load(
-			"hints a\n hint: started/answer => A\n hint: started/nudge => N\n"
-			"hints a\n hint: started/nudge => N2\n",
-			e);
+	Quest_hints ooo
+			= load("hints a\n hint: started/answer => A\n hint: started/nudge => N\n"
+				   "hints a\n hint: started/nudge => N2\n",
+				   e);
 	CHECK(e.empty() && at(ooo, "a", S::started, -1, 0) == "N2" && at(ooo, "a", S::started, -1, 2) == "<none>");
 }
+
 // A big file parses without trouble (the ASan/UBSan run reads this too).
 static void test_large() {
 	std::string text;
@@ -203,6 +209,7 @@ static void test_large() {
 	Quest_hints l = load("hints a\n hint: known/nudge => " + std::string(200000, 'y') + "\n", e);
 	CHECK(e.empty() && at(l, "a", S::known, -1, 0).size() == 200000);
 }
+
 int main() {
 	test_basic();
 	test_stages_and_tiers();

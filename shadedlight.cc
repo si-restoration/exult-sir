@@ -5155,10 +5155,10 @@ void Shaded_light::retrace_changes(
 		py[static_cast<size_t>(j)] = std::clamp((m.y + j) * res + res / 2, 0, std::max(set.area_h - 1, 0));
 	}
 	set.trace_mask.resize(set.map_data.size(), 0);
-	uint8_t*      mask   = set.trace_mask.data() + m.offset;
-	constexpr int far    = 1 << 20;    // Not clipped to the light's rectangle.
-	constexpr int slack  = 2;
-	long          marked = 0;
+	uint8_t*      mask    = set.trace_mask.data() + m.offset;
+	constexpr int no_clip = 1 << 20;    // Not clipped to the light's rectangle.
+	constexpr int slack   = 2;
+	long          marked  = 0;
 	int           mx0 = m.w, my0 = m.h, mx1 = -1, my1 = -1;
 	for (size_t k = 0; k < now.size(); k++) {
 		if (now[k] == older.blocks[k]) {
@@ -5168,9 +5168,9 @@ void Shaded_light::retrace_changes(
 		const int by = by0 + static_cast<int>(k) / cols;
 		const int x  = bx * shaded_record_block;
 		const int y  = by * shaded_record_block;
-		int       x0 = far, x1 = -far, y0 = far, y1 = -far;
-		Far_side(lx, x - slack, x + shaded_record_block + slack, -far, far, 0, x0, x1);
-		Far_side(ly, y - slack, y + shaded_record_block + slack, -far, far, 0, y0, y1);
+		int       x0 = no_clip, x1 = -no_clip, y0 = no_clip, y1 = -no_clip;
+		Far_side(lx, x - slack, x + shaded_record_block + slack, -no_clip, no_clip, 0, x0, x1);
+		Far_side(ly, y - slack, y + shaded_record_block + slack, -no_clip, no_clip, 0, y0, y1);
 		for (int j = 0; j < m.h; j++) {
 			if (py[static_cast<size_t>(j)] < y0 || py[static_cast<size_t>(j)] >= y1) {
 				continue;

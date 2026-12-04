@@ -1540,6 +1540,7 @@ bool Usecode_internal::is_dest_reachable(Actor* npc, const Tile_coord& dest) {
 int Usecode_internal::get_running_function() const {
 	return (call_stack.empty() || !call_stack.front()) ? -1 : call_stack.front()->function->id;
 }
+
 Game_object* Usecode_internal::get_running_caller() const {
 	return (call_stack.empty() || !call_stack.front()) ? nullptr : call_stack.front()->caller_item.get();
 }
@@ -1569,7 +1570,7 @@ void Usecode_internal::create_script(
 	}
 	auto* code = new Usecode_value();
 	code->steal_array(codeval);    // codeval is undefined after this.
-	auto* script = new Usecode_script(obj, code);
+	auto* script       = new Usecode_script(obj, code);
 	script->creator_fn = get_running_function();
 	script->start(delay);
 }

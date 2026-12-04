@@ -1454,10 +1454,10 @@ static void Harness_nested(uint32 ticks) {
 	Actor* npc = arg_h_npc >= 0 ? gwin->get_npc(arg_h_npc) : nullptr;
 	if (arg_h_npc < 0) {
 		// Nearest named NPC to the Avatar.
-		Game_object_vector near;
-		Game_object::find_nearby(near, gwin->get_main_actor()->get_tile(), c_any_shapenum, 20, 8);
+		Game_object_vector nearest_npcs;
+		Game_object::find_nearby(nearest_npcs, gwin->get_main_actor()->get_tile(), c_any_shapenum, 20, 8);
 		npc = nullptr;
-		for (auto* o : near) {
+		for (auto* o : nearest_npcs) {
 			Actor* a = o->as_actor();
 			if (a && a->get_npc_num() > 0 && !a->is_dead()) {
 				cout << "NESTED near npc " << a->get_npc_num() << " shape " << a->get_shapenum() << " usecode 0x" << std::hex
@@ -1508,15 +1508,18 @@ static void Harness_tick(uint32 ticks) {
  *  Handle events until a flag is set.
  */
 
-static std::vector<float>                bench_frame_us;    // HYGIENE BENCH ONLY: every loop iteration
-static std::vector<float>                bench_shown_us;
-static std::vector<std::array<float, 6>> bench_raw;    // t_ms since the first iteration, us, shown(0/1), us before show, us in show, process CPU s
+static std::vector<float> bench_frame_us;    // HYGIENE BENCH ONLY: every loop iteration
+static std::vector<float> bench_shown_us;
+static std::vector<std::array<float, 6>>
+		bench_raw;    // t_ms since the first iteration, us, shown(0/1), us before show, us in show, process CPU s
 static std::chrono::steady_clock::time_point bench_first;    // HYGIENE BENCH ONLY: iterations that presented a frame
+
 static float Bench_cpu_seconds() {    // Process CPU time (all threads), for idle CPU between two points.
 #ifndef _WIN32
 	struct rusage ru;
 	getrusage(RUSAGE_SELF, &ru);
-	return static_cast<float>(ru.ru_utime.tv_sec + ru.ru_stime.tv_sec) + static_cast<float>(ru.ru_utime.tv_usec + ru.ru_stime.tv_usec) / 1e6f;
+	return static_cast<float>(ru.ru_utime.tv_sec + ru.ru_stime.tv_sec)
+		   + static_cast<float>(ru.ru_utime.tv_usec + ru.ru_stime.tv_usec) / 1e6f;
 #else
 	return 0.0f;
 #endif
@@ -1605,7 +1608,7 @@ static void Handle_events() {
 		// the duration of the frame was a relic of the pre-layer renderer, where
 		// the cursor was blitted into the frame buffer and had to be lifted off
 		// before painting.
-		Mouse::mouse_update = false;
+		Mouse::mouse_update   = false;
 		const auto   bench_t0 = std::chrono::steady_clock::now();
 		const uint32 bench_b0 = gwin->blits;
 		Ui_frame_timing::frame_begin();
@@ -1791,7 +1794,8 @@ static void Handle_events() {
 			bench_raw.push_back(
 					{std::chrono::duration<float, std::milli>(bench_t0 - bench_first).count(), us,
 					 gwin->blits != bench_b0 ? 1.0f : 0.0f, std::chrono::duration<float, std::micro>(bench_t1 - bench_t0).count(),
-					 std::chrono::duration<float, std::micro>(std::chrono::steady_clock::now() - bench_t1).count(), Bench_cpu_seconds()});
+					 std::chrono::duration<float, std::micro>(std::chrono::steady_clock::now() - bench_t1).count(),
+					 Bench_cpu_seconds()});
 			if (gwin->blits != bench_b0) {
 				bench_shown_us.push_back(us);    // an iteration that presented a frame
 			}
