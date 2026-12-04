@@ -311,11 +311,11 @@ private:
 	// Headless dumps and tests.
 	std::string                                   dump_dir;
 	std::vector<int>                              dump_at;    // ms after activation.
-	size_t                                        dump_next        = 0;
-	bool                                          test_mode        = false;
+	size_t                                        dump_next     = 0;
+	bool                                          test_mode     = false;
 	bool                                          low_furniture = true;    // Mark low furniture cells (EXULT_SHADED_LOW_FURNITURE).
-	bool                                          scheduled        = false;
-	bool                                          in_cpp_toggle    = false;
+	bool                                          scheduled     = false;
+	bool                                          in_cpp_toggle = false;
 	unsigned                                      activation_ticks = 0;
 	int                                           dump_number      = 0;
 	std::unique_ptr<Shaded_grid_driver>           driver;
