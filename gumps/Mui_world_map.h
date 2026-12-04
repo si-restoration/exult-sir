@@ -170,11 +170,11 @@ private:
 	std::vector<Item> everything;    // Every item the rules allow.
 	std::vector<Item> all;           // After the filters.
 	bool              filters[int(Filter::count)] = {true, true, true, true, true, true, true, true};
-	int               hovered     = -1;
-	unsigned          paint_count = 0;
-	int               selected    = -1;
-	int               mapnum      = 0;
-	World_map_view*   view        = nullptr;
+	int               hovered                     = -1;
+	unsigned          paint_count                 = 0;
+	int               selected                    = -1;
+	int               mapnum                      = 0;
+	World_map_view*   view                        = nullptr;
 	void              load_items();
 	void              ask_pin();
 	void              ask_remove();

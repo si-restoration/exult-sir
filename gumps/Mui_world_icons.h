@@ -34,7 +34,7 @@ enum class Map_icon {
 	quest_step   = 6,    // Also a quest area.
 	pin          = 7,
 	avatar       = 8,
-	place        = 9,    // A named place with no kind.
+	place        = 9,     // A named place with no kind.
 	gate         = 10,    // A Serpent Gate.
 	dock         = 11,
 	count        = 12

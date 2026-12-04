@@ -780,6 +780,7 @@ static void test_poi_data() {
 	}
 	CHECK(r.wants(160) && r.entrances().size() == 1);
 }
+
 int main(int argc, char** argv) {
 	if (argc == 3 && std::string(argv[1]) == "--file") {
 		return file_report(argv[2]);

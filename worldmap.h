@@ -133,6 +133,7 @@ public:
 
 	// Redo the scan now and merge again (self-test, and after the mod's rows change).
 	void rescan_pois();
+
 	// Rises on every change (for windows that show the map).
 	unsigned revision() const {
 		return rev;
@@ -140,11 +141,11 @@ public:
 
 private:
 	World_map() = default;
-	World_store  explored;
-	World_places place_data;
-	World_geo    geography;
-	bool         places_loaded = false;
-	unsigned     rev           = 0;
+	World_store      explored;
+	World_places     place_data;
+	World_geo        geography;
+	bool             places_loaded = false;
+	unsigned         rev           = 0;
 	Poi_rules        poi_rules;
 	std::vector<Poi> poi_found;    // As the game's data gives them.
 	std::vector<Poi> poi_list;     // After the mod's say.
@@ -156,11 +157,11 @@ private:
 		return poi_rules.stamp() + geo_stamp;
 	}
 
-	void         load_poi_rules();
-	void         find_pois(const std::string& cache);
-	void         merge_pois();
-	void         load_places();
-	void         load_geo();
-	void         reveal_round_avatar();
+	void load_poi_rules();
+	void find_pois(const std::string& cache);
+	void merge_pois();
+	void load_places();
+	void load_geo();
+	void reveal_round_avatar();
 };
 #endif

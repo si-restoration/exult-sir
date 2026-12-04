@@ -403,11 +403,11 @@ std::vector<Poi> Poi_rules::find(const std::vector<Scan_object>& objects, const 
 	for (const Apart_rule& r : apart_rules) {
 		std::vector<Poi> kept;
 		for (const Poi& p : out) {
-			bool near = false;
+			bool close_by = false;
 			for (const Poi& q : out) {
-				near = near || (p.kind == r.kind && q.kind == r.other && cheb(p.tx, p.ty, q.tx, q.ty) <= r.dist);
+				close_by = close_by || (p.kind == r.kind && q.kind == r.other && cheb(p.tx, p.ty, q.tx, q.ty) <= r.dist);
 			}
-			if (!near) {
+			if (!close_by) {
 				kept.push_back(p);
 			}
 		}

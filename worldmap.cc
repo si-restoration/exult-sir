@@ -228,6 +228,7 @@ void World_map::rescan_pois() {
 		find_pois(std::string());
 	}
 }
+
 void World_map::load_places() {
 	if (places_loaded) {
 		return;

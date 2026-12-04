@@ -79,6 +79,7 @@ struct Poi_edit {
 	Place_kind  kind      = Place_kind::poi;
 	int         line      = 0;
 };
+
 // A person or place the data could not place. Kept and listed, never drawn.
 struct Unplaced_row {
 	std::string quest;
