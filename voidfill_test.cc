@@ -287,6 +287,11 @@ static void test_layer() {
 		none_count += edge.mode[p] == layer_none;
 	}
 	CHECK(rim_count == edge.rim.size());
+	bool reach_ok = true;
+	for (const uint32_t e : edge.rim) {
+		reach_ok = reach_ok && (e >> 16) >= 4 && (e >> 16) <= 24 && edge.mode[e & 0xFFFFu] == layer_rim;
+	}
+	CHECK(reach_ok);
 	CHECK(none_count > 0 && rim_count > 0);
 	// No fill on the far side of the chunk from the mask (more than 7 tiles away): the left edge column.
 	bool far_none = true;

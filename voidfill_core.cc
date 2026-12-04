@@ -349,11 +349,15 @@ namespace Void_fill_core {
 						const float h1 = float(Hash(uint32_t(wx), uint32_t(wy), 11) >> 8) / float(1 << 24);
 						const float h2 = float(Hash(uint32_t(wx), uint32_t(wy), 29) >> 8) / float(1 << 24);
 						// Next to the mask: black touching a rim is filled; black beside deliberate black fades out.
+						// The fade edge is a coherent noise field (blobs a few pixels across), not a per-pixel
+						// dither, so the edge reads as ragged snow and not as a dotted line.
 						uint8_t mode = layer_solid;
 						if (c < 0.999f) {
 							const float t     = std::clamp((f - 0.1f) / 0.4f, 0.f, 1.f);
 							const float alpha = t * t * (3 - 2 * t);
-							mode              = h2 > alpha ? layer_rim : layer_solid;
+							const float edge  = 0.6f * Value_noise(wx / 7.f, wy / 7.f, par.seed + 21)
+											   + 0.3f * Value_noise(wx / 3.f, wy / 3.f, par.seed + 23) + 0.1f * h2;
+							mode = edge > alpha ? layer_rim : layer_solid;
 						}
 						// Snow or rock: a coherent blob field against the smoothed class share, not per-pixel salt and pepper.
 						const float cn = 0.7f * Value_noise(wx / 48.f, wy / 48.f, par.seed + 9)
@@ -368,7 +372,10 @@ namespace Void_fill_core {
 												   [tex[cl].tex.px[size_t(wy % par.tex_size) * par.tex_size + (wx % par.tex_size)]];
 						out.mode[p] = mode;
 						if (mode == layer_rim) {
-							out.rim.push_back(uint32_t(p));
+							// How far a drawn pixel may be: 4 to 24 pixels, varying in blobs, so a black gap
+							// beside water or a rim closes with a ragged edge and not a ruled strip.
+							const int reach = 4 + int(20.f * Value_noise(wx / 9.f, wy / 9.f, par.seed + 31));
+							out.rim.push_back(uint32_t(p) | (uint32_t(reach) << 16));
 						}
 						out.any = true;
 					}
@@ -380,13 +387,15 @@ namespace Void_fill_core {
 	void Collect_rim(
 			const Chunk_layer& layer, int ox, int oy, const Clip& clip, const uint8_t* bits, int pitch,
 			const std::array<bool, 256>& dark, std::vector<Pending_pixel>& pending) {
-		for (const uint32_t p : layer.rim) {
-			const int X = ox + int(p % c_chunk_px), Y = oy + int(p / c_chunk_px);
+		for (const uint32_t entry : layer.rim) {
+			const uint32_t p     = entry & 0xFFFFu;
+			const int      reach = entry >> 16 ? int(entry >> 16) : 10;
+			const int      X = ox + int(p % c_chunk_px), Y = oy + int(p / c_chunk_px);
 			if (X < clip.x0 || X >= clip.x1 || Y < clip.y0 || Y >= clip.y1 || !dark[bits[size_t(Y) * pitch + X]]) {
 				continue;
 			}
 			bool near_rim = false;
-			for (int d = 2; d <= 10 && !near_rim; d += 2) {
+			for (int d = 2; d <= reach && !near_rim; d += 2) {
 				const int xs[4] = {X - d, X + d, X, X};
 				const int ys[4] = {Y, Y, Y - d, Y + d};
 				for (int q = 0; q < 4; q++) {

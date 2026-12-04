@@ -125,7 +125,7 @@ namespace Void_fill_core {
 	enum Layer_mode : uint8_t {
 		layer_none  = 0,    // nothing
 		layer_solid = 1,    // paint where the world is black
-		layer_rim   = 2     // paint where the world is black and a drawn (not black) pixel is within 10 pixels
+		layer_rim   = 2     // paint where the world is black and a drawn (not black) pixel is within its reach
 	};
 
 	// The fill of one chunk: for each of its 128 x 128 pixels the palette index and the mode.
@@ -134,7 +134,7 @@ namespace Void_fill_core {
 		bool                  any = false;
 		std::vector<uint8_t>  idx;     // c_chunk_px^2 palette indices
 		std::vector<uint8_t>  mode;    // c_chunk_px^2 Layer_mode values
-		std::vector<uint32_t> rim;     // pixel numbers (y * c_chunk_px + x) whose mode is layer_rim
+		std::vector<uint32_t> rim;     // layer_rim pixels: y * c_chunk_px + x in the low 16 bits, reach in pixels above (0 = 10)
 	};
 
 	// Build the layer of the chunk whose first tile is (tx0, ty0) (multiples of 16, inside the world).
