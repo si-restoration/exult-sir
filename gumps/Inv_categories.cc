@@ -131,6 +131,7 @@ namespace {
 		}
 		return false;
 	}
+
 	struct State {
 		bool                       loaded = false;
 		std::string                key;    // Game and mod the tables were read for.
@@ -162,6 +163,7 @@ namespace {
 		});
 		return out;
 	}
+
 	bool parse_int(const std::string& text, int& out) {
 		if (text.empty()) {
 			return false;

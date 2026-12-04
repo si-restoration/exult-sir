@@ -255,6 +255,7 @@ bool Effects_manager::has_weather_num(int num) {
 		return ef->is_weather() && static_cast<Weather_effect*>(ef.get())->get_num() == num;
 	});
 }
+
 /**
  *  Write the active weather to a savegame: a count byte, then for each
  *  weather (oldest first) its number (1 byte), game minutes left (2 bytes)
@@ -1642,7 +1643,7 @@ protected:
 	Particle drops[MAXDROPS];    // Drops moving down the screen.
 	int      num_drops;          // # to actually use.
 	bool     gradual;
-	Functor  do_drop;        // Controls how drops move.
+	Functor  do_drop;    // Controls how drops move.
 	// Larger rain and snow (weatherdrops.h), used only when its settings are not stock.
 	Weather_drops::Field field;
 	int                  field_count = 0;    // Drops of the field shown now.
@@ -1758,6 +1759,7 @@ public:
 		field.step(drop_kind, set, view, field_count);
 		dirty_field(set, ax, ay);
 	}
+
 	void paint_field(const Weather_drops::Settings& set, int scrolltx, int scrollty, int w, int h) {
 		const int   reach = Weather_drops::Field::reach(drop_kind, set);
 		const int   ax    = scrolltx * c_tilesize;

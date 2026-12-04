@@ -63,7 +63,7 @@ public:
 
 	Gump_widget* clone(Gump* par) override;
 
-	void     paint() override;
+	void paint() override;
 	// Themed: rows, texts, count line and scroll controls on the skin;
 	// paint_art() paints only the visible rows' icons, for the art pass.
 	void     paint_skin(Gump_skin& skin);

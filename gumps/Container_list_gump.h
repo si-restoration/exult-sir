@@ -108,6 +108,7 @@ public:
 	bool pad_action(Pad_logic::Win_action a) override {
 		return pad_pointer_action(a);
 	}
+
 	// The title bar's text: the container's name, after its owner's when a
 	// party member carries it ("Iolo: Backpack").
 	std::string title_text() const;
@@ -177,14 +178,14 @@ private:
 	ShapeID              background;        // The background art.
 	Dynamic_list_widget* list = nullptr;    // The rows (in elems).
 	// The container's picture: its hotspot, rel. to x, y.
-	int               pic_x = 0;
-	int               pic_y = 0;
-	Checkmark_button* check = nullptr;    // On the picture.
-	TileRect          close_rect{0, 0, 0, 0};    // The themed X (screen), empty when not themed.
-	bool                             themed      = false;       // Laid out for the skin (picture centred, title bar).
-	int                              check_dx    = 0;           // The checkmark's place on the picture, from its hotspot.
-	int                              check_dy    = 0;
-	std::unique_ptr<Mui_frame_rects> last_frame;         // The frame last painted (themed).
+	int                              pic_x = 0;
+	int                              pic_y = 0;
+	Checkmark_button*                check = nullptr;           // On the picture.
+	TileRect                         close_rect{0, 0, 0, 0};    // The themed X (screen), empty when not themed.
+	bool                             themed   = false;          // Laid out for the skin (picture centred, title bar).
+	int                              check_dx = 0;              // The checkmark's place on the picture, from its hotspot.
+	int                              check_dy = 0;
+	std::unique_ptr<Mui_frame_rects> last_frame;    // The frame last painted (themed).
 	// Object last found in the picture by find_object(), or null.
 	Game_object* picture_hit = nullptr;
 	// The container the gump was opened for; the arrows step through the
@@ -227,12 +228,12 @@ private:
 	void        set_picture();
 	// The strip the picture's checkmark sits on (Gump_skin::find_band).
 	Gump_skin_band picture_band() const;
-	bool        on_picture(int sx, int sy) const;
+	bool           on_picture(int sx, int sy) const;
 	TileRect       picture_body_rect() const;
-	void        paint_background();
-	void        paint_title();
-	void        paint_panel();
-	void        paint_art();
+	void           paint_background();
+	void           paint_title();
+	void           paint_panel();
+	void           paint_art();
 };
 
 #endif

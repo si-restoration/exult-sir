@@ -1352,11 +1352,11 @@ private:
 	std::vector<Shaded_light_record> lights;
 	std::vector<const Game_object*>  light_objects;
 	// Lights mounted in a wall's tile move out on the room side (EXULT_SHADED_WALL_MOUNT=0: off, for comparisons).
-	bool                             wall_mount = true;
-	std::vector<const Game_object*>  light_sources;
-	std::vector<Shaded_light_row>    light_rows;
-	uint64_t                         light_hash    = 0;
-	bool                             warned_lights = false;
+	bool                            wall_mount = true;
+	std::vector<const Game_object*> light_sources;
+	std::vector<Shaded_light_row>   light_rows;
+	uint64_t                        light_hash    = 0;
+	bool                            warned_lights = false;
 	// Palette state (filter_palette): the ambient palette A, the remap
 	// tables built from it, and the palette displayed while active.
 	bool                       lit_active         = false;

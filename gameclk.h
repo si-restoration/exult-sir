@@ -22,10 +22,10 @@
 #define GAMECLK_H 1
 
 #include "palette.h"
-#	include "palette_rules.h"
-#	include "tqueue.h"
+#include "palette_rules.h"
+#include "tqueue.h"
 
-#	include <memory>
+#include <memory>
 
 /*
  *  The number of times that the game clock ticks in one game minute.

@@ -55,8 +55,9 @@ public:
 	int hints_for(const Quest_def& def, std::string (&texts)[Quest_hints::tier_total]);
 	// Whether the player revealed a tier at a stage, and reveal it (false if it
 	// already was). Saved in <GAMEDAT>/qhints.txt, only when something was.
-	bool              hint_revealed(const Quest_def& def, int rank, int tier) const;
-	bool              reveal_hint(const Quest_def& def, int rank, int tier);
+	bool hint_revealed(const Quest_def& def, int rank, int tier) const;
+	bool reveal_hint(const Quest_def& def, int rank, int tier);
+
 	const Quest_defs& get_defs() const {
 		return defs;
 	}
@@ -70,12 +71,12 @@ public:
 
 private:
 	Quest_log() = default;
-	Quest_defs  defs;
-	Quest_state state;
-	Quest_hints hints;
+	Quest_defs         defs;
+	Quest_state        state;
+	Quest_hints        hints;
 	Quest_hint_reveals reveals;
-	bool        hints_tried = false;    // quest_hints.txt was looked for.
-	bool        loaded = false;
+	bool               hints_tried = false;    // quest_hints.txt was looked for.
+	bool               loaded      = false;
 	// A save from before the journal: derive states but leave the day blank.
 	bool legacy_save = false;
 	long last_poll   = -1;    // Game minutes of the last evaluation.

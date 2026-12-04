@@ -503,8 +503,8 @@ int Shaded_weather_selftest(const uint8_t* day768, const uint8_t* fog768, const 
 	vol.origin_tx = 1000;
 	vol.origin_ty = 2000;
 	vol.resize(24, 24, shaded_grid_lifts);
-	constexpr uint8_t wall = shaded_cell_solid | shaded_cell_object;
-	auto              room = [&vol](int lo, int hi) {
+	constexpr static uint8_t wall = shaded_cell_solid | shaded_cell_object;
+	auto                     room = [&vol](int lo, int hi) {
         for (int i = lo; i <= hi; i++) {
             vol.stamp_box(i, lo, 0, i, lo, 4, 255, wall);
             vol.stamp_box(i, hi, 0, i, hi, 4, 255, wall);

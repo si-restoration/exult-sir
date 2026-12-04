@@ -84,7 +84,6 @@ namespace {
 			return Msg(0xE37);
 		}
 
-
 		static auto GivenBy() {
 			return Msg(0xE39);
 		}
@@ -120,6 +119,7 @@ namespace {
 		static auto RevealFirst() {
 			return Msg(0xEB7);
 		}
+
 		static auto Nothing() {
 			return Msg(0xE3E);
 		}
@@ -163,7 +163,6 @@ namespace {
 		static auto ResetHelp() {
 			return Msg(0xE4E);
 		}
-
 
 		static auto Done() {
 			return Msg(0xE93);
@@ -302,10 +301,10 @@ struct Mui_quest_window::Row {
 	size_t           order  = 0;    // Position in the quest file.
 	std::string      giver;         // NPC name, empty = none.
 	std::string      region;
-	std::string      hay;              // Lower case text the search looks at.
-	int              face     = -1;    // Face shape of the giver, -1 = none.
-	int              cur_step = -1;    // Started quests only.
-	int              hint_rank = -1;    // Stage rank of the hints, -1 = none (option off, no file or no hint).
+	std::string      hay;                              // Lower case text the search looks at.
+	int              face      = -1;                   // Face shape of the giver, -1 = none.
+	int              cur_step  = -1;                   // Started quests only.
+	int              hint_rank = -1;                   // Stage rank of the hints, -1 = none (option off, no file or no hint).
 	std::string      hint[Quest_hints::tier_total];    // Hint 1, Hint 2, Solution at this stage; empty = none.
 	bool             hint_shown[Quest_hints::tier_total] = {false, false, false};    // Revealed by the player.
 };
@@ -373,7 +372,7 @@ namespace {
 				children[i]->layout(p);
 				y += ch + g;
 			}
-			const int ph = std::max(1, rect.y + rect.h - y);
+			const int ph     = std::max(1, rect.y + rect.h - y);
 			int       tree_w = 0;
 			int       lw     = 0;
 			int       rw     = 0;
@@ -1048,6 +1047,7 @@ void Mui_quest_window::reveal_hint(int tier) {
 	}
 	set_dirty();
 }
+
 bool Mui_quest_window::select_by_title(const std::string& title) {
 	for (size_t i = 0; i < shown.size(); i++) {
 		if (shown[i]->def->title == title) {
@@ -1087,16 +1087,16 @@ void Mui_quest_window::build_title(Mui_box& bar) {
             if (shown_index(selected) < 0) {
                 select_default();
             }
-			// A search opens the groups it found something in.
-			if (!search.empty()) {
-				for (const bool main : {true, false}) {
-					if (group_count(main) > 0) {
-						memory().tree.set_open(main ? "main" : "side", true);
-					}
-				}
-			}
-			reveal_selected();
-			rebuild("quests.search");
+            // A search opens the groups it found something in.
+            if (!search.empty()) {
+                for (const bool main : {true, false}) {
+                    if (group_count(main) > 0) {
+                        memory().tree.set_open(main ? "main" : "side", true);
+                    }
+                }
+            }
+            reveal_selected();
+            rebuild("quests.search");
         });
 	};
 	field->on_submit = [this](const std::string&) {

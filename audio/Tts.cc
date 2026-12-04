@@ -126,7 +126,7 @@ void Tts::configure() {
 	}
 	if (on && (voice_id.empty() || voice_id == "auto")) {
 		const std::vector<Speech_voice>& list = voice_list;
-		const int                       pick = Speech_pick_voice(list, language);
+		const int                        pick = Speech_pick_voice(list, language);
 		if (pick >= 0) {
 			voice_used = list[size_t(pick)].id;
 			log("voice auto -> \"" + list[size_t(pick)].name + "\" " + list[size_t(pick)].language + " "
@@ -156,6 +156,7 @@ void Tts::set_backend_for_test(std::unique_ptr<Speech_backend> b) {
 bool Tts::avatar_line_live() const {
 	return last_kind == Speech_kind::avatar && queue.active() && (ready.load() || busy());
 }
+
 void Tts::say(const std::string& game_text, Speech_kind kind, const std::string& speaker) {
 	if (!on) {
 		return;
@@ -185,8 +186,8 @@ void Tts::speak_now(const std::string& game_text, Speech_kind kind, const std::s
 		translate_font_hex_to_utf8(c, out);
 		return std::string(out);
 	};
-	std::string        text = Speech_text::clean(game_text, opt);
-	const std::string  who  = Speech_text::clean_name(speaker, opt);
+	std::string       text = Speech_text::clean(game_text, opt);
+	const std::string who  = Speech_text::clean_name(speaker, opt);
 	// Never say the speaker's name, even when the text itself begins "Name:".
 	if (kind == Speech_kind::conversation && !who.empty() && text.compare(0, who.size() + 1, who + ":") == 0) {
 		text.erase(0, who.size() + 1);
@@ -203,7 +204,7 @@ void Tts::speak_now(const std::string& game_text, Speech_kind kind, const std::s
 		backend->stop();
 	}
 	Speech_request req;
-	req.voice_id    = voice_used;
+	req.voice_id = voice_used;
 	if (kind == Speech_kind::avatar) {
 		bool female = false;
 		if (Game_window* gw = Game_window::get_instance()) {

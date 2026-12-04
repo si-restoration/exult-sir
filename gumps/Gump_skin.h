@@ -184,11 +184,11 @@ public:
 	 *  no strip. Cached like art_bounds().
 	 */
 	struct Art_band {
-		int top    = -1;
-		int bottom = -1;
-		int keep_l = 0;
-		int keep_r = 0;
-		int w      = 0;    // Frame width (the mask's row length).
+		int top      = -1;
+		int bottom   = -1;
+		int keep_l   = 0;
+		int keep_r   = 0;
+		int w        = 0;    // Frame width (the mask's row length).
 		int leftover = 0;    // Pixels of the strip's colours still in its rows after the strip is cleared (should be 0).
 		// The strip's pixels (1), frame-sized, rows top to bottom - 1 used.
 		std::shared_ptr<const std::vector<unsigned char>> mask;
@@ -216,17 +216,17 @@ private:
 		}
 	};
 
-	int                          layer = -1;
+	int                          layer    = -1;
 	int                          bg_layer = -1;    // Panel and wells when the window opacity is below 100.
 	Image_buffer8*               bg_buf   = nullptr;
 	std::unique_ptr<Mui_painter> bg_paint;
 	int                          opacity = 100;
-	int                          w     = 0;
-	int                          h     = 0;
-	int                          ox    = 0;    // Game coords of the layer's (0, 0)
-	int                          oy    = 0;
-	float                        sx    = 1;    // Skin pixels per game pixel
-	float                        sy    = 1;
+	int                          w       = 0;
+	int                          h       = 0;
+	int                          ox      = 0;    // Game coords of the layer's (0, 0)
+	int                          oy      = 0;
+	float                        sx      = 1;    // Skin pixels per game pixel
+	float                        sy      = 1;
 	TileRect                     bounds{0, 0, 0, 0};    // Game bounds of the layer
 	TileRect                     panel_game{0, 0, 0, 0};
 	const Mui_theme*             theme_ptr = nullptr;
@@ -235,7 +235,7 @@ private:
 	std::vector<unsigned char>   base;    // Cached panel, w * h
 	Base_key                     base_key;
 	Base_key                     pending_key;
-	bool                         has_base = false;
+	bool                         has_base        = false;
 	bool                         last_close_tick = false;
 
 	int                  gx(int x) const;    // Game to skin, one axis

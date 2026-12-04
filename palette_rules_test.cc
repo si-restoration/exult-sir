@@ -146,9 +146,8 @@ static void test_mood_and_weather() {
 }
 
 static void test_mix() {
-	const Rules rules
-			= parse("slot=day palette=mix:0:2:55\nslot=night palette=mix:0:2:0\nslot=dusk palette=mix:0:2:100\n"
-					"slot=fog palette=mix:0:2:101\nslot=overcast palette=mix:0:256:10\nslot=* palette=mix:0:2\n");
+	const Rules rules = parse("slot=day palette=mix:0:2:55\nslot=night palette=mix:0:2:0\nslot=dusk palette=mix:0:2:100\n"
+							  "slot=fog palette=mix:0:2:101\nslot=overcast palette=mix:0:256:10\nslot=* palette=mix:0:2\n");
 	CHECK(rules.size() == 3);
 	const Result day = rules.resolve(make_ctx(0), 0);
 	CHECK(is_mix(day.palette) && mix_a(day.palette) == 0 && mix_b(day.palette) == 2 && mix_pct(day.palette) == 55);

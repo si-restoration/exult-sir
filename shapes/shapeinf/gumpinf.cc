@@ -187,6 +187,7 @@ int Gump_info::get_paperdoll_glyph(int key, int* frame) {
 	}
 	return it != paperdoll_glyph_map.end() ? it->second.shape : -1;
 }
+
 bool Gump_info::is_paperdoll_ring_blocked(int shape, int frame) {
 	auto it = paperdoll_ring_blocked_map.find(shape);
 	if (it == paperdoll_ring_blocked_map.end()) {
