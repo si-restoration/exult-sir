@@ -48,6 +48,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "items.h"
 #include "shadedlight.h"
 #include "sound_categories.h"
+#include "voidfill.h"
 #include "worldmap.h"
 
 #include <algorithm>
@@ -346,6 +347,8 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		rows.push_back(percent("weather_drop_speed", 0x1127, 0x1128, "config/video/weather_drops/speed", 25, 300, 25));
 		rows.push_back(percent("weather_drop_wind", 0x1129, 0x112A, "config/video/weather_drops/wind", 0, 200, 25));
 		rows.push_back(on_off("weather_drop_splashes", 0x112B, 0x112C, "config/video/weather_drops/splashes", Apply::now, "no"));
+		// Snow and rock over the unfinished black mountains (voidfill.h); off is the original picture.
+		rows.push_back(on_off("void_fill", 0x11F0, 0x11F1, "config/video/void_fill", Apply::now, "no"));
 		// The shortcut bar section: Customise, the quick slots, the place, and one choice per icon slot of
 		// each zone (the order of the slots is the order of the icons). Saved per game.
 		{
@@ -549,7 +552,7 @@ const std::vector<Mui_options_model::Group>& Mui_options_model::tree() {
 		{"screen", 0x104C, "", {}},
 		{"screen/hud", 0x1062, "screen", {"display/status_bars", "display/shortcut_bar", "display/outline",
 			"display/hide_missing", "display/text_bg"}},
-		{"screen/look", 0x1063, "screen", {"display/smooth_scrolling", "display/paperdolls", "display/paperdoll_style", "display/ring_slots", "display/fonts",
+		{"screen/look", 0x1063, "screen", {"display/smooth_scrolling", "display/paperdolls", "display/paperdoll_style", "display/ring_slots", "display/void_fill", "display/fonts",
 			"display/language"}},
 		{"shortcutbar", 0xEC0, "", {}},
 		{"shortcutbar/bar", 0xEC1, "shortcutbar", {"display/sb_custom", "display/sb_quick", "display/sb_place",
@@ -1125,6 +1128,11 @@ bool Mui_options_model::apply_config_rows() {
 			}
 		}
 		shaded |= r.keys.rfind("config/video/shaded_light/", 0) == 0;
+		if (r.keys == "config/video/void_fill") {
+			// Takes effect at once: the fill is built or dropped on the next paint.
+			Void_fill::refresh_config();
+			Game_window::get_instance()->set_all_dirty();
+		}
 		if (r.keys == "config/gameplay/paperdoll/ring_slots") {
 			// Takes effect at once: extra ring tiles of an open paperdoll appear or go.
 			Actor::set_ring_slots(std::atoi(r.config_values[size_t(it->second)].c_str()));

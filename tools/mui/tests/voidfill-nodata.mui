@@ -1,0 +1,19 @@
+# The void fill with the option on and no data files in the mod (stock Exult unchanged without data, engineering
+# policy rule 3): nothing is read, nothing is built and the picture is the same as with the option off. The uic mod
+# has no void_fill.txt or void_fill.msk. Run with tools/mui/tests/voidfill-run.sh.
+# timeout: 120
+display 1720 720
+wait 1500
+set-config config/video/void_fill no
+teleport 2437 1475
+wait 1500
+note-black
+expect-void-fill off
+set-config config/video/void_fill yes
+expect-black same
+expect-void-fill off
+expect-void-delta same same
+# A bad or missing mask is treated the same way: off, no crash.
+set-config config/video/void_fill none
+expect-black same
+expect-void-fill off

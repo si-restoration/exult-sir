@@ -25,6 +25,8 @@ GAMEPATH=$(sed -n '/<silverseed>/,/<\/silverseed>/s:.*<path>\(.*\)</path>.*:\1:p
 mkdir -p "$RUN/mods/uic/data" "$RUN/mods/uicq/data" "$RUN/gamedat" "$RUN/saves" "$SHOTS/after" "$SHOTS/classic"
 cp "$ENGINE/quests/mui/quests.txt" "$ENGINE/quests/mui/quest_hints.txt" "$RUN/mods/uicq/data/"
 cp "$ENGINE/quests/mui/quest_places.txt" "$RUN/mods/uicq/data/"
+# the void fill scripts (voidfill.mui) need its data in the uicq mod; the uic mod has none (voidfill-nodata.mui)
+cp "$HERE/voidfill/void_fill.txt" "$HERE/voidfill/void_fill.msk" "$RUN/mods/uicq/data/"
 for MODNAME in uic uicq; do
 cat > "$RUN/mods/$MODNAME.cfg" <<MOD
 <mod_info>
@@ -84,6 +86,8 @@ elif [ $# -eq 0 ]; then
 		# the ttf scripts are screenshot scripts driven by ttf-run.sh (they need STYLE, W, H)
 		*/ttf.mui | */ttf-classic.mui) ;;
 		*/book-shots.mui) ;;
+		# the void fill scripts need a 1720x720 game area: voidfill-run.sh
+		*/voidfill*.mui) ;;
 		# the controller scripts need a virtual pad and their own config: run-pad.sh (docs/controller.md)
 		*/controller*.mui) ;;
 		*) set -- "$@" "$f" ;;
