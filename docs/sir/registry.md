@@ -128,7 +128,7 @@ Entries are appended; the position in `flx.in` is the flx index, so merging orde
 |---|---|---|
 | `data/flx.in` | `mui_fonts.vga`, `mui_ultima.thm`, `mui_modern.thm`, `mui_config_keys.txt` (in this order, after `./fonts/font_map.txt`) | modern-ui |
 | `data/bg/flx.in` and `data/si/flx.in` | after upstream's `global_flags.txt`: `shaded_light.txt` (shaded-light), `doctor_rules.txt` (game-doctor), `item_categories.txt` (party-inventory), in this order | |
-| `data/si/flx.in` | `worldmap_si.txt` (world-map, batch 10) after `shortcut_items.txt` (tools-bar) | |
+| `data/si/flx.in` | `worldmap_si.txt` (world-map, batch 10) after `shortcut_items.txt` (tools-bar); `worldmap_poi_si.txt` (world-map, batch 14) after `worldmap_si.txt` | |
 
 Sources and the data makefile: `data/Makefile.am` and `msvcstuff/vs2019/data/data.vcxproj` list the same files. `shaded_grid` tables are compiled in (`shadedgrid_data.h`) and read from `<STATIC>/shaded_grid.txt` or `<PATCH>/shaded_grid.txt` when present; they are not in `flx.in` yet (to do in the shaded-light card).
 
@@ -146,6 +146,7 @@ Planned: `item_categories` for Black Gate is in the bg flx already. New data fil
 | `void_fill.txt`, `void_fill.msk` | void-fill | no fill, nothing read unless the option is on |
 | `quest_places.txt` | world-map | no quest markers and no named places; the fog and the pins still work |
 | `worldmap_si.txt`, `worldmap_si.png` | world-map | bundled table; the game's own map picture |
+| `worldmap_poi_si.txt` | world-map (batch 14) | bundled rules for the automatic points of interest |
 | `item_categories.txt` | party-inventory | bundled table |
 | `doctor_rules.txt`, `global_flags.txt` | game-doctor | bundled table |
 | `shaded_light.txt`, `shaded_grid.txt` | shaded-light | bundled table |
@@ -331,6 +332,12 @@ Branch `feature/world-map`, cut from `sir-integration` 412cb4144 (transitional e
 | `flx.in` entry (batch 10) | `data/si/flx.in`: `worldmap_si.txt`, appended after `shortcut_items.txt` (tools-bar) | Resource `files/worldmap` (`EXULT_SI_FLX_WORLDMAP_SI_TXT`). The overworld's calibration, margin blocks and entrances for the illustrated map. Black Gate has none. |
 | Patch-folder data files (batch 10) | `worldmap_si.txt`, `worldmap_si.png` | `worldmap_si.txt` replaces the bundled table whole. `worldmap_si.png`: a mod's or player's own map art in the stock layout (any size, 1608x1600 recommended). Missing: bundled table, the game's own `sprites/map` picture upscaled. |
 | Save file line (batch 10) | `surface TX TY` in `<GAMEDAT>/worldmap.dat` | The last overworld tile, written only while known. Same file and rule as above. |
+| `flx.in` entry (batch 14) | `data/si/flx.in`: `worldmap_poi_si.txt`, appended after `worldmap_si.txt` | Resource `files/worldmap_poi` (`EXULT_SI_FLX_WORLDMAP_POI_SI_TXT`). Rules (shape numbers only, no map data) for the points of interest found in the installed game's map. Black Gate has none. |
+| Patch-folder data file (batch 14) | `worldmap_poi_si.txt` | Replaces the bundled rules whole. Missing: bundled rules. |
+| Save file lines (batch 14) | `worldmap_pois 1 STAMP COUNT` and `poi KIND TX TY RADIUS COUNT NAME` at the end of `<GAMEDAT>/worldmap.dat`; visited POIs as `place poi:KIND:TX:TY` | The cache of the found POIs (written with the rest of the file, only while the map is on). |
+| `quest_places.txt` rows (batch 14) | `poi hide \| X \| Y \| RADIUS`, `poi name \| X \| Y \| RADIUS \| NAME [\| KIND]`; region `kind` adds `gate`, `dock` | The mod hides or renames a found POI. |
+| `gumps.vga` shape 256 frames (batch 14) | 10 Serpent Gate, 11 dock | Same optional override as frames 0-9. |
+| exultmsg ids (batch 14) | none new | 0x11EB (the kind labels) gains two entries at its end, "Serpent Gate" and "Dock"; the filter rows reuse the kind labels. |
 | `flx.in` entries | none | |
 ---
 ## 19. paperdolls redesign allocations (2 Dec 2026, Screens stream)
