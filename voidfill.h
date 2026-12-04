@@ -93,6 +93,7 @@ private:
 	int                   tries        = 96;
 	float                 noise_tiles  = 40.0f;
 	float                 noise_amount = 0.16f;
+	float    rock_bias = 0.25f;
 	float                 edge_shade   = 0.7f;
 	uint32_t              seed         = 7;
 	Class_texture         classes[2];    // 0 snow (mask value 1), 1 rock (mask value 2).

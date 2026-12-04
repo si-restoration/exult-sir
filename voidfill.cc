@@ -30,6 +30,7 @@
 #include "ibuf8.h"
 #include "iwin8.h"
 #include "palette.h"
+#include "shadedlight.h"
 #include "shapeid.h"
 #include "utils.h"
 #include "vgafile.h"
@@ -322,6 +323,8 @@ bool Void_fill::load_config(const std::string& text, std::vector<std::vector<std
 			ls >> noise_tiles;
 		} else if (key == "noise_amount") {
 			ls >> noise_amount;
+		} else if (key == "rock_bias") {
+			ls >> rock_bias;
 		} else if (key == "edge_shade") {
 			ls >> edge_shade;
 		}
@@ -472,6 +475,10 @@ void Void_fill::paint(int x, int y, int w, int h) {
 	if (!any) {
 		return;
 	}
+	// Ground plane, like paint_chunk_flats: shaded light (torches, night ambient) reaches the fill.
+	if (Shaded_light* const shaded = Shaded_light::recording()) {
+		shaded->record_plane(x0, y0, x1 - x0, y1 - y0, 0, shaded_face_ground);
+	}
 	// Share of rock among the masked tiles round each tile: two box passes (a triangle of 7 tiles
 	// each way), so a snow area turns into a rock area over several tiles, not at one edge.
 	std::vector<float> sr(cls.size()), sw(cls.size()), tmp(cls.size());
@@ -599,7 +606,7 @@ void Void_fill::paint(int x, int y, int w, int h) {
 					// Snow or rock: a coherent blob field against the smoothed class share, not per-pixel salt and pepper.
 					const float cn    = 0.7f * Value_noise(wx / 48.f, wy / 48.f, seed + 9)
 										+ 0.3f * Value_noise(wx / 17.f, wy / 17.f, seed + 13);
-					const int   cl    = bil(rock) > std::clamp((cn - 0.5f) * 1.8f + 0.5f, 0.02f, 0.98f) ? 1 : 0;
+					const int   cl    = bil(rock) > std::clamp((cn - 0.5f) * 1.8f + 0.5f + rock_bias, 0.02f, 1.5f) ? 1 : 0;
 					const float cs    = std::clamp(c, 0.0f, 1.0f);
 					const float shade = edge_shade + (1 - edge_shade) * cs * cs * (3 - 2 * cs);
 					const float b     = (1 + (bil(noise) - 0.5f) * 2 * noise_amount) * shade;
