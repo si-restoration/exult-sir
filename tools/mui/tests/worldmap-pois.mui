@@ -1,0 +1,163 @@
+# mod: uicq
+# timeout: 300
+# Automatic points of interest (docs/world_map.md): Serpent Gates, towns and settlements, shrines, ways below
+# ground, docks and landmarks, found in the installed game's own map when the map is turned on, cached in
+# worldmap.dat, shown only once visited (or with the Reveal whole map cheat), and merged with the mod's
+# quest_places.txt (its Fawn and Moonshade regions stand for those towns; its poi rows hide one gate, rename one
+# and make a dock a landmark). Shots with the cheat on, in ${SHOTS}/pois-*.png.
+display 960 600
+pause-world on
+wait 1500
+# ---- Off: nothing is read.
+worldmap off
+expect-map-pois all 0
+expect-map-poi-scans 0
+# ---- On: one scan of the overworld.
+avatar-goto 600 600
+worldmap on
+expect-map-poi-scans 1
+map-poi-list
+# Every Serpent Gate of the overworld: 13 in the game, one hidden by the mod.
+expect-map-pois gate 12
+expect-map-poi Moonshade Gate yes
+expect-map-pois town 7
+expect-map-poi Monitor yes
+expect-map-poi Sleeping Bull yes
+expect-map-poi Fawn no
+expect-map-poi Moonshade no
+expect-map-pois shrine 7
+expect-map-pois dock 5
+expect-map-poi-kind Bull's Wharf poi
+expect-map-pois dungeon 50
+expect-map-pois poi 22
+# ---- Hidden until visited.
+expect-map-pois all 0 visited
+style modern
+open worldmap
+wait 400
+expect-map-list Serpent Gate no
+expect-map-legend Serpent Gate no
+close
+wait 300
+map-poi-goto gate 0
+expect-map-pois gate 1 visited
+expect-map-pois all 1 visited
+map-poi-goto dock 0
+map-poi-goto shrine 0
+map-poi-goto dungeon 0
+map-poi-goto poi 0
+map-poi-goto town 0
+expect-map-pois all 6 visited
+open worldmap
+wait 400
+expect-map-list Serpent Gate yes
+expect-map-legend Serpent Gate yes
+expect-map-legend Dock yes
+expect-map-legend Shrine yes
+expect-map-legend Town yes
+expect-map-legend Dungeon yes
+expect-map-legend Point of interest yes
+# Each kind has its own filter.
+expect-map-filter gates on
+click worldmap.filter.gates
+wait 400
+expect-map-filter gates off
+expect-map-list Serpent Gate no
+expect-map-legend Serpent Gate no
+expect-map-legend Dock yes
+click worldmap.filter.docks
+wait 400
+expect-map-legend Dock no
+click worldmap.filter.gates
+click worldmap.filter.docks
+wait 400
+expect-map-list Serpent Gate yes
+close
+wait 300
+# ---- Saved with the game, and the scan is not repeated: worldmap.dat carries the cache.
+save-game 7 worldmap pois
+expect-worldmap-file present
+restore-game 7
+wait 500
+expect-map-poi-scans 1
+expect-map-pois gate 12
+expect-map-pois all 6 visited
+map-poi-rescan
+expect-map-poi-scans 2
+expect-map-pois gate 12
+# ---- The Reveal whole map cheat shows every POI; off, only the visited ones.
+open cheats
+wait 400
+tab world
+wait 300
+click cheats.revealmap
+wait 300
+close
+wait 300
+expect-map-pois all 103 visited
+display 1280 800
+open worldmap
+wait 600
+expect-map-legend Serpent Gate yes
+expect-map-legend Dock yes
+expect-map-legend Shrine yes
+expect-map-legend Town yes
+expect-map-legend Dungeon yes
+expect-map-legend Point of interest yes
+expect-map-list Moonshade Gate yes
+expect-map-list Bull's Wharf yes
+expect-map-paint-ms 40
+shot ${SHOTS}/pois-modern-1280x800.png
+close
+wait 300
+# Zoomed in on Fawn and the land round it.
+avatar-goto 1040 1790
+open worldmap
+wait 600
+map-zoom 2
+map-centre
+wait 600
+shot ${SHOTS}/pois-modern-1280x800-zoom.png
+close
+wait 300
+style ultima
+open worldmap
+wait 600
+expect-map-paint-ms 1000
+shot ${SHOTS}/pois-enhanced-1280x800.png
+close
+wait 300
+style classic
+open worldmap
+wait 600
+shot ${SHOTS}/pois-classic-1280x800.png
+close
+wait 300
+style modern
+display 1720 720
+open worldmap
+wait 600
+expect-map-paint-ms 40
+shot ${SHOTS}/pois-modern-1720x720.png
+close
+wait 300
+display 960 600
+open worldmap
+wait 600
+expect-map-paint-ms 40
+shot ${SHOTS}/pois-modern-960x600.png
+close
+wait 300
+open cheats
+wait 400
+tab world
+wait 300
+click cheats.revealmap
+wait 300
+close
+wait 300
+expect-map-pois all 6 visited
+# ---- Off again: the next save carries no world map file.
+worldmap off
+save-game 9 worldmap off
+expect-worldmap-file absent

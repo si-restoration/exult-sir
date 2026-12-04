@@ -597,7 +597,8 @@ wait 200
 expect-map-names 2
 map-zoom 4
 wait 200
-expect-map-names 6
+# (7: six named places and the way below ground at 2103,808 visited above, found in the game's map.)
+expect-map-names 7
 expect-map-list Odd Place yes
 expect-map-list Nowhere Visited no
 map-zoom 1
@@ -736,15 +737,30 @@ wait 400
 expect-map-list Hidden Spring no
 expect-map-list Temple Rock yes
 expect-map-legend Point of interest no
+# Each kind of place has its own filter (towns, gates, shrines, dungeons, docks; places without a kind).
+click worldmap.filter.dungeons
+wait 400
+expect-map-list Skullcrusher no
+expect-map-list Temple Rock yes
+click worldmap.filter.shrines
+wait 400
+expect-map-list Temple Rock no
 click worldmap.filter.places
+click worldmap.filter.towns
+click worldmap.filter.gates
+click worldmap.filter.docks
 wait 400
 # (The pin named Fawn, dropped there above, stays: pins are not filtered.)
-expect-map-list Skullcrusher no
-expect-map-list Temple Rock no
+expect-map-list Odd Place no
 expect-map-names 0
 click worldmap.filter.quests
 click worldmap.filter.poi
 click worldmap.filter.places
+click worldmap.filter.dungeons
+click worldmap.filter.shrines
+click worldmap.filter.towns
+click worldmap.filter.gates
+click worldmap.filter.docks
 wait 400
 expect-map-list Hawk yes
 expect-map-list Fawn yes

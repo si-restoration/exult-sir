@@ -21,3 +21,7 @@ region Hidden Spring | 500 | 500 | 530 | 530 | 515 | 515 | fixture | poi
 region Odd Place | 600 | 600 | 640 | 640 | 620 | 620 | fixture | castle
 # --- Not placed ---
 unplaced oar | The lost oar itself | it is in the water
+# --- Points of interest found in the game's map: rows that hide or rename them (worldmap-pois.mui) ---
+poi hide | 1226 | 906 | 20
+poi name | 2458 | 2089 | 20 | Moonshade Gate
+poi name | 1389 | 2210 | 20 | Bull's Wharf | poi
