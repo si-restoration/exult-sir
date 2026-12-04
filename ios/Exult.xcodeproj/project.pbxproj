@@ -354,6 +354,8 @@
 		E7A10000000000000000B001 /* worldmap_geo.cc in Sources */ = {isa = PBXBuildFile; fileRef = E7A10000000000000000B002 /* worldmap_geo.cc */; };
 		E7A10000000000000000A002 /* Mui_world_icons.cc in Sources */ = {isa = PBXBuildFile; fileRef = E7A10000000000000000A005 /* Mui_world_icons.cc */; };
 		F06C4496E2F351E3A996A6A8 /* questlog.cc in Sources */ = {isa = PBXBuildFile; fileRef = 63F63288F78440630B6C5998 /* questlog.cc */; };
+		A1B2C3D4E5F600010000AB05 /* voidfill.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600010000AB01 /* voidfill.cc */; };
+		A1B2C3D4E5F600010000AB06 /* voidfill_core.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600010000AB03 /* voidfill_core.cc */; };
 		3BE0B81A3E76663F30F03287 /* worldmap.cc in Sources */ = {isa = PBXBuildFile; fileRef = 296ECDECB03E7B0F093A3439 /* worldmap.cc */; };
 /* End PBXBuildFile section */
 
@@ -1085,6 +1087,10 @@
 		E7A10000000000000000A004 /* worldmap_art.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = worldmap_art.h; path = ../quests/worldmap_art.h; sourceTree = "<group>"; };
 		DA1AA888C3E19E068CEC1DA1 /* Makefile.am */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; name = Makefile.am; path = ../quests/Makefile.am; sourceTree = "<group>"; };
 		63F63288F78440630B6C5998 /* questlog.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = questlog.cc; path = ../questlog.cc; sourceTree = "<group>"; };
+		A1B2C3D4E5F600010000AB01 /* voidfill.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = voidfill.cc; path = ../voidfill.cc; sourceTree = "<group>"; };
+		A1B2C3D4E5F600010000AB02 /* voidfill.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = voidfill.h; path = ../voidfill.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600010000AB03 /* voidfill_core.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = voidfill_core.cc; path = ../voidfill_core.cc; sourceTree = "<group>"; };
+		A1B2C3D4E5F600010000AB04 /* voidfill_core.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = voidfill_core.h; path = ../voidfill_core.h; sourceTree = "<group>"; };
 		296ECDECB03E7B0F093A3439 /* worldmap.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = worldmap.cc; path = ../worldmap.cc; sourceTree = "<group>"; };
 		EE858CBCCF90583753F563F0 /* questlog.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = questlog.h; path = ../questlog.h; sourceTree = "<group>"; };
 		3E5B2EDADA6D6F33A2CA554E /* worldmap.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = worldmap.h; path = ../worldmap.h; sourceTree = "<group>"; };
@@ -1432,6 +1438,10 @@
 				8A38EB752E2AA11300450868 /* playscene.h */,
 				8A38EB762E2AA11300450868 /* playscene.cc */,
 				63F63288F78440630B6C5998 /* questlog.cc */,
+				A1B2C3D4E5F600010000AB01 /* voidfill.cc */,
+				A1B2C3D4E5F600010000AB02 /* voidfill.h */,
+				A1B2C3D4E5F600010000AB03 /* voidfill_core.cc */,
+				A1B2C3D4E5F600010000AB04 /* voidfill_core.h */,
 				296ECDECB03E7B0F093A3439 /* worldmap.cc */,
 				EE858CBCCF90583753F563F0 /* questlog.h */,
 				3E5B2EDADA6D6F33A2CA554E /* worldmap.h */,
@@ -2547,6 +2557,8 @@
 				E700DF4F1A6E34C6006C8BE4 /* ucmachine.cc in Sources */,
 				8A38EB772E2AA11300450868 /* playscene.cc in Sources */,
 				F06C4496E2F351E3A996A6A8 /* questlog.cc in Sources */,
+				A1B2C3D4E5F600010000AB05 /* voidfill.cc in Sources */,
+				A1B2C3D4E5F600010000AB06 /* voidfill_core.cc in Sources */,
 				3BE0B81A3E76663F30F03287 /* worldmap.cc in Sources */,
 				E700DBBA1A6E2CE7006C8BE4 /* Audio.cc in Sources */,
 				E700DC1F1A6E2CE7006C8BE4 /* XMidiFile.cpp in Sources */,

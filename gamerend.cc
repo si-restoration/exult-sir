@@ -41,6 +41,7 @@
 #include "perf.h"
 #include "shadedlight.h"
 #include "ui_frame_timing.h"
+#include "voidfill.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -266,6 +267,8 @@ int Game_render::paint_map(
 			light_sources += paint_chunk_objects(dx, dy);
 		}
 	}
+	// Void fill: snow or rock texture over the unfinished black rock (off unless its data is present).
+	Void_fill::get().paint(x, y, w, h);
 	/// Dungeon Blackness (but disable in map editor mode)
 	if (static_cast<int>(gwin->in_dungeon) >= gwin->skip_above_actor && !cheat.in_map_editor()) {
 		paint_blackness(start_chunkx, start_chunky, stop_chunkx, stop_chunky, gwin->ice_dungeon ? 73 : 0);

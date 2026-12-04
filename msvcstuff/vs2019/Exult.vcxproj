@@ -593,6 +593,8 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClCompile Include="..\..\perf.cc" />
     <ClCompile Include="..\..\playscene.cc" />
     <ClCompile Include="..\..\questlog.cc" />
+    <ClCompile Include="..\..\voidfill.cc" />
+    <ClCompile Include="..\..\voidfill_core.cc" />
     <ClCompile Include="..\..\worldmap.cc" />
     <ClCompile Include="..\..\readnpcs.cc" />
     <ClCompile Include="..\..\schedule.cc" />
@@ -906,6 +908,8 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClInclude Include="..\..\perf.h" />
     <ClInclude Include="..\..\playscene.h" />
     <ClInclude Include="..\..\questlog.h" />
+    <ClInclude Include="..\..\voidfill.h" />
+    <ClInclude Include="..\..\voidfill_core.h" />
     <ClInclude Include="..\..\worldmap.h" />
     <ClInclude Include="..\..\rect.h" />
     <ClInclude Include="..\..\schedule.h" />

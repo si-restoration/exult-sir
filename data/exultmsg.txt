@@ -2104,3 +2104,5 @@
 0xF59:Left and Right or Page Up and Down: turn pages   Home and End: first and last   Esc: close
 0x111B:Keep current weather
 0x111C:Off: a weather replaces the one running. On: the weather you start is added to the one running, so fog can go on top of snow, rain or a storm. Until you close the game.
+0x11F0:Fill empty mountains
+0x11F1:Paint snow and rock over the black, unfinished mountain areas of the Serpent Isle overworld. It needs the mod's void_fill data files; without them nothing changes. Off: the original black.
