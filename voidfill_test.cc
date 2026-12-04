@@ -92,7 +92,7 @@ static void test_mask() {
 	Mask m;
 	CHECK(m.empty());
 	CHECK(!m.parse("", 0));
-	CHECK(!m.parse("SIRVFM02\0\0\0\0", 0));
+	CHECK(!m.parse("SIRVFM03\0\0\0\0", 0));
 	std::string bad = mask_file(
 			0,
 			{
@@ -450,7 +450,88 @@ static void test_paint() {
 	CHECK(shifted[size_t(2) * pitch + 4] == 77 && shifted[size_t(2) * pitch + 3] == 0 && shifted[size_t(1) * pitch + 4] == 0);
 }
 
+// Round 4: the 4-bit mask, sea kinds and weights, and the lattice of whole frames.
+static void test_round4() {
+	// A SIRVFM02 chunk: 128 bytes, 4 bits a tile; tile 0 is 5 (water of kind 2), tile 1 is 2 (rock).
+	std::string v2 = "SIRVFM02";
+	v2 += std::string("\0\0\1\0", 4);
+	v2 += char(4);
+	v2 += char(7);
+	std::string rec(128, '\0');
+	rec[0] = char(5 | (2 << 4));
+	v2 += rec;
+	Mask m;
+	CHECK(m.parse(v2, 0) && m.tile_class(4 * 16, 7 * 16) == 5 && m.tile_class(4 * 16 + 1, 7 * 16) == 2
+		  && m.tile_class(4 * 16 + 2, 7 * 16) == 0);
+	CHECK(!m.parse(v2.substr(0, v2.size() - 1), 0));
+	// Weights and kinds in the data file.
+	Settings st;
+	CHECK(Parse_settings("snow 1:0\nrock 2:0\nsize 1008\nwater 8:8*9000 6:1*3\nwater 2 19:0*5 19:1\n", st) && st.water.size() == 2
+		  && st.water_w[0] == 9000 && st.water_more.size() == 2 && st.water_more[0].frames.empty()
+		  && st.water_more[1].frames.size() == 2 && st.water_more[1].weight[1] == 1);
+	CHECK(!Parse_settings("snow 1:0\nrock 2:0\nsize 1008\nwater 8:8*x\n", st));
+	// The sea of a kind is picked by weight; a kind with no frames uses the first set.
+	Water_set ws;
+	ws.frames.assign(2, {});
+	ws.frames[0].fill(1);
+	ws.frames[1].fill(2);
+	ws.cum   = {99, 100};
+	int ones = 0;
+	for (uint32_t h = 0; h < 100; h++) {
+		ones += ws.pick(0, h)[0] == 1;
+	}
+	CHECK(ones == 99 && ws.pick(3, 5)[0] == 1);
+	ws.more.assign(1, Water_set());
+	ws.more[0].frames.assign(1, {});
+	ws.more[0].frames[0].fill(9);
+	CHECK(ws.pick(1, 7)[0] == 9 && ws.pick(2, 7)[0] == 1 && ws.pick(0, 7)[0] == 1);
+	// Ridge-row data: blocks, rows, and the order of rows.
+	const std::string lat = "snow 1:0\nrock 2:0\nsize 1024\n"
+							"block snow 5:0,5:2,5:1,5:3*40\nblock snow 5:4,5:6,5:5,5:7*30\nblock snow 6:0,6:0,6:0,6:0*9\n"
+							"row snow 0*5 0*20 2*1\nrow snow 1*4 1*30\nrowbelow snow 0>1*3 1>0*3\n"
+							"block rock 7:0,7:2,7:1,7:3\nrow rock 0*1 0*1\n";
+	CHECK(Parse_settings(lat, st) && st.par.lattice && st.lattice[0].block.size() == 3 && st.lattice[0].row.size() == 2
+		  && st.lattice[0].block[1][2] == std::make_pair(5, 5) && st.lattice[0].row[0].count[1] == 1
+		  && st.lattice[0].below.size() == 2 && st.lattice[1].usable());
+	CHECK(!Parse_settings(lat + "row snow 7*1 7*1\n", st));            // a row of a block not listed
+	CHECK(!Parse_settings(lat + "rowbelow snow 0>3*1\n", st));         // a link to a block not listed
+	CHECK(!Parse_settings(lat + "block snow 5:0,5:2,5:1*4\n", st));    // three tops, not four
+	CHECK(!Parse_settings(lat + "block moss 1:1,1:1,1:1,1:1\n", st));
+	CHECK(!Parse_settings("size 1000\n" + lat.substr(lat.find("block")), st));    // 1000 is not a multiple of 128
+	CHECK(Parse_settings("snow 1:0\nrock 2:0\nsize 1008\nblock snow 5:0,5:2,5:1,5:3\n", st)
+		  && !st.par.lattice);    // no rows: quilt
+	// The picture: rows alternate by rowbelow, each row is its own block, and the same seed gives the same picture.
+	std::vector<Index_image> imgs(3);
+	for (int k = 0; k < 3; k++) {
+		imgs[size_t(k)].w = imgs[size_t(k)].h = 128;
+		imgs[size_t(k)].px.assign(128 * 128, uint8_t(10 + k));
+	}
+	Ridge_rows spec;
+	CHECK(Parse_settings(lat, st));
+	spec                 = st.lattice[0];
+	spec.row[0].count[1] = 0;    // no plateau inserts
+	const Index_image a = Lattice(imgs, spec, 4, 3), b = Lattice(imgs, spec, 4, 3);
+	CHECK(a.w == 512 && a.px == b.px);
+	bool rows_ok = true;
+	for (int j = 0; j < 4; j++) {
+		const uint8_t first = a.px[size_t(j * 128) * 512];
+		rows_ok             = rows_ok && (first == 10 || first == 11);
+		if (j > 0) {
+			rows_ok = rows_ok && first != a.px[size_t((j - 1) * 128) * 512];
+		}
+		for (int i = 0; i < 4; i++) {
+			rows_ok = rows_ok && a.px[size_t(j * 128 + 64) * 512 + size_t(i * 128 + 64)] == first;
+		}
+	}
+	CHECK(rows_ok);
+	// A block with no picture is never laid, and a row with no usable block is skipped.
+	imgs[1].px.clear();
+	const Index_image c = Lattice(imgs, spec, 2, 3);
+	CHECK(c.px[0] == 10 && c.px[size_t(128) * 256 + 128] == 10);
+}
+
 int main() {
+	test_round4();
 	test_settings();
 	test_mask();
 	test_quilt();

@@ -18,8 +18,18 @@ majority vote over a (2 * vote + 1) square of picture pixels, to allow for the 3
   ice     pale lilac (b - r > 40, r >= 100): the frozen north           -> class 1, the snow texture
   rocky   everything else (grey and white mountain, green and brown)    -> class 2, the rock texture with snow patches
 The classification is built once here, not at run time.
+Round 4 changes (all optional arguments; without them the round 3 behaviour is kept):
+  --tops tops.npy      Origin's own mountain tops: a 384 x 384 array, one value per 8 x 8 tile cell (1 snow top, 2 rock top).
+                       A mountain tile takes the kind of the tops round it (a vote over +-6 cells); the cloth map decides
+                       only where no top is near.
+  --seakind kind.npy   3072 x 3072, the look of Origin's real sea at each sea tile (0 plain, 1 waves, 2 shore, 255 unknown).
+                       Ocean tiles are filled with the kind of the nearest real sea (mask value 3 + kind).
+  --all-ocean          every black tile that is ocean on the cloth map (not only the visible "free" ones), kept 2 tiles
+                       from anything that is neither black nor sea.
+  --v2                 write the 4-bit format.
 File format, little endian: "SIRVFM01", u16 map, u16 chunk count, then per chunk u8 cx, u8 cy and 64 bytes:
 the 256 tiles of the chunk row by row, 2 bits each (0 none, 1 ice, 2 rocky, 3 ocean), first tile in the low bits.
+"SIRVFM02" is the same with 128 bytes per chunk, 4 bits each (0 none, 1 ice, 2 rocky, 3 + k ocean of kind k).
 """
 import argparse
 import struct
@@ -134,6 +144,10 @@ def main() -> None:
     ap.add_argument("--worldmap", type=Path, required=True)
     ap.add_argument("--debug-dir", type=Path)
     ap.add_argument("--vote", type=int, default=2, help="picture pixels each way from the tile's position")
+    ap.add_argument("--tops", type=Path)
+    ap.add_argument("--seakind", type=Path)
+    ap.add_argument("--all-ocean", action="store_true")
+    ap.add_argument("--v2", action="store_true")
     ap.add_argument("--water-box", action="append", default=[], help="X0,Y0,X1,Y1 in tiles")
     a = ap.parse_args()
     boxes = [tuple(int(v) for v in b.split(",")) for b in a.water_box] or [(576, 832, 815, 1151), (896, 1504, 1167, 1631)]
@@ -157,6 +171,22 @@ def main() -> None:
         cand[by0 * 16:(by1 + 1) * 16, bx0 * 16:(bx1 + 1) * 16] = False
     cloth = cloth_map(a.static)
     pcls = classify_pixels(cloth)
+    # Ocean candidates: black tiles that are sea on the cloth map (round 4), kept off anything that is not black or sea.
+    if a.all_ocean:
+        gx = np.arange(n)
+        PX = cx[0] * gx[None, :] + cx[1] * gx[:, None] + cx[2]
+        PY = cy[0] * gx[None, :] + cy[1] * gx[:, None] + cy[2]
+        oc = np.zeros((n, n), np.int32)
+        for dy in range(-1, 2):
+            for dx in range(-1, 2):
+                X = np.clip(np.floor(PX).astype(int) + dx, 0, 200)
+                Y = np.clip(np.floor(PY).astype(int) + dy, 0, 199)
+                oc += (pcls[Y, X] == OCEAN)
+        inner_ok = (PX >= inner[0]) & (PX < inner[2]) & (PY >= inner[1]) & (PY < inner[3])
+        ocean_all = black & ~near_other & (oc >= 5) & inner_ok
+        for bx0, by0, bx1, by1 in blocks:
+            ocean_all[by0 * 16:(by1 + 1) * 16, bx0 * 16:(bx1 + 1) * 16] = False
+        cand |= ocean_all
     ys, xs = np.nonzero(cand)
     px = cx[0] * xs + cx[1] * ys + cx[2]
     py = cy[0] * xs + cy[1] * ys + cy[2]
@@ -173,22 +203,58 @@ def main() -> None:
     counts[:, 0] = -1
     # Order of preference on a tie: rocky (2), ice (1), ocean (3).
     pref = counts * 4 + np.array([0, 2, 3, 1])
+    pick = pref.argmax(axis=1).astype(np.uint8)
+    if a.tops:
+        # Snow or rock from Origin's own mountain tops: a vote over +-6 cells of 8 tiles, the cloth map where no top is near.
+        tops = np.load(a.tops)
+        def cum(m):
+            return np.pad(m.astype(np.int32), ((1, 0), (1, 0))).cumsum(0).cumsum(1)
+        ci, cr = cum(tops == 1), cum(tops == 2)
+        r = 6
+        def win(c, ccx, ccy):
+            x0, x1 = np.clip(ccx - r, 0, 384), np.clip(ccx + r + 1, 0, 384)
+            y0, y1 = np.clip(ccy - r, 0, 384), np.clip(ccy + r + 1, 0, 384)
+            return c[y1, x1] - c[y0, x1] - c[y1, x0] + c[y0, x0]
+        ccx, ccy = xs // 8, ys // 8
+        ni, nr = win(ci, ccx, ccy), win(cr, ccx, ccy)
+        mount = pick != OCEAN
+        pick = np.where(mount & (ni > nr), ICE, np.where(mount & (nr > ni), ROCKY, pick)).astype(np.uint8)
     cls = np.zeros((n, n), np.uint8)
-    cls[ys, xs] = pref.argmax(axis=1).astype(np.uint8)
+    cls[ys, xs] = pick
+    if a.seakind:
+        kind = np.load(a.seakind)
+        cellk = np.full((n // 8, n // 8), 255, np.uint8)
+        kk = kind.reshape(n // 8, 8, n // 8, 8).transpose(0, 2, 1, 3).reshape(n // 8, n // 8, 64)
+        for k in (2, 1, 0):
+            has = (kk == k).sum(axis=2) >= 8
+            cellk[has] = k
+        while (cellk == 255).any():
+            o = cellk.copy()
+            for sh, ax in ((1, 0), (-1, 0), (1, 1), (-1, 1)):
+                nb = np.roll(cellk, sh, axis=ax)
+                o = np.where((o == 255) & (nb != 255), nb, o)
+            if (o == cellk).all():
+                o[o == 255] = 0
+            cellk = o
+        kt = np.repeat(np.repeat(cellk, 8, axis=0), 8, axis=1)
+        cls = np.where(cls == OCEAN, 3 + kt, cls).astype(np.uint8)
     recs = []
     for cyk in range(n // 16):
         for cxk in range(n // 16):
             t = cls[cyk * 16:(cyk + 1) * 16, cxk * 16:(cxk + 1) * 16].reshape(256)
             if not t.any():
                 continue
-            b = t.reshape(64, 4)
-            packed = b[:, 0] | (b[:, 1] << 2) | (b[:, 2] << 4) | (b[:, 3] << 6)
+            if a.v2:
+                packed = t[0::2] | (t[1::2] << 4)
+            else:
+                b = np.minimum(t, 3).reshape(64, 4)
+                packed = b[:, 0] | (b[:, 1] << 2) | (b[:, 2] << 4) | (b[:, 3] << 6)
             recs.append(struct.pack("<BB", cxk, cyk) + packed.astype(np.uint8).tobytes())
-    a.out.write_bytes(b"SIRVFM01" + struct.pack("<HH", 0, len(recs)) + b"".join(recs))
-    print(f"{int((cls == ICE).sum())} ice tiles, {int((cls == ROCKY).sum())} rocky tiles, {int((cls == OCEAN).sum())} ocean tiles, "
+    a.out.write_bytes((b"SIRVFM02" if a.v2 else b"SIRVFM01") + struct.pack("<HH", 0, len(recs)) + b"".join(recs))
+    print(f"{int((cls == ICE).sum())} ice tiles, {int((cls == ROCKY).sum())} rocky tiles, {int((cls >= OCEAN).sum())} ocean tiles, "
           f"{len(recs)} chunks, {a.out.stat().st_size} bytes")
     if a.debug_dir:
-        write_debug(a, cls, free | cand, cloth, cx, cy, black, blocks, inner)
+        write_debug(a, np.minimum(cls, 3), free | cand, cloth, cx, cy, black, blocks, inner)
 
 
 def write_debug(a, cls, cand_all, cloth, cx, cy, black, blocks, inner) -> None:
