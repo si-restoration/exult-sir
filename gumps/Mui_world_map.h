@@ -71,12 +71,21 @@ public:
 
 	void select(int index);
 
-	// Side column. Filters are local to the window (default on).
+	// Side column. Filters are local to the window (default on). Each kind of place has its own: named places with
+	// no kind, landmarks (poi), towns, Serpent Gates, shrines, ways below ground and docks.
 	enum class Filter {
 		quests,
 		places,
-		poi
+		poi,
+		towns,
+		gates,
+		shrines,
+		dungeons,
+		docks,
+		count
 	};
+	// The filter an item answers to (pins: none, always shown).
+	static Filter filter_for(const Item& it);
 
 	bool filter_on(Filter f) const {
 		return filters[int(f)];
@@ -160,7 +169,7 @@ protected:
 private:
 	std::vector<Item> everything;    // Every item the rules allow.
 	std::vector<Item> all;           // After the filters.
-	bool              filters[3]  = {true, true, true};
+	bool              filters[int(Filter::count)] = {true, true, true, true, true, true, true, true};
 	int               hovered     = -1;
 	unsigned          paint_count = 0;
 	int               selected    = -1;

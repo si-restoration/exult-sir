@@ -151,6 +151,12 @@ public:
 		return type;
 	}
 
+	// Teleport and intermap eggs that jump to fixed coordinates: where to (map -1 = the same map). False for
+	// every other egg (the world map reads entrances with it).
+	virtual bool get_teleport_dest(Tile_coord& dest, int& map) const {
+		ignore_unused_variable_warning(dest, map);
+		return false;
+	}
 	virtual const char* get_str1() const {
 		return "";
 	}

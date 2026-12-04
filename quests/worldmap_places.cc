@@ -101,6 +101,12 @@ Place_kind place_kind_from_word(std::string_view word) {
 	if (w == "poi") {
 		return Place_kind::poi;
 	}
+	if (w == "gate") {
+		return Place_kind::gate;
+	}
+	if (w == "dock") {
+		return Place_kind::dock;
+	}
 	return Place_kind::place;
 }
 
@@ -140,6 +146,30 @@ int World_places::parse(std::istream& in, const std::string& name, std::vector<s
 			}
 			r.line = lineno;
 			region_rows.push_back(r);
+			n++;
+			continue;
+		}
+		if (starts_with(t, "poi ")) {
+			// poi hide | X | Y | RADIUS   or   poi name | X | Y | RADIUS | NAME [| KIND]
+			auto       f = split_fields(t.substr(4));
+			Poi_edit   e;
+			const bool is_hide = f[0] == "hide";
+			const bool is_name = f[0] == "name";
+			if ((!is_hide && !is_name) || f.size() < (is_hide ? 4U : 5U) || !to_int(f[1], e.x) || !to_int(f[2], e.y)
+				|| !to_int(f[3], e.radius) || e.radius < 0 || (is_name && f[4].empty())) {
+				fail("bad poi row");
+				continue;
+			}
+			e.hide = is_hide;
+			if (is_name) {
+				e.name = f[4];
+				if (f.size() > 5 && !f[5].empty()) {
+					e.has_kind = true;
+					e.kind     = place_kind_from_word(f[5]);
+				}
+			}
+			e.line = lineno;
+			edit_rows.push_back(e);
 			n++;
 			continue;
 		}

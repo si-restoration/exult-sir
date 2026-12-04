@@ -51,7 +51,9 @@ enum class Place_kind {
 	town,
 	dungeon,
 	shrine,
-	poi
+	poi,
+	gate,    // A Serpent Gate.
+	dock
 };
 // The kind named by 'word' (case-insensitive); place for anything else.
 Place_kind place_kind_from_word(std::string_view word);
@@ -66,6 +68,17 @@ struct Region_row {
 	int         line = 0;
 };
 
+// What the mod says about a point of interest found in the game's data (a `poi` row): hide the ones within
+// 'radius' tiles of (x, y), or give the nearest one within 'radius' a name (and a kind when 'kind' is set).
+struct Poi_edit {
+	bool        hide = false;
+	int         x = 0, y = 0, radius = 0;
+	std::string name;
+	bool        has_kind  = false;    // Name rows: give the POI this kind.
+	bool        only_kind = false;    // Name rows: name only a POI of 'kind' (the engine's rules file).
+	Place_kind  kind      = Place_kind::poi;
+	int         line      = 0;
+};
 // A person or place the data could not place. Kept and listed, never drawn.
 struct Unplaced_row {
 	std::string quest;
@@ -96,6 +109,10 @@ public:
 		return unplaced_rows;
 	}
 
+	const std::vector<Poi_edit>& poi_edits() const {
+		return edit_rows;
+	}
+
 	bool empty() const {
 		return place_rows.empty() && region_rows.empty();
 	}
@@ -104,6 +121,7 @@ public:
 		place_rows.clear();
 		region_rows.clear();
 		unplaced_rows.clear();
+		edit_rows.clear();
 	}
 
 	// The first region on map 0 whose rectangle holds the tile, or null.
@@ -114,6 +132,7 @@ private:
 	std::vector<Place_row>    place_rows;
 	std::vector<Region_row>   region_rows;
 	std::vector<Unplaced_row> unplaced_rows;
+	std::vector<Poi_edit>     edit_rows;
 };
 
 /*

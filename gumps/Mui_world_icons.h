@@ -35,7 +35,9 @@ enum class Map_icon {
 	pin          = 7,
 	avatar       = 8,
 	place        = 9,    // A named place with no kind.
-	count        = 10
+	gate         = 10,    // A Serpent Gate.
+	dock         = 11,
+	count        = 12
 };
 constexpr int map_icon_shape = 256;
 constexpr int map_icon_min   = 12;    // Smallest drawn size in screen pixels.

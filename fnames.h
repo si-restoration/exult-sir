@@ -193,6 +193,7 @@
 #define PATCH_QUESTS          "<PATCH>/quests.txt"
 #define PATCH_QUEST_PLACES    "<PATCH>/quest_places.txt"
 #define PATCH_WORLDMAP_GEO    "<PATCH>/worldmap_si.txt"
+#define PATCH_WORLDMAP_POI    "<PATCH>/worldmap_poi_si.txt"
 #define DOCTOR_RULES          "doctor_rules.txt"
 #define PATCH_DOCTOR_RULES    "<PATCH>/doctor_rules.txt"
 #define ITEM_CATEGORIES       "item_categories.txt"

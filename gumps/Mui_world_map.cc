@@ -1355,6 +1355,26 @@ std::string Mui_world_map_window::default_help() const {
 
 // A place, quest row or pin below ground is drawn at the surface entrance that leads to it (data: the
 // entrance lines of worldmap_<game>.txt); with none known it stays where it is.
+static Map_icon icon_for_kind(Place_kind kind) {
+	switch (kind) {
+	case Place_kind::town:
+		return Map_icon::town;
+	case Place_kind::dungeon:
+		return Map_icon::dungeon;
+	case Place_kind::shrine:
+		return Map_icon::shrine;
+	case Place_kind::poi:
+		return Map_icon::poi;
+	case Place_kind::gate:
+		return Map_icon::gate;
+	case Place_kind::dock:
+		return Map_icon::dock;
+	case Place_kind::place:
+		break;
+	}
+	return Map_icon::place;
+}
+
 static void at_entrance(const World_map& wm, Mui_world_map_window::Item& it) {
 	if (wm.overworld(0, it.tx, it.ty)) {
 		return;
@@ -1388,11 +1408,21 @@ void Mui_world_map_window::load_items() {
 				it.ty    = r.cy;
 				it.span  = std::max(r.x1 - r.x0, r.y1 - r.y0);
 				at_entrance(wm, it);
-				it.icon = r.kind == Place_kind::town      ? Map_icon::town
-						  : r.kind == Place_kind::dungeon ? Map_icon::dungeon
-						  : r.kind == Place_kind::shrine  ? Map_icon::shrine
-						  : r.kind == Place_kind::poi     ? Map_icon::poi
-														  : Map_icon::place;
+				it.icon = icon_for_kind(r.kind);
+				everything.push_back(it);
+			}
+		}
+		// Points of interest found in the game's map (merged with the mod's places), once visited.
+		for (const Poi& poi : wm.pois()) {
+			if (wm.poi_visited(poi)) {
+				Item it;
+				it.kind  = Item::Kind::place;
+				it.label = poi.name;
+				it.name  = poi.name;
+				it.tx    = poi.tx;
+				it.ty    = poi.ty;
+				it.span  = 2 * poi.radius;
+				it.icon  = icon_for_kind(poi.kind);
 				everything.push_back(it);
 			}
 		}
@@ -1436,12 +1466,10 @@ void Mui_world_map_window::load_items() {
 		at_entrance(wm, it);
 		everything.push_back(it);
 	}
-	// The filters hide quests, places and discovered points of interest; pins always show.
+	// The filters hide quests and each kind of place; pins always show.
 	all.clear();
 	for (const Item& it : everything) {
-		const bool show
-				= it.kind == Item::Kind::pin || (it.kind == Item::Kind::quest && filters[int(Filter::quests)])
-				  || (it.kind == Item::Kind::place && filters[int(it.icon == Map_icon::poi ? Filter::poi : Filter::places)]);
+		const bool show = it.kind == Item::Kind::pin || filters[int(filter_for(it))];
 		if (show) {
 			all.push_back(it);
 		}
@@ -1457,14 +1485,39 @@ void Mui_world_map_window::load_items() {
 	}
 }
 
+namespace {
+	// Filter names, in the order of Mui_world_map_window::Filter (widget ids worldmap.filter.NAME, self-test words).
+	const char* const filter_names[] = {"quests", "places", "poi", "towns", "gates", "shrines", "dungeons", "docks"};
+}    // namespace
+
+Mui_world_map_window::Filter Mui_world_map_window::filter_for(const Item& it) {
+	if (it.kind == Item::Kind::quest) {
+		return Filter::quests;
+	}
+	switch (it.icon) {
+	case Map_icon::poi:
+		return Filter::poi;
+	case Map_icon::town:
+		return Filter::towns;
+	case Map_icon::gate:
+		return Filter::gates;
+	case Map_icon::shrine:
+		return Filter::shrines;
+	case Map_icon::dungeon:
+		return Filter::dungeons;
+	case Map_icon::dock:
+		return Filter::docks;
+	default:
+		return Filter::places;
+	}
+}
+
 void Mui_world_map_window::set_filter(Filter f, bool on) {
-	if (filters[int(f)] == on) {
+	if (f == Filter::count || filters[int(f)] == on) {
 		return;
 	}
-	filters[int(f)] = on;
-	const char* id  = f == Filter::quests   ? "worldmap.filter.quests"
-					  : f == Filter::places ? "worldmap.filter.places"
-											: "worldmap.filter.poi";
+	filters[int(f)]      = on;
+	const std::string id = std::string("worldmap.filter.") + filter_names[int(f)];
 	post([this, id] {
 		load_items();
 		rebuild(id);
@@ -1492,8 +1545,8 @@ bool Mui_world_map_window::is_tracked(const Item& it) const {
 
 std::string Mui_world_map_window::kind_label(Map_icon icon) const {
 	// One string, the labels in the order of Map_icon, split at '|'.
-	const std::string all_labels
-			= msg(0x11EB, "Town|Dungeon|Shrine|Point of interest|Quest giver|Quest target|Quest step|Pin|You|Place");
+	const std::string all_labels = msg(
+			0x11EB, "Town|Dungeon|Shrine|Point of interest|Quest giver|Quest target|Quest step|Pin|You|Place|Serpent Gate|Dock");
 	size_t from = 0;
 	for (int i = 0;; i++) {
 		const size_t bar = all_labels.find('|', from);
@@ -1661,26 +1714,42 @@ void Mui_world_map_window::build(Mui_box& body) {
 		below->id = "worldmap.below";
 	}
 
-	// Filters: what the map and the list show (this window only).
-	struct Filter_def {
-		Filter      which;
-		const char* name;
-		std::string label;
+	// Filters: what the map and the list show (this window only), two to a row: quests, then one per kind of place.
+	const Filter order[] = {Filter::quests,  Filter::places,   Filter::towns, Filter::gates,
+							Filter::shrines, Filter::dungeons, Filter::docks, Filter::poi};
+	auto         label   = [this](Filter f) {
+        switch (f) {
+        case Filter::quests:
+            return msg(0x11D4, "Quests");
+        case Filter::places:
+            return msg(0x11D3, "Places");
+        case Filter::towns:
+            return kind_label(Map_icon::town);
+        case Filter::gates:
+            return kind_label(Map_icon::gate);
+        case Filter::shrines:
+            return kind_label(Map_icon::shrine);
+        case Filter::dungeons:
+            return kind_label(Map_icon::dungeon);
+        case Filter::docks:
+            return kind_label(Map_icon::dock);
+        default:
+            return msg(0x11EA, "Points of interest");
+        }
 	};
-
-	const Filter_def defs[] = {
-			{Filter::quests, "quests", msg(0x11D4,             "Quests")},
-			{Filter::places, "places", msg(0x11D3,             "Places")},
-			{   Filter::poi,    "poi", msg(0x11EA, "Points of interest")},
-	};
-	for (const Filter_def& d : defs) {
-		auto* row = col->add<Mui_box>(Mui_box::Dir::horizontal, std::string("worldmap.filterrow.") + d.name);
-		row->gap  = 6;
-		row->add<Mui_toggle>(std::string("worldmap.filter.") + d.name, filters[int(d.which)], [this, which = d.which](bool on) {
+	Mui_box* row = nullptr;
+	for (size_t i = 0; i < std::size(order); i++) {
+		const Filter which = order[i];
+		const char*  name  = filter_names[int(which)];
+		if (i % 2 == 0) {
+			row      = col->add<Mui_box>(Mui_box::Dir::horizontal, std::string("worldmap.filterrow.") + name);
+			row->gap = 6;
+		}
+		row->add<Mui_toggle>(std::string("worldmap.filter.") + name, filters[int(which)], [this, which](bool on) {
 			set_filter(which, on);
 		});
-		auto* label    = row->add<Mui_label>(d.label, Mui_font_role::small, Mui_colour::text);
-		label->stretch = true;
+		auto* text    = row->add<Mui_label>(label(which), Mui_font_role::small, Mui_colour::text);
+		text->stretch = true;
 	}
 	if (all.empty()) {
 		auto* note = col->add<Mui_label>(
@@ -1908,7 +1977,72 @@ bool Mui_world_map_window::run_command(const std::string& cmd, const std::string
 		last_result = n;
 		std::cout << "MUI-TEST info " << cmd << " returned " << n << std::endl;
 	};
-	if (cmd == "worldmap") {
+	auto poi_kind_ok = [](const Poi& poi, const std::string& kind) {
+		return kind == "all" || kind == poi_kind_word(poi.kind);
+	};
+	if (cmd == "expect-map-pois") {
+		// expect-map-pois KIND|all N|>N [visited]: points of interest found (or only those visited).
+		std::string kind;
+		std::string want;
+		std::string which;
+		args >> kind >> want >> which;
+		int n = 0;
+		for (const Poi& poi : wm.pois()) {
+			n += poi_kind_ok(poi, kind) && (which != "visited" || wm.poi_visited(poi)) ? 1 : 0;
+		}
+		report(count_ok(want, n), std::to_string(n));
+	} else if (cmd == "expect-map-poi") {
+		// expect-map-poi NAME yes|no: a point of interest is called NAME.
+		std::string name;
+		std::string want;
+		split_last(rest, name, want);
+		bool found = false;
+		for (const Poi& poi : wm.pois()) {
+			found = found || poi.name == name;
+		}
+		report(found == (want == "yes"), found ? "yes" : "no");
+	} else if (cmd == "expect-map-poi-kind") {
+		// expect-map-poi-kind NAME KIND: the POI called NAME is of KIND.
+		std::string name;
+		std::string kind;
+		split_last(rest, name, kind);
+		std::string got = "none";
+		for (const Poi& poi : wm.pois()) {
+			if (poi.name == name) {
+				got = poi_kind_word(poi.kind);
+			}
+		}
+		report(got == kind, got);
+	} else if (cmd == "map-poi-goto") {
+		// map-poi-goto KIND N: the Avatar to the Nth (from 0) POI of KIND, as a teleport does.
+		std::string kind;
+		int         n = 0;
+		args >> kind >> n;
+		const Poi* at = nullptr;
+		for (const Poi& poi : wm.pois()) {
+			if (poi_kind_ok(poi, kind) && n-- == 0) {
+				at = &poi;
+				break;
+			}
+		}
+		if (!at || !av) {
+			report(false, "no such POI");
+		} else {
+			av->move(at->tx, at->ty, 0, 0);
+		}
+	} else if (cmd == "map-poi-list") {
+		// map-poi-list: one info line per POI (kind, tile, name, visited).
+		for (const Poi& poi : wm.pois()) {
+			std::cout << "MUI-TEST info poi " << poi_kind_word(poi.kind) << ' ' << poi.tx << ' ' << poi.ty << ' ' << poi.count
+					  << ' ' << (wm.poi_visited(poi) ? "visited " : "unvisited ") << poi.name << std::endl;
+		}
+		std::cout << "MUI-TEST info poi scans " << wm.poi_scans() << " last " << wm.poi_scan_ms() << " ms" << std::endl;
+	} else if (cmd == "map-poi-rescan") {
+		wm.rescan_pois();
+	} else if (cmd == "expect-map-poi-scans") {
+		// expect-map-poi-scans N|>N: times the game's objects were read for POIs.
+		report(count_ok(rest, wm.poi_scans()), std::to_string(wm.poi_scans()));
+	} else if (cmd == "worldmap") {
 		// worldmap on|off: the option, in memory and the throwaway config.
 		config->set("config/video/worldmap/enabled", rest == "on" ? "yes" : "no", true);
 		wm.refresh_config();
@@ -2259,13 +2393,16 @@ bool Mui_world_map_window::run_command(const std::string& cmd, const std::string
 		}
 		report(found == (want == "yes"), all_labels);
 	} else if (cmd == "expect-map-filter") {
-		// expect-map-filter quests|places|poi on|off
+		// expect-map-filter quests|places|poi|towns|gates|shrines|dungeons|docks on|off
 		std::string which;
 		std::string want;
 		args >> which >> want;
-		const auto f   = which == "quests" ? Filter::quests : which == "places" ? Filter::places : Filter::poi;
-		const bool got = mw->filter_on(f);
-		report(got == (want == "on"), got ? "on" : "off");
+		int f = 0;
+		while (f < int(Filter::count) && which != filter_names[f]) {
+			f++;
+		}
+		const bool got = f < int(Filter::count) && mw->filter_on(Filter(f));
+		report(f < int(Filter::count) && got == (want == "on"), got ? "on" : "off");
 	} else if (cmd == "expect-map-view") {
 		// expect-map-view PCT: the map view takes at least PCT% of the window's height and 55% of its width.
 		int pct = 0;

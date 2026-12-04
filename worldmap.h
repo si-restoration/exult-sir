@@ -16,6 +16,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define WORLDMAP_H
 #include "quests/worldmap_geo.h"
 #include "quests/worldmap_places.h"
+#include "quests/worldmap_poi.h"
 #include "quests/worldmap_store.h"
 
 #include <string>
@@ -108,6 +109,30 @@ public:
 	// nearest known entrance. False when there is none (the tile is left where it is).
 	bool surface_for(int map, int tx, int ty, int& sx, int& sy) const;
 
+	// The points of interest found in the installed game's map 0 (Serpent Gates, towns, shrines, entrances,
+	// docks, landmarks), merged with the mod's quest_places.txt. Scanned once when the game is loaded, or read
+	// from the cache in worldmap.dat; empty while the map is off, and for a game without a
+	// worldmap_poi file. Whether the Avatar has been to one: poi_visited.
+	const std::vector<Poi>& pois() const {
+		return poi_list;
+	}
+
+	bool poi_visited(const Poi& p) const {
+		return explored.visited(p.key());
+	}
+
+	// The scan: how many times the game's objects were read (the cache makes it once per game), and the
+	// milliseconds the last read took. For the self-test.
+	int poi_scans() const {
+		return scans;
+	}
+
+	double poi_scan_ms() const {
+		return scan_ms;
+	}
+
+	// Redo the scan now and merge again (self-test, and after the mod's rows change).
+	void rescan_pois();
 	// Rises on every change (for windows that show the map).
 	unsigned revision() const {
 		return rev;
@@ -120,6 +145,20 @@ private:
 	World_geo    geography;
 	bool         places_loaded = false;
 	unsigned     rev           = 0;
+	Poi_rules        poi_rules;
+	std::vector<Poi> poi_found;    // As the game's data gives them.
+	std::vector<Poi> poi_list;     // After the mod's say.
+	int              scans   = 0;
+	double           scan_ms = 0;
+	std::string      geo_stamp;    // Of the worldmap_si.txt text: what is overworld changes what is found.
+
+	std::string poi_stamp() const {
+		return poi_rules.stamp() + geo_stamp;
+	}
+
+	void         load_poi_rules();
+	void         find_pois(const std::string& cache);
+	void         merge_pois();
 	void         load_places();
 	void         load_geo();
 	void         reveal_round_avatar();
