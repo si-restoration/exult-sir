@@ -62,7 +62,6 @@ public:
 	void set_paused(bool paused);
 	bool busy() const;
 
-
 	// For the Options row.
 	const char*               backend_name() const;
 	bool                      backend_available() const;
@@ -81,7 +80,7 @@ private:
 	void                            stop_playing(const char* reason, uint64_t generation);
 	std::unique_ptr<Speech_backend> make_backend(const std::string& which) const;
 	void                            load_pronounce();
-	bool                            on              = false;
+	bool                            on = false;
 	bool                            avatar_line_live() const;
 	void                            speak_now(const std::string& game_text, Speech_kind kind, const std::string& speaker);
 	std::string                     avatar_voice_id;    // As set; empty or auto: another voice of the Avatar's gender.
