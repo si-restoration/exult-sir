@@ -123,6 +123,8 @@ AUDIO_OBJS:=\
 	audio/speech_fake.o    \
 	audio/speech_speechd.o    \
 	audio/speech_win.o    \
+	audio/sound_categories.o    \
+	audio/sound_map.o    \
 	$(MIDI_DRV_OBJS)
 # unused: test.o u7audiotool.o
 
