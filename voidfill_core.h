@@ -68,6 +68,16 @@ namespace Void_fill_core {
 		std::array<std::array<uint8_t, 256>, c_levels> levels{};
 	};
 
+	// The sea flat as tiles: 8 x 8 frames, one picked per water mask tile by a hash of its position (a frame listed
+	// twice is twice as likely). Empty when the data names no water.
+	struct Water_set {
+		std::vector<std::array<uint8_t, 64>> frames;
+
+		bool usable() const {
+			return !frames.empty();
+		}
+	};
+
 	// The tuning of the layer builder (read from <PATCH>/void_fill.txt).
 	struct Params {
 		int      tex_size     = 1024;
@@ -93,12 +103,13 @@ namespace Void_fill_core {
 		int                                           tries   = 96;
 		Params                                        par;
 		std::vector<std::vector<std::pair<int, int>>> frames;    // [0] snow, [1] rock: shape, frame
+		std::vector<std::pair<int, int>>              water;     // optional "water shape:frame ..." lines (sea flat frames)
 	};
 
 	// Parse the text of void_fill.txt. False when a list is empty or the numbers cannot work.
 	bool Parse_settings(const std::string& text, Settings& out);
 
-	// <PATCH>/void_fill.msk: the tiles to fill, 2 bits each (0 none, 1 snow, 2 rock), by chunk.
+	// <PATCH>/void_fill.msk: the tiles to fill, 2 bits each (0 none, 1 snow, 2 rock, 3 water), by chunk.
 	class Mask {
 	public:
 		// Parse the file for map map_num. False (and the mask is left empty) on a bad header, a wrong
@@ -138,9 +149,12 @@ namespace Void_fill_core {
 	};
 
 	// Build the layer of the chunk whose first tile is (tx0, ty0) (multiples of 16, inside the world).
-	// cls holds c_grid x c_grid mask classes (0 none, 1 snow, 2 rock) of the tiles from
-	// (tx0 - c_margin, ty0 - c_margin). tex[0] is the snow texture and tex[1] the rock texture.
-	void Build_chunk_layer(const uint8_t* cls, int tx0, int ty0, const Params& par, const Class_texture tex[2], Chunk_layer& out);
+	// cls holds c_grid x c_grid mask classes (0 none, 1 snow, 2 rock, 3 water) of the tiles from
+	// (tx0 - c_margin, ty0 - c_margin). tex[0] is the snow texture and tex[1] the rock texture. Water tiles
+	// are painted whole from water (when it is usable) and do not take part in the snow and rock fade.
+	void Build_chunk_layer(
+			const uint8_t* cls, int tx0, int ty0, const Params& par, const Class_texture tex[2], const Water_set* water,
+			Chunk_layer& out);
 
 	// The screen rectangle a call may touch, in buffer pixels (x1 and y1 exclusive).
 	struct Clip {

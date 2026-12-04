@@ -67,6 +67,7 @@ void Void_fill::refresh_config() {
 	vf.cache.clear();
 	vf.mask       = Mask();
 	vf.classes[0] = vf.classes[1] = Class_texture();
+	vf.water                      = Water_set();
 	vf.set                        = Settings();
 	vf.built                      = 0;
 	vf.painted                    = 0;
@@ -130,6 +131,29 @@ void Void_fill::init() {
 			classes[cl].levels[size_t(k)] = Brightness_map(classes[cl].tex, pal, c_level_min + float(k) * c_level_step);
 		}
 	}
+	// Sea tiles (optional): the 8 x 8 flat frames the data file lists.
+	if (!set.water.empty()) {
+		Water_set ws;
+		for (const auto& [shnum, frnum] : set.water) {
+			Shape_frame* fr = shapes.get_shape(shnum, frnum);
+			if (!fr || fr->get_width() != 8 || fr->get_height() != 8) {
+				continue;
+			}
+			Image_buffer8 buf(8, 8);
+			buf.fill8(255);
+			fr->paint(&buf, fr->get_xleft(), fr->get_yabove());
+			std::array<uint8_t, 64> tile;
+			std::copy(buf.get_bits(), buf.get_bits() + 64, tile.begin());
+			if (std::find(tile.begin(), tile.end(), uint8_t(255)) == tile.end()) {
+				ws.frames.push_back(tile);
+			}
+		}
+		if (ws.usable()) {
+			water = std::move(ws);
+		} else {
+			std::cerr << "void fill: water frames unusable, water tiles stay black" << std::endl;
+		}
+	}
 	state = State::ready;
 }
 
@@ -148,7 +172,7 @@ const Chunk_layer* Void_fill::layer_for(int cx, int cy) {
 						= uint8_t(mask.tile_class(cx * c_chunk_tiles + i - c_margin, cy * c_chunk_tiles + j - c_margin));
 			}
 		}
-		Build_chunk_layer(cls, cx * c_chunk_tiles, cy * c_chunk_tiles, set.par, classes, e.layer);
+		Build_chunk_layer(cls, cx * c_chunk_tiles, cy * c_chunk_tiles, set.par, classes, &water, e.layer);
 		e.built = true;
 		built++;
 	}

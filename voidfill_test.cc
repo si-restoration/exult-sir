@@ -154,7 +154,7 @@ static void test_mask() {
     },
 						  3),
 				  0)
-		  && m.tile_class(3 * 16, 3 * 16) == 0);    // 3 is not a class
+		  && m.tile_class(3 * 16, 3 * 16) == 3);    // 3 is water
 }
 
 static void test_quilt() {
@@ -243,6 +243,53 @@ static std::vector<uint8_t> grid(const Mask& m, int cx, int cy) {
 	return cls;
 }
 
+static void test_water() {
+	Class_texture tex[2];
+	make_textures(tex);
+	Params par;
+	par.tex_size = 16;
+	Mask m;
+	CHECK(
+			m.parse(mask_file(
+							0,
+							{
+									{10, 10}
+    },
+							3),
+					0));
+	Water_set water;
+	for (int f = 0; f < 4; f++) {
+		water.frames.push_back({});
+		water.frames.back().fill(uint8_t(10 + f));
+	}
+	water.frames.push_back(water.frames[0]);    // a frame listed twice
+	CHECK(water.usable());
+	Chunk_layer none, wet, again;
+	const auto  g = grid(m, 10, 10);
+	Build_chunk_layer(g.data(), 10 * 16, 10 * 16, par, tex, nullptr, none);
+	CHECK(!none.any);    // no water set: water tiles stay black
+	Build_chunk_layer(g.data(), 10 * 16, 10 * 16, par, tex, &water, wet);
+	Build_chunk_layer(g.data(), 10 * 16, 10 * 16, par, tex, &water, again);
+	CHECK(wet.any && wet.idx == again.idx && wet.rim.empty());
+	bool tiles_ok = true;
+	for (int y = 0; y < c_chunk_px; y++) {
+		for (int x = 0; x < c_chunk_px; x++) {
+			const uint8_t v = wet.idx[size_t(y) * c_chunk_px + x];
+			tiles_ok        = tiles_ok && wet.mode[size_t(y) * c_chunk_px + x] == layer_solid && v >= 10 && v <= 13
+					   && v == wet.idx[size_t(y / 8 * 8) * c_chunk_px + x / 8 * 8];    // one frame a tile
+		}
+	}
+	CHECK(tiles_ok);
+	// A neighbour of the water chunk gets no snow fade from it.
+	Chunk_layer next;
+	Build_chunk_layer(grid(m, 11, 10).data(), 11 * 16, 10 * 16, par, tex, &water, next);
+	CHECK(!next.any);
+	Settings st;
+	CHECK(Parse_settings("snow 1:0\nrock 2:0\nsize 1008\nwater 8:8 8:8 8:9\n", st) && st.water.size() == 3
+		  && st.water[2].second == 9);
+	CHECK(Parse_settings("snow 1:0\nrock 2:0\nsize 1008\n", st) && st.water.empty());
+}
+
 static void test_layer() {
 	Class_texture tex[2];
 	make_textures(tex);
@@ -262,11 +309,11 @@ static void test_layer() {
 					0));
 	Chunk_layer empty, a, b, edge;
 	const auto  none = grid(m, 2, 2);
-	Build_chunk_layer(none.data(), 2 * 16, 2 * 16, par, tex, empty);
+	Build_chunk_layer(none.data(), 2 * 16, 2 * 16, par, tex, nullptr, empty);
 	CHECK(!empty.any && empty.idx.empty() && empty.rim.empty());
 	const auto inside = grid(m, 10, 10);
-	Build_chunk_layer(inside.data(), 10 * 16, 10 * 16, par, tex, a);
-	Build_chunk_layer(inside.data(), 10 * 16, 10 * 16, par, tex, b);
+	Build_chunk_layer(inside.data(), 10 * 16, 10 * 16, par, tex, nullptr, a);
+	Build_chunk_layer(inside.data(), 10 * 16, 10 * 16, par, tex, nullptr, b);
 	CHECK(a.any && a.idx.size() == size_t(c_chunk_px) * c_chunk_px && a.mode.size() == a.idx.size());
 	CHECK(a.idx == b.idx && a.mode == b.mode && a.rim == b.rim);    // a function of the mask
 	// The chunk's own corner tile has mask on two sides and the neighbour's mask on the others: its core is solid.
@@ -279,7 +326,7 @@ static void test_layer() {
 	}
 	CHECK(core_solid && all_snow);
 	// A chunk beside the mask: the fade is thin there; far pixels are none, rim pixels are listed.
-	Build_chunk_layer(grid(m, 9, 10).data(), 9 * 16, 10 * 16, par, tex, edge);
+	Build_chunk_layer(grid(m, 9, 10).data(), 9 * 16, 10 * 16, par, tex, nullptr, edge);
 	CHECK(edge.any);
 	size_t rim_count = 0, none_count = 0;
 	for (size_t p = 0; p < edge.mode.size(); p++) {
@@ -310,7 +357,7 @@ static void test_layer() {
 					2),
 			0));
 	Chunk_layer rock;
-	Build_chunk_layer(grid(rm, 10, 10).data(), 10 * 16, 10 * 16, par, tex, rock);
+	Build_chunk_layer(grid(rm, 10, 10).data(), 10 * 16, 10 * 16, par, tex, nullptr, rock);
 	size_t rock_px = 0, snow_px = 0;
 	for (int y = 16; y < c_chunk_px; y++) {
 		for (int x = 16; x < c_chunk_px; x++) {
@@ -409,6 +456,7 @@ int main() {
 	test_quilt();
 	test_brightness_and_noise();
 	test_layer();
+	test_water();
 	test_paint();
 	if (failures) {
 		std::cerr << failures << " check(s) failed\n";

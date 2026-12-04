@@ -250,8 +250,21 @@ namespace Void_fill_core {
 }    // namespace Void_fill_core
 
 namespace Void_fill_core {
-	void Build_chunk_layer(const uint8_t* cls, int tx0, int ty0, const Params& par, const Class_texture tex[2], Chunk_layer& out) {
+	void Build_chunk_layer(
+			const uint8_t* cls_in, int tx0, int ty0, const Params& par, const Class_texture tex[2], const Water_set* water,
+			Chunk_layer& out) {
 		constexpr int gm = c_margin, gw = c_grid, gh = c_grid, n = c_chunk_tiles;
+		// Water tiles are not snow or rock: the fade below sees them as empty.
+		uint8_t cls[c_grid * c_grid];
+		bool    any_water = false;
+		for (int k = 0; k < gw * gh; k++) {
+			cls[k] = cls_in[k] == 3 ? 0 : cls_in[k];
+		}
+		for (int j = 0; j < n && water && water->usable(); j++) {
+			for (int i = 0; i < n; i++) {
+				any_water = any_water || cls_in[(j + gm) * gw + i + gm] == 3;
+			}
+		}
 		out.any = false;
 		out.idx.clear();
 		out.mode.clear();
@@ -260,7 +273,7 @@ namespace Void_fill_core {
 		for (int k = 0; k < gw * gh && !any; k++) {
 			any = cls[k] != 0;
 		}
-		if (!any || tex[0].tex.px.empty() || tex[1].tex.px.empty()) {
+		if ((!any && !any_water) || tex[0].tex.px.empty() || tex[1].tex.px.empty()) {
 			return;
 		}
 		// Share of rock among the masked tiles round each tile: two box passes (a triangle of 7 tiles
@@ -382,6 +395,24 @@ namespace Void_fill_core {
 				}
 			}
 		}
+		// Water tiles: the sea flat's own pixels, tile for tile, so they join the real sea without a seam.
+		for (int tj = 0; tj < n && any_water; tj++) {
+			for (int ti = 0; ti < n; ti++) {
+				if (cls_in[(tj + gm) * gw + ti + gm] != 3) {
+					continue;
+				}
+				const int   wtx = tx0 + ti, wty = ty0 + tj;
+				const auto& fr = water->frames[Hash(uint32_t(wtx), uint32_t(wty), 41) % water->frames.size()];
+				for (int sy = 0; sy < 8; sy++) {
+					for (int sx = 0; sx < 8; sx++) {
+						const size_t p = size_t(tj * 8 + sy) * c_chunk_px + size_t(ti * 8 + sx);
+						out.idx[p]     = fr[size_t(sy * 8 + sx)];
+						out.mode[p]    = layer_solid;
+					}
+				}
+				out.any = true;
+			}
+		}
 	}
 
 	void Collect_rim(
@@ -444,7 +475,7 @@ namespace Void_fill_core {
 			if (!(ls >> key) || key[0] == '#') {
 				continue;
 			}
-			if (key == "snow" || key == "rock") {
+			if (key == "snow" || key == "rock" || key == "water") {
 				std::string f;
 				while (ls >> f) {
 					const auto colon = f.find(':');
@@ -452,7 +483,8 @@ namespace Void_fill_core {
 						continue;
 					}
 					try {
-						out.frames[key == "rock"].emplace_back(std::stoi(f.substr(0, colon)), std::stoi(f.substr(colon + 1)));
+						auto& list = key == "water" ? out.water : out.frames[key == "rock"];
+						list.emplace_back(std::stoi(f.substr(0, colon)), std::stoi(f.substr(colon + 1)));
 					} catch (const std::exception&) {
 						return false;
 					}
@@ -543,6 +575,6 @@ namespace Void_fill_core {
 		}
 		const int k = (ty % c_chunk_tiles) * c_chunk_tiles + (tx % c_chunk_tiles);
 		const int v = ((*rec)[size_t(k / 4)] >> ((k % 4) * 2)) & 3;
-		return v == 3 ? 0 : v;
+		return v;
 	}
 }    // namespace Void_fill_core
