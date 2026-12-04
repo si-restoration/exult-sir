@@ -329,8 +329,8 @@ inline float Shaded_fog_factor(const Shaded_light_params& params, const Shaded_p
 	const float dx   = wrap(p.x - params.avatar_x);
 	const float dy   = wrap(p.y - params.avatar_y);
 	const float past = std::max(std::sqrt(dx * dx + dy * dy) - params.fog_clear, 0.0f);
-	const float far  = 1.0f - std::exp(-past / std::max(params.fog_distance, 0.01f));
-	const float d    = params.fog_near + (1.0f - params.fog_near) * far;
+	const float fade = 1.0f - std::exp(-past / std::max(params.fog_distance, 0.01f));
+	const float d    = params.fog_near + (1.0f - params.fog_near) * fade;
 	const float lift = 1.0f - std::exp(-std::max(p.z, 0.0f) / std::max(params.fog_height, 0.01f));
 	const float h    = 1.0f - params.fog_depth * lift;
 	return std::clamp(open * params.fog_density * params.fog_mix * d * h * Shaded_fog_patch(params, p), 0.0f, 7.0f / 8.0f);

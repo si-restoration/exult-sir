@@ -1454,10 +1454,10 @@ static void Harness_nested(uint32 ticks) {
 	Actor* npc = arg_h_npc >= 0 ? gwin->get_npc(arg_h_npc) : nullptr;
 	if (arg_h_npc < 0) {
 		// Nearest named NPC to the Avatar.
-		Game_object_vector near;
-		Game_object::find_nearby(near, gwin->get_main_actor()->get_tile(), c_any_shapenum, 20, 8);
+		Game_object_vector nearest_npcs;
+		Game_object::find_nearby(nearest_npcs, gwin->get_main_actor()->get_tile(), c_any_shapenum, 20, 8);
 		npc = nullptr;
-		for (auto* o : near) {
+		for (auto* o : nearest_npcs) {
 			Actor* a = o->as_actor();
 			if (a && a->get_npc_num() > 0 && !a->is_dead()) {
 				cout << "NESTED near npc " << a->get_npc_num() << " shape " << a->get_shapenum() << " usecode 0x" << std::hex

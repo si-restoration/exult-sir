@@ -64,8 +64,8 @@ int main() {
 		CHECK(right.edge && *right.edge == Edge::right && right.pos == Point({292, 80}));
 		// Exactly at the threshold snaps, one past it does not.
 		CHECK(snap({100, 8}, 100, 28, a, 8).edge);
-		const Snap far = snap({100, 9}, 100, 28, a, 8);
-		CHECK(!far.edge && far.pos == Point({100, 9}));
+		const Snap far_side = snap({100, 9}, 100, 28, a, 8);
+		CHECK(!far_side.edge && far_side.pos == Point({100, 9}));
 		// Mid area: nothing. A threshold of 0 snaps only a bar already flush.
 		CHECK(!snap({100, 80}, 100, 28, a, 8).edge);
 		CHECK(!snap({100, 1}, 100, 28, a, 0).edge && snap({100, 0}, 100, 28, a, 0).edge);
