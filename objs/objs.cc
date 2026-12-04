@@ -1602,6 +1602,7 @@ void Game_object::play_hit_sfx(int weapon, bool ranged, int ammo) {
 	ctx.sfx   = -1;
 	Object_sfx::Play(this, ctx);
 }
+
 /*
  *  Shape of the armour that protects this object (torso, then left hand,
  *  head, legs), or -1.

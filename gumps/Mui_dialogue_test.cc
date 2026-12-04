@@ -571,6 +571,7 @@ Mui_dialogue* Mui_dialogue_test::view() {
 	Conversation* conv = conversation();
 	return conv ? conv->get_view() : nullptr;
 }
+
 void Mui_dialogue_test::run_pending() {
 	if (pending_calls().empty() || Game_window::get_instance()->get_usecode()->in_usecode()) {
 		return;

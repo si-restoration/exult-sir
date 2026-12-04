@@ -81,14 +81,14 @@ bool Checkmark_button::activate(MouseButton button) {
 		return false;
 	}
 	Sfx_ctx ctx;
-	ctx.event      = Sfx_event::Gump_close;
-	ctx.sfx        = Audio::game_sfx(74);
+	ctx.event         = Sfx_event::Gump_close;
+	ctx.sfx           = Audio::game_sfx(74);
 	const Gump* pgump = dynamic_cast<const Gump*>(parent);
 	ctx.gump_kind     = Gump_manager::get_gump_sfx_kind(pgump);
 	ctx.gump_shape    = pgump ? pgump->get_shapenum() : -1;
 	Audio::get_ptr()->play_mapped_sfx(ctx);
-	Gump_manager* gm = gumpman;    // 'this' may be gone after close().
-	gm->close_sfx_played = true;    // This button already played the sound.
+	Gump_manager* gm     = gumpman;    // 'this' may be gone after close().
+	gm->close_sfx_played = true;       // This button already played the sound.
 	parent->close();
 	gm->close_sfx_played = false;
 	return true;

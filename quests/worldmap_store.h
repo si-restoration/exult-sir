@@ -49,7 +49,7 @@ public:
 	int reveal_disc(int map, int cx, int cy, int radius);
 	// Reveal every chunk touched by the tile rectangle (corners in any order,
 	// clamped to the map). Returns the number of newly revealed chunks.
-	int  reveal_rect_tiles(int map, int x0, int y0, int x1, int y1);
+	int reveal_rect_tiles(int map, int x0, int y0, int x1, int y1);
 	// True for every chunk of the map (in range) while show_all is on.
 	bool revealed(int map, int cx, int cy) const;
 	int  revealed_count(int map) const;
@@ -108,6 +108,7 @@ public:
 	bool show_all() const {
 		return show_all_on;
 	}
+
 	// Nothing revealed, visited, pinned or tracked.
 	bool empty() const;
 	void clear();

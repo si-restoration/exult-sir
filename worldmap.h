@@ -67,8 +67,9 @@ public:
 
 	// Cheat (Cheats window, World): show all fog lifted and every place as visited, without changing the
 	// explored record or the save. Session only; off at start. Does nothing while the map is off.
-	void               set_reveal_all(bool on);
-	static bool        reveal_all();
+	void        set_reveal_all(bool on);
+	static bool reveal_all();
+
 	const World_store& store() const {
 		return explored;
 	}

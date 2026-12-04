@@ -1114,7 +1114,7 @@ void Mui_paperdoll::paint_skin(Gump_skin& skin) {
 	// and a raised weapon) by the stock object area's width, so one whole multiple of the game pixel fits every
 	// character, the smaller multiple the dolls had before the items decided it. The body stands centred and its
 	// foot at a fixed height above the plate's foot.
-	constexpr int ref_w = 104;
+	constexpr int ref_w  = 104;
 	constexpr int ref_h  = 108;
 	const float   room_h = 0.95f * float(L.plate.h);
 	const float   room_w = 0.94f * float(L.plate.w);

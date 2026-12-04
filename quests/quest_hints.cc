@@ -16,9 +16,11 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #	include <config.h>
 #endif
 #include "quest_hints.h"
+
 #include <algorithm>
 #include <cctype>
 #include <sstream>
+
 namespace {
 	std::string trim(std::string_view s) {
 		size_t a = 0;
@@ -31,6 +33,7 @@ namespace {
 		}
 		return std::string(s.substr(a, b - a));
 	}
+
 	// Remove a '#' comment. "\#" is a literal '#', as in quests.txt.
 	std::string strip_comment(const std::string& line) {
 		std::string out;
@@ -46,11 +49,13 @@ namespace {
 		}
 		return out;
 	}
+
 	bool valid_id(const std::string& id) {
 		return !id.empty() && std::all_of(id.begin(), id.end(), [](char c) {
 			return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_';
 		});
 	}
+
 	bool parse_count(const std::string& s, int& out) {
 		if (s.empty() || s.size() > 5 || !std::all_of(s.begin(), s.end(), [](char c) {
 				return c >= '0' && c <= '9';
@@ -60,6 +65,7 @@ namespace {
 		out = std::stoi(s);
 		return true;
 	}
+
 	// "known", "started" or "step:N" (N from 1) -> rank.
 	bool parse_stage(const std::string& s, int& rank) {
 		if (s == "known") {
@@ -77,6 +83,7 @@ namespace {
 		}
 		return false;
 	}
+
 	bool parse_tier(const std::string& s, int& tier) {
 		static const char* names[] = {"nudge", "direction", "answer"};
 		for (int i = 0; i < 3; i++) {
@@ -87,6 +94,7 @@ namespace {
 		}
 		return false;
 	}
+
 	std::string lower(std::string s) {
 		for (char& c : s) {
 			c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
@@ -94,18 +102,22 @@ namespace {
 		return s;
 	}
 }    // namespace
+
 void Quest_hints::clear() {
 	blocks.clear();
 }
+
 bool Quest_hints::has(std::string_view id) const {
 	return std::any_of(blocks.begin(), blocks.end(), [&](const Block& b) {
 		return b.id == id;
 	});
 }
+
 int Quest_hints::parse_text(std::string_view text, const std::string& name, std::vector<std::string>& errors) {
 	std::istringstream in{std::string(text)};
 	return parse(in, name, errors);
 }
+
 int Quest_hints::parse(std::istream& in, const std::string& name, std::vector<std::string>& errors) {
 	int  kept   = 0;
 	auto report = [&](int line, const std::string& m) {
@@ -116,6 +128,7 @@ int Quest_hints::parse(std::istream& in, const std::string& name, std::vector<st
 	Block cur;
 	bool  in_block = false;    // A header was seen (good or bad).
 	bool  good     = false;    // The header was good.
+
 	// The last hint line, still open for continuation lines.
 	struct Open {
 		int         line = 0;
@@ -124,6 +137,7 @@ int Quest_hints::parse(std::istream& in, const std::string& name, std::vector<st
 		std::string text;
 		bool        valid = false;
 	} open;
+
 	bool seen_reveal = false;
 	bool swallow     = false;    // The last hint line was rejected: its continuation lines go with it.
 	auto flush_open  = [&]() {
@@ -173,8 +187,8 @@ int Quest_hints::parse(std::istream& in, const std::string& name, std::vector<st
 		if (!raw.empty() && raw.back() == '\r') {
 			raw.pop_back();
 		}
-		const bool  indented = !raw.empty() && (raw[0] == ' ' || raw[0] == '\t');
-		const std::string line = trim(strip_comment(raw));
+		const bool        indented = !raw.empty() && (raw[0] == ' ' || raw[0] == '\t');
+		const std::string line     = trim(strip_comment(raw));
 		if (line.empty()) {
 			continue;
 		}

@@ -115,13 +115,13 @@ private:
 	std::string                             filter;
 	std::string                             highlight;
 
-	std::string              value_of(const Entry& e) const;
-	void                     set_pending(const Entry& e, const std::string& value, bool now);
-	void                     select_section(const std::string& path);
-	void                     build_keys(Mui_box& col);
-	void                     build_row(Mui_box& col, const Entry& e);
-	void                     add_control(Mui_box& line, const Entry& e);
-	void                     apply_now(const std::string& path, const std::string& value);
+	std::string value_of(const Entry& e) const;
+	void        set_pending(const Entry& e, const std::string& value, bool now);
+	void        select_section(const std::string& path);
+	void        build_keys(Mui_box& col);
+	void        build_row(Mui_box& col, const Entry& e);
+	void        add_control(Mui_box& line, const Entry& e);
+	void        apply_now(const std::string& path, const std::string& value);
 };
 
 #endif

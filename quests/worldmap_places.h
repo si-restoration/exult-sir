@@ -55,6 +55,7 @@ enum class Place_kind {
 };
 // The kind named by 'word' (case-insensitive); place for anything else.
 Place_kind place_kind_from_word(std::string_view word);
+
 // A named area (a point of interest): shown once the Avatar has been inside.
 struct Region_row {
 	std::string name;
