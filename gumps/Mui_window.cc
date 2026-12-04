@@ -1672,6 +1672,7 @@ bool Mui_window::pinch(int mx, int my, float scale) {
 	}
 	return false;
 }
+
 bool Mui_window::text_input(const char* text) {
 	process_pending();
 	if (focus && focus->wants_text()) {

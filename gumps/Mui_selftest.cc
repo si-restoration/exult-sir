@@ -2472,6 +2472,7 @@ void Mui_selftest::click_window(float wx, float wy, int button) {
 bool Mui_selftest::layer_point_to_window(Mui_window* w, int lx, int ly, float& wx, float& wy) {
 	return layer_to_window(w, lx, ly, wx, wy);
 }
+
 bool Mui_selftest::game_to_window(const Gump* g, int gx, int gy, float& wx, float& wy) {
 	if (g) {
 		return gump_to_window(g, gx - g->get_x(), gy - g->get_y(), wx, wy);
@@ -2577,6 +2578,7 @@ bool Mui_selftest::pinch_window(float wx, float wy, float scale) {
 	return false;
 #endif
 }
+
 void Mui_selftest::set_wait(uint32 ms) {
 	state().next_time = SDL_GetTicks() + ms;
 }

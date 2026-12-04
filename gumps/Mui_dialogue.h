@@ -277,10 +277,10 @@ private:
 	std::vector<Entry> history;
 	bool               hist_open   = false;
 	int                hist_scroll = 0;
-	Wheel_accum        wheel_acc;    // Trackpad swipe amounts not yet a whole notch.
 	bool               hist_drag   = false;
 	int                hist_grab   = 0;    // Pointer offset into the thumb.
 	Hist_layout        hl;
+	Wheel_accum        wheel_acc;    // Trackpad swipe amounts not yet a whole notch.
 	// Auto-advance: milliseconds of reading time per character, 0 = off.
 	int advance_ms = 0;
 
