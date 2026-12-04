@@ -757,7 +757,7 @@ Gump_skin::Art_band Gump_skin::find_band(const ShapeID& sid, int cx, int cy) {
 			}
 		}
 		// The strip's far end: the last pixels of its rows (inside a border line).
-		std::vector<std::pair<int, int>> far;
+		std::vector<std::pair<int, int>> far_pts;
 		for (int y = top; y <= bottom; y++) {
 			int x = fw - 1;
 			while (x >= 0 && pix(x, y) == 255) {
@@ -777,10 +777,10 @@ Gump_skin::Art_band Gump_skin::find_band(const ShapeID& sid, int cx, int cy) {
 				}
 			}
 			if (similar) {
-				far.emplace_back(x, y);
+				far_pts.emplace_back(x, y);
 			}
 		}
-		flood(far, top, bottom);
+		flood(far_pts, top, bottom);
 		// The strip's own colours (exactly), joined to it, a row past its edges.
 		const auto        strip = masked();
 		std::vector<bool> colours(256, false);
