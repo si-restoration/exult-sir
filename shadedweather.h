@@ -197,7 +197,7 @@ inline float Shaded_weather_open(const Shaded_weather_set& set, const Shaded_poi
  *  (darkening multiplied per cloud goes black where many overlap).
  */
 inline float Shaded_cloud_cover(const Shaded_weather_set& set, const Shaded_point& p) {
-	constexpr auto world = static_cast<float>(shaded_world_pixels);
+	static constexpr auto world = static_cast<float>(shaded_world_pixels);
 	// Shortest way round the wrapped world, in pixels.
 	auto wrap = [](float d) {
 		// Subtraction rather than fmod: the compiler may call fmod even when d is inside one world (no errno on macOS).
@@ -310,7 +310,7 @@ inline float Shaded_fog_factor(const Shaded_light_params& params, const Shaded_p
 	if (open <= 0.0f || params.fog_density <= 0.0f) {
 		return 0.0f;
 	}
-	constexpr auto tiles = static_cast<float>(c_num_tiles);
+	static constexpr auto tiles = static_cast<float>(c_num_tiles);
 	// Shortest way round the wrapped world, in tiles.
 	auto wrap = [](float d) {
 		while (d >= tiles) {
