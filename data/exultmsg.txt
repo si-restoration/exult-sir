@@ -2004,7 +2004,7 @@
 0x11E8:Stop tracking
 0x11E9:Tracked on map
 0x11EA:Points of interest
-0x11EB:Town|Dungeon|Shrine|Point of interest|Quest giver|Quest target|Quest step|Pin|You|Place
+0x11EB:Town|Dungeon|Shrine|Point of interest|Quest giver|Quest target|Quest step|Pin|You|Place|Serpent Gate|Dock
 0x11EC:Below ground. The map shows the entrance you used.
 0x11ED:Below ground: shown at its entrance
 0x11EE:Reveal whole map
