@@ -1,6 +1,6 @@
 AM_CPPFLAGS = -I$(top_srcdir)/headers -I$(top_srcdir) -I$(top_srcdir)/imagewin -I$(top_srcdir)/shapes \
 		-I$(top_srcdir)/objs -I$(top_srcdir)/files  -I$(top_srcdir)/ -I$(top_srcdir)/gumps \
-		-I$(top_srcdir)/conf -I$(top_srcdir)/audio/midi_drivers \
+		-I$(top_srcdir)/conf -I$(top_srcdir)/audio/midi_drivers -I$(top_srcdir)/data \
 		$(SDL_CFLAGS) $(OGG_CFLAGS) \
 		$(INCDIRS) $(WINDOWING_SYSTEM) $(DEBUG_LEVEL) $(OPT_LEVEL) $(WARNINGS) $(CPPFLAGS)
 
@@ -50,7 +50,7 @@ endif
 # Unit tests of the speech engine layer (text clean-up, queue, fake backend).
 check_PROGRAMS = speech_test
 speech_test_SOURCES = Speech_test.cc Speech.cc Speech.h speech_cmd.cc speech_fake.cc speech_speechd.cc
-speech_test_CXXFLAGS = $(AM_CXXFLAGS) $(CXXFLAGS)
+speech_test_CXXFLAGS = $(AM_CXXFLAGS) $(CXXFLAGS) -DTTS_LEXICON_PATH=\"$(abs_srcdir)/../data/tts_pronounce.txt\"
 TESTS = speech_test
 
 EXTRA_DIST = 		\
