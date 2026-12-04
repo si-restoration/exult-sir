@@ -128,6 +128,7 @@ Entries are appended; the position in `flx.in` is the flx index, so merging orde
 |---|---|---|
 | `data/flx.in` | `mui_fonts.vga`, `mui_ultima.thm`, `mui_modern.thm`, `mui_config_keys.txt` (in this order, after `./fonts/font_map.txt`) | modern-ui |
 | `data/bg/flx.in` and `data/si/flx.in` | after upstream's `global_flags.txt`: `shaded_light.txt` (shaded-light), `doctor_rules.txt` (game-doctor), `item_categories.txt` (party-inventory), in this order | |
+| `data/flx.in` | `tts_pronounce.txt` (tts, batch 14) after `controller_map.txt` (controller) | |
 | `data/si/flx.in` | `worldmap_si.txt` (world-map, batch 10) after `shortcut_items.txt` (tools-bar); `worldmap_poi_si.txt` (world-map, batch 14) after `worldmap_si.txt` | |
 
 Sources and the data makefile: `data/Makefile.am` and `msvcstuff/vs2019/data/data.vcxproj` list the same files. `shaded_grid` tables are compiled in (`shadedgrid_data.h`) and read from `<STATIC>/shaded_grid.txt` or `<PATCH>/shaded_grid.txt` when present; they are not in `flx.in` yet (to do in the shaded-light card).
@@ -231,10 +232,10 @@ Read-aloud, conversations first. Branch `feature/tts`, cut from `feature/modern-
 |---|---|---|
 | exultmsg ids | 0x1000-0x103F | Reserved in section 1. |
 | Key actions | `TTS_STOP` 0x1000, `TTS_REPEAT` 0x1001 | Ids of their description strings, taken from the block above. |
-| Config prefix | `config/audio/tts/*` | Keys: `enabled`, `backend`, `command`, `voice`, `rate`, `volume`, `speak_choices`, `speaker_names`. Default `enabled` is `off`. Each key goes in `data/mui_config_keys.txt`. |
+| Config prefix | `config/audio/tts/*` | Keys: `enabled`, `backend`, `command`, `voice`, `rate`, `volume`, `speak_choices`, `speaker_names`, `avatar_voice`; batch 14 adds `pacing`, `pause_sentence`, `pause_clause`. Default `enabled` is `off`. Each key goes in `data/mui_config_keys.txt`. |
 | Usecode intrinsics | none | |
 | Save files | none | |
-| `flx.in` entries | none | |
+| `flx.in` entry (batch 14) | `data/flx.in`: `tts_pronounce.txt`, appended after `controller_map.txt` | Resource `EXULT_FLX_TTS_PRONOUNCE_TXT` (index 42 in batch 14). The Edition's pronunciation lexicon; `<PATCH>/tts_pronounce.txt` replaces its entries. |
 | Patch-folder data files | `tts_names.txt`, `tts_pronounce.txt` (both optional) | Missing file means default behaviour. |
 
 ---
