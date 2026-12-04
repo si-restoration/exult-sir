@@ -120,8 +120,14 @@ bits. `"SIRVFM02"` (round 4) is the same with 128 bytes per chunk, 4 bits a tile
   are painted, then the rim pixels. There is no per-frame copy, blur or noise, and no work when the option is off,
   under a roof, or when no chunk near the mask is in view.
 ## Timings
-Headless, 1720 x 720, scale 1, east mountains by day, 25 s, shown frames after the first 6 s, two runs each, not
-under the bench lock (indicative; the render budget is measured at integration). Milliseconds p50 / p95.
+Round 4 (5 Dec), under the bench lock but **not on a quiet machine** (load 5-32, 12 GB swap): 960x600, 1146x480 and 1720x720, the
+four standard scenes plus the east-mountain scenes, fill off / on / on with 1 thread, James's lighting, fps 20. Fill on against
+fill off: median p50 ratio 1.00 over 14 rows, 11 rows within 12%; outliers in both directions follow the load. The absolute budget
+is not shown met in that state (fill off fails the same 1720x720 day rows), so the render budget is re-measured at integration.
+Table: `.agents/tasks/black-terrain/fill-4/report.md`. The per-frame path is the round 3 one (cached chunk layers); round 4
+changes only the start-up pictures (two 2048 x 2048 pictures laid from blocks) and the layer contents.
+Round 3 (indicative, not under the lock), headless, 1720 x 720, scale 1, east mountains by day, 25 s, shown frames after the first 6 s,
+two runs each. Milliseconds p50 / p95.
 | Scene | Off | On | Off, 1 thread | On, 1 thread |
 |---|---|---|---|---|
 | Still, full repaint every 8 ticks | 6.75 / 9.78, 6.78 / 9.54 | 6.60 / 10.38, 6.58 / 9.57 | 6.83 / 9.08, 6.57 / 11.01 | 6.76 / 9.84, 6.70 / 11.04 |
