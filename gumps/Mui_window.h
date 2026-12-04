@@ -123,7 +123,8 @@ public:
 		return w && w == pressed;
 	}
 
-	void        set_focus(Mui_widget* w);
+	void set_focus(Mui_widget* w);
+
 	Mui_widget* get_focus() const {
 		return focus;
 	}
@@ -132,6 +133,7 @@ public:
 	// Open a popup (e.g. a dropdown list) anchored below the owner.
 	void open_popup(Mui_widget* owner, std::unique_ptr<Mui_widget> content, const TileRect& r);
 	void close_overlay();
+
 	bool has_overlay() const {
 		return !overlays.empty();
 	}
@@ -163,10 +165,12 @@ public:
 
 	// Every widget of the window (chrome, body, footer, overlays).
 	std::vector<Mui_widget*> all_widgets() const;
-	bool        widget_rect(const std::string& id, TileRect& r);
-	int         get_layer() const {
+	bool                     widget_rect(const std::string& id, TileRect& r);
+
+	int get_layer() const {
 		return layer;
 	}
+
 	void force_paint();
 
 	const TileRect& get_frame_rect() const {
@@ -251,14 +255,17 @@ protected:
 	std::string title;
 	// Build the body; called again whenever the theme or size changes.
 	virtual void build(Mui_box& body) = 0;
+
 	// Optional tabs. Tab change rebuilds the body.
 	virtual std::vector<std::string> tab_labels() const {
 		return {};
 	}
+
 	// Optional stable names of the tabs (test driver parts "mui.tabs.<key>").
 	virtual std::vector<std::string> tab_keys() const {
 		return {};
 	}
+
 	virtual void on_tab(int index) {
 		tab_index = index;
 	}
@@ -277,15 +284,18 @@ protected:
 	virtual Mui_font_role title_font() const {
 		return Mui_font_role::title;
 	}
+
 	// Extra footer buttons (right side).
 	virtual void build_footer(Mui_box& footer) {
 		ignore_unused_variable_warning(footer);
 	}
+
 	// Optional widgets in the title bar, right-aligned before the close
 	// button (e.g. a search field). Width in reference pixels.
 	virtual void build_title(Mui_box& bar) {
 		ignore_unused_variable_warning(bar);
 	}
+
 	virtual float title_bar_width() const {
 		return search_w_ref;
 	}
@@ -295,9 +305,11 @@ protected:
 	virtual std::string filter_row_id() const {
 		return std::string();
 	}
+
 	virtual void on_cancel() {
 		finish();
 	}
+
 	virtual void on_apply() {}
 
 	// True when the window holds changes that were not applied: Esc or the
@@ -344,6 +356,7 @@ protected:
 	virtual bool can_revert() const {
 		return false;
 	}
+
 	void add_standard_buttons(Mui_box& footer, Footer_kind kind, bool destructive = false);
 
 	// Preferred window size in reference pixels; height 0 = fit content.
@@ -352,8 +365,10 @@ protected:
 		w = main_w_ref;
 		h = main_h_ref;
 	}
+
 	// Hint shown in the help line when nothing is hovered or focused.
 	virtual std::string default_help() const;
+
 	// Small dialogs have no help line.
 	virtual bool show_help_line() const {
 		return true;
@@ -364,6 +379,7 @@ protected:
 	virtual bool show_tick_tab() const {
 		return false;
 	}
+
 	// Adjust a private copy of the loaded theme (e.g. the cheat window's red
 	// accent and sidebar tabs); called before each build after a theme load.
 	virtual void adjust_theme(Mui_theme& t) const {
@@ -387,17 +403,17 @@ protected:
 	void run_hidden(const std::function<void()>& fn);
 
 private:
-	std::shared_ptr<Mui_theme> theme_ptr;
-	float                      scale     = 1;
-	int                        scale_percent = 100;
-	int                        layer     = -1;
-	int                        scrim     = -1;
-	int                        layer_w   = 0;
-	int                        layer_h   = 0;
-	int                        z_hint    = 0;
-	bool                       dirty     = true;
-	bool                       need_build = true;
-	bool                       theme_adjusted = false;
+	std::shared_ptr<Mui_theme>       theme_ptr;
+	float                            scale          = 1;
+	int                              scale_percent  = 100;
+	int                              layer          = -1;
+	int                              scrim          = -1;
+	int                              layer_w        = 0;
+	int                              layer_h        = 0;
+	int                              z_hint         = 0;
+	bool                             dirty          = true;
+	bool                             need_build     = true;
+	bool                             theme_adjusted = false;
 	int                              bg_layer       = -1;    // Frame and fills when opacity < 100.
 	int                              opacity_pct    = 100;
 	int                              drag_dx        = 0;    // Offset of the frame from the centred place.
@@ -412,15 +428,15 @@ private:
 	bool                             tip_shown      = false;
 	Mui_widget*                      tip_owner      = nullptr;
 	bool                             pos_loaded     = false;
-	TileRect                   frame_rect{0, 0, 0, 0};    // Whole window.
+	TileRect                         frame_rect{0, 0, 0, 0};    // Whole window.
 	Frame_rects                      frame_rects;               // Its title bar, X and search box.
-	TileRect                   title_rect{0, 0, 0, 0};
-	TileRect                   tabs_rect{0, 0, 0, 0};
-	TileRect                   body_rect{0, 0, 0, 0};
-	TileRect                   help_rect{0, 0, 0, 0};
-	TileRect                   footer_rect{0, 0, 0, 0};
-	TileRect                   tick_rect{0, 0, 0, 0};    // Checkmark tab (gump look).
-	int                        tick_scale = 0;
+	TileRect                         title_rect{0, 0, 0, 0};
+	TileRect                         tabs_rect{0, 0, 0, 0};
+	TileRect                         body_rect{0, 0, 0, 0};
+	TileRect                         help_rect{0, 0, 0, 0};
+	TileRect                         footer_rect{0, 0, 0, 0};
+	TileRect                         tick_rect{0, 0, 0, 0};    // Checkmark tab (gump look).
+	int                              tick_scale = 0;
 	std::unique_ptr<Mui_button>      close_button;
 	std::unique_ptr<Mui_tabs>        tabs;
 	std::unique_ptr<Mui_scroll_view> body;
@@ -443,26 +459,26 @@ private:
 	Mui_widget*          focus   = nullptr;
 	Mui_widget*          pressed = nullptr;
 	SDL_Event            raw_key{};
-	uint32               caret_ticks   = 0;
+	uint32               caret_ticks = 0;
 
 	std::vector<std::function<void()>> pending;
 
-	void process_pending();
-	void rebuild_now();
-	bool ensure_layers();
-	void destroy_layers();
-	void hide_layers();
-	void layout_all();
-	void paint_frame(Mui_painter& p);
+	void                process_pending();
+	void                rebuild_now();
+	bool                ensure_layers();
+	void                destroy_layers();
+	void                hide_layers();
+	void                layout_all();
+	void                paint_frame(Mui_painter& p);
 	void                paint_title(Mui_painter& p);
 	void                paint_tooltip(Mui_painter& p);
 	std::string         tooltip_for(const Mui_widget* w) const;
 	void                reset_position();
-	void paint_gump_box(Mui_painter& p, const TileRect& r);
+	void                paint_gump_box(Mui_painter& p, const TileRect& r);
 	static void         paint_gump_box_on(Mui_painter& p, const Mui_theme& th, const TileRect& r);
-	void paint_tick_tab(Mui_painter& p);
+	void                paint_tick_tab(Mui_painter& p);
 	static Shape_frame* tick_tab_shape();
-	void paint_overlay(Mui_painter& p, Overlay& o);
+	void                paint_overlay(Mui_painter& p, Overlay& o);
 	// Widget roots in hit order (topmost first).
 	std::vector<Mui_widget*> roots() const;
 	std::vector<Mui_widget*> focus_chain() const;
@@ -524,7 +540,6 @@ protected:
 	bool show_help_line() const override {
 		return false;
 	}
-
 
 public:
 	Screen_kind screen_kind() const override {

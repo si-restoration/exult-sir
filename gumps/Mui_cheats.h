@@ -53,10 +53,10 @@ public:
 	void select_section(const std::string& key);
 
 protected:
-	void                     build(Mui_box& body) override;
+	void                        build(Mui_box& body) override;
 	std::unique_ptr<Mui_widget> build_sidebar() override;
-	void                     build_footer(Mui_box& footer) override;
-	std::string              default_help() const override;
+	void                        build_footer(Mui_box& footer) override;
+	std::string                 default_help() const override;
 
 private:
 	CheatScreen* cscreen;

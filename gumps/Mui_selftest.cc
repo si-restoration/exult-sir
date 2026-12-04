@@ -83,24 +83,24 @@ extern int save_compression;
 
 namespace {
 	struct State {
-		bool                     init    = false;
-		bool                     enabled = false;
-		bool                     done    = false;
-		std::vector<std::string> lines;
-		size_t                   pc        = 0;
-		uint32                   next_time = 0;
-		int                      pass      = 0;
-		int                      fail      = 0;
-		bool                     log_open  = false;    // Log the next gump seen.
-		std::string              last_opened;
-		Mui_window*              window    = nullptr;
-		bool                     mod_set   = false;
-		bool                     restored  = false;    // Last Journey Log loaded a game.
-		bool                     escape_classic = false;    // Escape the next text-mode cheat menu.
-		std::string              last_number;    // Result of prompt-number.
-		std::string              last_answer;    // Result of ask.
-		int                      frame_x = 0;    // Frame position before drag-title.
-		int                      frame_y = 0;
+		bool                                   init    = false;
+		bool                                   enabled = false;
+		bool                                   done    = false;
+		std::vector<std::string>               lines;
+		size_t                                 pc        = 0;
+		uint32                                 next_time = 0;
+		int                                    pass      = 0;
+		int                                    fail      = 0;
+		bool                                   log_open  = false;    // Log the next gump seen.
+		std::string                            last_opened;
+		Mui_window*                            window         = nullptr;
+		bool                                   mod_set        = false;
+		bool                                   restored       = false;    // Last Journey Log loaded a game.
+		bool                                   escape_classic = false;    // Escape the next text-mode cheat menu.
+		std::string                            last_number;               // Result of prompt-number.
+		std::string                            last_answer;               // Result of ask.
+		int                                    frame_x = 0;               // Frame position before drag-title.
+		int                                    frame_y = 0;
 		std::map<std::string, Mui_frame_rects> frames;    // frame-metrics-store.
 		std::map<std::string, std::string>     noted;     // note-widget.
 	};
@@ -136,14 +136,14 @@ namespace {
 				if (end == std::string::npos) {
 					break;
 				}
-				const char* val = std::getenv(line.substr(pos + 2, end - pos - 2).c_str());
+				const char*       val = std::getenv(line.substr(pos + 2, end - pos - 2).c_str());
 				const std::string rep = val ? val : "";
 				line.replace(pos, end - pos + 1, rep);
 				pos += rep.size();
 			}
 			st.lines.push_back(line);
 		}
-		st.enabled = true;
+		st.enabled        = true;
 		int         secs  = 90;
 		const char* t_env = std::getenv("EXULT_MUI_TEST_TIMEOUT");
 		if (t_env && std::atoi(t_env) > 0) {
@@ -289,6 +289,7 @@ namespace {
 		e.button.timestamp = SDL_GetTicksNS();
 		SDL_PushEvent(&e);
 	}
+
 	bool parse_key(const std::string& spec, SDL_Keycode& key, SDL_Keymod& mod) {
 		mod              = SDL_KMOD_NONE;
 		std::string name = spec;
@@ -357,11 +358,13 @@ namespace {
 		}
 		return "none";
 	}
+
 	std::string keys_file_path() {
 		std::string path;
 		config->value(("config/disk/game/" + Game::get_gametitle() + "/keys").c_str(), path, "(default)");
 		return path;
 	}
+
 	// The user's live bindings as key = command lines, sorted.
 	std::vector<std::string> flatten_bindings(const std::vector<KeyBinder::Binding>& all, bool user_only) {
 		std::map<std::string, std::string> m;
@@ -381,6 +384,7 @@ namespace {
 		}
 		return out;
 	}
+
 	int count_saves() {
 		char mask[256];
 		snprintf(mask, sizeof(mask), SAVENAME2, GAME_BG ? "bg" : GAME_SI ? "si" : "dev");
@@ -796,7 +800,7 @@ namespace {
 			SDL_SetModState(SDL_KMOD_NONE);
 			st.mod_set = false;
 		}
-		const std::string line = st.lines[st.pc++];
+		const std::string  line = st.lines[st.pc++];
 		std::istringstream ss(line);
 		std::string        cmd;
 		ss >> cmd;
@@ -1034,8 +1038,8 @@ namespace {
 			args >> spec;
 			std::string want;
 			std::getline(args, want);
-			const auto wb = want.find_first_not_of(' ');
-			want          = wb == std::string::npos ? std::string() : want.substr(wb);
+			const auto wb         = want.find_first_not_of(' ');
+			want                  = wb == std::string::npos ? std::string() : want.substr(wb);
 			const std::string got = binding_of(spec);
 			expect(got == want, "binding " + spec + " = " + want, got);
 		} else if (cmd == "expect-keysfile") {
@@ -1044,8 +1048,8 @@ namespace {
 			args >> how;
 			std::string text;
 			std::getline(args, text);
-			const auto tb = text.find_first_not_of(' ');
-			text          = tb == std::string::npos ? std::string() : text.substr(tb);
+			const auto tb          = text.find_first_not_of(' ');
+			text                   = tb == std::string::npos ? std::string() : text.substr(tb);
 			const std::string path = keys_file_path();
 			std::string       body;
 			bool              exists = false;
@@ -1060,9 +1064,11 @@ namespace {
 			if (how == "absent") {
 				expect(!exists, "keys file absent", path + (exists ? " exists" : ""));
 			} else if (how == "has") {
-				expect(exists && body.find(text) != std::string::npos, "keys file has " + text, exists ? "text missing" : "no file");
+				expect(exists && body.find(text) != std::string::npos, "keys file has " + text,
+					   exists ? "text missing" : "no file");
 			} else if (how == "lacks") {
-				expect(exists && body.find(text) == std::string::npos, "keys file lacks " + text, exists ? "text present" : "no file");
+				expect(exists && body.find(text) == std::string::npos, "keys file lacks " + text,
+					   exists ? "text present" : "no file");
 			} else {
 				expect(false, "expect-keysfile " + how, "has|lacks|absent");
 			}
@@ -1091,7 +1097,8 @@ namespace {
 			scratch.LoadFromText(model.snapshot(), KeyBinder::Source::file);
 			const auto want = flatten_bindings(keybinder ? keybinder->ListBindings() : std::vector<KeyBinder::Binding>(), true);
 			const auto got  = flatten_bindings(scratch.ListBindings(), false);
-			expect(!want.empty() && want == got, "keys round trip", std::to_string(got.size()) + " keys read back, " + std::to_string(want.size()) + " expected");
+			expect(!want.empty() && want == got, "keys round trip",
+				   std::to_string(got.size()) + " keys read back, " + std::to_string(want.size()) + " expected");
 		} else if (
 				cmd == "tree-expand" || cmd == "tree-collapse" || cmd == "tree-select" || cmd == "tree-reveal"
 				|| cmd == "tree-expand-all") {
@@ -1582,8 +1589,8 @@ namespace {
 			expect(got == want, "scale " + std::to_string(want), std::to_string(got));
 		} else if (cmd == "expect-frame") {
 			// Size of the window on top in layer pixels: W H.
-			const std::string got = win ? std::to_string(win->get_frame_rect().w) + " " + std::to_string(win->get_frame_rect().h)
-										: "<no window>";
+			const std::string got
+					= win ? std::to_string(win->get_frame_rect().w) + " " + std::to_string(win->get_frame_rect().h) : "<no window>";
 			std::cout << "MUI-TEST info frame " << got << std::endl;
 			if (!rest.empty()) {
 				expect(got == rest, "frame " + rest, got);
@@ -1743,9 +1750,8 @@ namespace {
 			int n = 0;
 			for (const auto& d : ql.get_defs().quests()) {
 				const auto* e = ql.get_state().find(d.id);
-				std::cout << "MUI-TEST info quest " << d.id << " "
-						  << quest_status_name(e ? e->state : Quest_status::unknown) << " day "
-						  << (e ? e->day : -1) << std::endl;
+				std::cout << "MUI-TEST info quest " << d.id << " " << quest_status_name(e ? e->state : Quest_status::unknown)
+						  << " day " << (e ? e->day : -1) << std::endl;
 				n++;
 			}
 			std::cout << "MUI-TEST info quests " << n << std::endl;
@@ -1827,8 +1833,7 @@ namespace {
 			const int got = count_saves();
 			expect(got == want, "saves " + std::to_string(want), std::to_string(got));
 			if (auto* log = dynamic_cast<Mui_journey_window*>(win)) {
-				expect(log->saves_count() == want, "journey saves " + std::to_string(want),
-					   std::to_string(log->saves_count()));
+				expect(log->saves_count() == want, "journey saves " + std::to_string(want), std::to_string(log->saves_count()));
 			}
 		} else if (cmd == "expect-visible") {
 			int want = 0;
@@ -1841,8 +1846,8 @@ namespace {
 			std::string want;
 			args >> index;
 			std::getline(args, want);
-			const auto wb = want.find_first_not_of(' ');
-			want          = wb == std::string::npos ? std::string() : want.substr(wb);
+			const auto wb         = want.find_first_not_of(' ');
+			want                  = wb == std::string::npos ? std::string() : want.substr(wb);
 			auto*             log = dynamic_cast<Mui_journey_window*>(win);
 			const std::string got = log ? log->visible_name(index) : "no Journey Log";
 			expect(got == want, "journey card " + std::to_string(index) + " = " + want, got);
@@ -1857,8 +1862,8 @@ namespace {
 			std::string want;
 			args >> num;
 			std::getline(args, want);
-			const auto wb = want.find_first_not_of(' ');
-			want          = wb == std::string::npos ? std::string() : want.substr(wb);
+			const auto wb                       = want.find_first_not_of(' ');
+			want                                = wb == std::string::npos ? std::string() : want.substr(wb);
 			char*                       name    = nullptr;
 			SaveGame_Details*           details = nullptr;
 			SaveGame_Party*             party   = nullptr;
@@ -2073,6 +2078,7 @@ bool Mui_selftest::game_to_window(const Gump* g, int gx, int gy, float& wx, floa
 	SDL_Renderer* r = SDL_GetRenderer(screen_window());
 	return r && SDL_RenderCoordinatesToWindow(r, float(sx), float(sy), &wx, &wy);
 }
+
 void Mui_selftest::mouse_event(float wx, float wy, int kind, int button) {
 	const SDL_WindowID id = SDL_GetWindowID(screen_window());
 	SDL_Event          e{};
@@ -2095,6 +2101,7 @@ void Mui_selftest::mouse_event(float wx, float wy, int kind, int button) {
 	}
 	SDL_PushEvent(&e);
 }
+
 void Mui_selftest::wheel_window(float wx, float wy, int dy) {
 	SDL_Event e{};
 	e.type            = SDL_EVENT_MOUSE_WHEEL;

@@ -138,6 +138,7 @@ namespace Mui {
 		gwin->set_all_dirty();
 		return true;
 	}
+
 	bool open_cheats() {
 		if (!themed() || !cheat() || !cheat.get_cheat_screen()) {
 			return false;

@@ -793,9 +793,9 @@ bool Inventory_gump::portrait_centre(const Actor* member, int& gx, int& gy) cons
 void Inventory_gump::refresh() {
 	model_.collect();
 	Inv_filter filter;
-	filter.member_npc = member_npc_;
-	filter.tab        = tab_;
-	filter.search     = search_;
+	filter.member_npc   = member_npc_;
+	filter.tab          = tab_;
+	filter.search       = search_;
 	filter.carried_only = carried_only_;
 	if (const auto bag = bag_filter_.lock()) {
 		filter.bag = bag->as_container();
@@ -2134,10 +2134,10 @@ void Inventory_gump::paint_skin(Gump_skin& skin_ref) {
 			int tw  = 0;
 			int tht = 0;
 			tree_->measure(p, area.w, tw, tht);
-			tree_scroll_ = std::clamp(tree_scroll_, 0, std::max(0, tht - area.h));
-			tree_->rect  = TileRect(area.x, area.y - tree_scroll_, area.w, tht);
+			tree_scroll_            = std::clamp(tree_scroll_, 0, std::max(0, tht - area.h));
+			tree_->rect             = TileRect(area.x, area.y - tree_scroll_, area.w, tht);
 			tree_->surface_override = c_panel;
-			last_tree_w_ = area.w;
+			last_tree_w_            = area.w;
 			p.push_clip(area);
 			tree_->paint(p);
 			p.pop_clip();
@@ -2148,6 +2148,7 @@ void Inventory_gump::paint_skin(Gump_skin& skin_ref) {
 	// The heading (where in the tree) and the columns.
 	{
 		text(L.heading, node_label(), Mui_font_role::heading, c_text, c_panel, Mui_align::left);
+
 		struct Col {
 			int         x, w;
 			unsigned    id;
@@ -2190,7 +2191,7 @@ void Inventory_gump::paint_skin(Gump_skin& skin_ref) {
 		} else {
 			p.hline(r.x + 2, r.y + r.h - 1, r.w - 4, c_line);
 		}
-		const uint8 bg = on ? c_alt : c_panel;
+		const uint8 bg  = on ? c_alt : c_panel;
 		auto        col = [&](int cx, int cw) {
             return TileRect(cx, r.y, std::max(0, cw - cell_pad), r.h);
 		};

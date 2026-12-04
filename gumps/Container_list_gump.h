@@ -123,10 +123,10 @@ private:
 	ShapeID              background;        // The background art.
 	Dynamic_list_widget* list = nullptr;    // The rows (in elems).
 	// The container's picture: its hotspot, rel. to x, y.
-	int               pic_x = 0;
-	int               pic_y = 0;
-	Checkmark_button* check = nullptr;    // On the picture.
-	TileRect          close_rect{0, 0, 0, 0};    // The themed X (screen), empty when not themed.
+	int                              pic_x = 0;
+	int                              pic_y = 0;
+	Checkmark_button*                check = nullptr;           // On the picture.
+	TileRect                         close_rect{0, 0, 0, 0};    // The themed X (screen), empty when not themed.
 	bool                             themed      = false;       // Laid out for the skin (picture centred, title bar).
 	int                              check_dx    = 0;           // The checkmark's place on the picture, from its hotspot.
 	int                              check_dy    = 0;
@@ -145,11 +145,11 @@ private:
 	void        set_picture();
 	// The strip the picture's checkmark sits on (Gump_skin::find_band).
 	Gump_skin_band picture_band() const;
-	bool        on_picture(int sx, int sy) const;
-	void        paint_background();
-	void        paint_title();
-	void        paint_panel();
-	void        paint_art();
+	bool           on_picture(int sx, int sy) const;
+	void           paint_background();
+	void           paint_title();
+	void           paint_panel();
+	void           paint_art();
 };
 
 #endif

@@ -268,12 +268,12 @@ public:
 	void hatch_now(Game_object* obj, bool must) override {
 		ignore_unused_variable_warning(obj, must);
 		Sfx_ctx ctx;
-		ctx.event = Sfx_event::Egg;
-		ctx.sfx   = score;
-		ctx.shape = get_shapenum();
-		ctx.frame = get_framenum();
-		ctx.tx    = get_tile().tx;
-		ctx.ty    = get_tile().ty;
+		ctx.event        = Sfx_event::Egg;
+		ctx.sfx          = score;
+		ctx.shape        = get_shapenum();
+		ctx.frame        = get_framenum();
+		ctx.tx           = get_tile().tx;
+		ctx.ty           = get_tile().ty;
 		int       volume = AUDIO_MAX_VOLUME;
 		const int sfx    = Audio::map_sfx(ctx, &volume);
 		if (sfx >= 0) {

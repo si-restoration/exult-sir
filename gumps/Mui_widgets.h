@@ -116,6 +116,7 @@ public:
 	virtual bool wants_raw_keys() const {
 		return false;
 	}
+
 	// Called when the widget loses keyboard focus.
 	virtual void on_blur() {}
 
@@ -678,7 +679,8 @@ public:
 	bool on_hover_move(int x, int y) override;
 	bool on_key(SDL_Keycode key, int unicode) override;
 	bool activate() override;
-	bool        find_part(const std::string& want, TileRect& r) override;
+	bool find_part(const std::string& want, TileRect& r) override;
+
 	std::string value_text() const override {
 		return state.serialise();
 	}

@@ -627,9 +627,7 @@ std::list<Game_object_weak>::iterator Combat_schedule::find_attacked_opponent() 
 			const Actor* oppr = gwin->get_npc(oppressor);
 			// Serpent Isle Restored (defensive): out-of-range oppressor
 			// number; see find_opponents().
-			if (oppr != nullptr
-				&& oppr->get_effective_alignment() == npc_align
-				&& oppr->get_target() != opp.get()) {
+			if (oppr != nullptr && oppr->get_effective_alignment() == npc_align && oppr->get_target() != opp.get()) {
 				// Oppressor is not actually attacking NPC, so penalize it.
 				dist += 16;
 			}
