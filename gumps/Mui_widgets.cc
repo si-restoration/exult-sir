@@ -1532,10 +1532,10 @@ Mui_grid::Mui_grid(std::string id_, int count_, float card_w_ref, float card_h_r
 }
 
 void Mui_grid::measure(Mui_painter& p, int avail_w, int& w, int& h) {
-	cw             = p.px(card_w);
-	ch             = p.px(card_h);
-	gapx           = p.px(metrics(p).gap * 2);
-	cols           = std::max(1, (avail_w + gapx) / std::max(1, cw + gapx));
+	cw   = p.px(card_w);
+	ch   = p.px(card_h);
+	gapx = p.px(metrics(p).gap * 2);
+	cols = std::max(1, (avail_w + gapx) / std::max(1, cw + gapx));
 	if (fill_width) {
 		cw = std::max(cw, (avail_w + gapx) / cols - gapx);
 	}

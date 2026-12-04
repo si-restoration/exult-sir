@@ -114,8 +114,8 @@ namespace Controller {
 			bool              win_warned = false;
 			std::string       tap_name;    // Test tap waiting to be released.
 			uint32            tap_release = 0;
-			SDL_JoystickID test_pad    = 0;
-			SDL_Joystick*  test_joy    = nullptr;
+			SDL_JoystickID    test_pad    = 0;
+			SDL_Joystick*     test_joy    = nullptr;
 		};
 
 		State& st() {
@@ -562,6 +562,7 @@ namespace Controller {
 			}
 			return true;
 		}
+
 		void release_held() {
 			State& s = st();
 			if (s.click_on) {
@@ -961,6 +962,7 @@ namespace Controller {
 			return false;
 		}
 	}
+
 	int click_event(const SDL_Event& ev, int& x, int& y) {
 		State& s = st();
 		ensure_loaded();
@@ -998,8 +1000,8 @@ namespace Controller {
 			s.last_tick = ticks;
 			return;
 		}
-		const uint32 dt            = ticks - s.last_tick;
-		s.last_tick                = ticks;
+		const uint32 dt = ticks - s.last_tick;
+		s.last_tick     = ticks;
 		if (gwin->get_gump_man() && gwin->get_gump_man()->pad_gump()) {
 			// A themed gump over the live world: a held d-pad repeats.
 			Pad_logic::Win_action act;
@@ -1278,6 +1280,7 @@ namespace Controller {
 				s.tap_name.clear();
 			}
 		}
+
 		bool axis(const std::string& name, int value) {
 			State& s = st();
 			if (!s.test_joy) {

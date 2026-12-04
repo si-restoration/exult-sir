@@ -275,12 +275,12 @@ namespace {
 	constexpr const char* sort_keys[] = {"newest", "oldest", "name", "day"};
 
 	// Card and row sizes (reference pixels).
-	constexpr float card_w_ref    = 216;
-	constexpr float card_h_ref    = 212;
-	constexpr float thumb_h_ref   = 124;
-	constexpr float detail_thumb_h_ref = 96;     // The details panel's screenshot (compact).
-	constexpr float list_row_ref       = 60;     // List row: thumbnail plus two text lines, with padding.
-	constexpr int   list_view_pct      = 62;     // "List and details" column variant: list share of the body.
+	constexpr float card_w_ref         = 216;
+	constexpr float card_h_ref         = 212;
+	constexpr float thumb_h_ref        = 124;
+	constexpr float detail_thumb_h_ref = 96;    // The details panel's screenshot (compact).
+	constexpr float list_row_ref       = 60;    // List row: thumbnail plus two text lines, with padding.
+	constexpr int   list_view_pct      = 62;    // "List and details" column variant: list share of the body.
 
 	std::string lower(std::string s) {
 		for (auto& c : s) {
@@ -458,7 +458,7 @@ namespace {
 		Shape_file*    shot = s ? s->shot.get() : nullptr;
 		const TileRect t    = thumb_rect(shot, r, max_scale, exact);
 		p.push_clip(r);    // Never spills over the row or card it belongs to.
-		TileRect       f    = t;
+		TileRect f = t;
 		f.enlarge(1);
 		p.frame_rect(f, 1, p.col(Mui_colour::frame_dark));
 		if (shot && shot->get_frame(0)) {
@@ -675,14 +675,14 @@ namespace {
 				// Two columns when every "name  level / health" fits in half the width, else one.
 				auto stats_of = [&](int i) {
 					const SaveGame_Party& m = s->party[i];
-					return std::string(Strings::Level()) + " " + std::to_string(1 + Log2(m.exp / 50)) + "  " + Strings::Health() + " "
-						   + std::to_string(m.health);
+					return std::string(Strings::Level()) + " " + std::to_string(1 + Log2(m.exp / 50)) + "  " + Strings::Health()
+						   + " " + std::to_string(m.health);
 				};
 				int need = 0;
 				for (int i = 0; i < n; i++) {
 					need = std::max(
-							need, p.text_width(s->member_name(i), Mui_font_role::body) + p.text_width(stats_of(i), Mui_font_role::small)
-										  + p.px(8));
+							need, p.text_width(s->member_name(i), Mui_font_role::body)
+										  + p.text_width(stats_of(i), Mui_font_role::small) + p.px(8));
 				}
 				const int cols = n > 1 && need <= (w - p.px(10)) / 2 ? 2 : 1;
 				const int cw   = cols == 2 ? (w - p.px(10)) / 2 : w;
@@ -692,7 +692,8 @@ namespace {
 						const std::string stats = stats_of(i);
 						const int         sw    = out->text_width(stats, Mui_font_role::small);
 						out->text_in_idx(
-								s->member_name(i), TileRect(cx, y, cw - sw - p.px(8), bd), Mui_font_role::body, ink, bg, Mui_align::left);
+								s->member_name(i), TileRect(cx, y, cw - sw - p.px(8), bd), Mui_font_role::body, ink, bg,
+								Mui_align::left);
 						out->text_in_idx(stats, TileRect(cx + cw - sw, y, sw, bd), Mui_font_role::small, dim, bg, Mui_align::left);
 					}
 					if (i % cols == cols - 1 || i == n - 1) {
@@ -1078,6 +1079,7 @@ void Mui_journey_window::probe(int index, const TileRect& row, const TileRect& i
 	}
 	v.push_back(item);
 }
+
 std::string Mui_journey_window::check_rows_clean(int& rows_checked) const {
 	rows_checked = 0;
 	auto meets   = [](const TileRect& a, const TileRect& b) {
@@ -1093,7 +1095,8 @@ std::string Mui_journey_window::check_rows_clean(int& rows_checked) const {
 			}
 			for (size_t b = a + 1; b < v.size(); b++) {
 				if (meets(e, v[b])) {
-					return "row " + std::to_string(i->first) + " items " + std::to_string(a) + " and " + std::to_string(b) + " overlap";
+					return "row " + std::to_string(i->first) + " items " + std::to_string(a) + " and " + std::to_string(b)
+						   + " overlap";
 				}
 			}
 		}
@@ -1105,6 +1108,7 @@ std::string Mui_journey_window::check_rows_clean(int& rows_checked) const {
 	}
 	return "";
 }
+
 void Mui_journey_window::build(Mui_box& body) {
 	body.gap = 10;
 	row_probe.clear();
@@ -1207,9 +1211,9 @@ void Mui_journey_window::build(Mui_box& body) {
                 right2 = s->file_base();
             }
             if (s->readable && s->kind != Save::Kind::current) {
-                const SaveGame_Details* d = s->details.get();
+                const SaveGame_Details* d  = s->details.get();
                 const std::string       pt = play_time(d);
-                right1                    = saved_at(d);
+                right1                     = saved_at(d);
                 if (!pt.empty()) {
                     right1 += (right1.empty() ? "" : "   ") + pt;
                 }

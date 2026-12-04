@@ -48,7 +48,7 @@ struct Inv_row {
 	bool                   purse    = false;    // The valuables purse: one row, its contents are not listed.
 	int                    total    = 0;        // Purse: how many pieces it holds (not a value).
 	std::string            contents;            // Purse: lower case names of what it holds, for the search.
-	Inv_tab                tab      = Inv_tab::other;
+	Inv_tab                tab = Inv_tab::other;
 	std::string            subgroup;    // Key within the tab (see Inv_categories::subgroup_of), "" if the tab has none.
 	std::string            name;
 };
@@ -65,7 +65,7 @@ struct Inv_filter {
 	int                    member_npc = -1;         // NPC number, -1 for the whole party.
 	Container_game_object* bag        = nullptr;    // Only this bag and the bags in it.
 	Inv_tab                tab        = Inv_tab::all;
-	std::string            search;    // Case-insensitive part of the name.
+	std::string            search;                  // Case-insensitive part of the name.
 	bool                   carried_only = false;    // Only what a member holds itself, not what is in a bag.
 	std::string            subgroup;                // With tab: only this subgroup of it ("" for the whole tab).
 	bool                   nearby = false;          // Only what is in the containers near the party (and no party item).

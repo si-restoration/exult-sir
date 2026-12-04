@@ -41,42 +41,42 @@ namespace {
 	};
 
 	struct Rule {
-		Sfx_event event     = Sfx_event::Any;
-		int       sfx       = -1;
-		int       shape     = -1;
-		int       frame     = -1;
-		int       fn        = -1;
-		int       weapon    = -1;
-		int       ammo      = -1;
-		int       target    = -1;
-		int       armour    = -1;
-		int       gump_kind = -1;
-		int       gump_shape = -1;
-		int       tx        = -1;
-		int       ty        = -1;
-		int       dir       = 0;
+		Sfx_event            event      = Sfx_event::Any;
+		int                  sfx        = -1;
+		int                  shape      = -1;
+		int                  frame      = -1;
+		int                  fn         = -1;
+		int                  weapon     = -1;
+		int                  ammo       = -1;
+		int                  target     = -1;
+		int                  armour     = -1;
+		int                  gump_kind  = -1;
+		int                  gump_shape = -1;
+		int                  tx         = -1;
+		int                  ty         = -1;
+		int                  dir        = 0;
 		int                  site       = -1;
-		const std::set<int>* wclass  = nullptr;
-		const std::set<int>* aclass  = nullptr;
-		const std::set<int>* surface = nullptr;
-		int       out        = -1;
-		std::vector<int>     outs;               // more than one target: one is picked at random each time
-		int                  gap_ms     = 0;     // gap=<seconds>: at most one play per gap
-		mutable long         last_ms    = -1;    // when this rule last played (-1 = never)
-		mutable int          last_pick  = -1;    // index in outs of the last pick
-		bool      silent     = false;
-		int       volume     = 100;
-		int                  category   = -1;    // category= override, -1 = from the table
-		int       line       = 0;
-		int       score      = 0;
+		const std::set<int>* wclass     = nullptr;
+		const std::set<int>* aclass     = nullptr;
+		const std::set<int>* surface    = nullptr;
+		int                  out        = -1;
+		std::vector<int>     outs;              // more than one target: one is picked at random each time
+		int                  gap_ms    = 0;     // gap=<seconds>: at most one play per gap
+		mutable long         last_ms   = -1;    // when this rule last played (-1 = never)
+		mutable int          last_pick = -1;    // index in outs of the last pick
+		bool                 silent    = false;
+		int                  volume    = 100;
+		int                  category  = -1;    // category= override, -1 = from the table
+		int                  line      = 0;
+		int                  score     = 0;
 	};
 
 	struct State {
-		std::vector<Rule>                  rules;
+		std::vector<Rule>                    rules;
 		std::map<std::string, std::set<int>> classes[3];
-		std::string                        name;
-		bool                               loaded  = false;
-		bool                               enabled = true;
+		std::string                          name;
+		bool                                 loaded  = false;
+		bool                                 enabled = true;
 	};
 
 	State state;
@@ -95,8 +95,8 @@ namespace {
 									   "page_turn", "engine",  "usecode_call", "usecode_click", "item_say"};
 	const char* const site_names[]  = {"gump_button", "pickup_refused", "drop_refused", "drop_gump",     "drop_map",
 									   "ready_drop",  "schedule",       "guard_hammer", "deflect_actor", "deflect_object"};
-	const char* const gump_names[]  = {"container", "paperdoll", "stats", "combat_stats", "spellbook", "spellscroll",
-									   "jawbone", "book", "scroll", "sign", "notebook"};
+	const char* const gump_names[]  = {"container", "paperdoll", "stats",  "combat_stats", "spellbook", "spellscroll",
+									   "jawbone",   "book",      "scroll", "sign",         "notebook"};
 
 	bool parse_int(const std::string& s, int& out) {
 		if (s.empty()) {
@@ -174,9 +174,9 @@ namespace {
 		if (r.event != Sfx_event::Any && r.event != c.event) {
 			return false;
 		}
-#define NEED(field)                                  \
-	if (r.field >= 0 && r.field != c.field) {          \
-		return false;                                  \
+#define NEED(field)                           \
+	if (r.field >= 0 && r.field != c.field) { \
+		return false;                         \
 	}
 		NEED(sfx)
 		NEED(shape)
@@ -395,13 +395,14 @@ void Sound_map::clear() {
 	say_rules      = false;
 }
 
-int Sound_map::load_text(const std::string& text, const std::string& game_name, const Target_check& check, const std::string& source) {
+int Sound_map::load_text(
+		const std::string& text, const std::string& game_name, const Target_check& check, const std::string& source) {
 	clear();
 	state.loaded = true;
 	std::istringstream in(text);
 	std::string        raw;
 	std::string        name;
-	int                lineno = 0;
+	int                lineno     = 0;
 	bool               wrong_game = false;
 	std::vector<Rule>  rules;
 	while (std::getline(in, raw)) {
@@ -409,8 +410,8 @@ int Sound_map::load_text(const std::string& text, const std::string& game_name, 
 		if (!raw.empty() && raw.back() == '\r') {
 			raw.pop_back();
 		}
-		const std::string        line = strip_comment(raw);
-		const std::vector<std::string> tok = tokens(line);
+		const std::string              line = strip_comment(raw);
+		const std::vector<std::string> tok  = tokens(line);
 		if (tok.empty()) {
 			continue;
 		}
@@ -554,6 +555,7 @@ bool Sound_map::find_layer(const Sfx_ctx& ctx, Sfx_result& out) {
 void Sound_map::set_test_clock(long ms) {
 	test_clock = ms;
 }
+
 void Sound_map::set_enabled(bool ena) {
 	state.enabled = ena;
 }
@@ -586,6 +588,7 @@ bool Sound_map::tracing_categories() {
 	}();
 	return on;
 }
+
 const char* Sound_map::event_name(Sfx_event e) {
 	return event_names[static_cast<int>(e)];
 }

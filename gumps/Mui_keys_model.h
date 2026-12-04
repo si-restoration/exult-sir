@@ -53,7 +53,7 @@ public:
 		int         params[c_maxparams]{-1, -1, -1, -1};
 		int         nparams = 0;
 		std::string label;
-		Group       group    = Group::game;
+		Group       group = Group::game;
 		std::string category;            // Purpose: one of categories().
 		bool        mod_keys = false;    // Has a key from a mod.
 	};

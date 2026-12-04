@@ -110,9 +110,9 @@ void Game_clock::set_time_palette(bool force) {
 	const bool foggy           = fog > 0 && !Shaded_light::get().weather_wanted();
 	const bool weather_change  = force || (cloudy != was_overcast) || (foggy != was_foggy);
 	const bool light_sensitive = force || is_dark_palette(new_palette) || is_dark_palette(old_palette);
-	const bool light_change    = light_sensitive
-							  && (force || (light_source_level != old_light_level)
-								  || (special != old_special_light) || (new_dungeon != dungeon));
+	const bool light_change
+			= light_sensitive
+			  && (force || (light_source_level != old_light_level) || (special != old_special_light) || (new_dungeon != dungeon));
 
 	// These are the final palettes we will use for checking.
 	new_palette = get_final_palette(new_palette, cloudy, foggy, light_source_level, special, infra, invis);

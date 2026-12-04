@@ -2529,6 +2529,7 @@ void Game_window::remove_nearby_npc(Npc_actor* npc) {
 		npc_prox->remove(npc);
 	}
 }
+
 /*
  *  Remove every nearby-list entry for an NPC, regardless of its 'nearby'
  *  flag.  The proximity handler keeps raw Npc_actor pointers as time-queue
