@@ -828,6 +828,8 @@ namespace {
 		std::istringstream args(rest);
 		std::cout << "MUI-TEST info > " << line << std::endl;
 		Game_window* gwin = Game_window::get_instance();
+		// MSVC stops at 128 nested blocks, which one else-if chain of every command passes: a second chain carries on.
+		bool more_commands = false;
 		if (Mui_dialogue_test::run(cmd, rest)) {
 		} else if (Inv_test::run(cmd, rest)) {
 		} else if (Ui_frame_timing::run_command(cmd, rest)) {
@@ -1599,6 +1601,10 @@ namespace {
 		} else if (cmd == "expect-no-widget") {
 			Mui_widget* w = win ? win->find(rest) : nullptr;
 			expect(win && !w, "no widget " + rest, w ? "present" : "no themed window");
+		} else {
+			more_commands = true;
+		}
+		if (!more_commands) {
 		} else if (cmd == "expect-widget-atleast") {
 			// The widget's value starts with a number of at least N.
 			std::string id;
