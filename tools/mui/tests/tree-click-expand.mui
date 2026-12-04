@@ -1,0 +1,32 @@
+# mod: uicq
+# A tree inside a scroll view: rows that appear when a group is opened by mouse must take clicks at once,
+# without a key press first (playtest 4 Dec: Quest Journal, "can't click on quests until you've clicked the arrow key").
+# Run with tools/mui/tests/run.sh.
+display 1280 800
+wait 1500
+style modern
+set-config config/gameplay/quest_journal_show_all yes
+open quests
+wait 500
+# The journal may open with Main already open (it opens on the first quest); close it by mouse, then reopen by mouse.
+click quests.tree.main.box
+wait 200
+expect-tree quests.tree main closed
+expect-tree quests.tree side closed
+# Open Main by its + box, then click a quest row with no key in between.
+click quests.tree.main.box
+wait 200
+expect-tree quests.tree main open
+expect-tree quests.tree tale visible
+click quests.tree.tale
+wait 300
+expect-quest-selected tale
+# Same for Side.
+click quests.tree.side.box
+wait 200
+expect-tree quests.tree side open
+click quests.tree.ledger
+wait 300
+expect-quest-selected ledger
+close
+wait 300

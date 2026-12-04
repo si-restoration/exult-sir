@@ -1226,8 +1226,11 @@ void Mui_quest_window::build(Mui_box& body) {
 				choose(id);
 			});
 		};
-		tree->on_toggle = [tree] {
+		tree->on_toggle = [this, tree] {
 			memory().tree = tree->state;
+			// The tree changed height: lay the scroll view out again, or the rows that
+			// appeared are outside the tree's old rectangle and take no mouse click.
+			relayout();
 		};
 		// A quest row: its title, and its state at the right in the state's colour.
 		tree->paint_label = [this](Mui_painter& p, const Mui_tree_node& n, const TileRect& rr, uint8 fill, bool is_sel) {
