@@ -765,8 +765,8 @@ bool Gump::pad_pointer_action(Pad_logic::Win_action a) {
 	}
 	// The targets: what the gump's own hit tests find, on a grid over it (only
 	// on a press, never per frame).
-	const TileRect r    = get_rect();
-	constexpr int  step = 4;
+	const TileRect       r    = get_rect();
+	constexpr static int step = 4;
 
 	struct Target {
 		const void* what;
