@@ -724,6 +724,7 @@ Speech_voice_choice Speech_voice_for(
 	}
 	return c;
 }
+
 /*
  *  Voice choice.
  */
