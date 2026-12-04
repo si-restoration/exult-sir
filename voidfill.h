@@ -19,12 +19,15 @@
  */
 #ifndef VOIDFILL_H
 #define VOIDFILL_H
+#include "voidfill_core.h"
+
 #include <array>
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <unordered_map>
+#include <utility>
 #include <vector>
-class Image_buffer8;
 
 /*
  *  Void fill. Where a mod's data file marks tiles of the overworld as
@@ -34,34 +37,11 @@ class Image_buffer8;
  *  names them); nothing is shipped. Off unless config/video/void_fill is yes
  *  and the data files (<PATCH>/void_fill.txt and <PATCH>/void_fill.msk) exist;
  *  with either missing, nothing is painted and the output equals stock.
+ *
+ *  The fill of each 16 x 16 tile chunk is built once, when the chunk first
+ *  shows, and kept (voidfill_core.h); a frame only lays the kept layers over
+ *  the pixels that are black.
  */
-namespace Void_fill_core {
-	// A palette-index picture (a source frame, or the synthesised texture).
-	struct Index_image {
-		int                  w = 0;
-		int                  h = 0;
-		std::vector<uint8_t> px;
-	};
-
-	// Palette colours in the game's 0..63 range, used to compare indices.
-	struct Palette_rgb {
-		std::array<uint8_t, 768> c{};
-	};
-
-	// Quilt a seamless (toroidal) size x size texture out of source pictures:
-	// blocks of patch x patch pixels overlapping by overlap pixels, each block
-	// the best of tries random candidates, joined along a minimum-error cut.
-	// size must be a multiple of patch - overlap. Deterministic for a seed.
-	Index_image Quilt(
-			const std::vector<Index_image>& sources, const Palette_rgb& pal, int size, int patch, int overlap, int tries,
-			uint32_t seed);
-	// For every index used by tex, the used index nearest to its colour times
-	// factor (other entries map to themselves).
-	std::array<uint8_t, 256> Brightness_map(const Index_image& tex, const Palette_rgb& pal, float factor);
-	// Smooth value noise in 0..1 at (x, y) in noise cells (lattice hashed from seed).
-	float Value_noise(float x, float y, uint32_t seed);
-}    // namespace Void_fill_core
-
 class Void_fill {
 public:
 	static Void_fill& get();
@@ -72,39 +52,42 @@ public:
 		return state == State::ready;
 	}
 
+	// Read the option again (the Options window calls this); drops the kept layers.
+	static void refresh_config();
+
+	// Kept chunk layers and layers built so far (for the tests and the headless scenario).
+	size_t cached_layers() const {
+		return cache.size();
+	}
+
+	size_t layers_built() const {
+		return built;
+	}
+
 private:
 	enum class State {
 		unknown,
 		off,
 		ready
 	};
-	constexpr static int c_levels = 12;
 
-	struct Class_texture {
-		Void_fill_core::Index_image                    tex;
-		std::array<std::array<uint8_t, 256>, c_levels> levels{};
+	struct Entry {
+		Void_fill_core::Chunk_layer layer;
+		uint64_t                    used  = 0;
+		bool                        built = false;
 	};
 
-	State                 state        = State::unknown;
-	int                   map_num      = 0;
-	int                   tex_size     = 1024;
-	int                   patch        = 32;
-	int                   overlap      = 8;
-	int                   tries        = 96;
-	float                 noise_tiles  = 40.0f;
-	float                 noise_amount = 0.16f;
-	float    rock_bias = 0.25f;
-	float                 edge_shade   = 0.7f;
-	uint32_t              seed         = 7;
-	Class_texture         classes[2];    // 0 snow (mask value 1), 1 rock (mask value 2).
-	std::array<bool, 256> dark{};
-	// Chunk table of the mask: 2 bits per tile (0 none, 1 snow, 2 rock), 64 bytes a chunk.
-	std::vector<std::unique_ptr<std::array<uint8_t, 64>>> chunks;
-	std::vector<float>                                    cov, rock, noise, fade;
-	std::vector<unsigned char>                            snap;    // per-frame corner grids
-	void                                                  init();
-	bool                                                  load_mask(const std::string& data);
-	bool load_config(const std::string& text, std::vector<std::vector<std::pair<int, int>>>& frames);
-	int  tile_class(int tx, int ty) const;
+	State                                      state = State::unknown;
+	Void_fill_core::Settings                   set;
+	Void_fill_core::Class_texture              classes[2];    // 0 snow (mask value 1), 1 rock (mask value 2).
+	std::array<bool, 256>                      dark{};
+	Void_fill_core::Mask                       mask;
+	std::unordered_map<uint32_t, Entry>        cache;
+	std::vector<Void_fill_core::Pending_pixel> pending;
+	uint64_t                                   frame = 0;
+	size_t                                     built = 0;
+	void                                       init();
+	const Void_fill_core::Chunk_layer*         layer_for(int cx, int cy);
+	void                                       trim_cache();
 };
 #endif
