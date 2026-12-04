@@ -199,7 +199,7 @@ inline float Shaded_weather_open(const Shaded_weather_set& set, const Shaded_poi
 inline float Shaded_cloud_cover(const Shaded_weather_set& set, const Shaded_point& p) {
 	constexpr auto world = static_cast<float>(shaded_world_pixels);
 	// Shortest way round the wrapped world, in pixels.
-	auto wrap = [world](float d) {
+	auto wrap = [](float d) {
 		// Subtraction rather than fmod: the compiler may call fmod even when d is inside one world (no errno on macOS).
 		while (d >= world) {
 			d -= world;
@@ -312,7 +312,7 @@ inline float Shaded_fog_factor(const Shaded_light_params& params, const Shaded_p
 	}
 	constexpr auto tiles = static_cast<float>(c_num_tiles);
 	// Shortest way round the wrapped world, in tiles.
-	auto wrap = [world](float d) {
+	auto wrap = [](float d) {
 		while (d >= tiles) {
 			d -= tiles;
 		}
