@@ -123,13 +123,13 @@ void draw_map_icon(Mui_painter& p, Map_icon icon, int cx, int cy, int size, Mui_
 				} else if (c == 'o') {
 					col = cl;
 				} else {
-					bool near = false;
-					for (int dy = -reach; dy <= reach && !near; dy++) {
-						for (int dx = -reach; dx <= reach && !near; dx++) {
-							near = cell(x + dx, y + dy) != '.';
+					bool close_to_edge = false;
+					for (int dy = -reach; dy <= reach && !close_to_edge; dy++) {
+						for (int dx = -reach; dx <= reach && !close_to_edge; dx++) {
+							close_to_edge = cell(x + dx, y + dy) != '.';
 						}
 					}
-					col = near ? ce : -1;
+					col = close_to_edge ? ce : -1;
 				}
 			}
 			if (in_run && col != int(run_col)) {
@@ -185,13 +185,13 @@ void draw_map_avatar(Mui_painter& p, int cx, int cy, int size, int dir) {
 				p.fill_rect(TileRect(x, y, 1, 1), fill);
 				continue;
 			}
-			bool near = false;
-			for (int dy = -reach; dy <= reach && !near; dy++) {
-				for (int dx = -reach; dx <= reach && !near; dx++) {
-					near = inside(shape, 4, fx + float(dx), fy + float(dy));
+			bool close_to_edge = false;
+			for (int dy = -reach; dy <= reach && !close_to_edge; dy++) {
+				for (int dx = -reach; dx <= reach && !close_to_edge; dx++) {
+					close_to_edge = inside(shape, 4, fx + float(dx), fy + float(dy));
 				}
 			}
-			if (near) {
+			if (close_to_edge) {
 				p.fill_rect(TileRect(x, y, 1, 1), edge);
 			}
 		}
