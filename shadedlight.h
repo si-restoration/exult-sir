@@ -58,6 +58,7 @@ class Image_window8;
 class Shape_frame;
 struct Shaded_weather_input;
 struct Shaded_weather_set;
+struct Shaded_cloud_map;
 struct Shaded_weather_out;
 
 // Facing values: the low 3 bits of each facing pixel.
@@ -1555,6 +1556,21 @@ private:
 	// cloud_step_ms (EXULT_SHADED_CLOUD_STEP; 0 = every paint).
 	Clock::time_point cloud_latch_at;
 	int               cloud_step_ms = 250;
+	// The coarse cloud cover map (config weather/cloud_map, EXULT_SHADED_CLOUD_CELL):
+	// cloud_cell 0 = off (the per-pixel cover), else the grid spacing in world
+	// pixels.  Held by pointer: shadedweather.h includes this header.
+	int                               cloud_cell = 0;
+	std::unique_ptr<Shaded_cloud_map> cloud_map;
+	bool                              cloud_map_valid = false;
+	uint64_t                          cloud_map_hash  = 0;    // What it was built for.
+	int                               cloud_map_blur = -1, cloud_map_cell = 0;
+	long long                         cloud_map_builds = 0;
+	double                            cloud_map_us     = 0;
+	void                              prepare_cloud_map();
+	// EXULT_SHADED_VERIFY also lights each checked paint without the map and compares (debug).
+	bool      cloud_map_suspend = false;
+	long long cloud_cmp_paints = 0, cloud_cmp_px = 0, cloud_cmp_max_level = 0, cloud_cmp_cover_n = 0;
+	double    cloud_cmp_cover_max = 0, cloud_cmp_cover_sum = 0;
 	// The weather palettes (FOG, LIGHTNING; raw 6-bit, 768 each) and the
 	// fog tables fitted to FOG, built once per game.
 	std::vector<std::vector<uint8_t>> weather_pals;

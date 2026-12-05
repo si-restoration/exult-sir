@@ -94,6 +94,57 @@ static_assert(sizeof(Shaded_cloud_mask) == 32);
 constexpr int32_t shaded_world_pixels = c_num_tiles * c_tilesize;
 
 /*
+ *  Cloud cover on a grid of world pixels, so the light pass can sample it
+ *  instead of working out the cover of every pixel.  Grid point (i, j) is
+ *  the cover of world pixel (x0 + i * cell, y0 + j * cell); w x h is the
+ *  pixel rectangle the map serves (x0, y0 are unwrapped, as the light pass's
+ *  positions are).  With cell 1 a sample is exactly the per-pixel cover.
+ */
+struct Shaded_cloud_map {
+	int                x0 = 0, y0 = 0, w = 0, h = 0, cell = 1;
+	std::vector<float> cover;
+
+	// Grid points per row and column.
+	int grid_w() const {
+		return w / cell + 2;
+	}
+
+	int grid_h() const {
+		return h / cell + 2;
+	}
+
+	// Cover at world pixel position (world_x, world_y) (the pixel is the
+	// floor), bilinear between grid points; -1 outside the rectangle.  The
+	// world wraps: a position a world away is the same position.
+	float sample(float world_x, float world_y) const {
+		constexpr int world = shaded_world_pixels;
+		auto          rel   = [](float v, int origin) {
+            int d = static_cast<int>(std::floor(v)) - origin;
+            while (d < 0) {
+                d += world;
+            }
+            while (d >= world) {
+                d -= world;
+            }
+            return d;
+		};
+		const int dx = rel(world_x, x0);
+		const int dy = rel(world_y, y0);
+		if (cover.empty() || dx >= w || dy >= h) {
+			return -1.0f;
+		}
+		const int    gx = dx / cell, gy = dy / cell, gw = grid_w();
+		const float  tx = static_cast<float>(dx - gx * cell) / static_cast<float>(cell);
+		const float  ty = static_cast<float>(dy - gy * cell) / static_cast<float>(cell);
+		const float* r0 = &cover[static_cast<size_t>(gy) * static_cast<size_t>(gw) + static_cast<size_t>(gx)];
+		const float* r1 = r0 + gw;
+		const float  a  = r0[0] + (r0[1] - r0[0]) * tx;
+		const float  b  = r1[0] + (r1[1] - r1[0]) * tx;
+		return a + (b - a) * ty;
+	}
+};
+
+/*
  *  Everything the weather terms of the light pass read.
  */
 struct Shaded_weather_set {
@@ -105,6 +156,8 @@ struct Shaded_weather_set {
 	std::vector<Shaded_cloud>      clouds;
 	std::vector<Shaded_cloud_mask> masks;
 	std::vector<uint8_t>           mask_data;
+	// The coarse cover map (Shaded_cloud_map), or null for the per-pixel cover.
+	const Shaded_cloud_map* cloud_map = nullptr;
 	// Lightning (FEAT-003): the flash map, -1 = none.
 	Shaded_shadow_set flash;
 	int32_t           flash_map = -1;
@@ -196,7 +249,19 @@ inline float Shaded_weather_open(const Shaded_weather_set& set, const Shaded_poi
  *  sprite is drawn at lift 0) in each cloud's mask, summed and capped at 1
  *  (darkening multiplied per cloud goes black where many overlap).
  */
+inline float Shaded_cloud_cover_pixels(const Shaded_weather_set& set, const Shaded_point& p);
 inline float Shaded_cloud_cover(const Shaded_weather_set& set, const Shaded_point& p) {
+	if (set.cloud_map) {
+		// Outside the map's rectangle (-1) the per-pixel cover below.
+		const float c = set.cloud_map->sample(p.x * static_cast<float>(c_tilesize), p.y * static_cast<float>(c_tilesize));
+		if (c >= 0.0f) {
+			return c;
+		}
+	}
+	return Shaded_cloud_cover_pixels(set, p);
+}
+
+inline float Shaded_cloud_cover_pixels(const Shaded_weather_set& set, const Shaded_point& p) {
 	constexpr static auto world = static_cast<float>(shaded_world_pixels);
 	// Shortest way round the wrapped world, in pixels.
 	auto wrap = [](float d) {
@@ -368,6 +433,10 @@ namespace Shaded_cpu {
 	void build_cloud_mask(
 			const unsigned char* rle, int xleft, int yabove, int w, int h, int blur, std::vector<uint8_t>& data,
 			Shaded_cloud_mask& mask);
+	// The cover map of the pixel rectangle (x0, y0, w, h) with grid spacing
+	// cell, from the per-pixel cover of set's clouds (set.cloud_map is
+	// ignored).  A pure function of its inputs.
+	void build_cloud_map(const Shaded_weather_set& set, int x0, int y0, int w, int h, int cell, Shaded_cloud_map& out);
 	// The fog tables (shaded_fog_table_size bytes) from DAY and the game's
 	// FOG palette (raw 6-bit colours): FOG fitted per channel as
 	// a * DAY + b by least squares over the relit indices gives the fog's
