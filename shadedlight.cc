@@ -5993,6 +5993,60 @@ void Shaded_light::verify_paint() {
 				cloud_cmp_max_level = std::max(cloud_cmp_max_level, d);
 			}
 		}
+		// EXULT_SHADED_CLOUD_COMPARE_DUMP=dir: grey images of the levels (per-pixel, map,
+		// difference x 64) of the 20th checked paint and every 100th after it.
+		static const char* dump_dir_env = std::getenv("EXULT_SHADED_CLOUD_COMPARE_DUMP");
+		if (dump_dir_env && *dump_dir_env && (cloud_cmp_paints == 20 || cloud_cmp_paints % 100 == 0)) {
+#ifdef HAVE_PNG_H
+			const int                  top = std::max(params.level_count - 1, 1);
+			std::vector<unsigned char> a(static_cast<size_t>(all.w) * all.h * 3), b(a), c(a);
+			for (int y = 0; y < all.h; y++) {
+				const int idx = buffers.index(all.x, all.y + y);
+				for (int x = 0; x < all.w; x++) {
+					const auto o  = (static_cast<size_t>(y) * all.w + x) * 3;
+					const int  pl = plain[idx + x], lv = levels[idx + x];
+					const auto ga = static_cast<unsigned char>(pl * 255 / top);
+					const auto gb = static_cast<unsigned char>(lv * 255 / top);
+					const auto gc = static_cast<unsigned char>(std::min(std::abs(pl - lv) * 64, 255));
+					for (int k = 0; k < 3; k++) {
+						a[o + k] = ga;
+						b[o + k] = gb;
+						c[o + k] = gc;
+					}
+				}
+			}
+			const std::string base = std::string(dump_dir_env) + "/cmp-" + std::to_string(cloud_cmp_paints);
+			Shaded_write_png(base + "-perpixel.png", all.w, all.h, false, a);
+			Shaded_write_png(base + "-map.png", all.w, all.h, false, b);
+			Shaded_write_png(base + "-diff.png", all.w, all.h, false, c);
+			// The cover itself over the map's rectangle: per pixel, map, and their difference x 4.
+			Shaded_weather_set cover_set;
+			cover_set.clouds    = weather_set->clouds;
+			cover_set.masks     = weather_set->masks;
+			cover_set.mask_data = weather_set->mask_data;
+			std::vector<unsigned char> ca(static_cast<size_t>(map.w) * map.h * 3), cb(ca), cc(ca);
+			for (int y = 0; y < map.h; y++) {
+				for (int x = 0; x < map.w; x++) {
+					const auto  wx = static_cast<float>(map.x0 + x);
+					const auto  wy = static_cast<float>(map.y0 + y);
+					const float pa = Shaded_cloud_cover(cover_set, Shaded_point{wx / 8.0f, wy / 8.0f, 0.0f});
+					const float pb = map.sample(wx, wy);
+					const auto  o  = (static_cast<size_t>(y) * map.w + x) * 3;
+					const auto  g1 = static_cast<unsigned char>(std::clamp(pa, 0.0f, 1.0f) * 255.0f);
+					const auto  g2 = static_cast<unsigned char>(std::clamp(pb, 0.0f, 1.0f) * 255.0f);
+					const auto  g3 = static_cast<unsigned char>(std::clamp(std::abs(pa - pb) * 4.0f, 0.0f, 1.0f) * 255.0f);
+					for (int k = 0; k < 3; k++) {
+						ca[o + k] = g1;
+						cb[o + k] = g2;
+						cc[o + k] = g3;
+					}
+				}
+			}
+			Shaded_write_png(base + "-cover-perpixel.png", map.w, map.h, false, ca);
+			Shaded_write_png(base + "-cover-map.png", map.w, map.h, false, cb);
+			Shaded_write_png(base + "-cover-diff.png", map.w, map.h, false, cc);
+#endif
+		}
 		Shaded_weather_set no_map;
 		no_map.clouds    = weather_set->clouds;
 		no_map.masks     = weather_set->masks;

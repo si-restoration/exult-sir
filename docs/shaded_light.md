@@ -167,6 +167,14 @@ The weather comes from Exult's own effects (clouds, overcast, fog, lightning, ra
 - **Lightning.** A flash is a sky light from a fixed direction with its own traced shadows, so it lifts faces turned to it as far as shadows let it through. It is not the old LIGHTNING tint.
 - **Rain and snow.** Drops and flakes are marked as the effect draws them. In the open each takes the sky and lamp light where it is, without facing or shadows, and the flash.
 
+### 2.7a Cloud cover map (`weather/cloud_map`)
+The cover under a cloud is worked out per pixel and per cloud in the light pass. With `cloud_map` set to `coarse` the cover is worked out once on a grid of world pixels (spacing `cloud_cell`, default 4) and the light pass reads it with bilinear interpolation. The clouds' masks are already blurred over `cloud_softness` pixels, so the cover changes slowly and a 4-pixel grid stays within 0.16 of the per-pixel cover at worst (mean 0.0001), which is at most one light level.
+- `Shaded_cpu::build_cloud_map` (`shadedweather.cc`) is a pure function of the weather set and a rectangle, with no SDL and no game state, so it can be split over cores or moved to a GPU pass. `Shaded_cloud_map::sample` returns -1 outside the rectangle and the light pass then uses the per-pixel cover.
+- The map covers the game area plus 128 world pixels on each side. It is rebuilt only when the cloud hash, the blur or the cell changes, or when the view comes within 64 pixels of its edge. With no cloud shown it is not built.
+- Cell 1 gives exactly the per-pixel cover. Off (the default) is the per-pixel path, unchanged.
+- The world wraps: a position a world away reads the same cover, and a map may span the world's edge.
+- Debug: `EXULT_SHADED_CLOUD_CELL` overrides the config (0 is off). With `EXULT_SHADED_VERIFY` each checked paint is also lit without the map; `SHADED-TIMING` ends with `cloud_cmp_px` (levels that differ), `cloud_cmp_max_level` and the cover error. `EXULT_SHADED_CLOUD_COMPARE_DUMP=dir` writes grey images of the levels without the map, with it, and their difference.
+- Self-test: `EXULT_SHADED_WEATHER_TEST=1` runs six map checks (cell 1 identical at 1000 points, wrap, cell 4 error, outside, world edge, no clouds).
 ### 2.8 Light spells as a radius
 Without shaded light, Light and Great Light turn the whole screen to a daylight palette, and the Helm of Light runs the game's infravision call.
 With it on, the spells do not change the palette. The clock keeps its ambient and night stays night.
@@ -262,6 +270,7 @@ The one-line help for each key is in `data/mui_config_keys.txt` on the wiring br
 | `weather/enabled` | yes | Weather lighting. |
 | `weather/cloud_shadows` | 40 | Share of sky light a full cloud takes. |
 | `weather/cloud_softness` | 6 | Softness of cloud edges, in tiles. |
+| `weather/cloud_map`, `weather/cloud_cell` | off, 4 | `coarse` samples a cloud cover map instead of working out the cover of every pixel. Cell is the grid spacing in world pixels, 1 to 32. See 2.7a. |
 | `weather/overcast_soften` | 50 | How much overcast weakens and softens shadows. |
 | `weather/fog`, `fog_scatter` | 100 | Fog density, and how much fog scatters light. |
 | `weather/fog_height`, `fog_distance`, `fog_fade` | 4, 6, 3 | Fog layer height, hiding distance, and edge fade, in tiles. |
@@ -346,6 +355,7 @@ These are environment variables, not config keys. Exult does not read them from 
 |---|---|
 | `EXULT_SHADED_VERIFY` | After every lit paint, light the whole game area afresh (one thread, no cache) and count pixels whose level differs. A partial paint that left a stale shadow shows up here. It makes every lit frame 5 to 45 times slower. Exult prints a line at start-up when it is set. A benchmark must not inherit it: a run with `verify_paints` above 0 is rejected. |
 | `EXULT_SHADED_CLOUD_STEP` | Milliseconds between moves of the cloud shadows. Default 250. 0 is every paint. |
+| `EXULT_SHADED_CLOUD_CELL` | Cloud cover map grid spacing in world pixels. 0 is the per-pixel cover. Overrides `weather/cloud_map`. |
 | `EXULT_SHADED_CLOUD_SHADOWS` | Cloud shadow strength in percent. 0 has no cloud shadows, which shows the cost of clouds. |
 | `EXULT_SHADED_THREADS` | Light pass threads. 1 runs on the main thread. |
 | `EXULT_SHADED_FOG_TIME` | Freezes the fog drift at this time in seconds. |
