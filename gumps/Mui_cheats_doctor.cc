@@ -284,7 +284,9 @@ void Mui_cheat_window::show_doctor_npc() {
 		const int    num = doctor_npc_rows[i];
 		const Actor* a   = gwin->get_npc(num);
 		char         buf[200];
-		snprintf(buf, sizeof(buf), "%03d %s - %s", num, a ? a->get_npc_name().c_str() : "", Msg(a && a->is_dead() ? 0xD51 : 0xD50));
+		snprintf(
+				buf, sizeof(buf), "%03d %s - %s", num, Mui_cheat_window::npc_list_name(a).c_str(),
+				Msg(a && a->is_dead() ? 0xD51 : 0xD50));
 		rows.emplace_back(buf);
 		if (num == doctor_npc_selected) {
 			sel = int(i);

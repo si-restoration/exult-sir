@@ -1,0 +1,11 @@
+# The themed cheat window's NPC list shows each NPC's own stored name, and tags the free NPC slots
+# "(unused)". NPC 254 (shape 747, an automaton) is stored as "Lasher" in Serpent Isle's own
+# INITGAME.DAT, a never-placed Origin placeholder, so it shows as "Lasher (unused)". A real NPC
+# is not tagged. Run with tools/mui/tests/run.sh.
+display 1280 800
+wait 1500
+style modern
+expect-npc-list-names
+expect-npc-listed 254 Lasher (unused)
+expect-npc-listed 240 Anton (unused)
+expect-npc-listed 1 Dupre
