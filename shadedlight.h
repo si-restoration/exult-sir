@@ -1555,7 +1555,7 @@ private:
 	// would relight the whole game area, so the shadows follow in steps of
 	// cloud_step_ms (EXULT_SHADED_CLOUD_STEP; 0 = every paint).
 	Clock::time_point cloud_latch_at;
-	int               cloud_step_ms = 250;
+	int               cloud_step_ms = 500;
 	// The coarse cloud cover map (config weather/cloud_map, EXULT_SHADED_CLOUD_CELL):
 	// cloud_cell 0 = off (the per-pixel cover), else the grid spacing in world
 	// pixels.  Held by pointer: shadedweather.h includes this header.
