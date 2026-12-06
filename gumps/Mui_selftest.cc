@@ -44,6 +44,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Newfile_gump.h"
 #include "Text_gump.h"
 #include "Yesno_gump.h"
+#include "Mui_cheats.h"
 #include "actors.h"
 #include "cheat.h"
 #include "cheat_weather.h"
@@ -2145,6 +2146,37 @@ namespace {
 			const Actor*      npc = gwin->get_npc(num);
 			const std::string got = !npc ? "<missing>" : npc->is_dead() ? "dead" : "alive";
 			expect(got == want, "npc " + rest, got);
+		} else if (cmd == "expect-npc-listed") {
+			// expect-npc-listed NUM TEXT: the cheat window's NPC list shows exactly TEXT for NPC NUM.
+			int num = -1;
+			args >> num;
+			std::string want;
+			std::getline(args >> std::ws, want);
+			const std::string got = Mui_cheat_window::npc_list_name(gwin->get_npc(num));
+			expect(got == want, "npc listed " + rest, got);
+		} else if (cmd == "expect-npc-list-names") {
+			// Every NPC is listed under its own stored name, plus " (unused)" for exactly the free slots; nothing is empty.
+			int         bad    = 0;
+			int         tagged = 0;
+			std::string first;
+			for (int i = 0; i < gwin->get_num_npcs(); i++) {
+				const Actor* a = gwin->get_npc(i);
+				if (!a) {
+					continue;
+				}
+				const std::string got  = Mui_cheat_window::npc_list_name(a);
+				const std::string name = a->get_npc_name();
+				const bool        tag  = got.size() > name.size();
+				tagged += tag ? 1 : 0;
+				if (name.empty() || got.compare(0, name.size(), name) != 0 || tag != a->is_unused()) {
+					bad++;
+					if (first.empty()) {
+						first = std::to_string(i) + " '" + got + "'";
+					}
+				}
+			}
+			expect(bad == 0 && tagged > 0, "every NPC listed under its stored name, free slots tagged",
+				   std::to_string(bad) + " bad " + first);
 		} else if (cmd == "expect-npc-near-avatar") {
 			// On the Avatar's map and at most TILES tiles away.
 			int num   = -1;

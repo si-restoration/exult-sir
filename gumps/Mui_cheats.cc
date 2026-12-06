@@ -815,6 +815,16 @@ void Mui_cheat_window::filter_npcs() {
 	}
 }
 
+std::string Mui_cheat_window::npc_list_name(const Actor* a) {
+	if (!a) {
+		return std::string();
+	}
+	std::string name = a->get_npc_name();
+	if (a->is_unused()) {
+		name += std::string(" (") + Strings::Msg(0x1200) + ")";
+	}
+	return name;
+}
 void Mui_cheat_window::show_npc() {
 	Actor* a = npc_selected >= 0 ? gwin->get_npc(npc_selected) : nullptr;
 	if (npc_list) {
@@ -824,7 +834,7 @@ void Mui_cheat_window::show_npc() {
 			Actor* r = gwin->get_npc(npc_rows[i]);
 			char   buf[160];
 			snprintf(
-					buf, sizeof(buf), "%4d  %s  (%s %d)", npc_rows[i], r ? r->get_npc_name().c_str() : "", Strings::Msg(0xCF8),
+					buf, sizeof(buf), "%4d  %s  (%s %d)", npc_rows[i], npc_list_name(r).c_str(), Strings::Msg(0xCF8),
 					r ? r->get_shapenum() : 0);
 			rows.emplace_back(buf);
 			if (npc_rows[i] == npc_selected) {
@@ -838,7 +848,7 @@ void Mui_cheat_window::show_npc() {
 		}
 	}
 	if (npc_details) {
-		npc_details->text = a ? std::to_string(npc_selected) + "  " + a->get_npc_name() : Strings::Msg(0xCF1);
+		npc_details->text = a ? std::to_string(npc_selected) + "  " + npc_list_name(a) : Strings::Msg(0xCF1);
 	}
 	if (npc_location) {
 		std::string text;

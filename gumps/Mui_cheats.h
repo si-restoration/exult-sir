@@ -51,6 +51,9 @@ public:
 
 	// Show the section with this key (e.g. "doctor_checkup") first.
 	void select_section(const std::string& key);
+	// The NPC's name as the NPC lists show it: its own stored name, then " (unused)" for a free NPC slot
+	// (the game's own "unused" flag). Nameless NPCs show their shape name.
+	static std::string npc_list_name(const Actor* a);
 
 protected:
 	void                        build(Mui_box& body) override;
