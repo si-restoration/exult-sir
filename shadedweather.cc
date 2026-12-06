@@ -357,6 +357,7 @@ void Shaded_cpu::build_cloud_map(const Shaded_weather_set& set, int x0, int y0, 
 		}
 	}
 }
+
 /*
  *  A cloud frame's soft mask.  The padding is twice the blur radius, the
  *  reach of two box passes, so the soft edge is never cut off.

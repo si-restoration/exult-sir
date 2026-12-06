@@ -117,16 +117,16 @@ struct Shaded_cloud_map {
 	// floor), bilinear between grid points; -1 outside the rectangle.  The
 	// world wraps: a position a world away is the same position.
 	float sample(float world_x, float world_y) const {
-		constexpr int world = shaded_world_pixels;
-		auto          rel   = [](float v, int origin) {
-            int d = static_cast<int>(std::floor(v)) - origin;
-            while (d < 0) {
-                d += world;
-            }
-            while (d >= world) {
-                d -= world;
-            }
-            return d;
+		// shaded_world_pixels is named directly: MSVC 19.29 will not use a local constexpr in a lambda without a capture.
+		auto rel = [](float v, int origin) {
+			int d = static_cast<int>(std::floor(v)) - origin;
+			while (d < 0) {
+				d += shaded_world_pixels;
+			}
+			while (d >= shaded_world_pixels) {
+				d -= shaded_world_pixels;
+			}
+			return d;
 		};
 		const int dx = rel(world_x, x0);
 		const int dy = rel(world_y, y0);
@@ -250,6 +250,7 @@ inline float Shaded_weather_open(const Shaded_weather_set& set, const Shaded_poi
  *  (darkening multiplied per cloud goes black where many overlap).
  */
 inline float Shaded_cloud_cover_pixels(const Shaded_weather_set& set, const Shaded_point& p);
+
 inline float Shaded_cloud_cover(const Shaded_weather_set& set, const Shaded_point& p) {
 	if (set.cloud_map) {
 		// Outside the map's rectangle (-1) the per-pixel cover below.
