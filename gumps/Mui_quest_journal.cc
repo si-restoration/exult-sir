@@ -22,8 +22,10 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "Mui_quest_journal.h"
 
+#include "Mui_codex_section.h"
 #include "Mui_font.h"
 #include "actors.h"
+#include "codexlog.h"
 #include "gamewin.h"
 #include "items.h"
 #include "questlog.h"
@@ -193,6 +195,7 @@ namespace {
 		std::string    selected;    // Quest id.
 		Mui_tree_state tree;        // Open groups of the list ("main", "side").
 		bool           tree_set = false;
+		int            section  = 0;    // 0 Quests, 1 Codex, 2 Journey (the last two only while the codex is on).
 	};
 
 	Memory& memory() {
@@ -353,18 +356,24 @@ namespace {
 	public:
 		Journal_body() : Mui_box(Dir::vertical, "quests.body") {}
 
+		// The journey page: one pane over the whole width instead of the list and the details.
+		bool single_pane = false;
+
 		void measure(Mui_painter& p, int avail_w, int& w, int& h) override {
 			w = avail_w;
 			h = viewport(p);
 		}
 
 		void layout(Mui_painter& p) override {
-			if (children.size() < 4) {
+			// The last two children are the list and the details (or the one page); those before are rows.
+			const size_t panes = single_pane ? 1 : 2;
+			if (children.size() < panes + 1) {
 				return;
 			}
-			const int g = gap_px(p);
-			int       y = rect.y;
-			for (size_t i = 0; i < 2; i++) {
+			const size_t rows = children.size() - panes;
+			const int    g    = gap_px(p);
+			int          y    = rect.y;
+			for (size_t i = 0; i < rows; i++) {
 				int cw = 0;
 				int ch = 0;
 				children[i]->measure(p, rect.w, cw, ch);
@@ -377,12 +386,20 @@ namespace {
 			int       lw     = 0;
 			int       rw     = 0;
 			Mui_window::columns(rect.w, g, false, true, tree_w, lw, rw);
-			for (size_t i = 2; i < 4; i++) {
-				const int cwant = i == 2 ? lw : rw;
+			for (size_t i = rows; i < children.size(); i++) {
+				if (single_pane) {
+					int cw = 0;
+					int ch = 0;
+					children[i]->measure(p, rect.w, cw, ch);
+					children[i]->rect = TileRect(rect.x, y, rect.w, ph);
+					children[i]->layout(p);
+					continue;
+				}
+				const int cwant = i == rows ? lw : rw;
 				int       cw    = 0;
 				int       ch    = 0;
 				children[i]->measure(p, cwant, cw, ch);
-				children[i]->rect = TileRect(i == 2 ? rect.x : rect.x + lw + g, y, cwant, ph);
+				children[i]->rect = TileRect(i == rows ? rect.x : rect.x + lw + g, y, cwant, ph);
 				children[i]->layout(p);
 			}
 		}
@@ -750,6 +767,23 @@ namespace {
 Mui_quest_window::Mui_quest_window() : Mui_window(Strings::Title()) {
 	const Memory& m = memory();
 	selected        = m.selected;
+	if (Codex_log::active()) {
+		Mui_codex_section::Services svc;
+		svc.post = [this](std::function<void()> fn) {
+			post(std::move(fn));
+		};
+		svc.rebuild = [this](const std::string& focus) {
+			rebuild(focus);
+		};
+		svc.relayout = [this] {
+			relayout();
+		};
+		codex = std::make_unique<Mui_codex_section>(std::move(svc));
+		codex->load();
+		if (!Quest_log::get_instance().available() && memory().section == 0) {
+			memory().section = 1;    // No quests.txt: the codex is all there is to show.
+		}
+	}
 	load_rows();
 	apply_filters();
 	if (shown_index(selected) < 0) {
@@ -762,7 +796,45 @@ Mui_quest_window::Mui_quest_window() : Mui_window(Strings::Title()) {
 		mm.tree_set = true;
 	}
 	reveal_selected();
-	rebuild(shown.empty() ? "quests.search" : "quests.tree");
+	if (section() != 0) {
+		rebuild(section() == 1 ? Mui_codex_section::tree_id() : "quests.section");
+	} else {
+		rebuild(shown.empty() ? "quests.search" : "quests.tree");
+	}
+}
+
+int Mui_quest_window::section() const {
+	// Without the codex there is only the quest list.
+	return codex ? std::clamp(memory().section, 0, 2) : 0;
+}
+
+void Mui_quest_window::set_section(int s) {
+	if (!codex) {
+		return;
+	}
+	memory().section = std::clamp(s, 0, 2);
+	codex->load();
+	rebuild("quests.section");
+}
+
+int Mui_quest_window::codex_shown_count() const {
+	return codex ? codex->shown_count() : -1;
+}
+
+std::string Mui_quest_window::codex_selected_id() const {
+	return codex ? codex->selected_id() : std::string("<no codex>");
+}
+
+bool Mui_quest_window::codex_select(const std::string& id) {
+	if (!codex || !codex->select(id)) {
+		return false;
+	}
+	rebuild(Mui_codex_section::tree_id());
+	return true;
+}
+
+std::string Mui_quest_window::codex_dump() const {
+	return codex ? codex->selected_dump(section()) : std::string("<no codex>");
 }
 
 Mui_quest_window::~Mui_quest_window() = default;
@@ -1083,7 +1155,10 @@ void Mui_quest_window::build_title(Mui_box& bar) {
 	field->on_change   = [this](const std::string& s) {
         post([this, s] {
             search = s;
-            apply_filters();
+			if (codex) {
+				codex->set_search(s);
+			}
+			apply_filters();
             if (shown_index(selected) < 0) {
                 select_default();
             }
@@ -1111,6 +1186,23 @@ void Mui_quest_window::build(Mui_box& body) {
 	Memory& m    = memory();
 	auto*   jb   = body.add<Journal_body>();
 	jb->gap      = 10;
+	// The section switch: Quests, Codex and Journey (only while the codex is on).
+	if (codex) {
+		std::vector<std::string> names{message_or(0x12DF, "Quests"), message_or(0x12C0, "Codex"), message_or(0x12C4, "Journey")};
+		auto*                    seg = jb->add<Mui_segmented>("quests.section", names, section(), [this](int i) {
+            post([this, i] {
+                set_section(i);
+            });
+        });
+		seg->keys                    = {"quests", "codex", "journey"};
+		seg->help                    = message_or(
+                0x12E0, "Switch between your quests, the codex of what you have met and read, and the record of your journey.");
+		if (section() != 0) {
+			codex->build(*jb, section());
+			jb->single_pane = section() == 2;
+			return;
+		}
+	}
 
 	// Filters: state, region, sort.
 	auto* filters   = jb->add<Mui_box>(Mui_box::Dir::vertical, "quests.filters");
@@ -1323,6 +1415,9 @@ bool Mui_quest_window::key_down(SDL_Keycode chr, SDL_Keycode unicode) {
 			// Choose a quest from wherever the focus is, unless it is a
 			// control that uses these keys itself.
 			Mui_widget* list = find("quests.tree");
+			if (!list) {
+				list = find(Mui_codex_section::tree_id());
+			}
 			if (list && f != list && !dynamic_cast<Mui_dropdown*>(f) && !dynamic_cast<Mui_segmented*>(f)) {
 				list->on_key(chr, int(unicode));
 				set_dirty();

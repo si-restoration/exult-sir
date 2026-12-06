@@ -39,6 +39,7 @@
 #include "cheat.h"
 #include "chunks.h"
 #include "citerate.h"
+#include "codexlog.h"
 #include "combat.h"
 #include "conversation.h"
 #include "effects.h"
@@ -2043,6 +2044,7 @@ USECODE_INTRINSIC(book_mode) {
 	} else {
 		gump = new Book_gump();
 	}
+	Codex_log::on_book(obj->get_shapenum(), obj->get_framenum(), obj->get_quality());    // Nothing unless the codex is on.
 	set_book(gump);
 	return no_ret;
 }
@@ -2058,6 +2060,10 @@ USECODE_INTRINSIC(book_mode_ex) {
 		gump = new Scroll_gump(fnt, gumpshp);
 	} else {
 		gump = new Book_gump(fnt, gumpshp);
+	}
+	if (Codex_log::active() && !call_stack.empty()) {
+		// No item: the key is 0x10000 + the number of the usecode function that opened it.
+		Codex_log::on_book(0x10000 + call_stack.front()->function->id, 0, 0);
 	}
 	set_book(gump);
 	return no_ret;

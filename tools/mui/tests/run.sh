@@ -25,6 +25,8 @@ GAMEPATH=$(sed -n '/<silverseed>/,/<\/silverseed>/s:.*<path>\(.*\)</path>.*:\1:p
 mkdir -p "$RUN/mods/uic/data" "$RUN/mods/uicq/data" "$RUN/gamedat" "$RUN/saves" "$SHOTS/after" "$SHOTS/classic"
 cp "$ENGINE/quests/mui/quests.txt" "$ENGINE/quests/mui/quest_hints.txt" "$RUN/mods/uicq/data/"
 cp "$ENGINE/quests/mui/quest_places.txt" "$RUN/mods/uicq/data/"
+# the codex scripts (codex.mui) read this one; the option is off until a script turns it on
+cp "$HERE/codex/codex.txt" "$RUN/mods/uicq/data/"
 # the void fill scripts (voidfill.mui) need its data in the uicq mod; the uic mod has none (voidfill-nodata.mui)
 cp "$HERE/voidfill/void_fill.txt" "$HERE/voidfill/void_fill.msk" "$RUN/mods/uicq/data/"
 for MODNAME in uic uicq; do

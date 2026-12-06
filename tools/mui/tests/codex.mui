@@ -1,0 +1,189 @@
+# mod: uicq
+# Bestiary and lore codex, journey page and rich tooltips (docs/codex.md, docs/rich_tooltips.md), run by
+# tools/mui/tests/run.sh with the quest fixture and codex/codex.txt in the patch folder. Counters change only through
+# the engine's own hooks (Actor::set_target and Actor::die for NPC 3, whose shape is 465) or the same functions
+# the hooks call.
+display 1280 800
+wait 1500
+style modern
+# Option absent: codex.txt is in the patch folder but nothing is read, counted or saved.
+codex-reload
+expect-npc-shape 3 465
+codex-target 3
+codex-note met 465
+codex-note open 705 0 0
+codex-note gold 644 50
+expect-codex-counter met 465 0
+expect-codex-counter open 705 -359 -359 0
+expect-codex-counter gold 0
+codex-write
+expect-codex-file no
+open quests
+wait 300
+expect-section 0
+expect-codex-count -1
+close
+wait 300
+# Option on.
+set-config config/gameplay/codex/enabled yes
+codex-reload
+open quests
+wait 300
+expect-section 0
+section 1
+wait 300
+expect-section 1
+# Nothing met: the list is empty and nothing is named, not even as ???.
+expect-codex-count 0
+section 0
+close
+wait 300
+# First hostile contact, through Actor::set_target: the creature is met.
+codex-target 3
+expect-codex-counter met 465 1
+open quests
+wait 300
+section 1
+wait 300
+expect-codex-count 1
+expect-codex-selected npc3
+expect-codex-detail A creature that fought you.
+expect-codex-detail-lacks hurt by what hurts anyone
+shot ${SHOTS}/after/codex-met.png
+# Death to the party, through Actor::die: one kill. The second tier needs two.
+close
+wait 300
+codex-kill 3
+expect-npc 3 dead
+expect-codex-counter kill 465 1
+open quests
+wait 300
+section 1
+expect-codex-detail-lacks hurt by what hurts anyone
+close
+wait 300
+codex-note kill 465
+expect-codex-counter kill 465 2
+expect-codex-counter kills 2
+open quests
+wait 300
+section 1
+expect-codex-detail hurt by what hurts anyone
+# The stat line waits for 3 kills, and for its option.
+expect-codex-detail-lacks Strength
+close
+wait 300
+codex-note kill 465
+set-config config/gameplay/codex/show_stats yes
+open quests
+wait 300
+section 1
+expect-codex-detail Strength
+close
+wait 300
+set-config config/gameplay/codex/show_stats none
+# A book appears when it is opened, and opening it again changes nothing.
+open quests
+wait 300
+section 1
+expect-codex-count 1
+close
+wait 300
+codex-note open 705 3 11
+codex-note open 705 3 11
+expect-codex-counter open 705 3 11 2
+open quests
+wait 300
+section 1
+expect-codex-count 2
+codex-select serpent_book
+expect-codex-detail You cannot read it yet.
+# Lore from conversation: a global flag unlocks its entry, with no new intrinsic.
+close
+wait 300
+set-flag 1996 on
+open quests
+wait 300
+section 1
+expect-codex-count 3
+codex-select ophidians
+expect-codex-detail They keep to the old ways.
+shot ${SHOTS}/after/codex-lore.png
+# Journey page: days, foes, gold, places.
+codex-note gold 644 70
+codex-note gold 645 99
+set-day 12
+section 2
+wait 300
+expect-section 2
+expect-codex-detail days=12
+expect-codex-detail kills=3
+expect-codex-detail gold=70
+shot ${SHOTS}/after/journey.png
+section 0
+expect-section 0
+close
+wait 300
+# Counters survive save and load: written to the save folder, read back.
+codex-write
+expect-codex-file yes
+codex-reload
+expect-codex-counter kill 465 3
+expect-codex-counter met 465 1
+expect-codex-counter open 705 3 11 2
+expect-codex-counter gold 70
+open quests
+wait 300
+section 1
+expect-codex-count 3
+close
+wait 300
+# Option off again: the hooks stop counting.
+set-config config/gameplay/codex/enabled none
+codex-reload
+codex-note kill 465
+expect-codex-counter kill 465 0
+open quests
+wait 300
+expect-codex-count -1
+close
+wait 300
+# Rich tooltips: off by default, so nothing shows.
+set-config config/gameplay/codex/enabled yes
+codex-reload
+tip-item 567 0 0
+expect-tip none
+# On: name, weight, damage and armour, and the codex's line when the entry is visible.
+set-config config/gameplay/tooltips/enabled yes
+codex-reload
+tip-item 571 0 0
+expect-tip chain armour|Weight 7.0|Armour 3
+tip-item 567 0 0
+expect-tip sword of defense|Weight 2.0|Damage 7|Armour 3
+# The lore line waits for the codex entry: it shows once the item has been opened.
+codex-note open 567 0 0
+tip-item 567 0 0
+expect-tip sword of defense|Weight 2.0|Damage 7|Armour 3|An old guard's blade.
+tip-item 564 0 0
+expect-tip poison dagger|Weight 0.2|Damage 1
+codex-note kill 465
+# A creature shows its name and, once met, the codex's line (no weight).
+tip-npc 4
+expect-tip mageling
+tip-npc 3
+expect-tip-has A creature that fought you.
+tip-npc 1
+expect-tip Dupre
+# A tip layer is made on the one event that shows it, and goes with the next motion or click.
+tip-show 1
+expect-tip-visible yes
+tip-hide
+expect-tip-visible no
+# Classic menu style keeps the stock hover: no tooltip.
+style classic
+tip-item 571 0 0
+expect-tip none
+style modern
+set-config config/gameplay/tooltips/enabled none
+set-config config/gameplay/codex/enabled none
+codex-reload

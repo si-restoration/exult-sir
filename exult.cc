@@ -41,6 +41,7 @@
 #include "Face_stats.h"
 #include "Gump_button.h"
 #include "Gump_manager.h"
+#include "Mui_item_tip.h"
 #include "Mui_selftest.h"
 #include "Mui_window.h"
 #include "Scroll_gump.h"
@@ -1675,6 +1676,8 @@ static void Handle_events() {
 			}
 		}
 
+		// A rich item tooltip whose wait is over (only with config/gameplay/tooltips/enabled).
+		Item_tip::poll(ticks);
 		// handle delayed showing of clicked items (wait for possible dblclick)
 		if (show_items_clicked && ticks > show_items_time) {
 			gwin->show_items(show_items_x, show_items_y, false);
@@ -2082,6 +2085,7 @@ static void Handle_event(SDL_Event& event) {
 		break;
 	}
 	case SDL_EVENT_MOUSE_BUTTON_DOWN: {
+		Item_tip::hide();
 		SDL_SetWindowMouseGrab(gwin->get_win()->get_screen_window(), true);
 		SDL_ConvertEventToRenderCoordinates(renderer, &event);
 		if (dont_move_mode) {
@@ -2333,6 +2337,7 @@ static void Handle_event(SDL_Event& event) {
 		gwin->get_win()->screen_to_game(event.motion.x, event.motion.y, gwin->get_fastmouse(), mx, my);
 
 		Mouse::mouse()->move(mx, my);
+		Item_tip::on_motion(mx, my, int(event.motion.x), int(event.motion.y));    // Nothing unless tooltips are on.
 		// The custom shortcut bar's grip drag.
 		if (g_shortcutBar && g_shortcutBar->handle_motion(&event)) {
 			Mouse::mouse_update = true;

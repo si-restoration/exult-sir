@@ -238,6 +238,7 @@ void Game_window::restore_gamedat(const char* fname    // Name of savegame file.
 	U7remove(GAMEDAT_SHORTCUTBAR);
 	U7remove(GAMEDAT_PAPERDOLL);
 	U7remove(GAMEDAT_WORLDMAP);
+	U7remove(GAMEDAT_CODEX);
 
 	cout.flush();
 
@@ -363,6 +364,10 @@ void Game_window::save_gamedat(
 	if (U7exists(GAMEDAT_WORLDMAP)) {
 		count++;
 	}
+	// The codex counters' file has no placeholder either: a save made with the codex off is unchanged.
+	if (U7exists(GAMEDAT_CODEX)) {
+		count++;
+	}
 	for (auto* map : maps) {
 		if (map) {
 			count++;
@@ -410,6 +415,10 @@ void Game_window::save_gamedat(
 	// The world map's explored areas and pins (written only when it is on).
 	if (U7exists(GAMEDAT_WORLDMAP)) {
 		Savefile(flex, GAMEDAT_WORLDMAP);
+	}
+	// The codex counters (written only when the codex is on and something was counted).
+	if (U7exists(GAMEDAT_CODEX)) {
+		Savefile(flex, GAMEDAT_CODEX);
 	}
 	// Now the Ireg's.
 	for (auto* map : maps) {
@@ -1087,6 +1096,7 @@ bool Game_window::restore_gamedat_zip(const char* fname    // Name of savegame f
 	U7remove(GAMEDAT_SHORTCUTBAR);
 	U7remove(GAMEDAT_PAPERDOLL);
 	U7remove(GAMEDAT_WORLDMAP);
+	U7remove(GAMEDAT_CODEX);
 
 	cout.flush();
 
@@ -1347,6 +1357,9 @@ bool Game_window::save_gamedat_zip(
 		if (U7exists(GAMEDAT_WORLDMAP)) {
 			Save_level1(zipfile, GAMEDAT_WORLDMAP);
 		}
+		if (U7exists(GAMEDAT_CODEX)) {
+			Save_level1(zipfile, GAMEDAT_CODEX);
+		}
 
 		// Now the Ireg's.
 		for (auto* map : maps) {
@@ -1385,6 +1398,9 @@ bool Game_window::save_gamedat_zip(
 		}
 		if (U7exists(GAMEDAT_WORLDMAP)) {
 			Save_level2(zipfile, GAMEDAT_WORLDMAP);
+		}
+		if (U7exists(GAMEDAT_CODEX)) {
+			Save_level2(zipfile, GAMEDAT_CODEX);
 		}
 
 		// Now the Ireg's.

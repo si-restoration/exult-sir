@@ -38,6 +38,7 @@
 #include "animate.h"
 #include "barge.h"
 #include "chunks.h"
+#include "codexlog.h"
 #include "conversation.h"
 #include "databuf.h"
 #include "effects.h"
@@ -1264,6 +1265,7 @@ Usecode_value Usecode_internal::remove_party_items(
 			quantity = obj->remove_quantity(quantity, shapenum, quality, framenum);
 		}
 	}
+	Codex_log::on_items_removed(shapenum, orig_cnt - quantity);    // Gold spent (only when the codex is on).
 	return Usecode_value(quantity != orig_cnt);
 }
 
