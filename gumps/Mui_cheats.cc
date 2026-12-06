@@ -825,6 +825,7 @@ std::string Mui_cheat_window::npc_list_name(const Actor* a) {
 	}
 	return name;
 }
+
 void Mui_cheat_window::show_npc() {
 	Actor* a = npc_selected >= 0 ? gwin->get_npc(npc_selected) : nullptr;
 	if (npc_list) {
