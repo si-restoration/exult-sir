@@ -51,7 +51,8 @@ Planned (free) blocks. All are above every observed id. Take the whole block whe
 | live-windows | 0x11C0-0x11CF | 16 ids: the themed Options row "Pause while windows are open" (0x11C0) and its help (0x11C1). |
 | world-map | 0x11D0-0x11EF | 32 ids (section 18). |
 | void-fill | 0x11F0-0x11FF | 16 ids (section 20). |
-| (unassigned) | 0x1200 and above | Next block goes here. |
+| cheat-npc-names | 0x1200-0x120F | 16 ids: 0x1200 "unused", the tag after a free NPC slot in the cheat window's NPC lists (`fix/cheat-npc-names`). |
+| (unassigned) | 0x1210 and above | Next block goes here. |
 
 Free blocks below 0xEB0 inside the used area (0xDA7-0xDBF, 0xE9B-0xE9F, 0xEA8-0xEAF) belong to the feature named in the tables above. 0xE98 and 0xE99 are read by `ActionQuestJournal`; they stay with quest-journal.
 
@@ -220,6 +221,7 @@ sound-categories | feature/sound-categories | 0x10E0-0x10FF | sound-map
 runtime-ttf | feature/runtime-ttf | 0x10C0-0x10DF | modern-ui
 weather-cheat | feature/weather-cheat | 0x1100-0x111F | shaded-light
 weather-drops | feature/weather-drops | 0x1120-0x113F | weather-cheat
+cheat-npc-names | fix/cheat-npc-names | 0x1200-0x120F | modern-ui
 valuables-purse | feature/valuables-purse | 0x1160-0x116F | party-inventory
 live-windows | feature/live-windows | 0x11C0-0x11CF | modern-ui,party-inventory,quest-journal
 world-map | feature/world-map | 0x11D0-0x11EF | modern-ui,quest-journal
