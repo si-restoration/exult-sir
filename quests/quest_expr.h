@@ -29,6 +29,24 @@ public:
 	virtual int npcflag(int npc, int f)              = 0;    // Obj_flags f of NPC number npc.
 	virtual int have(int shape, int frame, int qual) = 0;    // Count held by the party (-359 = any).
 	virtual int static_int(int n)                    = 0;    // Global usecode static slot n.
+
+	// Codex counters (codex files only, see Quest_expr::parse). Worlds with no codex answer 0.
+	virtual int killed(int shape) {    // Creatures of this shape the party has killed.
+		(void)shape;
+		return 0;
+	}
+
+	virtual int met(int shape) {    // 1 if a creature of this shape has fought the party.
+		(void)shape;
+		return 0;
+	}
+
+	virtual int opened(int shape, int frame, int qual) {    // Times a book or scroll (-359 = any) was opened.
+		(void)shape;
+		(void)frame;
+		(void)qual;
+		return 0;
+	}
 };
 struct Quest_expr_node;
 
@@ -40,6 +58,7 @@ struct Quest_expr_node;
  *    compare: primary { ("==" | "!=" | "<" | "<=" | ">" | ">=") primary }
  *    primary: integer | "-" integer | "(" or ")" | call
  *    call:    flag(e) | npcflag(e, e) | have(e [, e [, e]]) | static(e)
+ *             and, only when parsed with codex_calls: killed(e) | met(e) | opened(e [, e [, e]])
  *  "and" and "or" short-circuit. Words are case-insensitive.
  */
 class Quest_expr {
@@ -48,7 +67,9 @@ public:
 	Quest_expr(const Quest_expr&)            = delete;
 	Quest_expr& operator=(const Quest_expr&) = delete;
 	// Returns null and sets 'error' (no position) on a malformed expression.
-	static std::shared_ptr<const Quest_expr> parse(std::string_view text, std::string& error);
+	// 'codex_calls' also allows killed(), met() and opened(), which only a codex file may use (a quests.txt
+	// that used them would be dropped by an older engine).
+	static std::shared_ptr<const Quest_expr> parse(std::string_view text, std::string& error, bool codex_calls = false);
 	int                                      eval(Quest_world& world) const;
 
 	bool truth(Quest_world& world) const {
