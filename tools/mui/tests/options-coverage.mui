@@ -2,4 +2,4 @@
 # 147 rows without a mod that provides sound effects (148 with mod_sounds); weather-drops added 5, shortcut-bar 18, shortcut-bar-v2 3, paperdolls 2, journal-hints 1, world-map 2, readable-books 4, void-fill 1.
 display 1280 800
 wait 1500
-expect-options-coverage 147
+expect-options-coverage 150

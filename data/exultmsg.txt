@@ -2106,3 +2106,39 @@
 0x111C:Off: a weather replaces the one running. On: the weather you start is added to the one running, so fog can go on top of snow, rain or a storm. Until you close the game.
 0x11F0:Fill empty mountains
 0x11F1:Paint snow and rock over the black, unfinished mountain areas of the Serpent Isle overworld. It needs the mod's void_fill data files; without them nothing changes. Off: the original black.
+0x12C0:Codex
+0x12C1:Monsters
+0x12C2:Books and scrolls
+0x12C3:Lore
+0x12C4:Journey
+0x12C5:Nothing is recorded yet. Meet creatures and open books to fill the codex.
+0x12C6:Met
+0x12C7:Killed %1
+0x12C8:Opened
+0x12C9:Strength %1, dexterity %2, intelligence %3, combat %4, armour %5
+0x12CA:Hurt by: %1
+0x12CB:Resists: %1
+0x12CC:weapons
+0x12CD:fire
+0x12CE:magic
+0x12CF:poison and lightning
+0x12D0:ethereal
+0x12D1:sound
+0x12D2:Days travelled
+0x12D3:Foes slain by the party
+0x12D4:Gold spent
+0x12D5:Places found
+0x12D7:not tracked
+0x12D8:Codex
+0x12D9:Adds a Codex and a Journey section to the Quest Journal. The codex fills in as you meet creatures and open books, from the mod's codex.txt. Off, or no codex.txt: nothing is counted and the journal is the original.
+0x12DA:Codex monster stats
+0x12DB:Show a creature's numbers and what hurts it in its codex entry, once the entry's data allows it (usually after a few kills).
+0x12DC:Item tooltips
+0x12DD:Rest the pointer on an item or creature to see its name, weight, damage or armour, and a line from the codex. Off: the original name on click.
+0x12DF:Quests
+0x12E0:Switch between your quests, the codex of what you have met and read, and the record of your journey.
+0x12E1:Weight %1
+0x12E2:Damage %1
+0x12E3:Armour %1
+0x12E4:%1 of %2 entries shown
+0x12E5:Choose an entry to read it. Only what you have met or opened is listed.

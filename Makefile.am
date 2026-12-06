@@ -114,6 +114,8 @@ EXULTSOURCES =	\
 	headers/pent_include.h	\
 	playscene.cc	\
 	playscene.h	\
+	codexlog.cc	\
+	codexlog.h	\
 	questlog.cc	\
 	questlog.h	\
 	readnpcs.cc	\

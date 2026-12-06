@@ -593,6 +593,12 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClCompile Include="..\..\paths.cc" />
     <ClCompile Include="..\..\perf.cc" />
     <ClCompile Include="..\..\playscene.cc" />
+    <ClCompile Include="..\..\codexlog.cc" />
+    <ClCompile Include="..\..\quests\codex_defs.cc" />
+    <ClCompile Include="..\..\quests\codex_state.cc" />
+    <ClCompile Include="..\..\quests\item_tip.cc" />
+    <ClCompile Include="..\..\gumps\Mui_codex_section.cc" />
+    <ClCompile Include="..\..\gumps\Mui_item_tip.cc" />
     <ClCompile Include="..\..\questlog.cc" />
     <ClCompile Include="..\..\voidfill.cc" />
     <ClCompile Include="..\..\voidfill_core.cc" />
@@ -909,6 +915,12 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClInclude Include="..\..\paths.h" />
     <ClInclude Include="..\..\perf.h" />
     <ClInclude Include="..\..\playscene.h" />
+    <ClInclude Include="..\..\codexlog.h" />
+    <ClInclude Include="..\..\quests\codex_defs.h" />
+    <ClInclude Include="..\..\quests\codex_state.h" />
+    <ClInclude Include="..\..\quests\item_tip.h" />
+    <ClInclude Include="..\..\gumps\Mui_codex_section.h" />
+    <ClInclude Include="..\..\gumps\Mui_item_tip.h" />
     <ClInclude Include="..\..\questlog.h" />
     <ClInclude Include="..\..\voidfill.h" />
     <ClInclude Include="..\..\voidfill_core.h" />
