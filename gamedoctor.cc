@@ -1586,6 +1586,13 @@ bool Game_doctor::apply_load_save() {
 		cli_status = 2;
 		return false;
 	}
+	// A loaded save is not a new game. With an empty gamedat, --nomenu made
+	// Game::show_menu() name the Avatar "Newbie", and init_actors() then took
+	// the save for a fresh start: the name, and every NPC put on its 6 am
+	// schedule (an innkeeper asleep at 2 am walked back to his bar).
+	Game::clear_avname();
+	Game::clear_avsex();
+	Game::clear_avskin();
 	std::cout << "DOCTOR: loaded save " << file << std::endl;
 	return true;
 }
