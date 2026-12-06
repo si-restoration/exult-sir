@@ -127,6 +127,8 @@ config/video/shaded_light/colour|bool|yes||now|Shaded light: draw the light in f
 config/video/shaded_light/colour_warmth|int|50|0..100|now|Shaded light: how amber lamp colour is in per cent. 0 keeps the game's own palette colours.
 config/video/shaded_light/colour_pool|int|55|5..95|now|Shaded light: where the candle colours sit between the ambient and the full light, in per cent.
 config/video/shaded_light/weather/cloud_shadows|int|40|0..100|now|Shaded light: share of the sky light a full cloud takes, in per cent.
+config/video/shaded_light/weather/cloud_map|enum|off|off,coarse|now|Shaded light: how cloud shadows are worked out. Coarse reads a cached cover map, which is faster; off works out every pixel.
+config/video/shaded_light/weather/cloud_cell|int|4|1..32|now|Shaded light: grid spacing in world pixels of the coarse cloud cover map (cloud_map coarse).
 config/video/shaded_light/weather/overcast_soften|int|50|0..100|now|Shaded light: how much an overcast sky weakens and softens shadows, in per cent.
 config/video/shaded_light/weather/fog|int|100|0..1000|now|Shaded light: fog density in per cent.
 config/video/shaded_light/weather/fog_scatter|int|100|0..1000|now|Shaded light: how much fog scatters light, in per cent.

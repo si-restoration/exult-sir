@@ -334,6 +334,30 @@ void Shaded_cpu::build_day_open(const Shaded_grid_volume& vol, float reach_tiles
 }
 
 /*
+ *  The cloud cover on a grid: the per-pixel cover at each grid point.
+ */
+void Shaded_cpu::build_cloud_map(const Shaded_weather_set& set, int x0, int y0, int w, int h, int cell, Shaded_cloud_map& out) {
+	out.x0       = x0;
+	out.y0       = y0;
+	out.w        = std::max(w, 1);
+	out.h        = std::max(h, 1);
+	out.cell     = std::max(cell, 1);
+	const int gw = out.grid_w();
+	const int gh = out.grid_h();
+	out.cover.assign(static_cast<size_t>(gw) * static_cast<size_t>(gh), 0.0f);
+	if (set.clouds.empty()) {
+		return;
+	}
+	for (int j = 0; j < gh; j++) {
+		const float py = static_cast<float>(y0 + j * out.cell) / static_cast<float>(c_tilesize);
+		for (int i = 0; i < gw; i++) {
+			const float px = static_cast<float>(x0 + i * out.cell) / static_cast<float>(c_tilesize);
+			out.cover[static_cast<size_t>(j) * static_cast<size_t>(gw) + static_cast<size_t>(i)]
+					= Shaded_cloud_cover_pixels(set, Shaded_point{px, py, 0.0f});
+		}
+	}
+}
+/*
  *  A cloud frame's soft mask.  The padding is twice the blur radius, the
  *  reach of two box passes, so the soft edge is never cut off.
  */
@@ -624,6 +648,65 @@ int Shaded_weather_selftest(const uint8_t* day768, const uint8_t* fog768, const 
 	const float twice = Shaded_cloud_cover(set, Shaded_point{100.0625f, 200.0625f, 0.0f});
 	report(under == 1.0f && away == 0.0f && twice == 1.0f, "cloud-cover",
 		   "under=" + Fmt(under) + " away=" + Fmt(away) + " two clouds=" + Fmt(twice));
+	// The coarse cover map against the per-pixel cover, at 1000 random
+	// points over and round the cloud (a pixel position (800, 1600) is world
+	// tile (100, 200)), and a world away.
+	{
+		set.clouds.pop_back();    // One cloud: the edges are the soft part.
+		uint32_t rng  = 12345u;
+		auto     next = [&rng]() {
+            rng ^= rng << 13;
+            rng ^= rng >> 17;
+            rng ^= rng << 5;
+            return static_cast<float>(rng & 0xffffu) / 65536.0f;
+		};
+		Shaded_cloud_map exact, coarse;
+		Shaded_cpu::build_cloud_map(set, 760, 1560, 100, 100, 1, exact);
+		Shaded_cpu::build_cloud_map(set, 760, 1560, 100, 100, 4, coarse);
+		bool   same1 = true, wrapped = true;
+		double max_err = 0.0, sum_err = 0.0;
+		for (int i = 0; i < 1000; i++) {
+			// Sixteenths: exact a world away too.
+			const float wx   = 760.0f + std::floor(next() * 1600.0f) / 16.0f;
+			const float wy   = 1560.0f + std::floor(next() * 1600.0f) / 16.0f;
+			const float want = Shaded_cloud_cover(set, Shaded_point{wx / 8.0f, wy / 8.0f, 0.0f});
+			same1            = same1 && exact.sample(wx, wy) == want;
+			wrapped          = wrapped && exact.sample(wx + static_cast<float>(shaded_world_pixels), wy) == want
+					  && exact.sample(wx, wy - static_cast<float>(shaded_world_pixels)) == want;
+			const double err = std::abs(static_cast<double>(coarse.sample(wx, wy)) - static_cast<double>(want));
+			max_err          = std::max(max_err, err);
+			sum_err += err;
+		}
+		report(same1, "cloud-map-cell1", "cell 1 equals the per-pixel cover at 1000 points");
+		report(wrapped, "cloud-map-wrap", "a position a world away gives the same cover");
+		report(max_err <= 0.2, "cloud-map-error",
+			   "cell 4: max error " + Fmt(static_cast<float>(max_err)) + " mean " + Fmt(static_cast<float>(sum_err / 1000.0)));
+		report(coarse.sample(0.0f, 0.0f) < 0.0f, "cloud-map-outside", "outside the rectangle is -1");
+		// A cloud over the world's edge: pixel x = world - 4, so it also covers the first pixels of the next lap.
+		Shaded_weather_set edge;
+		edge.masks     = set.masks;
+		edge.mask_data = set.mask_data;
+		edge.clouds.push_back(Shaded_cloud{static_cast<float>(shaded_world_pixels - 4), 1600.0f, 0, 0});
+		Shaded_cloud_map em;
+		Shaded_cpu::build_cloud_map(edge, shaded_world_pixels - 40, 1560, 80, 100, 1, em);
+		bool edge_ok = true;
+		for (int i = 0; i < 1000; i++) {
+			const float wx   = static_cast<float>(shaded_world_pixels - 40) + std::floor(next() * 79.0f * 16.0f) / 16.0f;
+			const float wy   = 1560.0f + std::floor(next() * 99.0f * 16.0f) / 16.0f;
+			const float want = Shaded_cloud_cover(edge, Shaded_point{wx / 8.0f, wy / 8.0f, 0.0f});
+			edge_ok = edge_ok && em.sample(wx, wy) == want && em.sample(wx - static_cast<float>(shaded_world_pixels), wy) == want;
+		}
+		report(edge_ok, "cloud-map-world-edge", "a map over the world's edge matches the per-pixel cover, either lap");
+		Shaded_weather_set empty;
+		Shaded_cloud_map   zero;
+		Shaded_cpu::build_cloud_map(empty, 0, 0, 64, 64, 4, zero);
+		bool all_zero = !zero.cover.empty() && zero.sample(10.0f, 10.0f) == 0.0f;
+		for (const float v : zero.cover) {
+			all_zero = all_zero && v == 0.0f;
+		}
+		report(all_zero, "cloud-map-no-clouds", "no clouds: cover 0 everywhere");
+		set.clouds.push_back(Shaded_cloud{800.0f, 1600.0f, 0, 0});
+	}
 	// The fog factor round an Avatar at (100.5, 200.5) on the ground.
 	Shaded_light_params fp;
 	fp.fog_mix       = 0.5f;

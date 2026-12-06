@@ -2969,6 +2969,9 @@ Shaded_light::Shaded_light()
 	if (const char* step = std::getenv("EXULT_SHADED_CLOUD_STEP"); step && *step) {
 		cloud_step_ms = std::clamp(std::atoi(step), 0, 5000);
 	}
+	if (const char* cell = std::getenv("EXULT_SHADED_CLOUD_CELL"); cell && *cell) {
+		cloud_cell = std::clamp(std::atoi(cell), 0, 32);
+	}
 	params.cloud_shadows = std::min(params.cloud_shadows, 1.0f);
 	env_percent("EXULT_SHADED_OVERCAST_SOFTEN", params.overcast_soften);
 	params.overcast_soften = std::min(params.overcast_soften, 1.0f);
@@ -3162,6 +3165,14 @@ void Shaded_light::read_sliders() {
 	int value;
 	config->value(base + "weather/cloud_softness", value, 6);
 	params.cloud_softness = static_cast<float>(std::clamp(value, 0, 32));
+	// The coarse cloud cover map: off (the per-pixel cover) or coarse, with
+	// the grid spacing in world pixels (read at start-up).
+	std::string cloud_map_mode;
+	config->value(base + "weather/cloud_map", cloud_map_mode, "off");
+	config->value(base + "weather/cloud_cell", value, 4);
+	if (const char* env = std::getenv("EXULT_SHADED_CLOUD_CELL"); !env || !*env) {
+		cloud_cell = cloud_map_mode == "coarse" ? std::clamp(value, 1, 32) : 0;
+	}
 	config->value(base + "weather/fog_height", value, 4);
 	params.fog_height = static_cast<float>(std::clamp(value, 1, 16));
 	config->value(base + "weather/fog_distance", value, 6);
@@ -3192,8 +3203,9 @@ void Shaded_light::reload_sliders() {
 	const int   old_cover  = params.roof_cover;
 	const bool  old_colour = colour_option;
 	const float old_warm   = colour_warmth;
+	const int   old_cell   = cloud_cell;
 	read_sliders();
-	if (old_cover != params.roof_cover || old_colour != colour_option || old_warm != colour_warmth) {
+	if (old_cover != params.roof_cover || old_colour != colour_option || old_warm != colour_warmth || old_cell != cloud_cell) {
 		need_full = true;    // These are not in slider_values(): paint everything again.
 	}
 	if (!lighting_on) {
@@ -4770,6 +4782,50 @@ void Shaded_light::end_paint(Image_window8& win, bool full) {
 }
 
 /*
+ *  The coarse cloud cover map for this paint's view (main thread, before
+ *  the workers read it).  Rebuilt only when the clouds, the blur or the cell
+ *  change or the view leaves the mapped rectangle; not at all with no cloud
+ *  shown or the map off.  Positions outside it use the per-pixel cover.
+ */
+void Shaded_light::prepare_cloud_map() {
+	Shaded_weather_set& set = *weather_set;
+	set.cloud_map           = nullptr;
+	if (cloud_map_suspend || cloud_cell <= 0 || set.clouds.empty() || !cloud_shadows_shown() || params.pixels_per_tile <= 0.0f) {
+		return;
+	}
+	if (!cloud_map) {
+		cloud_map = std::make_unique<Shaded_cloud_map>();
+	}
+	// The game area in world pixels (unwrapped, as light_rows has it).
+	Game_window*    gwin = Game_window::get_instance();
+	constexpr float tile = static_cast<float>(c_tilesize);
+	const float wx0 = (static_cast<float>(params.scroll_tx) + static_cast<float>(params.scroll_px) / params.pixels_per_tile) * tile;
+	const float wy0 = (static_cast<float>(params.scroll_ty) + static_cast<float>(params.scroll_py) / params.pixels_per_tile) * tile;
+	const int   vx0 = static_cast<int>(std::floor(wx0));
+	const int   vy0 = static_cast<int>(std::floor(wy0));
+	const int   vw  = static_cast<int>(std::ceil(static_cast<float>(gwin->get_width()) * tile / params.pixels_per_tile)) + 1;
+	const int   vh  = static_cast<int>(std::ceil(static_cast<float>(gwin->get_height()) * tile / params.pixels_per_tile)) + 1;
+	// Lifted pixels are looked up shifted up to the margin; a rebuild adds twice
+	// the inner margin, so scrolling by a screen edge's margin does not rebuild.
+	constexpr int     inner = 64;
+	const int         blur  = static_cast<int>(std::lround(params.cloud_softness));
+	Shaded_cloud_map& map   = *cloud_map;
+	const bool fits = cloud_map_valid && cloud_map_hash == cloud_hash && cloud_map_blur == blur && cloud_map_cell == cloud_cell
+					  && vx0 >= map.x0 + inner && vy0 >= map.y0 + inner && vx0 + vw <= map.x0 + map.w - inner
+					  && vy0 + vh <= map.y0 + map.h - inner;
+	if (!fits) {
+		const Clock::time_point start = Clock::now();
+		Shaded_cpu::build_cloud_map(set, vx0 - 2 * inner, vy0 - 2 * inner, vw + 4 * inner, vh + 4 * inner, cloud_cell, map);
+		cloud_map_valid = true;
+		cloud_map_hash  = cloud_hash;
+		cloud_map_blur  = blur;
+		cloud_map_cell  = cloud_cell;
+		cloud_map_us += std::chrono::duration<double, std::micro>(Clock::now() - start).count();
+		cloud_map_builds++;
+	}
+	set.cloud_map = &map;
+}
+/*
  *  Light the rows of r into levels, in bands on the workers if threaded
  *  and r is big enough, then relight frame's pixels if it is not null.
  *  Returns the number of bands.
@@ -4780,6 +4836,9 @@ int Shaded_light::light_pass(
 		uint8_t* shadow_out, const Shaded_weather_set* weather, const Shaded_weather_out* wout, const uint8_t* fresh) {
 	if (r.w <= 0 || r.h <= 0) {
 		return 0;
+	}
+	if (weather && weather == weather_set.get()) {
+		prepare_cloud_map();
 	}
 	const bool fog_on = params.fog && fog_table.size() == shaded_fog_table_size;
 	const int  cols   = (record_blocks_w + shaded_record_block - 1) / shaded_record_block;
@@ -5914,6 +5973,94 @@ void Shaded_light::verify_paint() {
 		const int idx = buffers.index(all.x, y);
 		for (int i = idx; i < idx + all.w; i++) {
 			bad += levels[i] != buffers.light_levels[i] ? 1 : 0;
+		}
+	}
+	if (weather_set_on && weather_set->cloud_map) {
+		// The same paint lit with the per-pixel cover: levels that differ, and
+		// the map's cover error over the view.
+		const Shaded_cloud_map& map = *weather_set->cloud_map;
+		std::vector<uint8_t>    plain(buffers.light_levels);
+		cloud_map_suspend = true;
+		light_pass(all, plain.data(), false, nullptr, shadowed ? &fresh : nullptr, nullptr, weather);
+		cloud_map_suspend      = false;
+		weather_set->cloud_map = &map;
+		cloud_cmp_paints++;
+		for (int y = all.y; y < all.y + all.h; y++) {
+			const int idx = buffers.index(all.x, y);
+			for (int i = idx; i < idx + all.w; i++) {
+				const long long d = std::abs(static_cast<long long>(plain[i]) - static_cast<long long>(levels[i]));
+				cloud_cmp_px += d != 0 ? 1 : 0;
+				cloud_cmp_max_level = std::max(cloud_cmp_max_level, d);
+			}
+		}
+		// EXULT_SHADED_CLOUD_COMPARE_DUMP=dir: grey images of the levels (per-pixel, map,
+		// difference x 64) of the 20th checked paint and every 100th after it.
+		static const char* dump_dir_env = std::getenv("EXULT_SHADED_CLOUD_COMPARE_DUMP");
+		if (dump_dir_env && *dump_dir_env && (cloud_cmp_paints == 20 || cloud_cmp_paints % 100 == 0)) {
+#ifdef HAVE_PNG_H
+			const int                  top = std::max(params.level_count - 1, 1);
+			std::vector<unsigned char> a(static_cast<size_t>(all.w) * all.h * 3), b(a), c(a);
+			for (int y = 0; y < all.h; y++) {
+				const int idx = buffers.index(all.x, all.y + y);
+				for (int x = 0; x < all.w; x++) {
+					const auto o  = (static_cast<size_t>(y) * all.w + x) * 3;
+					const int  pl = plain[idx + x], lv = levels[idx + x];
+					const auto ga = static_cast<unsigned char>(pl * 255 / top);
+					const auto gb = static_cast<unsigned char>(lv * 255 / top);
+					const auto gc = static_cast<unsigned char>(std::min(std::abs(pl - lv) * 64, 255));
+					for (int k = 0; k < 3; k++) {
+						a[o + k] = ga;
+						b[o + k] = gb;
+						c[o + k] = gc;
+					}
+				}
+			}
+			const std::string base = std::string(dump_dir_env) + "/cmp-" + std::to_string(cloud_cmp_paints);
+			Shaded_write_png(base + "-perpixel.png", all.w, all.h, false, a);
+			Shaded_write_png(base + "-map.png", all.w, all.h, false, b);
+			Shaded_write_png(base + "-diff.png", all.w, all.h, false, c);
+			// The cover itself over the map's rectangle: per pixel, map, and their difference x 4.
+			Shaded_weather_set cover_set;
+			cover_set.clouds    = weather_set->clouds;
+			cover_set.masks     = weather_set->masks;
+			cover_set.mask_data = weather_set->mask_data;
+			std::vector<unsigned char> ca(static_cast<size_t>(map.w) * map.h * 3), cb(ca), cc(ca);
+			for (int y = 0; y < map.h; y++) {
+				for (int x = 0; x < map.w; x++) {
+					const auto  wx = static_cast<float>(map.x0 + x);
+					const auto  wy = static_cast<float>(map.y0 + y);
+					const float pa = Shaded_cloud_cover(cover_set, Shaded_point{wx / 8.0f, wy / 8.0f, 0.0f});
+					const float pb = map.sample(wx, wy);
+					const auto  o  = (static_cast<size_t>(y) * map.w + x) * 3;
+					const auto  g1 = static_cast<unsigned char>(std::clamp(pa, 0.0f, 1.0f) * 255.0f);
+					const auto  g2 = static_cast<unsigned char>(std::clamp(pb, 0.0f, 1.0f) * 255.0f);
+					const auto  g3 = static_cast<unsigned char>(std::clamp(std::abs(pa - pb) * 4.0f, 0.0f, 1.0f) * 255.0f);
+					for (int k = 0; k < 3; k++) {
+						ca[o + k] = g1;
+						cb[o + k] = g2;
+						cc[o + k] = g3;
+					}
+				}
+			}
+			Shaded_write_png(base + "-cover-perpixel.png", map.w, map.h, false, ca);
+			Shaded_write_png(base + "-cover-map.png", map.w, map.h, false, cb);
+			Shaded_write_png(base + "-cover-diff.png", map.w, map.h, false, cc);
+#endif
+		}
+		Shaded_weather_set no_map;
+		no_map.clouds    = weather_set->clouds;
+		no_map.masks     = weather_set->masks;
+		no_map.mask_data = weather_set->mask_data;
+		for (int y = 0; y < map.h; y += 3) {
+			for (int x = 0; x < map.w; x += 3) {
+				const auto   wx     = static_cast<float>(map.x0 + x);
+				const auto   wy     = static_cast<float>(map.y0 + y);
+				const float  want   = Shaded_cloud_cover(no_map, Shaded_point{wx / 8.0f, wy / 8.0f, 0.0f});
+				const double err    = std::abs(static_cast<double>(map.sample(wx, wy)) - static_cast<double>(want));
+				cloud_cmp_cover_max = std::max(cloud_cmp_cover_max, err);
+				cloud_cmp_cover_sum += err;
+				cloud_cmp_cover_n++;
+			}
 		}
 	}
 	verify_paints++;
@@ -7214,7 +7361,12 @@ void Shaded_light::report_timing() const {
 			  << " shadow_field_us=" << shadow_field_us / static_cast<double>(std::max(shadow_passes, 1LL))
 			  << " shadow_screen_us=" << shadow_screen_us / static_cast<double>(std::max(shadow_passes, 1LL))
 			  << " shadow_passes=" << shadow_passes << " shadow_cache_hits=" << shadow_cache_hits
-			  << " weather_prep_us=" << weather_prep_us << " flash_us=" << flash_us << std::endl;
+			  << " weather_prep_us=" << weather_prep_us << " flash_us=" << flash_us << " cloud_cell=" << cloud_cell
+			  << " cloud_map_builds=" << cloud_map_builds << " cloud_map_us=" << cloud_map_us
+			  << " cloud_cmp_paints=" << cloud_cmp_paints << " cloud_cmp_px=" << cloud_cmp_px
+			  << " cloud_cmp_max_level=" << cloud_cmp_max_level << " cloud_cmp_cover_max=" << cloud_cmp_cover_max
+			  << " cloud_cmp_cover_mean=" << cloud_cmp_cover_sum / static_cast<double>(std::max(cloud_cmp_cover_n, 1LL))
+			  << std::endl;
 	const double ns    = static_cast<double>(std::max(shadow_passes, 1LL));
 	const double nf    = static_cast<double>(std::max(full_shadow_passes, 1LL));
 	auto         parts = [](const char* tag, const Shadow_timers& t, double n) {
