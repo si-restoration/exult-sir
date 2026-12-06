@@ -4825,6 +4825,7 @@ void Shaded_light::prepare_cloud_map() {
 	}
 	set.cloud_map = &map;
 }
+
 /*
  *  Light the rows of r into levels, in bands on the workers if threaded
  *  and r is big enough, then relight frame's pixels if it is not null.
