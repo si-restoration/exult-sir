@@ -1,10 +1,11 @@
-# Bestiary and lore codex, journey record
+# Bestiary, Library and journey record
+The player-facing names are Bestiary (monsters and animals) and Library (books, scrolls and lore). The feature was called the Codex until 7 Dec, and the word was dropped because the Codex has its own meaning in Ultima lore. The file names, config keys (`config/gameplay/codex/*`), the save file `codex.txt` and the C++ names keep "codex" so settings and saves still work.
 
 Opt-in (Enhanced and Modern). With `config/gameplay/codex/enabled` off, or no `codex.txt` in the patch folder, nothing is read, counted, polled or saved, and the Quest Journal is the original. Classic never opens the themed journal.
 
 ## What the player sees
-The Quest Journal (key J) gets a switch at the top: Quests, Codex, Journey.
-- **Codex**: Monsters, Books and scrolls, Lore. An entry exists only after the event (a creature fought the party or died to it, a book opened, a global flag set). No "???" slots. Entry text grows by tier: `met`, `killed N`, `opened`, or any condition.
+The Quest Journal (key J) gets a switch at the top: Quests, Bestiary, Library, Journey.
+- **Bestiary**: the Monsters group. **Library**: the Books and scrolls group and the Lore group (written lore, such as a history or a legend, goes with the books). An entry exists only after the event (a creature fought the party or died to it, a book opened, a global flag set). No "???" slots. Entry text grows by tier: `met`, `killed N`, `opened`, or any condition.
 - **Journey**: days travelled (game day), foes slain by the party, gold spent, places found (the world map's visited places; "not tracked" while the map is off).
 
 ## Data: `<PATCH>/codex.txt`
@@ -27,7 +28,7 @@ Shorthand: `met`, `killed N`, `opened`, `known`. An entry shows once any tier is
 A stub is in `quests/mui/codex.txt`. The entry text is mod content.
 
 ## Save file
-`<GAMEDAT>/codex.txt`, written only while the codex is on and a counter is non-zero (`codex 1`, `met`, `kill`, `open`, `gold` lines). Stock Exult ignores it.
+`<GAMEDAT>/codex.txt`, written only while the option is on and a counter is non-zero (`codex 1`, `met`, `kill`, `open`, `gold` lines). Stock Exult ignores it.
 
 ## Hooks (each is one flag test while off)
 `Actor::set_target` (first contact with the party), `Actor::die` (killed by the party or Avatar), `book_mode` / `book_mode_ex`, `remove_party_items` (gold). Nothing runs per frame.
@@ -42,19 +43,19 @@ A stub is in `quests/mui/codex.txt`. The entry text is mod content.
 Autonotes (`add_gflag_text`) are flag-keyed free text and need a flag per entry (about 60 are free), so counters live in `codex.txt`. The quest expression parser and the journal tree widget are reused. `Monster_info` supplies the stat line. Item names on click (`Game_window::show_items`) stay as they are.
 
 ## Not in this batch
-The ending screen's journey summary and a read intrinsic. Re-reading a book from the codex.
+The ending screen's journey summary and a read intrinsic. Re-reading a book from the Library.
 
 ## Design notes
-Why counters and not flags: the journal needs a per-creature kill count and a per-book opened state for several hundred entries. Autonote flags would need one flag per entry and the free range is about 60, so the engine keeps counters in a small save file and the text file only says what to show. Why tiers: an entry grows as the player learns (met, then killed N, then a stat line), so the text file holds conditions and the engine holds no creature, book or quest number. Why "no ??? slots": the codex shows what the party has done, and an empty list is correct before any event (checked by `codex.mui`: nothing met, nothing named).
+Why counters and not flags: the journal needs a per-creature kill count and a per-book opened state for several hundred entries. Autonote flags would need one flag per entry and the free range is about 60, so the engine keeps counters in a small save file and the text file only says what to show. Why tiers: an entry grows as the player learns (met, then killed N, then a stat line), so the text file holds conditions and the engine holds no creature, book or quest number. Why "no ??? slots": the Bestiary and Library show what the party has done, and an empty list is correct before any event (checked by `codex.mui`: nothing met, nothing named).
 How it fits together:
 - `quests/codex_defs.cc` parses `codex.txt` into entries and owns the counters. `quests/codex_defs.h` is the interface the journal and tooltip code read.
 - Counters: `met[shape]` (first time a creature of that shape targets the party), `kill[shape]`, `open[shape, frame, quality]` (a book or scroll, keyed as the entry's shape, frame and quality), `gold` (party gold removed through `remove_party_items`, shape taken from `gold:`). Counters only go up. A book opened again changes nothing except its open count.
-- `gumps/Mui_codex_section.cc` is the Codex and Journey page inside the Quest Journal's split window (`Mui_quest_journal`). The tree is the journal's own widget; the detail pane shows the true tiers of the selected entry in file order.
+- `gumps/Mui_codex_section.cc` is the Bestiary, Library and Journey page inside the Quest Journal's split window (`Mui_quest_journal`). The tree is the journal's own widget; the detail pane shows the true tiers of the selected entry in file order.
 - The stat line (`show_stats`) reads `Monster_info` (strength and the vulnerable and immune damage bits). It shows only when the entry has `stats:` and the condition holds, so a creature's numbers are never given away at first contact.
 - `show_total` adds "found of total" to the group headings. Off, only found entries are counted, so the total is not revealed.
-- `journey` hides the Journey switch when the codex is on but the player does not want the page. Days are the game day. Places found come from the world map's visited places, and the page says "not tracked" while the map is off. Gold spent is the `gold:` shape removed from the party by usecode (shops and fees), not gold dropped or lost.
-## Rich tooltips and the codex
-The tooltip's lore line is the first true tier text of the item's or creature's codex entry, and appears only when the entry is visible (the event has happened). With the codex off the tooltip has no lore line. See `docs/rich_tooltips.md`.
+- `journey` hides the Journey switch when the option is on but the player does not want the page. Days are the game day. Places found come from the world map's visited places, and the page says "not tracked" while the map is off. Gold spent is the `gold:` shape removed from the party by usecode (shops and fees), not gold dropped or lost.
+## Rich tooltips, the Bestiary and the Library
+The tooltip's lore line is the first true tier text of the item's or creature's Bestiary or Library entry, and appears only when the entry is visible (the event has happened). A creature's line starts with "Bestiary:". With the option off the tooltip has no lore line. See `docs/rich_tooltips.md`.
 ## Mod content
 The Serpent Isle Restored mod ships `codex.txt` (mod `content/codex-text`, merged to mod main 8 Dec): 67 monsters, 239 books and scrolls and 2 lore entries, with shapes from Serpent Isle. Monster entries use `met`, then habit text after a few kills, then a weakness line from the creature's vulnerable and immune bits. Book entries are a one-line summary once opened. People and places are not included. A headless check with the option on and this file shows real entries (bear met and killed: "A large, powerful bear." and "It hits hard and is tough.").
 ## Tests
@@ -65,12 +66,12 @@ Batch 16 (head df9fe5407, 8 Dec), measured against batch 15 with the codex, tool
 - Render A/B (shaded light per pixel, 960x600, 1146x480, 1720x720, four scenes): on a quiet repeat every pair was within about 3% on p50 and on CPU per shown frame (for example 1720x720 night-still 14.8 vs 15.2 ms p50, 56.4 vs 57.4 ms CPU; 960x600 day-street 7.7 vs 7.5 ms and 31.6 vs 31.1 ms). Features off cost nothing. Rows that showed more than 5% in the first, loaded pass did not repeat.
 - p95 is report-only on this Mac (load 3-7 during the runs); the gate is p50 and CPU per shown frame.
 - UI budget with the journal open and held: 0 repaints and 0 UI rebuilds in all 18 cells; the UI's own paint 0.1-0.5 ms p50 and 0.2-0.6 ms p95. First paint of a window 8.6-40.2 ms (the one cell over 40 ms, inventory Classic 1146x480, was 0.2 ms over). Whole-frame p50 over the limit in a few quest-journal cells matches the base within noise; the cost is the world paint already waived since batch 11.
-- Codex and tooltip frame cost with the option on and data present was not measured as a separate A/B in batch 16. A hook is a flag test and a map increment on an event; the tooltip is made on the event that shows it and removed on the next motion.
+- Bestiary, Library and tooltip frame cost with the option on and data present was not measured as a separate A/B in batch 16. A hook is a flag test and a map increment on an event; the tooltip is made on the event that shows it and removed on the next motion.
 - ASan+UBSan: `codex.mui` 56/0, zero reports. `leaks --atExit`: 3 leaks, 672 B, the same as the base (upstream exit teardown).
 ## Known problems and limits
 - clang-tidy (rule 11) reports 141 new keys on the batch's changed lines, most in `Mui_codex_section.cc` (36), `codex_defs.cc` (14) and `Mui_item_tip.cc` (16), including `bugprone-exception-escape` in a lambda at `Mui_codex_section.cc:521`. Non-blocking so far; to clean up.
 - A book is identified by shape, frame and quality; a book opened by usecode without an item is keyed by the calling function (`0x10000 + function`), so entries for those depend on usecode function numbers.
-- No ending-screen summary and no read intrinsic. A book cannot be re-read from the codex.
+- No ending-screen summary and no read intrinsic. A book cannot be re-read from the Library.
 - Kills count only creatures killed by the party or the Avatar; other deaths are not counted.
 - ci-macos never got a hosted runner for df9fe5407; macOS is covered by the local build, `make check` and `run.sh`.
 ## What's next
