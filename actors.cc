@@ -39,6 +39,7 @@
 #include "armorinf.h"
 #include "cheat.h"
 #include "chunks.h"
+#include "codexlog.h"
 #include "combat.h"
 #include "combat_opts.h"
 #include "contain.h"
@@ -1589,6 +1590,7 @@ void Actor::set_target(
 		bool         start_combat    // If true, set sched. to combat.
 ) {
 	target              = weak_from_obj(obj);
+	Codex_log::on_target(this, obj);    // Does nothing unless the codex is on.
 	const bool im_party = is_in_party() || this == gwin->get_main_actor();
 	if (start_combat && !im_party && (schedule_type != Schedule::combat || !schedule)) {
 		set_schedule_type(Schedule::combat);
@@ -4444,6 +4446,7 @@ void Actor::die(Game_object* attacker) {
 	if (is_dead()) {
 		return;
 	}
+	Codex_log::on_death(this, attacker);    // Does nothing unless the codex is on.
 	set_action(nullptr);
 	schedule.reset();
 	gwin->get_tqueue()->remove(this);    // Remove from time queue.

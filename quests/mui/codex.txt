@@ -1,0 +1,21 @@
+# Stub for <PATCH>/codex.txt (docs/codex.md). The mod's codex text replaces this file.
+# Shapes are Serpent Isle's: 1 is not a real creature, so nothing here shows until the mod fills the file in.
+gold: 644
+
+entry example_monster
+  kind: monster
+  shape: 0x1B8
+  stats: killed 5
+  tier: met => Replace this with the short description the Avatar learns on meeting the creature.
+  tier: killed 3 => Replace this with its habits, shown after three kills.
+
+entry example_book
+  kind: book
+  shape: 705
+  title: A book in the Serpentine script
+  tier: opened => Replace this with what the Avatar can tell of the book.
+
+entry example_lore
+  kind: lore
+  title: Example lore
+  tier: flag(1999) => Replace this with what a conversation taught the Avatar.

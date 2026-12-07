@@ -35,7 +35,10 @@ enum class Qfn {
 	flag,
 	npcflag,
 	have,
-	static_int
+	static_int,
+	killed,
+	met,
+	opened
 };
 
 struct Quest_expr_node {
@@ -79,6 +82,7 @@ namespace {
 		Token            cur;
 		int              depth = 0;
 		std::string      err;
+		bool             codex = false;    // killed(), met() and opened() are allowed.
 
 		void fail(const std::string& m) {
 			if (err.empty()) {
@@ -369,6 +373,16 @@ namespace {
 			} else if (name == "static") {
 				fn = Qfn::static_int;
 				lo = hi = 1;
+			} else if (codex && name == "killed") {
+				fn = Qfn::killed;
+				lo = hi = 1;
+			} else if (codex && name == "met") {
+				fn = Qfn::met;
+				lo = hi = 1;
+			} else if (codex && name == "opened") {
+				fn = Qfn::opened;
+				lo = 1;
+				hi = 3;
 			} else {
 				fail("unknown function '" + name + "'");
 				return nullptr;
@@ -407,7 +421,7 @@ namespace {
 		}
 
 	public:
-		explicit Parser(std::string_view s) : src(s) {}
+		explicit Parser(std::string_view s, bool codex_calls = false) : src(s), codex(codex_calls) {}
 
 		Node_ptr run(std::string& error) {
 			next();
@@ -452,6 +466,12 @@ namespace {
 				return w.have(a[0], a[1], a[2]);
 			case Qfn::static_int:
 				return w.static_int(a[0]);
+			case Qfn::killed:
+				return w.killed(a[0]);
+			case Qfn::met:
+				return w.met(a[0]);
+			case Qfn::opened:
+				return w.opened(a[0], a[1], a[2]);
 			}
 			return 0;
 		}
@@ -482,8 +502,8 @@ namespace {
 Quest_expr::Quest_expr()  = default;
 Quest_expr::~Quest_expr() = default;
 
-std::shared_ptr<const Quest_expr> Quest_expr::parse(std::string_view text, std::string& error) {
-	Parser   p(text);
+std::shared_ptr<const Quest_expr> Quest_expr::parse(std::string_view text, std::string& error, bool codex_calls) {
+	Parser   p(text, codex_calls);
 	Node_ptr root = p.run(error);
 	if (!root) {
 		return nullptr;

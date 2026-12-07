@@ -40,6 +40,7 @@
 #include "Gump.h"
 #include "Gump_manager.h"
 #include "ItemMenu_gump.h"
+#include "Mui_item_tip.h"
 #include "Mui_world_map.h"
 #include "Notebook_gump.h"
 #include "ShortcutBar_gump.h"
@@ -50,6 +51,7 @@
 #include "cheat.h"
 #include "chunks.h"
 #include "chunkter.h"
+#include "codexlog.h"
 #include "combat.h"
 #include "combat_opts.h"
 #include "dir.h"
@@ -968,6 +970,7 @@ void Game_window::clear_world(bool restoremapedit) {
 	Monster_actor::delete_all();    // To be safe, del. any still around.
 	Notebook_gump::clear();
 	Quest_log::get_instance().clear();
+	Codex_log::get_instance().clear();
 	World_map::get().clear();
 	Custom_bar::slot_store().clear_all();
 	main_actor   = nullptr;
@@ -1451,6 +1454,7 @@ void Game_window::write(bool nopaint) {
 	Notebook_gump::write();    // Write out journal.
 	Quest_log::get_instance().write();    // Quest journal state (if the game has quests).
 	World_map::get().write();             // Explored areas and pins (only when the world map is on).
+	Codex_log::get_instance().write();    // Codex counters (only when the codex is on and something was counted).
 	Custom_bar::save_slots();             // Quick slots (only when the custom shortcut bar is on and a slot is set).
 	Actor::write_ring_sidecar();          // Rings in extra slots (only when some are worn; else no file).
 	write_gwin();              // Write our data.
@@ -2956,6 +2960,8 @@ void Game_window::setup_game(bool map_editing) {
 	usecode->read();                     // Read the usecode flags
 	Quest_log::get_instance().load();    // Needs the flags and statics.
 	World_map::get().load();             // After the quests: markers need their state.
+	Codex_log::get_instance().load();    // Only with config/gameplay/codex/enabled and a codex.txt.
+	Item_tip::refresh_config();          // config/gameplay/tooltips/enabled.
 	Mui_world_map_window::prepare();     // The map's picture and fog now, so its first opening only draws.
 	Custom_bar::load_slots();            // Quick slots; none without a shortcutbar.dat.
 	Actor::read_ring_sidecar();          // Extra ring slots; none without a paperdoll.dat.

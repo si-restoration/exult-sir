@@ -299,6 +299,24 @@
     <ClCompile Include="..\..\playscene.cc">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\codexlog.cc">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\quests\codex_defs.cc">
+      <Filter>quests</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\quests\codex_state.cc">
+      <Filter>quests</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\quests\item_tip.cc">
+      <Filter>quests</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\gumps\Mui_codex_section.cc">
+      <Filter>gumps</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\gumps\Mui_item_tip.cc">
+      <Filter>gumps</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\questlog.cc">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -1968,6 +1986,24 @@
     </ClInclude>
     <ClInclude Include="..\..\playscene.h">
       <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\codexlog.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\quests\codex_defs.h">
+      <Filter>quests</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\quests\codex_state.h">
+      <Filter>quests</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\quests\item_tip.h">
+      <Filter>quests</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\gumps\Mui_codex_section.h">
+      <Filter>gumps</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\gumps\Mui_item_tip.h">
+      <Filter>gumps</Filter>
     </ClInclude>
     <ClInclude Include="..\..\questlog.h">
       <Filter>Header Files</Filter>

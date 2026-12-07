@@ -34,6 +34,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Gump_button.h"
 #include "InputOptions_gump.h"
 #include "Mui_font.h"
+#include "Mui_item_tip.h"
 #include "Mui_router.h"
 #include "Mui_theme.h"
 #include "Mui_world_map.h"
@@ -42,6 +43,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "UIOptions_gump.h"
 #include "VideoOptions_gump.h"
 #include "actors.h"
+#include "codexlog.h"
 #include "effects.h"
 #include "gamewin.h"
 #include "ibuf8.h"
@@ -58,6 +60,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <map>
 #include <set>
 #include <sstream>
+#include <tuple>
 
 namespace {
 	// Classic toggle callbacks repaint their gump; while the model changes a
@@ -448,6 +451,18 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		hints.config_values  = {"no", "yes"};
 		hints.config_default = "no";
 		rows.insert(rows.begin() + 5, std::move(hints));
+		// The codex and the journey page (codexlog.h), its monster stat lines, and rich item tooltips. Off is stock.
+		size_t at = 6;
+		for (const auto& spec :
+			 {std::make_tuple("codex", 0x12D8, 0x12D9, "config/gameplay/codex/enabled"),
+			  std::make_tuple("codex_stats", 0x12DA, 0x12DB, "config/gameplay/codex/show_stats"),
+			  std::make_tuple("item_tooltips", 0x12DC, 0x12DD, "config/gameplay/tooltips/enabled")}) {
+			R r              = row(std::get<0>(spec), -1, std::get<1>(spec), std::get<2>(spec), std::get<3>(spec));
+			r.config_labels  = {GumpStrings::Disabled(), GumpStrings::Enabled()};
+			r.config_values  = {"no", "yes"};
+			r.config_default = "no";
+			rows.insert(rows.begin() + long(at++), std::move(r));
+		}
 		// How solid every themed window is (frame and background only).
 		R opacity = row("menu_opacity", -1, 0x1064, 0x1065, "config/gameplay/menu_opacity");
 		for (int v = 60; v <= 100; v += 5) {
@@ -565,7 +580,7 @@ const std::vector<Mui_options_model::Group>& Mui_options_model::tree() {
 		{"startup", 0x104D, "", {"display/skip_intro", "display/skip_first_scene", "display/extended_intro",
 			"display/android_autolaunch"}},
 		{"menus", 0x104E, "", {"ui/menu_style", "ui/menu_scale", "ui/menu_opacity", "ui/conversation_scale",
-			"ui/conversation_text", "ui/quest_journal_show_all", "ui/quest_journal_hints", "display/container_view", "ui/inventory_group_by", "ui/ttf", "ui/books_style", "ui/books_size", "ui/books_face", "ui/books_pages"}},
+			"ui/conversation_text", "ui/quest_journal_show_all", "ui/quest_journal_hints", "ui/codex", "ui/codex_stats", "ui/item_tooltips", "display/container_view", "ui/inventory_group_by", "ui/ttf", "ui/books_style", "ui/books_size", "ui/books_face", "ui/books_pages"}},
 		{"worldmap", 0x11E0, "", {"ui/worldmap_enabled", "ui/worldmap_markers"}},
 		{"advanced", 0x104F, "", {}},
 	};
@@ -1128,6 +1143,12 @@ bool Mui_options_model::apply_config_rows() {
 			}
 		}
 		shaded |= r.keys.rfind("config/video/shaded_light/", 0) == 0;
+		if (r.keys == "config/gameplay/codex/enabled") {
+			Codex_log::get_instance().load();    // Reads codex.txt now, or stops counting.
+		}
+		if (r.keys == "config/gameplay/tooltips/enabled") {
+			Item_tip::refresh_config();
+		}
 		if (r.keys == "config/video/void_fill") {
 			// Takes effect at once: the fill is built or dropped on the next paint.
 			Void_fill::refresh_config();

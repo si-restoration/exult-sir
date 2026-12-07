@@ -66,6 +66,10 @@ libgumps_la_SOURCES = \
 	Modal_gump.h \
 	Mixer_gump.cc \
 	Mixer_gump.h \
+	Mui_codex_section.cc \
+	Mui_codex_section.h \
+	Mui_item_tip.cc \
+	Mui_item_tip.h \
 	Mui_cheats.cc \
 	Mui_cheats.h \
 	Mui_cheats_doctor.cc \

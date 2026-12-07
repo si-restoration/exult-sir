@@ -1,0 +1,27 @@
+# Test fixture for tools/mui/tests/codex.mui. Shape 465 is the creature NPC 3 has in a new game (its name comes
+# from the game), 705 is the Serpentine book, 0x237 is "sword of defense". Flag 1996 stands in for a story flag.
+gold: 644
+
+entry npc3
+  kind: monster
+  shape: 465
+  stats: killed 3
+  tier: met => A creature that fought you.
+  tier: killed 2 => It is hurt by what hurts anyone.
+
+entry serpent_book
+  kind: book
+  shape: 705
+  title: A book in the Serpentine script
+  tier: opened => You cannot read it yet.
+
+entry sword
+  kind: book
+  shape: 0x237
+  title: Sword of defence
+  tier: opened => An old guard's blade.
+
+entry ophidians
+  kind: lore
+  title: The Ophidians
+  tier: flag(1996) => They keep to the old ways.

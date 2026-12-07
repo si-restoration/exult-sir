@@ -157,6 +157,7 @@
 #define GAMEDAT_SHORTCUTBAR "<GAMEDAT>/shortcutbar.dat"
 #define GAMEDAT_PAPERDOLL   "<GAMEDAT>/paperdoll.dat"
 #define GAMEDAT_WORLDMAP    "<GAMEDAT>/worldmap.dat"
+#define GAMEDAT_CODEX       "<GAMEDAT>/codex.txt"
 
 #define TEXTMSGS       "<STATIC>/textmsg.txt"
 #define PATCH_TEXTMSGS "<PATCH>/textmsg.txt"
@@ -197,6 +198,7 @@
 #define PATCH_QUEST_PLACES    "<PATCH>/quest_places.txt"
 #define PATCH_WORLDMAP_GEO    "<PATCH>/worldmap_si.txt"
 #define PATCH_WORLDMAP_POI    "<PATCH>/worldmap_poi_si.txt"
+#define PATCH_CODEX           "<PATCH>/codex.txt"
 #define DOCTOR_RULES          "doctor_rules.txt"
 #define PATCH_DOCTOR_RULES    "<PATCH>/doctor_rules.txt"
 #define ITEM_CATEGORIES       "item_categories.txt"

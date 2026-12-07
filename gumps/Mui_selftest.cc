@@ -34,6 +34,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_cheats.h"
 #include "Mui_dialogue.h"
 #include "Mui_dialogue_test.h"
+#include "Mui_item_tip.h"
 #include "Mui_journey_log.h"
 #include "Mui_keys_model.h"
 #include "Mui_options_model.h"
@@ -48,6 +49,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "actors.h"
 #include "cheat.h"
 #include "cheat_weather.h"
+#include "codexlog.h"
 #include "conversation.h"
 #include "effects.h"
 #include "exult.h"
@@ -55,6 +57,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "game.h"
 #include "gameclk.h"
 #include "gamedoctor.h"
+#include "gamemap.h"
 #include "gamewin.h"
 #include "ibuf8.h"
 #include "keyactions.h"
@@ -117,6 +120,7 @@ namespace {
 		int                                    frame_y = 0;
 		std::map<std::string, Mui_frame_rects> frames;    // frame-metrics-store.
 		std::map<std::string, std::string>     noted;     // note-widget.
+		std::string                            tip_last;    // tip-item and tip-npc: the lines of the last rich tooltip.
 	};
 
 	State& state() {
@@ -2219,6 +2223,169 @@ namespace {
 			int day = 0;
 			args >> day;
 			gwin->get_clock()->set_day(day);
+		} else if (cmd == "codex-reload") {
+			// Read codex.txt and the saved counters again (after set-config of config/gameplay/codex/enabled).
+			Codex_log::get_instance().load();
+			Item_tip::refresh_config();
+			std::cout << "MUI-TEST info codex active=" << (Codex_log::active() ? 1 : 0) << std::endl;
+		} else if (cmd == "codex-note") {
+			// codex-note met SHAPE | kill SHAPE | open SHAPE FRAME QUALITY | gold SHAPE N: a hook as the game calls it.
+			std::string what;
+			int         a = 0;
+			int         b = 0;
+			int         c = 0;
+			args >> what >> a >> b >> c;
+			auto& counters = Codex_log::get_instance().counters();
+			if (!Codex_log::active()) {
+				// The hooks do nothing while the codex is off: say so instead of counting.
+				Codex_log::on_book(a, b, c);
+				Codex_log::on_items_removed(a, b);
+			} else if (what == "met") {
+				counters.note_met(a);
+			} else if (what == "kill") {
+				counters.note_killed(a);
+			} else if (what == "open") {
+				Codex_log::on_book(a, b, c);
+			} else if (what == "gold") {
+				Codex_log::on_items_removed(a, b);
+			} else {
+				expect(false, "codex-note " + rest, "unknown counter");
+			}
+		} else if (cmd == "codex-target" || cmd == "codex-kill") {
+			// codex-target NPC | codex-kill NPC: the NPC picks the Avatar as its target, or dies to the Avatar,
+			// through the engine's own hooks (Actor::set_target and Actor::die).
+			int num = -1;
+			args >> num;
+			Actor* npc = gwin->get_npc(num);
+			if (!npc || !gwin->get_main_actor()) {
+				expect(false, cmd + " " + rest, "no such NPC");
+			} else if (cmd == "codex-target") {
+				npc->set_target(gwin->get_main_actor(), false);
+			} else {
+				npc->die(gwin->get_main_actor());
+			}
+		} else if (cmd == "codex-write") {
+			Codex_log::get_instance().write();
+		} else if (cmd == "codex-dump") {
+			std::cout << "MUI-TEST info codex-counters " << Codex_log::get_instance().counters().to_text() << std::endl;
+		} else if (cmd == "expect-npc-shape") {
+			// expect-npc-shape NPC SHAPE
+			int num   = -1;
+			int shape = -1;
+			args >> num >> shape;
+			const Actor* npc = gwin->get_npc(num);
+			expect(npc && npc->get_shapenum() == shape, "npc shape " + rest,
+				   npc ? std::to_string(npc->get_shapenum()) : "<missing>");
+		} else if (cmd == "expect-codex-counter") {
+			// expect-codex-counter met SHAPE 0|1 | kill SHAPE N | open SHAPE FRAME QUALITY N | gold N | kills N
+			std::string what;
+			args >> what;
+			const auto& cnt  = Codex_log::get_instance().counters();
+			long        got  = -1;
+			long        want = 0;
+			if (what == "met") {
+				int shape = 0;
+				args >> shape >> want;
+				got = cnt.met(shape) ? 1 : 0;
+			} else if (what == "kill") {
+				int shape = 0;
+				args >> shape >> want;
+				got = cnt.killed(shape);
+			} else if (what == "open") {
+				int shape = 0;
+				int frame = 0;
+				int qual  = 0;
+				args >> shape >> frame >> qual >> want;
+				got = cnt.opened(shape, frame, qual);
+			} else if (what == "gold") {
+				args >> want;
+				got = cnt.gold_spent();
+			} else if (what == "kills") {
+				args >> want;
+				got = cnt.total_killed();
+			}
+			expect(got == want, "codex counter " + rest, std::to_string(got));
+		} else if (cmd == "expect-codex-file") {
+			// expect-codex-file yes|no: <GAMEDAT>/codex.txt exists (written only when something was counted).
+			const bool has = U7exists(GAMEDAT_CODEX);
+			expect(has == (rest == "yes"), "codex file " + rest, has ? "yes" : "no");
+		} else if (cmd == "section") {
+			// section N: switch the open Quest Journal to Quests (0), Codex (1) or Journey (2).
+			if (auto* qw = dynamic_cast<Mui_quest_window*>(win)) {
+				qw->set_section(std::atoi(rest.c_str()));
+			} else {
+				expect(false, "section " + rest, "no Quest Journal");
+			}
+		} else if (cmd == "expect-section") {
+			auto*     qw  = dynamic_cast<Mui_quest_window*>(win);
+			const int got = qw ? qw->section() : -1;
+			expect(got == std::atoi(rest.c_str()), "section " + rest, std::to_string(got));
+		} else if (cmd == "expect-codex-count") {
+			// Entries listed by the open Codex section.
+			auto*     qw  = dynamic_cast<Mui_quest_window*>(win);
+			const int got = qw ? qw->codex_shown_count() : -2;
+			expect(got == std::atoi(rest.c_str()), "codex count " + rest, std::to_string(got));
+		} else if (cmd == "codex-select") {
+			auto* qw = dynamic_cast<Mui_quest_window*>(win);
+			expect(qw && qw->codex_select(rest), "codex select " + rest, qw ? "no such entry shown" : "no Quest Journal");
+		} else if (cmd == "expect-codex-selected") {
+			auto*             qw  = dynamic_cast<Mui_quest_window*>(win);
+			const std::string got = qw ? qw->codex_selected_id() : "no Quest Journal";
+			expect(got == rest, "codex selected " + rest, got);
+		} else if (cmd == "expect-codex-detail") {
+			// expect-codex-detail TEXT: the selected entry (or the journey page) contains TEXT.
+			auto*             qw  = dynamic_cast<Mui_quest_window*>(win);
+			const std::string got = qw ? qw->codex_dump() : "no Quest Journal";
+			expect(got.find(rest) != std::string::npos, "codex detail has " + rest, got);
+		} else if (cmd == "expect-codex-detail-lacks") {
+			auto*             qw  = dynamic_cast<Mui_quest_window*>(win);
+			const std::string got = qw ? qw->codex_dump() : "no Quest Journal";
+			expect(got.find(rest) == std::string::npos, "codex detail lacks " + rest, got);
+		} else if (cmd == "tip-item") {
+			// tip-item SHAPE FRAME QUALITY: what the rich tooltip says for a new item of that kind (one line each, "|" between).
+			int shape = 0;
+			int frame = 0;
+			int qual  = 0;
+			args >> shape >> frame >> qual;
+			auto obj = gwin->get_map()->create_ireg_object(shape, frame);
+			obj->set_quality(qual);
+			std::string joined;
+			for (const auto& l : Item_tip::lines_for_object(obj.get())) {
+				joined += joined.empty() ? "" : "|";
+				joined += l;
+			}
+			std::cout << "MUI-TEST info tip " << joined << std::endl;
+			st.tip_last = joined;
+		} else if (cmd == "tip-npc") {
+			int num = -1;
+			args >> num;
+			std::string joined;
+			for (const auto& l : Item_tip::lines_for_object(gwin->get_npc(num))) {
+				joined += joined.empty() ? "" : "|";
+				joined += l;
+			}
+			std::cout << "MUI-TEST info tip " << joined << std::endl;
+			st.tip_last = joined;
+		} else if (cmd == "expect-tip") {
+			// expect-tip TEXT (the whole line set of the last tip-item or tip-npc, "|" between lines) or "none".
+			expect(rest == "none" ? st.tip_last.empty() : st.tip_last == rest, "tip " + rest, st.tip_last);
+		} else if (cmd == "expect-tip-has") {
+			expect(st.tip_last.find(rest) != std::string::npos, "tip has " + rest, st.tip_last);
+		} else if (cmd == "tip-show") {
+			// tip-show NPC: show the tooltip layer for an NPC at the middle of the screen, as a hover would.
+			int num = -1;
+			args >> num;
+			Game_object* obj = gwin->get_npc(num);
+			if (obj && Item_tip::enabled()) {
+				const bool ok = Item_tip::show_object_now(obj, 200, 200);
+				expect(ok && Item_tip::visible(), "tip show " + rest, Item_tip::shown_text());
+			} else {
+				expect(false, "tip show " + rest, "no NPC or tooltips off");
+			}
+		} else if (cmd == "tip-hide") {
+			Item_tip::hide();
+		} else if (cmd == "expect-tip-visible") {
+			expect(Item_tip::visible() == (rest == "yes"), "tip visible " + rest, Item_tip::visible() ? "yes" : "no");
 		} else if (cmd == "quest-eval") {
 			// Evaluate the quests now instead of waiting for the clock.
 			Quest_log::get_instance().evaluate();

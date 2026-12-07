@@ -21,8 +21,11 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "Mui_window.h"
 
+#include <memory>
 #include <string>
 #include <vector>
+
+class Mui_codex_section;
 
 /*
  *  The themed Quest Journal. A list of the quests the Avatar knows (or all
@@ -54,6 +57,15 @@ public:
 	void        reveal_hint(int tier);    // Reveal a hint of the selected quest (saved with the game).
 	bool        select_by_title(const std::string& title);
 
+	// The sections of the window: 0 Quests, 1 Codex, 2 Journey. The last two exist only while the codex is on
+	// (codexlog.h); with it off the window is the Quest Journal alone.
+	int         section() const;
+	void        set_section(int s);
+	int         codex_shown_count() const;
+	std::string codex_selected_id() const;
+	bool        codex_select(const std::string& id);
+	std::string codex_dump() const;    // The selected entry, or the journey page, as text.
+
 protected:
 	void        build(Mui_box& body) override;
 	void        build_title(Mui_box& bar) override;
@@ -81,6 +93,7 @@ private:
 	std::string              search;
 	std::string              selected;    // Quest id.
 	Mui_scroll_view*         details_view = nullptr;
+	std::unique_ptr<Mui_codex_section> codex;    // Null while the codex is off.
 
 	void update_track_button(Mui_button* b = nullptr);
 	void toggle_track();

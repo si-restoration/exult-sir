@@ -36,6 +36,7 @@ MAIN_OBJS:=actions.o \
 	perf.o \
 	paths.o \
 	playscene.o \
+	codexlog.o \
 	questlog.o \
 	voidfill.o \
 	voidfill_core.o \
@@ -133,6 +134,9 @@ AUDIO_OBJS:=\
 # unused: test.o u7audiotool.o
 
 QUEST_OBJS:=\
+	quests/codex_defs.o \
+	quests/codex_state.o \
+	quests/item_tip.o \
 	quests/quest_defs.o \
 	quests/quest_expr.o \
 	quests/quest_hints.o \
@@ -203,6 +207,8 @@ GUMPS_OBJS:= \
 	gumps/Inventory_gump.o \
 	gumps/GameDisplayOptions_gump.o \
 	gumps/Mixer_gump.o \
+	gumps/Mui_codex_section.o \
+	gumps/Mui_item_tip.o \
 	gumps/Mui_cheats.o \
 	gumps/Mui_cheats_doctor.o \
 	gumps/Mui_config_editor.o \

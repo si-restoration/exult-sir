@@ -37,6 +37,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_world_map.h"
 #include "Text_gump.h"
 #include "cheat.h"
+#include "codexlog.h"
 #include "exult.h"
 #include "gamewin.h"
 #include "mouse.h"
@@ -147,7 +148,7 @@ namespace Mui {
 	}
 
 	bool open_quest_journal() {
-		if (!themed() || !Quest_log::get_instance().available()) {
+		if (!themed() || !(Quest_log::get_instance().available() || Codex_log::active())) {
 			return false;
 		}
 		Game_window* gwin = Game_window::get_instance();

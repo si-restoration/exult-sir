@@ -37,6 +37,7 @@
 #include "Yesno_gump.h"
 #include "actors.h"
 #include "cheat.h"
+#include "codexlog.h"
 #include "combat_opts.h"
 #include "common_types.h"
 #include "effects.h"
@@ -243,7 +244,7 @@ void ActionQuestJournal(const int* params) {
 		return;
 	}
 	// Nothing happens without a quest file. With one, Classic gets a hint.
-	if (Quest_log::get_instance().available()) {
+	if (Quest_log::get_instance().available() || Codex_log::active()) {
 		Game_window::get_instance()->get_effects()->center_text(get_text_msg(0xE97 - msg_file_start));
 	}
 }
