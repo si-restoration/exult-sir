@@ -52,7 +52,9 @@ Planned (free) blocks. All are above every observed id. Take the whole block whe
 | world-map | 0x11D0-0x11EF | 32 ids (section 18). |
 | void-fill | 0x11F0-0x11FF | 16 ids (section 20). |
 | cheat-npc-names | 0x1200-0x120F | 16 ids: 0x1200 "unused", the tag after a free NPC slot in the cheat window's NPC lists (`fix/cheat-npc-names`). |
-| (unassigned) | 0x1210 and above | Next block goes here. |
+| smooth-movement | 0x1250-0x125F | 16 ids: 0x1250 Options row "Smooth walking:", 0x1251 its help (`feature/smooth-movement`, section 21). |
+| smooth-zoom | 0x1260-0x126F | 16 ids: 0x1260 Options row "Smooth zoom", 0x1261 its help (`feature/smooth-movement`, section 21). |
+| (unassigned) | 0x1210-0x124F, 0x1270 and above | Next block goes here (gpu-scaling's card proposes 0x1240-0x124F). |
 
 Free blocks below 0xEB0 inside the used area (0xDA7-0xDBF, 0xE9B-0xE9F, 0xEA8-0xEAF) belong to the feature named in the tables above. 0xE98 and 0xE99 are read by `ActionQuestJournal`; they stay with quest-journal.
 
@@ -112,6 +114,8 @@ Planned: no feature has claimed an intrinsic yet. When one does, take the first 
 | `config/gameplay/quest_journal_hints` | quest-journal (journal-hints) | no | Hint 1, Hint 2 and Solution entries in the Quest Journal, from `<PATCH>/quest_hints.txt`. |
 | `config/video/worldmap/{enabled,quest_markers}` | world-map | no, yes | `enabled` is off until a playtest. `quest_markers` hides the markers only. Both keys go in `data/mui_config_keys.txt`. |
 | `config/video/void_fill` | void-fill | no | yes or no. One key; the tuning is in `<PATCH>/void_fill.txt`. |
+| `config/gameplay/smooth_walking` | smooth-movement | no | yes or no. A single `config/gameplay` key (existing exception, beside `smooth_scrolling`). |
+| `config/video/smooth_zoom` | smooth-movement | no | yes or no. The regions are in `<PATCH>/zoom_regions.txt`. |
 | `config/gameplay/container_view` | dynamic-list-widget | classic | |
 | `config/gameplay/dialogue_style`, `dialogue_text_size`, `dialogue_auto_advance`, `conversation_scale` | modern-dialogue | | |
 | `config/gameplay/menu_style`, `menu_scale`, `menu_journey_sort`, `menu_journey_view` | modern-ui | classic | |
@@ -146,6 +150,7 @@ Planned: `item_categories` for Black Gate is in the bg flx already. New data fil
 | `soundscape.txt`, `soundscape/*.ogg` | soundscape | no ambience |
 | `quests.txt` | quest-journal | no quest log, nothing read or saved |
 | `void_fill.txt`, `void_fill.msk` | void-fill | no fill, nothing read unless the option is on |
+| `zoom_regions.txt` | smooth-movement (smooth zoom) | no zoom, nothing read unless the option is on |
 | `quest_places.txt` | world-map | no quest markers and no named places; the fog and the pins still work |
 | `worldmap_si.txt`, `worldmap_si.png` | world-map | bundled table; the game's own map picture |
 | `worldmap_poi_si.txt` | world-map (batch 14) | bundled rules for the automatic points of interest |
@@ -222,6 +227,7 @@ runtime-ttf | feature/runtime-ttf | 0x10C0-0x10DF | modern-ui
 weather-cheat | feature/weather-cheat | 0x1100-0x111F | shaded-light
 weather-drops | feature/weather-drops | 0x1120-0x113F | weather-cheat
 cheat-npc-names | fix/cheat-npc-names | 0x1200-0x120F | modern-ui
+smooth-movement | feature/smooth-movement | 0x1250-0x125F,0x1260-0x126F | controller,shaded-light
 valuables-purse | feature/valuables-purse | 0x1160-0x116F | party-inventory
 live-windows | feature/live-windows | 0x11C0-0x11CF | modern-ui,party-inventory,quest-journal
 world-map | feature/world-map | 0x11D0-0x11EF | modern-ui,quest-journal
@@ -360,4 +366,15 @@ Branch `feature/void-fill`, cut from `sir-integration` 6fde3af1e. Card: `.agents
 | exultmsg ids | 0x11F0-0x11FF | 16 ids. 0x11F0 Options row "Fill empty mountains"; 0x11F1 its help line. 0x11F2-0x11FF free. |
 | Config keys | `config/video/void_fill` | yes or no, default no. In `data/mui_config_keys.txt`. |
 | Patch-folder data files | `void_fill.txt`, `void_fill.msk` | Read only when the option is on. Either missing means nothing is painted. |
+| Key actions, usecode intrinsics, save files, `flx.in` entries | none | |
+---
+## 21. smooth-movement block (7 Dec 2026, Systems stream)
+Branch `feature/smooth-movement`, cut from `sir-integration` a9e5f2c82 (transitional exception: needs controller and shaded light). Cards: `.agents/tasks/pm/cards/smooth-movement.md`, `smooth-zoom.md`. Smooth walking (adapted from XCAST3D's standalone/smooth-walking) and smooth camera zoom.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x1250-0x125F | 0x1250 "Smooth walking:", 0x1251 its help. 0x1252-0x125F free. |
+| exultmsg ids | 0x1260-0x126F | 0x1260 "Smooth zoom", 0x1261 its help. 0x1262-0x126F free. |
+| Config keys | `config/gameplay/smooth_walking`, `config/video/smooth_zoom` | yes or no, default no. In `data/mui_config_keys.txt`. |
+| Patch-folder data files | `zoom_regions.txt` | Read only when the zoom option is on; missing means no zoom. |
+| Environment | `EXULT_GLIDE_LOG` | Smooth walking's diagnostic log (was `QOTC_GLIDE_LOG` in his branch). |
 | Key actions, usecode intrinsics, save files, `flx.in` entries | none | |
