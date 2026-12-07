@@ -119,8 +119,8 @@ namespace {
 		std::string                            last_answer;               // Result of ask.
 		int                                    frame_x = 0;               // Frame position before drag-title.
 		int                                    frame_y = 0;
-		std::map<std::string, Mui_frame_rects> frames;    // frame-metrics-store.
-		std::map<std::string, std::string>     noted;     // note-widget.
+		std::map<std::string, Mui_frame_rects> frames;      // frame-metrics-store.
+		std::map<std::string, std::string>     noted;       // note-widget.
 		std::string                            tip_last;    // tip-item and tip-npc: the lines of the last rich tooltip.
 	};
 

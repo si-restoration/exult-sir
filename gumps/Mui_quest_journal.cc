@@ -1155,10 +1155,10 @@ void Mui_quest_window::build_title(Mui_box& bar) {
 	field->on_change   = [this](const std::string& s) {
         post([this, s] {
             search = s;
-			if (codex) {
-				codex->set_search(s);
-			}
-			apply_filters();
+            if (codex) {
+                codex->set_search(s);
+            }
+            apply_filters();
             if (shown_index(selected) < 0) {
                 select_default();
             }
