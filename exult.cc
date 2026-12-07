@@ -80,6 +80,7 @@
 #include "party.h"
 #include "sdlrwopsistream.h"
 #include "sdlrwopsostream.h"
+#include "smoothzoom.h"
 #include "touchui.h"
 #include "u7drag.h"
 #include "ucmachine.h"
@@ -1692,8 +1693,18 @@ static void Handle_events() {
 			gwin->start_actor(joy_aim_x, joy_aim_y, speed);
 		}
 
+		// Smooth walking: repaint actors gliding between tiles, and glide
+		// the view on the camera actor's steps (in place of smooth
+		// scrolling, except on a moving ship or cart).
+		gwin->update_gliders();
+		Barge_object* glide_barge = gwin->get_moving_barge();
+		const bool    view_glides = gwin->is_smooth_walk() && !(glide_barge && glide_barge->contains(gwin->get_main_actor()));
+		const bool    didglide    = view_glides && gwin->paint_camera_glide();
+		// Smooth zoom: a look at the Avatar's region now and then, and the crop while easing.
+		Smooth_zoom::get().tick(ticks);
+
 		// Lerping stuff...
-		const int lerp    = gwin->is_lerping_enabled();
+		const int lerp    = view_glides ? 0 : gwin->is_lerping_enabled();
 		bool      didlerp = false;
 
 		// Update gumps every frame (drives auto-repeat for held
@@ -1761,7 +1772,7 @@ static void Handle_events() {
 				didlerp = true;
 			}
 		}
-		if (!lerp || !didlerp) {       // No lerping
+		if ((!lerp || !didlerp) && !didglide) {    // No lerping
 			if (gwin->is_dirty()) {    // Note the ending else in the above #if!
 				gwin->paint_dirty();
 			}

@@ -422,6 +422,15 @@ protected:
 	std::function<void()> post_show;
 	void                  render_light_overlay();
 	void                  free_light_texture();
+	// Smooth camera zoom (smoothzoom.h): while on, the world picture is shown
+	// cropped to this rectangle of the game area (game pixels, fractions
+	// allowed) and stretched over the whole of it.  Off: the stock picture.
+	bool  view_crop_on = false;
+	float view_crop_x = 0, view_crop_y = 0, view_crop_w = 0, view_crop_h = 0;
+	// A resize keeps the window where it is (the zoom changes only the game area).
+	bool keep_window_place = false;
+	// The part of a picture of the full area that the crop shows.
+	void apply_view_crop(SDL_FRect& r);
 	// Layers composited on top of the main image (see class Layer).
 	std::vector<std::unique_ptr<Layer>> layers;
 	// Scaling layers can need upto 3 dst32 surfaces. Layer dst32 Surfaces aren't persistent and shared between all layers as needed
@@ -643,6 +652,23 @@ public:
 	void clear_light_overlay() {
 		light_on = false;
 		glow_on  = false;
+	}
+
+	// Smooth camera zoom: show only x, y, w, h of the game area (game pixels),
+	// stretched over the picture; the gumps and other layers are not cropped.
+	void set_view_crop(float x, float y, float w, float h);
+
+	void clear_view_crop() {
+		view_crop_on = false;
+	}
+
+	bool has_view_crop() const {
+		return view_crop_on;
+	}
+
+	// While set, a resize with an unchanged window size leaves the window where it is.
+	void set_keep_window_place(bool keep) {
+		keep_window_place = keep;
 	}
 
 	// Called at the start of every show while set (the light overlay

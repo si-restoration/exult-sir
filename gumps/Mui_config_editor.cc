@@ -36,6 +36,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "exult.h"
 #include "gamewin.h"
 #include "items.h"
+#include "smoothzoom.h"
 
 #include <algorithm>
 #include <cctype>
@@ -427,6 +428,10 @@ void Mui_config_editor::apply_now(const std::string& path, const std::string& va
 		gwin->set_text_bg(n);
 	} else if (key == "gameplay/smooth_scrolling") {
 		gwin->set_lerping_enabled(n);
+	} else if (key == "gameplay/smooth_walking") {
+		gwin->set_smooth_walk(yes);
+	} else if (key == "video/smooth_zoom") {
+		Smooth_zoom::refresh_config();
 	} else if (key == "gameplay/alternate_drop") {
 		gwin->set_alternate_drop(yes);
 	} else if (key == "gameplay/allow_autonotes") {

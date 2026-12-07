@@ -67,6 +67,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "questlog.h"
 #include "shadedlight.h"
 #include "shadedweather.h"
+#include "smoothzoom.h"
 #include "touchui.h"
 #include "tqueue.h"
 #include "ucmachine.h"
@@ -1397,6 +1398,12 @@ namespace {
 			if (key == "config/video/void_fill") {
 				Void_fill::refresh_config();
 			}
+			if (key == "config/gameplay/smooth_walking") {
+				gwin->set_smooth_walk(value == "yes");
+			}
+			if (key == "config/video/smooth_zoom") {
+				Smooth_zoom::refresh_config();
+			}
 		} else if (cmd == "teleport") {
 			// teleport X Y [LIFT]: move the party at once (no eggs) and paint.
 			int tx = 0;
@@ -1909,6 +1916,21 @@ namespace {
 			Image_window*     iw  = gwin->get_win();
 			const std::string got = std::to_string(iw->get_game_width()) + " " + std::to_string(iw->get_game_height());
 			expect(got == rest, "game area " + rest, got);
+		} else if (cmd == "expect-zoom") {
+			// expect-zoom in|normal|out|off: the smooth zoom's level (off: not active), once it has settled.
+			const Smooth_zoom& z   = Smooth_zoom::get();
+			const int          l   = z.level();
+			const std::string  got = !z.active() ? "off" : z.easing() ? "easing" : l > 0 ? "in" : l < 0 ? "out" : "normal";
+			expect(got == rest, "zoom " + rest, got);
+		} else if (cmd == "combat") {
+			// combat on|off: combat mode, as the C key.
+			if ((rest == "on") != gwin->in_combat()) {
+				gwin->toggle_combat();
+			}
+		} else if (cmd == "expect-gliding") {
+			// expect-gliding yes|no: an actor or the view is still gliding (smooth walking).
+			const bool g = gwin->is_gliding();
+			expect(g == (rest == "yes"), "gliding " + rest, g ? "yes" : "no");
 		} else if (cmd == "expect-no-widget") {
 			Mui_widget* w = win ? win->find(rest) : nullptr;
 			expect(win && !w, "no widget " + rest, w ? "present" : "no themed window");

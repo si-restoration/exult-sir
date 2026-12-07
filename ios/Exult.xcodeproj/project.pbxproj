@@ -116,6 +116,8 @@
 		5ADE1A0130F0C0DE00A1D003 /* shadedweather.cc in Sources */ = {isa = PBXBuildFile; fileRef = 5ADE1A0130F0C0DE00A1D002 /* shadedweather.cc */; };
 		5ADE1A0330F0C0DE00A1D003 /* cheat_weather.cc in Sources */ = {isa = PBXBuildFile; fileRef = 5ADE1A0330F0C0DE00A1D002 /* cheat_weather.cc */; };
 		5ADE1A0430F0C0DE00A1D003 /* weatherdrops.cc in Sources */ = {isa = PBXBuildFile; fileRef = 5ADE1A0430F0C0DE00A1D002 /* weatherdrops.cc */; };
+		5ADE1A0530F0C0DE00A1D003 /* smoothzoom.cc in Sources */ = {isa = PBXBuildFile; fileRef = 5ADE1A0530F0C0DE00A1D002 /* smoothzoom.cc */; };
+		5ADE1A0630F0C0DE00A1D003 /* smoothzoom_core.cc in Sources */ = {isa = PBXBuildFile; fileRef = 5ADE1A0630F0C0DE00A1D002 /* smoothzoom_core.cc */; };
 		5ADE1A0230F0C0DE00A1D003 /* ui_frame_timing.cc in Sources */ = {isa = PBXBuildFile; fileRef = 5ADE1A0230F0C0DE00A1D002 /* ui_frame_timing.cc */; };
 		8AF2AFDF2016708100696E08 /* joypad-glass-southwest.png in Resources */ = {isa = PBXBuildFile; fileRef = 8AF2AFD62016707F00696E08 /* joypad-glass-southwest.png */; };
 		8AF2AFE02016708100696E08 /* joypad-glass-north.png in Resources */ = {isa = PBXBuildFile; fileRef = 8AF2AFD72016708000696E08 /* joypad-glass-north.png */; };
@@ -605,6 +607,10 @@
 		5ADE1A0430F0C0DE00A1D001 /* weatherdrops.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = weatherdrops.h; path = ../weatherdrops.h; sourceTree = "<group>"; };
 		5ADE1A0330F0C0DE00A1D002 /* cheat_weather.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = cheat_weather.cc; path = ../cheat_weather.cc; sourceTree = "<group>"; };
 		5ADE1A0430F0C0DE00A1D002 /* weatherdrops.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = weatherdrops.cc; path = ../weatherdrops.cc; sourceTree = "<group>"; };
+		5ADE1A0530F0C0DE00A1D001 /* smoothzoom.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = smoothzoom.h; path = ../smoothzoom.h; sourceTree = "<group>"; };
+		5ADE1A0530F0C0DE00A1D002 /* smoothzoom.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = smoothzoom.cc; path = ../smoothzoom.cc; sourceTree = "<group>"; };
+		5ADE1A0630F0C0DE00A1D001 /* smoothzoom_core.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = smoothzoom_core.h; path = ../smoothzoom_core.h; sourceTree = "<group>"; };
+		5ADE1A0630F0C0DE00A1D002 /* smoothzoom_core.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = smoothzoom_core.cc; path = ../smoothzoom_core.cc; sourceTree = "<group>"; };
 		5ADE1A0130F0C0DE00A1D002 /* shadedweather.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = shadedweather.cc; path = ../shadedweather.cc; sourceTree = "<group>"; };
 		5ADE1A0230F0C0DE00A1D002 /* ui_frame_timing.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = ui_frame_timing.cc; path = ../ui_frame_timing.cc; sourceTree = "<group>"; };
 		8AE3D1093001610500BCB1FF /* scene_layer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = scene_layer.h; path = ../scene_layer.h; sourceTree = SOURCE_ROOT; };
@@ -1389,6 +1395,10 @@
 				5ADE1A0430F0C0DE00A1D001 /* weatherdrops.h */,
 				5ADE1A0330F0C0DE00A1D002 /* cheat_weather.cc */,
 				5ADE1A0430F0C0DE00A1D002 /* weatherdrops.cc */,
+				5ADE1A0530F0C0DE00A1D001 /* smoothzoom.h */,
+				5ADE1A0530F0C0DE00A1D002 /* smoothzoom.cc */,
+				5ADE1A0630F0C0DE00A1D001 /* smoothzoom_core.h */,
+				5ADE1A0630F0C0DE00A1D002 /* smoothzoom_core.cc */,
 				5ADE1A0230F0C0DE00A1D002 /* ui_frame_timing.cc */,
 				E700DC341A6E30A7006C8BE4 /* actions.cc */,
 				E700DC351A6E30A7006C8BE4 /* actions.h */,
@@ -2388,6 +2398,8 @@
 				5ADE1A0130F0C0DE00A1D003 /* shadedweather.cc in Sources */,
 				5ADE1A0330F0C0DE00A1D003 /* cheat_weather.cc in Sources */,
 				5ADE1A0430F0C0DE00A1D003 /* weatherdrops.cc in Sources */,
+				5ADE1A0530F0C0DE00A1D003 /* smoothzoom.cc in Sources */,
+				5ADE1A0630F0C0DE00A1D003 /* smoothzoom_core.cc in Sources */,
 				5ADE1A0230F0C0DE00A1D003 /* ui_frame_timing.cc in Sources */,
 				8AE5D3C21D2A0D9601379947 /* cheat_screen_actors.cc in Sources */,
 				AE063A4BE6FB17C98799B158 /* gamedoctor.cc in Sources */,

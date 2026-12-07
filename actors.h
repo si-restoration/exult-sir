@@ -150,6 +150,14 @@ protected:
 	int                        frame_time;        // Time between frames in msecs.  0 if
 	//   actor not moving.
 	int step_index;    // Index into walking frames, 1 1st.
+	// Smooth walking (see get_glide_offset; adapted from XCAST3D, Quest of the
+	// Companions, GPL-2.0): the offset at the start of the
+	// glide, which shrinks to nothing over glide_ms from glide_start.
+	int    glide_dx    = 0;
+	int    glide_dy    = 0;
+	uint32 glide_start = 0;
+	int    glide_ms    = 0;
+	uint32 last_step   = 0;    // When it last stepped (SDL ticks).
 	int qsteps;        // # steps since last quake.
 
 	std::unique_ptr<Npc_timer_list> timers;         // Timers for poison, hunger, etc.
@@ -191,9 +199,10 @@ public:
 	void check_temperature(bool freeze);
 
 	// Get frame seq. for given dir.
-	Frames_sequence* get_frames(int dir) const {
-		return frames[dir / 2];
-	}
+	// Smooth walking: NPCs step left, right, left without the standing
+	// frame between steps, which made them look like they stop every other
+	// tile.
+	Frames_sequence* get_frames(int dir) const;
 
 	int& get_step_index() {    // Get it (for updating).
 		return step_index;
@@ -389,6 +398,28 @@ public:
 
 	int get_frame_time() const {    // Return frame time if moving.
 		return frame_time;
+	}
+
+	// Smooth walking: after a step the actor is drawn sliding from where it
+	// was to its new tile over the step's time, rather than jumping a whole
+	// tile.  The offset (screen pixels) to draw it at now; false if none.
+	bool get_glide_offset(int& dx, int& dy) const;
+	// While the party walks in formation, its followers' glides last as
+	// long as the leader's step (0 otherwise).
+	static int follow_glide_ms;
+	// How long until the party leader's next step, when it is known
+	// (going between straight and diagonal steps), for its glide.
+	static int next_step_ms;
+
+	void stop_glide() {
+		glide_ms = 0;
+	}
+
+	// When the current glide started and how long it lasts; false if none.
+	bool get_glide_timing(uint32& start, int& ms) const {
+		start = glide_start;
+		ms    = glide_ms;
+		return glide_ms > 0;
 	}
 
 	void set_frame_time(int ftime) {    // Set walking speed.

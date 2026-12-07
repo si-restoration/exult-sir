@@ -665,10 +665,12 @@ bool Image_window::create_scale_surfaces(int w, int h, int bpp) {
 	} else {
 		// make sure the window has the right dimensions
 		SDL_SetWindowSize(screen_window, w, h);
-		// center the window on the screen
-		SDL_SetWindowPosition(
-				screen_window, SDL_WINDOWPOS_CENTERED_DISPLAY(original_displayID),
-				SDL_WINDOWPOS_CENTERED_DISPLAY(original_displayID));
+		// center the window on the screen (not for a zoom: smoothzoom.h)
+		if (!keep_window_place) {
+			SDL_SetWindowPosition(
+					screen_window, SDL_WINDOWPOS_CENTERED_DISPLAY(original_displayID),
+					SDL_WINDOWPOS_CENTERED_DISPLAY(original_displayID));
+		}
 		SDL_SetRenderLogicalPresentation(screen_renderer, w, h, SDL_LOGICAL_PRESENTATION_LETTERBOX);
 	}
 	display_width  = w;
@@ -2243,16 +2245,42 @@ void Image_window::render_light_overlay() {
 		return;
 	}
 	// The game image fills the window, so a game pixel maps straight across,
-	// whatever the scaler and fill scaler did in between.
-	const float kx  = float(display_width) / float(get_full_width());
-	const float ky  = float(display_height) / float(get_full_height());
-	SDL_FRect   dst = {
-            float(light_gx - get_start_x()) * kx, float(light_gy - get_start_y()) * ky, float(light_w) * kx, float(light_h) * ky};
+	// whatever the scaler and fill scaler did in between (and through the
+	// zoom's crop, when there is one).
+	const float ox  = view_crop_on ? view_crop_x : float(get_start_x());
+	const float oy  = view_crop_on ? view_crop_y : float(get_start_y());
+	const float kx  = float(display_width) / (view_crop_on ? view_crop_w : float(get_full_width()));
+	const float ky  = float(display_height) / (view_crop_on ? view_crop_h : float(get_full_height()));
+	SDL_FRect   dst = {(float(light_gx) - ox) * kx, (float(light_gy) - oy) * ky, float(light_w) * kx, float(light_h) * ky};
 	SDL_RenderTexture(screen_renderer, light_texture, nullptr, &dst);
 	if (glow_on && glow_texture != nullptr) {
 		SDL_RenderTexture(screen_renderer, glow_texture, nullptr, &dst);
 	}
 }
+
+void Image_window::set_view_crop(float x, float y, float w, float h) {
+	view_crop_on = w > 0 && h > 0;
+	view_crop_x  = x;
+	view_crop_y  = y;
+	view_crop_w  = w;
+	view_crop_h  = h;
+}
+
+void Image_window::apply_view_crop(SDL_FRect& r) {
+	// r is the full area (game pixels start_x .. end_x) in some picture's pixels.
+	const float fw = float(get_full_width());
+	const float fh = float(get_full_height());
+	if (!view_crop_on || fw <= 0 || fh <= 0) {
+		return;
+	}
+	const float kx = r.w / fw;
+	const float ky = r.h / fh;
+	r.x += (view_crop_x - float(get_start_x())) * kx;
+	r.y += (view_crop_y - float(get_start_y())) * ky;
+	r.w = view_crop_w * kx;
+	r.h = view_crop_h * ky;
+}
+
 void Image_window::composite_layers() {
 	if (layers.empty() || screen_renderer == nullptr) {
 		return;
@@ -2361,7 +2389,12 @@ void Image_window::UpdateRect(SDL_FRect* dirtyRect, SDL_FRect* fullRect, bool fo
 			SDL_ClearError();
 		}
 		SDL_RenderClear(screen_renderer);
-		if (!SDL_RenderTexture(screen_renderer, screen_texture_a, fullRect, nullptr)) {
+		SDL_FRect cropped;
+		if (view_crop_on && fullRect != nullptr) {
+			cropped = *fullRect;
+			apply_view_crop(cropped);
+		}
+		if (!SDL_RenderTexture(screen_renderer, screen_texture_a, view_crop_on && fullRect ? &cropped : fullRect, nullptr)) {
 			const char* err = SDL_GetError();
 			std::cerr << "SDL_RenderTexture(screen_renderer, screen_texture_a, srcRect, nullptr) failed: " << (err ? err : "")
 					  << std::endl;

@@ -40,6 +40,8 @@ MAIN_OBJS:=actions.o \
 	questlog.o \
 	voidfill.o \
 	voidfill_core.o \
+	smoothzoom.o \
+	smoothzoom_core.o \
 	worldmap.o \
 	readnpcs.o \
 	schedule.o \

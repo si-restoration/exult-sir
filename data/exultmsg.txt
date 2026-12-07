@@ -2143,3 +2143,7 @@
 0x12E3:Armour %1
 0x12E4:%1 of %2 entries shown
 0x12E5:Choose an entry to read it. Only what you have met or opened is listed.
+0x1250:Smooth walking:
+0x1251:People and creatures glide from tile to tile instead of jumping a tile at a time, and the view glides with the Avatar. Off: the original steps.
+0x1260:Smooth zoom
+0x1261:The view eases closer in towns and further out in the wilderness. It needs the mod's zoom_regions.txt; without it nothing changes. Combat and conversation keep the current zoom. Off: the view of the video settings.
