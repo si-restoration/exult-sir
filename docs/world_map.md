@@ -2,6 +2,19 @@
 
 A full-screen map of the land the Avatar has explored, with the places visited, the quests the Avatar knows and the
 player's own pins. Unexplored land is fogged. Edition feature (`feature/world-map`), off by default.
+With the option off, nothing is read, revealed, saved or shown, and stock Exult's output is unchanged.
+
+This page is both the reference and the design doc (studio model step 5). The sections run: what it does, data, config
+keys, intrinsics, the art and interaction, the illustrated overworld map, the cheat, the trackpad, the automatic
+points of interest, then the design choices, timings against the budgets, known problems and what's next. The layout
+follows the shaded light document (`docs/shaded_light.md` on `feature/shaded-light-clean`).
+
+Code: `gumps/Mui_world_map.{h,cc}` (the window), `quests/worldmap_store.*` (the fog grid), `quests/worldmap_places.*`
+(places and markers), `quests/worldmap_geo.*` (overworld and entrances), `quests/worldmap_art.*` (grades and fog),
+`quests/worldmap_poi.*` (the point of interest rules), `gumps/Mui_world_icons.*`. Card:
+`.agents/tasks/pm/cards/world-map.md` (local). Integrated in batch 8 (map, fog, markers, pins), batch 9 (art and
+interaction), batch 10 (illustrated map, reveal cheat) and batch 14 (trackpad, automatic points of interest).
+Related: [quest_journal.md](quest_journal.md), the quest rules the markers follow.
 
 ## What it does
 
@@ -308,22 +321,42 @@ superchunks back unchanged. A mod that changes the map itself (new u7ifix) keeps
 until `worldmap_poi_si.txt` or `worldmap_si.txt` changes. Below-ground gates are not shown at their entrances (30
 of them would stack on a few entrances).
 
-## Design
+## Design choices
 
 - **Built on what Exult has** (rule 13): the cheat map's picture and mapping, chunks as fog cells, the quest engine
   (`Quest_log`, `Quest_expr`, `Quest_def::current_step`) for the marker rule, the themed window shell and the
-  shortcut bar's map item. Nothing stock saves an explored area, so `worldmap.dat` is new; `quests.txt` has no place
-  field and its reader rejects unknown keys, so the places live in their own file.
-- **Event-driven:** the only game hook is one guarded call per chunk change. No timers; the window paints only when
-  something changed and composes the fogged picture again only when `World_map::revision()` moved.
-- **Separable passes** (rule 12): `quests/worldmap_store.*` and `quests/worldmap_places.*` have no game or SDL
-  types. `compose_fog()` is the per-pixel pass (explicit inputs and output), so it can move to another core or the
-  GPU. The minimap (cards/minimap.md) can read the same store later.
-- **Styles:** Enhanced and Modern use their themes. In Classic the window opens with the Modern theme, as the game
+  shortcut bar's map item. For the illustrated map: `sprites/map`, the picture the game shows when the player reads
+  the cloth map, and Exult's own 4xBR scaler. For POIs: `Game_map::ensure_chunk_read`, the loader Exult Studio's
+  shape search already uses. Nothing stock saves an explored area, so `worldmap.dat` is new. `quests.txt` has no place
+  field and its reader rejects unknown keys, so the places live in their own file, as the hints do.
+- **Chunk-sized fog.** One bit per chunk (16 x 16 tiles) is 192 x 192 bits, 4608 bytes a map. It is cheap to save and
+  cheap to update on a chunk change, and the soft edge hides the grid. A per-tile grid would be 256 times the size.
+- **Event-driven.** The only game hook is one guarded call per chunk change (about 100 point-of-interest tests and a
+  21-cell bit set). There are no timers. The window paints only when something changed, and composes the fogged picture
+  again only when `World_map::revision()` moved, and then only over the rectangle that changed
+  (`compose_fog_soft_rect`).
+- **Separable passes** (rule 12): `worldmap_store`, `worldmap_places`, `worldmap_geo`, `worldmap_art` and
+  `worldmap_poi` have no game or SDL types. The poi pass takes plain `Scan_object` lists. `compose_fog` and the grade
+  are per-pixel passes with explicit inputs and outputs, so they can move to another core or the GPU. The minimap
+  (`cards/minimap.md`) can read the same store later.
+- **The spoiler rule.** Markers follow the journal's own rules. Names show only for visited places. The legend and
+  panel never list an unknown quest or an unvisited place. Unexplored chunks never show a backdrop pixel in any
+  style. The Reveal whole map cheat is the one deliberate exception, and it records nothing.
+- **Data over code.** No shape, quest or NPC number is in C++. The POI rules, the calibration, the margin blocks and
+  the entrances are text files with a `<PATCH>` override. The mod's own art can replace the picture
+  (`<PATCH>/worldmap_si.png`) and the icons (gumps shape 256).
+- **The picture is not shipped.** It is read at run time from the installed game, as any game art is. Nothing of it
+  is in the repository, and no Origin map data is shipped with the POI rules.
+- **Overworld only.** Serpent Isle packs its interiors and other lands into the margins of map 0. A map that fogged
+  those chunks would be meaningless, so the store refuses them and shows below-ground places at their entrance.
+- **Styles.** Enhanced and Modern use their themes. In Classic the window opens with the Modern theme, as the game
   doctor does (assumed, James to confirm).
+- **Modal, full screen.** The map fills the display and is modal. It can open over a live Journal or Inventory (Pause
+  option off), and they stay live after it closes (`batch8-combined.mui`, `batch9-combined.mui`).
+- **Trackpad classification by fraction.** SDL gives no device flag, so a wheel event is "precise" when it has a
+  fraction, or follows one within 300 ms. See "Trackpad and wheel". The cost is the 300 ms limit below.
 
-## Assumed, James to confirm
-
+## Assumed choices, James to confirm
 
 Sight radius 2 chunks; free pins only; markers for known, started and step rows, none for completed or failed;
 markers above fog; both games (Black Gate gets fog and pins, no markers without a file); default off; the Classic
@@ -334,31 +367,96 @@ one level; centre zooms to 2 when at 1; pins never filtered; the POI filter cove
 300/150/80 tiles; the hovered or selected place is always named; the legend lists the kinds in the filtered list plus
 You; tracking is a double warning-colour ring; the side column drops parts on short windows; `T` tracks in the
 journal; the track toggle on a non-quest row does nothing.
+Batch 10 (listed above): the Reveal whole map cheat is a toggle; the game's own picture; the style grades; Sunrise Isle,
+the Dream World and the Silver Seed are below ground; the banner and compass show from the start; the below-ground rule;
+`<PATCH>/worldmap_si.png`. Batch 14: the POI shape rules, the 16-tile reveal radius, the filters.
 
-## Timings and checks
+## Timings against the budgets
 
-The full UI budget and the sanitisers are measured at integration for the batch (tier c). A batch 9 spot check at
-1720x720, headless, load average about 6 (not under the bench lock): first paint 15.0 ms Modern and 15.7 ms Enhanced
-(whole pass; 4.8 and 2.6 ms of it the UI paint, which includes building the art once), 0 repaints while held (244
-frames), 11 repaints for 11 key presses at 8.3-8.6 ms (UI paint 0.6-0.8 ms). Budget: 40 ms first paint, 0 held. Tier a and b results are in the branch's commit messages. Hook cost per chunk change: a 21-cell bit set and
-a test against the region rectangles.
+The map is a UI window, so rule 9's UI budget applies. It was measured at integration with the UI frame counter under
+the bench lock, with the map open, held for 120 frames, then panned by keys, in Enhanced and Modern. The load was 5 to
+13 from other work, so the machine was not quiet. `verify_paints` was 0 everywhere.
 
-## Known limits
+| Budget | Limit | Batch 14 (map with POIs, b14 against b13) |
+|---|---|---|
+| Whole frame p50/p95, 960x600 | 16 / 25 ms | 10.5-11.6 / 11.9-16.6 ms (b13 10.4-11.3 / 11.3-11.9) |
+| Whole frame p50/p95, 1146x480 | 14 / 25 ms | 11.0 / 11.2-11.4 ms (b13 10.0-10.4 / 10.5-11.0) |
+| Whole frame p50/p95, 1280x800 | 20 / 40 ms | 16.7-17.1 / 18.1-19.1 ms (b13 16.6-17.0 / 17.4-17.9) |
+| UI paint p50 / p95 | 1 / 2 ms | 0.25-0.75 / 0.32-0.90 ms |
+| First paint | 40 ms | 12.0-19.4 ms |
+| Repaints while held | 0 | 0 |
 
-- Fog is chunk-sized (softened at the edge); one picture per map. Serpent Isle's map 0 uses the illustrated
-  picture; other maps and Black Gate keep the cheat map.
-- The margin block edges are good to 1-2 chunks; the entrance list is the retail eggs (the mod's new or retargeted
-  eggs are not in it; the last-surface-tile rule covers them while playing).
+1720x720 has no UI budget row. In batch 10 it measured 17.9 / 20.5-21.7 ms with a first paint of 21.6-22.3 ms. Earlier
+rounds: batch 8 first paint 12.2-19.7 ms; batch 10 as first reviewed (picture built inside the first paint) 40.0-55.8 ms
+and UI paint 1.8-3.8 ms, which failed the budget. The fix (building the picture and fog at game load, panning from a
+cached minified picture, and composing only the changed fog rectangle) brought it to the figures above.
+
+Costs outside the frame:
+
+| What | Cost |
+|---|---|
+| Building the picture (4xBR and grade), once per game and style | 10.6-11.6 ms |
+| The point of interest scan, once per game (with the map on, at load or when it is turned on) | 1.2-1.8 s. A restore with the cache takes no scan |
+| Turning on Reveal whole map | the next paint rebuilds the fogged picture: 19.0 ms in release |
+| First opening in a style not yet built (menu style switched in game) | about one picture build |
+| The chunk-change hook | about 100 POI tests, a 21-cell bit set and the region rectangle tests |
+| Memory for the POI scan (a cache miss only) | about 10 MB: it loads every superchunk of map 0 into the live map, as Exult Studio's shape search does. They stay for the session |
+
+Other checks, with the numbers from each batch: `worldmap.mui` 338 to 356 checks, `worldmap-art.mui` 97, `worldmap-revealall.mui` 9,
+`worldmap-pois.mui` 56, `trackpad.mui` 11, `worldmap_test` in `make check`. ASan and UBSan: zero reports in batches 8, 9,
+10 and 14. The one failure is the `worldmap-pois.mui` timing check `expect-map-paint-ms 40` under ASan at -O1 (55.4 ms
+against 40, because the picture build takes about 50 ms there). The release build passes it, 56 of 56. Stock saves are
+byte-identical with the map off (`worldmap-stock.sh`: zip 159 of 159, flex 160 of 160, no `worldmap.dat`).
+`clang-tidy`: style warnings in `Mui_world_map.cc`, `worldmap_store.cc`, `worldmap_poi.cc` and `worldmap.cc`
+(include-cleaner, implicit-bool, parentheses). Five bugprone hits in batch 8 were each checked and are safe.
+`leaks --atExit`: the roots are the same upstream exit teardown family as the base. The map's scan raises the total
+(worldmap.mui 58527 leaks, 11.3 MB, against 9817 and 1.7 MB in batch 13) because the whole map's objects stay loaded
+at exit. It is not a leak in the map's own code.
+
+## Known problems and limits
+
+- Fog is chunk-sized (softened at the edge) and there is one picture per map. Serpent Isle's map 0 uses the illustrated
+  picture. Other maps and Black Gate keep the cheat map and have no geography.
+- Calibration: the illustrated picture is fitted by an affine map to 12 landmarks. RMS 3.0 picture pixels, worst 5.4 (Furnace
+  and Claw), up to 22 screen pixels at zoom 1 on 1720x720. A marker stays on the right painted feature. An affine
+  fit cannot do better. James accepted it on 2 Dec.
+- The margin block edges are good to 1 to 2 chunks. The entrance list is the retail eggs. The mod's new or retargeted
+  eggs are not in it, and the last-surface-tile rule covers them while playing.
 - Doors and stairs into interiors on the island are on the overworld (the house is drawn on the picture).
 - At 320x200 the map is a thin strip and the side column keeps only the list.
 - The SI day palette has few blue-greys, so Modern land grades near grey.
 - Tracking rings overlap where a quest has several close markers.
-- Places and markers are map 0 only for Serpent Isle's data; pins work on any map.
-- Live windows: the map opens modal on this base. When `feature/live-windows` is merged, `Mui::open_world_map` gets
-  the same non-modal branch the journal has there.
+- Places and markers are map 0 only for Serpent Isle's data. Pins work on any map.
+- Points of interest: two of the four smaller settlements have no name yet (the mod or a `name` row can give one).
+  Below-ground Serpent Gates (30) are not shown at their entrances because they would stack. A mod that changes the
+  map itself (new u7ifix) keeps an old POI cache in an existing save until `worldmap_poi_si.txt` or `worldmap_si.txt`
+  changes. The scan loads the whole of map 0 into memory (about 10 MB), and the next save writes those superchunks back
+  unchanged.
+- Trackpad: a swipe whose first event is a whole number counts as one notch. A mouse wheel turned within 300 ms of a swipe
+  pans once instead of zooming. Pinch needs SDL 3.4 or later and does nothing on older builds (checked on 3.4.20 only).
+  The precise-scroll routing reaches every window (the Options sidebar, the inventory tree, the journal), not only the map.
+- Switching the menu style while the game runs builds that style's picture at the next opening.
+- The map is modal. It opens over live windows and they stay live, but the map itself cannot be kept open while playing.
+- The minimap is blocked on XCAST3D's branch and is not part of this feature.
 - The mod copies `quest_places.txt` into its data only after this engine is installed.
+- The map reveal cheat is session-only and not saved.
 
 ## What's next
 
-The minimap reads the same store; markers for other maps when the data has them; a layout for 320x200; more
-calibration points (Skullcrusher, Spinebreaker, Furnace, the Ice Plains, Claw); the Black Gate geography.
+These are possibilities. None is scheduled.
+
+- The minimap reads the same store (blocked-external on XCAST3D's minimap branch).
+- A live (non-modal) map, using `Mui_window::set_live(true)` as the journal does, for a map beside the game.
+- Markers for other maps when the data has them, and the Black Gate geography.
+- A layout for 320x200.
+- More calibration points (Skullcrusher, Spinebreaker, Furnace, the Ice Plains, Claw), or a non-affine fit.
+- Names for the two unnamed settlements, and entrances for below-ground Serpent Gates.
+- Fix the ASan timing assertion in `worldmap-pois.mui` so it measures the build, not the sanitiser.
+
+## Credits
+
+- **The Exult team.** The cheat map's mapping, `sprites/map`, the 4xBR scaler, `Game_map::ensure_chunk_read` and the
+  quest engine's expression language.
+- **XCAST3D.** The corner minimap that this store is meant to feed, and the lighting document whose layout this page follows.
+- **Retail data.** The 49 entrances are the teleport eggs of `INITGAME.DAT`, read from the installed game. The SI Fixes
+  `location_ids.uc` rectangles were used to check the margin blocks.
