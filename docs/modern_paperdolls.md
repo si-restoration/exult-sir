@@ -1,7 +1,9 @@
 # Modern paperdolls and ring slots
-
-First version, written with the feature (the studio model asks for the full design doc after the merge and install). Keep it off public branches until James announces the feature. Shots: `.agents/tasks/paperdolls/shots/index.html` (not in the repo).
-
+How the themed paperdoll and the extra ring slots work, why they work that way, and what they cost.
+They are Edition features and off by default. With the option off (or in the Classic menu style), Exult draws and saves exactly as it always has.
+The code is in [gumps/Mui_paperdoll.cc](../gumps/Mui_paperdoll.cc) and its header (the window and its plan), `Paperdoll_gump::paint_doll` (split out of the stock paint with no change to the stock path), and `Actor::extra_ring` with `Actor::write_contents` (the ring tags). Data: the `paperdoll_*` sections of `data/bg/gump_info.txt` and `data/si/gump_info.txt`.
+Card: `.agents/tasks/pm/cards/paperdolls.md` (local). Integrated in batch 8 (first version), batch 9 (redesign) and batch 11 (static doll size). Shots: `.agents/tasks/paperdolls/shots/index.html` and `.agents/tasks/paperdolls/redesign/built/index.html` (not in the repo).
+Related: `live_windows.md` (branch `feature/live-windows`; the paperdoll is non-modal), [modern_ui.md](modern_ui.md) (themes and colour roles).
 ## What it is
 In Enhanced and Modern, with **Options, Display, Paperdoll = Themed**, opening a character opens `Mui_paperdoll` instead of the stock paperdoll. The redesign of 2 Dec (James chose option C, the hybrid, from `.agents/tasks/paperdolls/redesign/design.md`) draws the whole window at display resolution:
 - a title bar with the character's name and the X;
@@ -84,14 +86,48 @@ Sets 0 to 3 are the classic numbers, kept as data and tested against `Paperdoll_
 `config/gameplay/paperdoll/style` (`classic`, `themed`; default `classic`), `config/gameplay/paperdoll/ring_slots` (2 to 6; default 2), `config/gameplay/paperdoll/pos_<W>x<H>` (written by a drag). Strings `0xF00`-`0xF38` of `exultmsg.txt` (slot names `0xF10`-`0xF20`, stats panel `0xF32`-`0xF38`), all inside the registry block 0xF00-0xF3F.
 ## Gamepad
 Up, down, left and right walk the focus over every tile and button tile (`pad_action`); the pointer follows it and the plate shows the focused tile's name and item. The other actions are the paperdoll's. `inv-pd expect-focus-walk` checks that every target is reached, at every size.
-## Timings
-First paint (open and one full paint, median of five, headless) is checked under 40 ms by `inv-pd expect-first-paint`: 2.4 ms at 1280x800 Modern, 1.8 ms at 1720x720 Modern, 1.5 ms at 1720x720 Enhanced (2 Dec). The window repaints with the gump, on events; nothing polls. The full UI budget is tier (c) at integration.
-## Known limits
+## Design choices
+**A hybrid, not a rebuild (James, 2 Dec, option C).** The game's own doll art is kept, drawn by the stock `Paperdoll_gump::paint_doll` at a whole multiple, so every body, head, arm and worn-item variant in `paperdol_info.txt` keeps working and the pixel art stays sharp. Everything around it (title bar, tiles, stats, leader lines) is drawn at display resolution in the theme. A full vector redraw would have meant redrawing every item in every pose.
+**It stays a `Paperdoll_gump`.** That keeps the stock picking and dropping, the non-modal gump chain (so live windows work), the drag, and the save path. The window only changes how it paints and where the hot spots are.
+**One scale for the whole window.** The plan takes the smaller of 70% of the display height and 66% of its width over a 730 x 474 reference, times Menu size, and shrinks to at most 80% of the display. Every part follows the one scale, so the proportions are the same on every display.
+**A static doll.** James's second playtest (2 Dec) found that dolls were bigger than before and some scaled when a weapon came off, because the multiple and the anchor came from the whole picture (head, weapons, shield, cloak). The doll's size and anchor are now fixed for a window size, from a 104 x 108 box that holds the tallest start-kit picture. `paperdoll-static.mui` and `paperdoll-scale.mui` check this for four party members at seven or eight sizes.
+**Ring slots as weak tags.** The ring stays in the pack. Nothing moves, `spots` stays 18 entries, and a stock build loads every ring from the save. The cost is that extra slots do nothing in play. The ready effect needs the stock finger spots, so the blocked list keeps those rings out.
+**The sidecar is optional.** `paperdoll.dat` exists only with more than two ring slots and a ring worn in an extra tile. At the stock value no file exists, and stock saves are byte-identical (`paperdoll_ring_test.sh`, 156 files).
+**Art through the existing route.** Pictograms and the plate come from `gumps.vga` shapes 257 and 258 in the patch folder (Exult Studio edits them), named in `gump_info.txt`. No new file format (rule 13).
+**Menu opacity splits the window.** Frame, plate, tiles and stats ground fade with the setting. The doll, items, text and bars stay solid, so the character is always readable.
+**Place per display size, not per character.** One saved place per display size, like the conversation window. (Assumed, James to confirm.)
+## Timings against the UI budget
+Rule 9's UI budget, measured at integration with the UI frame counter under the bench lock (windows open, held, then focus moved). The batch 10 cells are 8 for the doll at 960x600, 1146x480, 1280x800 and 1720x720, Enhanced and Modern. Batch 11 repeated them after the static doll change. Load was 5 to 9 from other work, so the machine was not quiet. `verify_paints` was 0 in every run.
+| Budget | Limit | Doll, batch 10 | Doll, batch 11 |
+|---|---|---|---|
+| Whole frame p50/p95, 960x600 | 16 / 25 ms | 12.2-12.5 / 13.6-18.3 ms | 12.5-13.5 / 14.3-18.0 ms |
+| Whole frame p50/p95, 1146x480 | 14 / 25 ms | 8.6-10.5 / 8.7-12.5 ms | 12.0-12.3 / 13.1-21.1 ms |
+| Whole frame p50/p95, 1280x800 | 20 / 40 ms | 14.1-14.3 / 17.0-17.2 ms | 16.3-17.5 / 16.6-18.2 ms |
+| UI paint p50 / p95 | 1 / 2 ms | 0.34-0.77 / 0.34-1.00 ms | 0.4-0.9 / 0.4-1.0 ms |
+| First paint | 40 ms | 19.8-35.8 ms | 21.6-35.1 ms |
+| Repaints while held | 0 | 0 | 0 |
+1720x720 has no UI budget row. It measured 16.0 / 16.9-17.9 ms in batch 10 and 18.9-19.1 / 19.7-20.1 ms in batch 11, for reference.
+`inv-pd expect-first-paint` is a narrower check (open and one full paint of the window alone, median of five): 1.5 to 2.4 ms. The bench's first paint is the whole first frame, which includes the world under the window, so the two figures do not compare.
+The window repaints with the gump, on events. Nothing polls. The ring-slot code adds nothing per frame; `Actor::extra_ring` runs when a window paints or a drop lands.
+Stock proof: `paperdoll_classic_test.sh` against the base build, 40 of 40 dumps identical (and 92 of 92 in the batch 8 combined run). `paperdoll_ring_test.sh`: 156 stock files identical, `paperdoll.dat` only with rings in extra slots. ASan and UBSan on `paperdoll`, `paperdoll-rings`, `paperdoll-layout`, `paperdoll-redesign`, `paperdoll-scale` and `paperdoll-static`: zero reports. `leaks --atExit`: no new root. `clang-tidy` (batches 8 and 11): style warnings only in `Mui_paperdoll.cc` and the tests; none from bugprone or the analyzer.
+Combined checks: `batch8-combined.mui` (the themed paperdoll with Pause off: the clock runs and an NPC walks), `batch9-combined.mui` (opens from the floating shortcut bar's inventory button, skin at 80% opacity, focus walk reaches every tile) and `batch11-combined.mui` (a live Journal open, the doll the same size with and without weapon and shield, Classic stock).
+## Known problems and limits
 - No hover tooltip: gumps have no mouse-move hook. The plate names the tile that was pressed or focused.
 - At 320x200 the stats panel shows health, mana and the first rows that fit (armour, weight), and the focused tile's name is not shown (it would cover the doll).
-- The doll is the low-resolution game art at a whole multiple (x1 to x4); the plate softens the contrast with the vector UI, but it shows.
-- Switching Paperdoll to Themed does not change a paperdoll that is already open; reopen it.
-- Rings in extra slots give no ready effect; the blocked list keeps the ones that have one out.
-- Open points assumed (James to confirm): the pictogram shape and frames (257, 258) and the 48 x 48 size; the stats panel order; 80% of the display as the largest size; the place saved per display size, not per character.
-## What is next
-James's own pictograms and plate (shapes above), hover names, a party strip on ultrawide displays, the character sheet (separate project), presets.
+- The doll is the low-resolution game art at a whole multiple (x1 to x4). The plate softens the contrast with the vector UI, but it shows.
+- Switching Paperdoll to Themed does not change a paperdoll that is already open. Reopen it.
+- Rings in extra slots give no ready effect. The blocked list keeps out the ones that have one.
+- The doll's focus walk (Tab) is not in the UI budget measurement: the frame script uses Tab, which the paperdoll does not take, so its "act" phase has no number. It needs a script that uses the paperdoll's own focus keys.
+- The first paint is 35.8 ms in the worst cell (1280x800 Enhanced, batch 10), inside the 40 ms limit with little to spare.
+- The stock Classic paperdoll keeps its stock opening place. It can open partly off screen after a display change, as today.
+- Open points assumed (James to confirm): the pictogram shape and frames (257, 258) and the 48 x 48 size; the stats panel order; 80% of the display as the largest size; the place saved per display size, not per character; the stock buttons as icon tiles at the foot of the stats panel.
+## What's next
+These are possibilities. None is scheduled.
+- James's own pictograms and plate (the shapes above).
+- Hover names, if a gump mouse-move hook is added.
+- A party strip on ultrawide displays.
+- The character sheet (a separate project) and presets.
+- A frame script that exercises the paperdoll's own focus keys.
+## Credits
+- **The Exult team.** The paperdoll gump, `paperdol_info.txt`, the drag and drop, and the `gump_info.txt` reader are Exult's. The feature reuses them.
+- **Layout.** This document follows the layout of the shaded light document (`docs/shaded_light.md` on `feature/shaded-light-clean`).
