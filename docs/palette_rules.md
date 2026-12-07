@@ -2,6 +2,8 @@
 
 A mod can change the palette the game clock loads, and when it loads it, with one text file. No eggs are needed. It generalises what the clock already does when a storm swaps in the darker overcast palette.
 
+This page is the reference and the design doc. It follows the layout of the shaded light document (`docs/shaded_light.md` on `feature/shaded-light-clean`): the format, then how it works, the design choices, the config keys, timings, known problems and what's next. Code: [palette_rules.h](../palette_rules.h) and [palette_rules.cc](../palette_rules.cc) (parser and resolver, 380 lines), `Game_clock` in [gameclk.cc](../gameclk.cc), `Palette::load_index` in [palette.cc](../palette.cc). Test: [palette_rules_test.cc](../palette_rules_test.cc) in `make check`. Card: `.agents/tasks/pm/cards/mod-palettes.md` (local). Integrated in batch 8.
+
 With no `palette_rules.txt` the game behaves exactly as stock Exult: no rule is read, no extra state is kept and the clock runs its old code path.
 
 ## What a rule does
@@ -89,3 +91,77 @@ Both keys are `exult.cfg` only. The stock Options gump has no layout for a new r
 * The clock has one dawn/dusk palette, so `dawn` and `dusk` are the same slot.
 * `weather` is the clock's overcast and fog state. It does not tell rain from snow.
 * The darkness limit is measured on the palette's brightness, not on what is on screen.
+
+## Design choices
+
+**One text file, no eggs.** The Exult Ultima 8 mod team asked for a darker daytime: "It isn't really doable without tons of eggs though." Rules keyed on hour, place, flag, mood and weather cover that without placing anything.
+**Generalise the storm swap.** The clock already replaces the day palette with the overcast one in a storm. A rule replaces the palette behind a slot the same way, so the existing fades, light spells, candles, infravision and invisibility keep working and keep winning.
+**Last matching rule wins.** Rules read top to bottom. A mod writes a general row first and its exceptions after. A bad line is reported and skipped, and does not stop the others.
+**`mix:A:B:pct` needs no palette art.** A modder can try `mix:0:2:50` (a day halfway to night) without drawing a palette. It travels through `Palette::set` and `Palette_transition` as one packed integer (flag bit 24, A, B, percent), so there is no new transition code. `Palette::load_index` builds it and `Palette::has_border` gives palettes above 12 the border colour in entry 255.
+**Evaluate on events and once a game minute.** Rules are evaluated when the clock sets its palette, and once per game minute for a changed flag or place (`Game_clock::check_palette_rules`, next to `Check_freezing`). A mood change is applied at once. There is no per-frame work. The worst delay for a flag or region is one game minute (about 6 seconds at normal time rate).
+**Storms are the author's call.** A `slot=day` rule does not darken a storm. The author writes an `overcast` row. A stock storm is brighter than a gloomy mod day, and the author knows how dark it should be (James, 2 Dec).
+**A mood is a usecode number.** `UI_set_palette_mood` lets story scripts switch rule sets. The mood is saved as one byte at the end of `gamewin.dat`, and only while a mood is set, so a game without a mood writes the stock file.
+**The player has a cap.** `dim/max` limits how much darker than stock a rule may make the screen. A palette that is too dark is blended back towards the stock palette of its slot, just far enough. A `mix` that is too dark falls back to its brighter end first. The cap is measured on palette brightness (luminance, cached per game).
+**`dim=` is reserved.** Stock Exult parses and ignores it. A build with local dimming can read the same file.
+**Off means off.** With no file, an empty file, comments only, or `enabled=no`, `palette_rules.empty()` short-circuits `apply_palette_rules`, `check_palette_rules` and `set_mood`. The clock runs its old path.
+**Pure parser.** `palette_rules.{h,cc}` know nothing about SDL or the game (rule 12), so the resolver can be tested alone.
+
+## Data formats and config keys
+
+| What | Where |
+|---|---|
+| Rules | `<PATCH>/palette_rules.txt` (format above) |
+| Mood | `UI_set_palette_mood(mood, fade_minutes)`: Black Gate 0xEC, Serpent Isle 0xED, SI beta 0xEC. The numbers are provisional (below) |
+| Save | one byte at the end of `gamewin.dat`, only while a mood is set |
+| Config | `config/video/palette_rules/enabled` (`yes`), `config/video/palette_rules/dim/max` (`100`) |
+| Palettes | `palettes.flx` index 0-255. Indices above 12 come from the mod's `<PATCH>/palettes.flx` |
+No exultmsg ids, key actions or flx entries. The two config keys are in `exult.cfg` only.
+
+## Timings against the budget
+
+There is no new draw code, so the render budget (rule 9) is checked for "no regression" rather than for a new cost. Palette work happens on the clock's own events: an hour change, a weather change, a light change, a load, a mood change, and one evaluation per game minute. An evaluation walks the rule list once. With no file, the clock skips it.
+Batch 8's render A/B against batch 7 (8 cells, two alternating runs, bench lock held, load 5 to 9, not a quiet machine) found median deltas of p50 -10.4 to +1.2 ms and p95 -4.5 to +2.9 ms. The palette-fade scene was run 5 times because the clock's palette work is what it exercises: p95 median 22.3 ms against 21.1 ms, p50 6.0 against 6.4 ms, inside the 25 ms limit. One run on the new build read 29.7 ms and was judged an outlier.
+Checks:
+- `palette_rules_test` (`make check`): parser and resolver.
+- The scratch harness `scenarios.py` (kept in the mod repo's `.agents/tasks/mod-palettes/`, not committed to the engine): 88 checks, 0 failed. With no file, an empty file, comments only, or `enabled=no`, palette dumps are byte-identical to the base build at every hour (Black Gate hours 0-23 at :00 and :59, 56 dumps; Serpent Isle 22 dumps), around fades, in a storm and in fog, and `gamewin.dat` is identical. Rules (always, mix, hours, flag, region, mood), the intrinsic, a saved and reloaded mood, a rule fade, `dim/max`, storm rows and the existing fade all pass.
+- `usecode/tests/test_intrinsic_args.py`: passes.
+- Batch 8 (Edition): the same scenarios pass on the integrated build, and the Edition's shaded light still gets its `shaded_world` flag and the from and to palettes.
+`Mui` tests and `run-headless.sh 0x1E01` do not apply to the upstream base (no Mui).
+
+## Known problems and limits
+
+- The clock has one dawn/dusk palette, so `dawn` and `dusk` are the same slot.
+- `weather` is the clock's overcast and fog state. It does not tell rain from snow.
+- The darkness limit is measured on the palette's brightness, not on what is on screen.
+- A change from a flag, region or mood during an hour-long clock fade takes effect when that fade ends.
+- Rules for flags and regions react within one game minute, not at once.
+- **Lamps on a dark day.** A rule palette changes the colours, not the clock's idea of day. A dark mod day does not light torches by itself. theGreyWanderer raised this in Discussion #1102: weather and mood should blend into the resolved ambient light, not swap whole palettes.
+- **Natural light (PR #1017).** `Palette::palette` can now hold a rule's index or a packed mix. A test of the form `palnum != PALETTE_DAY` in a rebased #1017 would see the rule's choice, so a rule that loads palette 2 in the day looks like night to it. Settle this when rebasing: either the clock exposes the slot, or #1017 reads the slot.
+- **The intrinsic number is provisional.** Upstream's next free numbers are BG 0xE5 and SI 0xE6, which the SIR registry reserves for the list widget. The upstream PR takes whatever the maintainers assign. `bgintrinsics.h`, `sibetaintrinsics.h`, `siintrinsics.h` and the registry row change together.
+- `docs/exult_intrinsics.md` is generated by the website backend, so the intrinsic is documented here only.
+- Options: `dim/max` is `exult.cfg` only. James decided on 2 Dec that the cap should be visible in Options. The stock Options gump has no group for a new row, and a row needs exultmsg ids, which this part avoids. The Edition has no row yet either.
+- No mod ships a `palette_rules.txt` yet. The Serpent Isle Restored mod has none.
+- `clang-tidy` (batch 8): style warnings in `palette_rules.cc`. Nothing from bugprone or the analyzer.
+- Style left as is: stray blank lines in `gameclk.cc`, mixed `#include` indentation in `gameclk.h`.
+- Fixed after review: a save with a mood no longer cross-fades from a stale choice on load (`Game_clock::restore_mood`), and the luminance cache is reset per game (`f69b0c923`).
+- The choices on the card are still "assumed, James to confirm" (intrinsic number, cap meaning, key names).
+
+## Upstream status
+
+The format was posted for feedback as Discussion #1102. DominusExult was not sure about the idea and said modders should agree. theGreyWanderer preferred blending into the resolved ambient light. James decided on 2 Dec to hold the upstream pull request, keep this part in the Edition for now, agree with the blending approach, and offer to fit whatever the modders settle on. The format keeps `mix`, so a blended mood can be written as a rule today.
+
+## What's next
+
+These are possibilities. None is scheduled.
+
+- Part B: local dimming in the Edition's shaded light (`dim=` as an ambient and sky scalar). It waits on the cloud pass's ambient-only relight, which is now integrated.
+- Blend, don't swap: a mood that scales the resolved ambient light instead of replacing the palette, if the modders settle on that.
+- An Options row for `dim/max` in the Edition.
+- Outdoor lamps that switch on once the sky is dim enough (James's decision 4 on the card).
+- The upstream pull request, once the modders agree on a format.
+
+## Credits
+
+- **The Exult team.** The clock's palette slots, `Palette`, `Palette_transition` and the storm swap are theirs. This feature generalises them.
+- **The Exult Ultima 8 mod team.** They asked for darker days without eggs.
+- **theGreyWanderer and DominusExult.** Their feedback on Discussion #1102 shaped the next steps.
