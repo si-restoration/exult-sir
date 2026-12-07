@@ -120,10 +120,17 @@ label, 0x1261 help). No key actions, intrinsics or save files.
 - Both scripts also run in the default `tools/mui/tests/run.sh` set.
 
 ## Timings
-
-See "Timings" in the feature card (`.agents/tasks/pm/cards/smooth-movement.md`) for the numbers measured
-on the branch. The render budget is measured at integration for the batch.
-
+Two sets of numbers. Both are report-only for p95: this Mac's p95 is unreliable under load (load 3-7 during the runs).
+**Features off (batch 16 A/B, head df9fe5407 against batch 15, 8 Dec).** Both options off, no `zoom_regions.txt`: on the quiet repeat every pair was within about 3% on p50 and on CPU per shown frame (1720x720 night-still 14.8 vs 15.2 ms p50, 56.4 vs 57.4 ms CPU; 960x600 day-street 7.7 vs 7.5 ms and 31.6 vs 31.1 ms). Features off cost nothing. The branch's own check: both options off, base a9e5f2c82 against the branch, two still scenes (Fawn, the start), 0 differing pixels.
+**Options on (feature card, 960x600, shaded light on, fps 20; wall-clock ms of shown frames p50 / p95; CPU is per shown frame p50).**
+| Scene | Threads | Off | Walk | Walk + zoom in | Walk + zoom out | CPU off / walk / in / out |
+|---|---|---|---|---|---|---|
+| night-walk | default | 9.7 / 33.1 | 6.6 / 21.7 | 7.5 / 22.4 | 9.1 / 29.0 | 52.0 / 18.4 / 18.9 / 20.7 ms |
+| night-walk | 1 | 11.3 / 54.1 | 7.4 / 57.3 | 7.8 / 28.1 | 8.0 / 57.9 | 42.8 / 45.6 / 15.5 / 17.5 ms |
+| day-street | default | 8.7 / 23.7 | 6.1 / 19.1 | 6.1 / 16.8 | 6.8 / 26.5 | 29.3 / 6.9 / 6.7 / 11.5 ms |
+| day-street | 1 | 23.5 / 45.0 | 6.1 / 37.6 | 6.2 / 26.7 | 25.1 / 58.3 | 39.9 / 5.2 / 5.2 / 53.7 ms |
+Reading: smooth walking repaints every frame while a glide runs, so it shows 2 to 2.5 times as many frames for about the same total CPU (night-walk default: 8.0 s against 8.4 s of CPU in 20 s). Zoom in shows a smaller area and is cheaper. Zoom out (0.75) shows a 1.78 times larger area and is the expensive case (day-street at 1 thread, p50 25 ms). Memory: 25 zoom resizes in one run add 3 MB of peak RSS, with no growth per resize.
+**Checks at batch 16.** ASan+UBSan: `smooth-walk.mui` 5/0 and `smooth-zoom.mui` 18/0, zero reports. `leaks --atExit`: smooth-walk 4 leaks, 896 B; smooth-zoom 1256 root leaks, 320 KB. Every root is an object of a loaded chunk held at exit (terrain, ireg, ifix, egg, animator), the upstream exit teardown family seen in batches 13 to 15, and the zoom-out loads more chunks; no root names smooth-zoom code. The frame cost of the options on was not re-measured at integration; the table is the branch's own run.
 ## Known problems and limits
 
 - Glide steps are whole game pixels per frame (1 to 2 px), so a very low frame rate shows some roughness.
@@ -133,6 +140,14 @@ on the branch. The render budget is measured at integration for the batch.
   slightly off. After the change the mapping is exact again.
 - A zoom change rebuilds the game surfaces once (one slower frame at the edge of a region).
 - The zoom has no bundled data: the mod ships `zoom_regions.txt`.
+- clang-tidy (rule 11) reported new warnings on the branch's lines at batch 16 (16 in `smoothzoom.cc`); non-blocking so far, to clean up.
+- ci-macos never got a hosted runner for df9fe5407; macOS is covered by the local build, `make check` and `run.sh`.
+- Zoom out is the costly direction with shaded light at 1 thread (see Timings).
+
+## Design notes
+- Why default off and a play-feel option: gliding changes how the game looks and feels at every step, and the zoom changes how much of the map shows, so neither is a bug fix. Walking and zoom are separate keys so they can be used alone.
+- Why the glide offset sits in draw positions only: pathfinding, combat, schedules and usecode must see the same tile sequence on and off, so a saved game and a test run play the same.
+- Why the zoom reuses the video game-area path: the scaler, fill mode and window code already handle a resize, so the zoom changes the area and eases a crop of the presented picture instead of adding a scaler.
 
 ## What's next
 
