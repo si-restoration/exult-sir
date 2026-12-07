@@ -1050,6 +1050,9 @@ public:
 	}
 
 	void set_smooth_walk(bool on);
+	// Smooth zoom (smoothzoom.h): a new game area (game pixels) in the same window, with the same
+	// scaler and fill mode; the view is centred on the Avatar again.
+	void set_game_area(int w, int h);
 	// An actor began gliding to its new tile.
 	void add_glider(Actor* actor);
 	// Each frame: repaint where gliding actors were and are.

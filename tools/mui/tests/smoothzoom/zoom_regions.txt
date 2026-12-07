@@ -1,0 +1,4 @@
+# Test regions for smooth-zoom.mui (copied into the uicq mod by run.sh). Not game data.
+ease_ms 300
+region 0 470 2470 500 2500 in      # round the new game's start
+region 0 1000 1600 1100 1700 out   # Fawn

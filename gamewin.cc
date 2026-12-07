@@ -939,6 +939,25 @@ void Game_window::resized(
 	Face_stats::UpdateButtons();
 }
 
+void Game_window::set_game_area(int w, int h) {
+	win->set_keep_window_place(true);
+	win->resized(
+			unsigned(win->get_display_width()), unsigned(win->get_display_height()), win->is_fullscreen(), unsigned(w), unsigned(h),
+			win->get_scale_factor(), win->get_scaler(), win->get_fill_mode(), win->get_fill_scaler());
+	win->set_keep_window_place(false);
+	pal->apply(false);
+	Shape_frame::set_to_render(win->get_ib8());
+	if (!main_actor) {
+		return;
+	}
+	center_view(main_actor->get_tile());
+	paint();
+	if (g_shortcutBar) {
+		g_shortcutBar->set_changed();
+	}
+	Face_stats::UpdateButtons();
+}
+
 /*
  *  Clear out world's contents. Should be used during a 'restore'.
  */

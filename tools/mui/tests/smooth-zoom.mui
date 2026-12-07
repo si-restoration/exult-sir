@@ -1,0 +1,60 @@
+# mod: uicq
+# Smooth camera zoom (feature/smooth-movement, docs/smooth_movement.md): the view eases closer in an "in" region
+# and further out in an "out" one, from <PATCH>/zoom_regions.txt (tests/smoothzoom/, copied into the uicq mod by
+# run.sh). Off by default; off gives the stock game area. Combat holds the current level. Run with run.sh.
+# timeout: 120
+display 960 600
+pause-world on
+wait 1500
+inv-gump free-avatar
+# ---- Off (the default): stock game area wherever the Avatar is.
+expect-zoom off
+expect-game-area 320 200
+teleport 1050 1650 0
+wait 600
+expect-game-area 320 200
+teleport 483 2483 0
+wait 600
+shot ${SHOTS}/after/smooth-zoom-off.png
+# ---- The Options row: present and off; on is in exult.cfg.
+style modern
+open options screen/look
+wait 500
+expect-has opt.display.smooth_zoom
+expect-widget opt.display.smooth_zoom 0
+expect-has opt.display.smooth_walking
+close
+wait 300
+# ---- On: the start is an "in" region, so the view eases in to a smaller game area.
+set-config config/video/smooth_zoom yes
+wait 150
+expect-zoom easing
+wait 1000
+expect-zoom in
+expect-game-area 212 132
+shot ${SHOTS}/after/smooth-zoom-in.png
+# ---- Combat holds the level: Fawn is "out", but nothing changes until combat ends.
+combat on
+teleport 1050 1650 0
+wait 800
+expect-zoom in
+expect-game-area 212 132
+combat off
+wait 1200
+expect-zoom out
+expect-game-area 426 266
+shot ${SHOTS}/after/smooth-zoom-out.png
+# ---- Outside every region: back to the video settings' area.
+teleport 2000 2000 0
+wait 1200
+expect-zoom normal
+expect-game-area 320 200
+# ---- Off again: stock area at once, even in a region.
+teleport 483 2483 0
+wait 1200
+expect-zoom in
+set-config config/video/smooth_zoom no
+wait 300
+expect-zoom off
+expect-game-area 320 200
+quit
