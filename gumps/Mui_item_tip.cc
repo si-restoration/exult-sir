@@ -84,7 +84,8 @@ namespace {
 		if (!entry->resolve(log.world(), &texts) || texts.empty()) {
 			return {};
 		}
-		return *texts.front();
+		const std::string& line = *texts.front();
+		return obj->as_actor() ? msg(0x12E9, "Bestiary:") + " " + line : line;
 	}
 
 	std::vector<std::string> lines_for(Game_object* obj) {

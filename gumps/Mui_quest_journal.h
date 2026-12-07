@@ -57,7 +57,7 @@ public:
 	void        reveal_hint(int tier);    // Reveal a hint of the selected quest (saved with the game).
 	bool        select_by_title(const std::string& title);
 
-	// The sections of the window: 0 Quests, 1 Codex, 2 Journey. The last two exist only while the codex is on
+	// The sections of the window: 0 Quests, 1 Bestiary, 2 Library, 3 Journey. The last three exist only while the codex is on
 	// (codexlog.h); with it off the window is the Quest Journal alone.
 	int         section() const;
 	void        set_section(int s);

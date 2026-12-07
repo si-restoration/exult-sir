@@ -1,5 +1,5 @@
 # mod: uicq
-# Bestiary and lore codex, journey page and rich tooltips (docs/codex.md, docs/rich_tooltips.md), run by
+# Bestiary, Library and journey page, and rich tooltips (docs/codex.md, docs/rich_tooltips.md), run by
 # tools/mui/tests/run.sh with the quest fixture and codex/codex.txt in the patch folder. Counters change only through
 # the engine's own hooks (Actor::set_target and Actor::die for NPC 3, whose shape is 465) or the same functions
 # the hooks call.
@@ -94,8 +94,8 @@ codex-note open 705 3 11
 expect-codex-counter open 705 3 11 2
 open quests
 wait 300
-section 1
-expect-codex-count 2
+section 2
+expect-codex-count 1
 codex-select serpent_book
 expect-codex-detail You cannot read it yet.
 # Lore from conversation: a global flag unlocks its entry, with no new intrinsic.
@@ -104,8 +104,8 @@ wait 300
 set-flag 1996 on
 open quests
 wait 300
-section 1
-expect-codex-count 3
+section 2
+expect-codex-count 2
 codex-select ophidians
 expect-codex-detail They keep to the old ways.
 shot ${SHOTS}/after/codex-lore.png
@@ -113,9 +113,9 @@ shot ${SHOTS}/after/codex-lore.png
 codex-note gold 644 70
 codex-note gold 645 99
 set-day 12
-section 2
+section 3
 wait 300
-expect-section 2
+expect-section 3
 expect-codex-detail days=12
 expect-codex-detail kills=3
 expect-codex-detail gold=70
@@ -134,8 +134,8 @@ expect-codex-counter open 705 3 11 2
 expect-codex-counter gold 70
 open quests
 wait 300
-section 1
-expect-codex-count 3
+section 2
+expect-codex-count 2
 close
 wait 300
 # Option off again: the hooks stop counting.
@@ -171,7 +171,7 @@ codex-note kill 465
 tip-npc 4
 expect-tip mageling
 tip-npc 3
-expect-tip-has A creature that fought you.
+expect-tip-has Bestiary: A creature that fought you.
 tip-npc 1
 expect-tip Dupre
 # A tip layer is made on the one event that shows it, and goes with the next motion or click.
