@@ -1,0 +1,23 @@
+# Smooth walking (feature/smooth-movement, docs/smooth_movement.md): people glide between tiles and the view
+# glides with the Avatar, so the Avatar stays put on screen. Off by default; off is the stock step and scroll path.
+# Run with smooth-run.sh, which sets EXULT_GLIDE_LOG and checks the log (smooth-check.py).
+# timeout: 120
+display 960 600
+wait 1500
+# ---- Off (the default): nothing glides, and a walk moves the Avatar as in stock.
+expect-gliding no
+note-npc-pos 0
+npc-walk 0 6 0
+wait 2500
+expect-npc-moved 0
+expect-gliding no
+# ---- On: the same walk glides; once the Avatar stops everything settles and nothing repaints.
+set-config config/gameplay/smooth_walking yes
+wait 500
+note-npc-pos 0
+npc-walk 0 -6 0
+wait 3000
+expect-npc-moved 0
+expect-gliding no
+shot ${SHOTS}/after/smooth-walk.png
+quit

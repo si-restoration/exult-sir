@@ -293,7 +293,13 @@ void Party_manager::get_followers(int dir    // Direction (0-7) Avatar just step
 		}
 	}
 	if (validcnt) {
-		move_followers(gwin->get_main_actor(), -1, dir);
+		// Followers glide in time with the leader's step.
+		Actor* leader = gwin->get_main_actor();
+		uint32 start;
+		int    ms;
+		Actor::follow_glide_ms = leader && leader->get_glide_timing(start, ms) ? ms : 0;
+		move_followers(leader, -1, dir);
+		Actor::follow_glide_ms = 0;
 	}
 }
 
