@@ -27,6 +27,8 @@ cp "$ENGINE/quests/mui/quests.txt" "$ENGINE/quests/mui/quest_hints.txt" "$RUN/mo
 cp "$ENGINE/quests/mui/quest_places.txt" "$RUN/mods/uicq/data/"
 # the void fill scripts (voidfill.mui) need its data in the uicq mod; the uic mod has none (voidfill-nodata.mui)
 cp "$HERE/voidfill/void_fill.txt" "$HERE/voidfill/void_fill.msk" "$RUN/mods/uicq/data/"
+# the smooth zoom script (smooth-zoom.mui) needs its regions in the uicq mod; off by default, so others see no change
+cp "$HERE/smoothzoom/zoom_regions.txt" "$RUN/mods/uicq/data/"
 for MODNAME in uic uicq; do
 cat > "$RUN/mods/$MODNAME.cfg" <<MOD
 <mod_info>

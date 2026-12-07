@@ -47,6 +47,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "ibuf8.h"
 #include "items.h"
 #include "shadedlight.h"
+#include "smoothzoom.h"
 #include "sound_categories.h"
 #include "voidfill.h"
 #include "worldmap.h"
@@ -257,6 +258,7 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
                 row("hide_missing", G::id_sb_hide_missing, 0x5CB, 0xC63, "config/shortcutbar/hide_missing_items"),
                 row("text_bg", G::id_text_bg, 0x5CC, 0xC64, "config/gameplay/textbackground"),
                 row("smooth_scrolling", G::id_smooth_scrolling, 0x5CD, 0xC65, "config/gameplay/smooth_scrolling"),
+                row("smooth_walking", G::id_smooth_walking, 0x1250, 0x1251, "config/gameplay/smooth_walking"),
                 row("skip_intro", G::id_menu_intro, 0x5CE, 0xC66, "config/gameplay/skip_splash", Apply::restart),
                 row("skip_first_scene", G::id_usecode_intro, 0x5CF, 0xC67, "config/gameplay/skip_intro", Apply::restart),
                 row("extended_intro", G::id_extended_intro, 0x5D0, 0xC68, "config/gameplay/extended_intro", Apply::restart),
@@ -349,6 +351,8 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		rows.push_back(on_off("weather_drop_splashes", 0x112B, 0x112C, "config/video/weather_drops/splashes", Apply::now, "no"));
 		// Snow and rock over the unfinished black mountains (voidfill.h); off is the original picture.
 		rows.push_back(on_off("void_fill", 0x11F0, 0x11F1, "config/video/void_fill", Apply::now, "no"));
+		// The view eases closer in towns and further out in the wilds (smoothzoom.h); needs the mod's zoom_regions.txt.
+		rows.push_back(on_off("smooth_zoom", 0x1260, 0x1261, "config/video/smooth_zoom", Apply::now, "no"));
 		// The shortcut bar section: Customise, the quick slots, the place, and one choice per icon slot of
 		// each zone (the order of the slots is the order of the icons). Saved per game.
 		{
@@ -552,7 +556,7 @@ const std::vector<Mui_options_model::Group>& Mui_options_model::tree() {
 		{"screen", 0x104C, "", {}},
 		{"screen/hud", 0x1062, "screen", {"display/status_bars", "display/shortcut_bar", "display/outline",
 			"display/hide_missing", "display/text_bg"}},
-		{"screen/look", 0x1063, "screen", {"display/smooth_scrolling", "display/paperdolls", "display/paperdoll_style", "display/ring_slots", "display/void_fill", "display/fonts",
+		{"screen/look", 0x1063, "screen", {"display/smooth_scrolling", "display/smooth_walking", "display/smooth_zoom", "display/paperdolls", "display/paperdoll_style", "display/ring_slots", "display/void_fill", "display/fonts",
 			"display/language"}},
 		{"shortcutbar", 0xEC0, "", {}},
 		{"shortcutbar/bar", 0xEC1, "shortcutbar", {"display/sb_custom", "display/sb_quick", "display/sb_place",
@@ -1132,6 +1136,10 @@ bool Mui_options_model::apply_config_rows() {
 			// Takes effect at once: the fill is built or dropped on the next paint.
 			Void_fill::refresh_config();
 			Game_window::get_instance()->set_all_dirty();
+		}
+		if (r.keys == "config/video/smooth_zoom") {
+			// Takes effect at once: off goes back to the video settings' game area.
+			Smooth_zoom::refresh_config();
 		}
 		if (r.keys == "config/gameplay/paperdoll/ring_slots") {
 			// Takes effect at once: extra ring tiles of an open paperdoll appear or go.

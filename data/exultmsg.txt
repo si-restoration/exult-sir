@@ -2107,3 +2107,7 @@
 0x11F0:Fill empty mountains
 0x11F1:Paint snow and rock over the black, unfinished mountain areas of the Serpent Isle overworld. It needs the mod's void_fill data files; without them nothing changes. Off: the original black.
 0x1200:unused
+0x1250:Smooth walking:
+0x1251:People and creatures glide from tile to tile instead of jumping a tile at a time, and the view glides with the Avatar. Off: the original steps.
+0x1260:Smooth zoom
+0x1261:The view eases closer in towns and further out in the wilderness. It needs the mod's zoom_regions.txt; without it nothing changes. Combat and conversation keep the current zoom. Off: the view of the video settings.
