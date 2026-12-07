@@ -1188,16 +1188,18 @@ void Mui_quest_window::build(Mui_box& body) {
 	jb->gap      = 10;
 	// The section switch: Quests, Bestiary, Library and Journey (only while the codex is on).
 	if (codex) {
-		std::vector<std::string> names{message_or(0x12DF, "Quests"), message_or(0x12C0, "Bestiary"), message_or(0x12E8, "Library"), message_or(0x12C4, "Journey")};
-		auto*                    seg = jb->add<Mui_segmented>("quests.section", names, section(), [this](int i) {
-            post([this, i] {
-                set_section(i);
-            });
-        });
-		seg->keys                    = {"quests", "bestiary", "library", "journey"};
-		seg->help                    = message_or(
-                0x12E0,
-                "Switch between your quests, the creatures you have met, the books you have read, and the record of your journey.");
+		std::vector<std::string> names{
+				message_or(0x12DF, "Quests"), message_or(0x12C0, "Bestiary"), message_or(0x12E8, "Library"),
+				message_or(0x12C4, "Journey")};
+		auto* seg = jb->add<Mui_segmented>("quests.section", names, section(), [this](int i) {
+			post([this, i] {
+				set_section(i);
+			});
+		});
+		seg->keys = {"quests", "bestiary", "library", "journey"};
+		seg->help = message_or(
+				0x12E0,
+				"Switch between your quests, the creatures you have met, the books you have read, and the record of your journey.");
 		if (section() != 0) {
 			codex->build(*jb, section());
 			jb->single_pane = section() == 3;

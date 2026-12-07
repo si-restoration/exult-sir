@@ -185,6 +185,7 @@ void Mui_codex_section::set_view(int section) {
 		apply_filter();
 	}
 }
+
 void Mui_codex_section::set_search(const std::string& s) {
 	search = s;
 	apply_filter();
@@ -477,7 +478,7 @@ void Mui_codex_section::build(Mui_box& body, int section) {
 	if (shown.empty()) {
 		auto* note = body.add<Mui_label>(
 				shown.empty() && !search.empty() ? msg(0xE3F, "Nothing matches.")
-				: view == 1 ? msg(0x12C5, "Nothing is recorded yet. Meet creatures to fill the Bestiary.")
+				: view == 1                      ? msg(0x12C5, "Nothing is recorded yet. Meet creatures to fill the Bestiary.")
 							: msg(0x12E7, "Nothing is recorded yet. Open books and scrolls to fill the Library."),
 				Mui_font_role::body, Mui_colour::text_dim, true);
 		note->id = "codex.empty";
