@@ -675,6 +675,13 @@ void Shaded_cpu::record_spans(
 			}
 			const Shaded_row row(buf, x0, scany);
 			const int        v = scany - obj.oy;
+			if (skip_from > 0xfe) {
+				// Every pixel is recorded: the row in runs.
+				Shaded_record_box_row(
+						x0 - obj.ox, x1 - x0, v, obj.xpx, obj.ypx, obj.hpx, obj.base_height, obj.id, row.height, row.facing,
+						row.ids);
+				return;
+			}
 			for (int px = x0; px < x1; px++) {
 				const int val = pix ? pix[px - x] : pixv;
 				if (val >= skip_from && val <= 0xfe) {
@@ -989,6 +996,21 @@ void Shaded_cpu::record_rounded(
 }
 
 void Shaded_cpu::merge_roof_seams(Shaded_scene_buffers& buf, const Shaded_rect& r, long& merged) {
+	std::vector<std::pair<int, uint16_t>> seams;
+	find_roof_seams(buf, r, r.y, r.y + r.h, seams);
+	write_roof_seams(buf, seams);
+	merged += static_cast<long>(seams.size());
+}
+
+void Shaded_cpu::write_roof_seams(Shaded_scene_buffers& buf, const std::vector<std::pair<int, uint16_t>>& seams) {
+	for (const auto& [idx, top] : seams) {
+		buf.facing_map[idx] = shaded_face_top | shaded_face_merged;
+		buf.height_map[idx] = top;
+	}
+}
+
+void Shaded_cpu::find_roof_seams(
+		const Shaded_scene_buffers& buf, const Shaded_rect& r, int y0, int y1, std::vector<std::pair<int, uint16_t>>& seams) {
 	const Shaded_rect area  = buf.bounds();
 	const int         count = static_cast<int>(std::min(buf.objects.size(), buf.object_flags.size()));
 	auto              roof  = [&](int id) {
@@ -998,9 +1020,7 @@ void Shaded_cpu::merge_roof_seams(Shaded_scene_buffers& buf, const Shaded_rect& 
 	auto inside = [&](int x, int y) {
 		return x >= area.x && y >= area.y && x < area.x + area.w && y < area.y + area.h;
 	};
-	// Decided on the record as painted, then written.
-	std::vector<std::pair<int, uint16_t>> seams;
-	for (int y = r.y; y < r.y + r.h; y++) {
+	for (int y = y0; y < y1; y++) {
 		for (int x = r.x; x < r.x + r.w; x++) {
 			const int     idx  = buf.index(x, y);
 			const uint8_t face = buf.facing_map[idx] & shaded_face_mask;
@@ -1046,13 +1066,7 @@ void Shaded_cpu::merge_roof_seams(Shaded_scene_buffers& buf, const Shaded_rect& 
 			}
 		}
 	}
-	for (const auto& [idx, top] : seams) {
-		buf.facing_map[idx] = shaded_face_top | shaded_face_merged;
-		buf.height_map[idx] = top;
-	}
-	merged += static_cast<long>(seams.size());
 }
-
 int Shaded_cpu::view_code(const Shaded_scene_buffers& buf, const Shaded_light_params& params, int index) {
 	const uint8_t facing = buf.facing_map[index];
 	switch (static_cast<Shaded_view>(params.view)) {
@@ -2118,7 +2132,10 @@ void Shaded_cpu::light_rows(
 				add_tint(l, l.intensity * f * Shaded_falloff(d2 / r2) * (facing + (1.0f - facing) * ndotl));
 			}
 			const float lit_sum = sum * lamp_k;
-			float       level   = ambient_p + (1.0f - ambient_p) * (1.0f - std::exp(-lit_sum * params.brightness * inv_soft));
+			// With no light on it the lamps' term is exactly 0 (exp(-0) is 1): the level is the sky's.
+			float level = lit_sum == 0.0f
+								  ? ambient_p
+								  : ambient_p + (1.0f - ambient_p) * (1.0f - std::exp(-lit_sum * params.brightness * inv_soft));
 			if (flash_map) {
 				// The flash lifts faces turned to it as far as its shadows
 				// let it through; a trace through a penumbra's last 1/32 is
@@ -3007,6 +3024,9 @@ Shaded_light::Shaded_light()
 		// A debug check left in the environment makes every lit frame 5 to 45 times slower.
 		std::cout << "SHADED: EXULT_SHADED_VERIFY is set: every lit paint is checked against a full relight (debug only, slow)"
 				  << std::endl;
+	}
+	if (const char* fast = std::getenv("EXULT_SHADED_FAST"); fast && *fast == '0') {
+		fast_paths = false;
 	}
 	record_on      = enabled;
 	params.enabled = enabled ? 1 : 0;
@@ -3916,6 +3936,12 @@ bool Shaded_light::prepare_weather() {
 	Hash_add(hash, static_cast<int32_t>(set.clouds.size()));
 	cloud_hash         = hash;
 	params.cloud_count = static_cast<int32_t>(set.clouds.size());
+	set.sun_fast       = fast_paths;
+	if (fast_paths) {
+		Shaded_build_cloud_cells(set);
+	} else {
+		set.cloud_cells.valid = false;
+	}
 	// Fog round the Avatar, through the tables fitted to FOG.
 	params.fog     = weather_wanted() && in.fog && params.fog_density > 0.0f && load_weather_refs() ? 1 : 0;
 	params.fog_mix = params.fog ? fog_fit_mix : 0.0f;
@@ -4098,6 +4124,8 @@ void Shaded_light::prepare_weather_pass() {
 					*vol, params.sun_x / len, params.sun_y / len, params.sun_slope, 40, set.sun_ceiling, set.sun_canopy,
 					set.sun_canopy_op);
 			Shaded_cpu::build_day_open(*vol, params.day_reach, 2.0f, set.day_open);
+			Shaded_cpu::build_sun_near(
+					set.open_w, set.open_h, set.sun_ceiling, set.sun_canopy_op, set.sun_near_max, set.sun_near_op);
 			sun_built       = built;
 			sun_built_valid = true;
 			sun_builds++;
@@ -4772,9 +4800,36 @@ void Shaded_light::end_paint(Image_window8& win, bool full) {
 	if (params.rounded && params.roof_seams) {
 		switch (backend()) {
 		case Shaded_backend::gpu:    // backend() falls back to CPU.
-		case Shaded_backend::cpu:
-			Shaded_cpu::merge_roof_seams(buffers, clip, seam_pixels);
+		case Shaded_backend::cpu: {
+			// Decided on the record as painted, in bands of rows, then written.
+			const int bands
+					= params.threads > 1 && clip.h >= 64 && clip.w * clip.h >= 4096 ? std::min(params.threads * 2, clip.h / 8) : 1;
+			if (bands <= 1) {
+				Shaded_cpu::merge_roof_seams(buffers, clip, seam_pixels);
+			} else {
+				std::vector<std::vector<std::pair<int, uint16_t>>> found(static_cast<size_t>(bands));
+				run_bands(bands, [&](int b) {
+					Shaded_cpu::find_roof_seams(
+							buffers, clip, clip.y + clip.h * b / bands, clip.y + clip.h * (b + 1) / bands,
+							found[static_cast<size_t>(b)]);
+				});
+				if (verify_on) {
+					// The bands' seams, in order, are the whole area's.
+					std::vector<std::pair<int, uint16_t>> whole, joined;
+					Shaded_cpu::find_roof_seams(buffers, clip, clip.y, clip.y + clip.h, whole);
+					for (const auto& f : found) {
+						joined.insert(joined.end(), f.begin(), f.end());
+					}
+					verify_seam_paints++;
+					verify_seam_bad += whole == joined ? 0 : 1;
+				}
+				for (const auto& f : found) {
+					Shaded_cpu::write_roof_seams(buffers, f);
+					seam_pixels += static_cast<long>(f.size());
+				}
+			}
 			break;
+		}
 		}
 	}
 	params.object_count = static_cast<int32_t>(buffers.objects.size());
@@ -6063,6 +6118,48 @@ void Shaded_light::verify_paint() {
 				cloud_cmp_cover_n++;
 			}
 		}
+	}
+	if (fast_paths && weather_set_on) {
+		// The shortcuts against the plain loops, on the whole area: every weather output, not only the levels.
+		const size_t n = buffers.light_levels.size();
+
+		struct Outputs {
+			std::vector<uint8_t> levels, sky, fog, amt, lit, flash;
+
+			explicit Outputs(size_t n) : levels(n), sky(n), fog(n), amt(n), lit(n), flash(n) {}
+
+			Shaded_weather_out out() {
+				return Shaded_weather_out{sky.data(), fog.data(), flash.data(), amt.data(), lit.data()};
+			}
+		};
+
+		Outputs                  fast(n), plain(n);
+		std::vector<uint32_t>    tint_fast(n, shaded_default_tint), tint_plain(n, shaded_default_tint);
+		const Shaded_weather_out fast_out = fast.out(), plain_out = plain.out();
+		tint_target = tint_fast.data();
+		light_pass(all, fast.levels.data(), false, nullptr, shadowed ? &fresh : nullptr, nullptr, weather, &fast_out);
+		fast_paths                     = false;
+		weather_set->cloud_cells.valid = false;
+		weather_set->sun_fast          = false;
+		tint_target                    = tint_plain.data();
+		light_pass(all, plain.levels.data(), false, nullptr, shadowed ? &fresh : nullptr, nullptr, weather, &plain_out);
+		fast_paths  = true;
+		tint_target = nullptr;
+		Shaded_build_cloud_cells(*weather_set);
+		weather_set->sun_fast = true;
+		long differ           = 0;
+		for (int y = all.y; y < all.y + all.h; y++) {
+			const int idx = buffers.index(all.x, y);
+			for (int i = idx; i < idx + all.w; i++) {
+				differ += (fast.levels[i] != plain.levels[i] || fast.sky[i] != plain.sky[i] || fast.fog[i] != plain.fog[i]
+						   || fast.amt[i] != plain.amt[i] || fast.lit[i] != plain.lit[i] || fast.flash[i] != plain.flash[i]
+						   || tint_fast[i] != tint_plain[i])
+								  ? 1
+								  : 0;
+			}
+		}
+		verify_fast_paints++;
+		verify_fast_bad_px += differ;
 	}
 	verify_paints++;
 	verify_bad_paints += bad > 0 ? 1 : 0;
@@ -7398,6 +7495,8 @@ void Shaded_light::report_timing() const {
 			  << " key_scroll=" << key_scroll << " key_only_light=" << key_only_light << " key_only_scroll=" << key_only_scroll
 			  << " key_only_ls=" << key_only_ls << " verify_paints=" << verify_paints << " verify_bad_paints=" << verify_bad_paints
 			  << " verify_bad_px=" << verify_bad_px << " verify_colour_bad_px=" << verify_colour_bad_px
+			  << " verify_fast_paints=" << verify_fast_paints << " verify_fast_bad_px=" << verify_fast_bad_px
+			  << " verify_seam_paints=" << verify_seam_paints << " verify_seam_bad=" << verify_seam_bad
 			  << " verify_skipped=" << verify_skipped << " reuse_paints=" << reuse_paints
 			  << " reuse_avg_px_fresh=" << reuse_px_fresh / static_cast<double>(std::max(reuse_paints, 1LL))
 			  << " reuse_avg_px_clip=" << reuse_px_clip / static_cast<double>(std::max(reuse_paints, 1LL))

@@ -37,11 +37,13 @@
 
 #include "shapeid.h"
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <functional>
 #include <iosfwd>
 #include <limits>
@@ -506,6 +508,71 @@ constexpr Shaded_box_hit Shaded_classify_box(int u, int v, int xpx, int ypx, int
 	return {static_cast<uint8_t>(face | (inside ? 0 : shaded_face_clamped)), dz};
 }
 
+/*
+ *  Record n pixels of one row of a box object, the first at u0 from the box's origin pixel, the row at v: what
+ *  Shaded_classify_box gives each pixel, written in runs (height = base + dz * 4 height units, capped at 0xffff,
+ *  the face, the object id).  record_spans calls it for the opaque runs of a shape, which are most of what it writes.
+ */
+inline void Shaded_record_box_row(
+		int u0, int n, int v, int xpx, int ypx, int hpx, int base_height, uint16_t id, uint16_t* height, uint8_t* facing,
+		uint16_t* ids) {
+	constexpr int unit     = shaded_height_units_per_lift / 4;
+	auto          in_range = [](int val, int size) {
+        return val > -size && val <= 0;
+	};
+	auto height_of = [&](int dz) {
+		return static_cast<uint16_t>(std::min(base_height + dz * unit, 0xffff));
+	};
+	std::fill_n(ids, n, id);
+	// Runs of [a, b) pixels (indexes into the row) with one face and one dz.
+	auto fill = [&](int a, int b, uint8_t face, int dz) {
+		if (a < b) {
+			std::fill(height + a, height + b, height_of(dz));
+			std::memset(facing + a, face, static_cast<size_t>(b - a));
+		}
+	};
+	if (hpx <= 0) {    // Flat: everything is ground; inside is the footprint.
+		const int in0 = v > -ypx && v <= 0 ? std::clamp(-xpx + 1 - u0, 0, n) : n;    // First pixel with u > -xpx.
+		const int in1 = v > -ypx && v <= 0 ? std::clamp(1 - u0, 0, n) : n;           // First pixel with u > 0.
+		fill(0, in0, shaded_face_ground | shaded_face_clamped, 0);
+		fill(in0, in1, shaded_face_ground, 0);
+		fill(in1, n, shaded_face_ground | shaded_face_clamped, 0);
+		return;
+	}
+	// The top: u + hpx in (-xpx, 0] on a row where v + hpx is in (-ypx, 0].
+	const bool top_row = in_range(v + hpx, ypx);
+	const int  t0      = top_row ? std::clamp(-xpx - hpx + 1 - u0, 0, n) : n;    // First top pixel.
+	const int  t1      = top_row ? std::clamp(-hpx + 1 - u0, t0, n) : n;         // One past the last.
+	// Side faces over [a, b): south where u < v, east from u = v.
+	auto sides = [&](int a, int b) {
+		if (a >= b) {
+			return;
+		}
+		const int split = std::clamp(v - u0, a, b);    // First east pixel.
+		// South: dz = -v for the whole run; inside where u - v is in (-xpx, 0] and dz is in 0..hpx.
+		{
+			const int  dz       = -v;
+			const bool dz_ok    = dz >= 0 && dz <= hpx;
+			const int  clamp_dz = dz < 0 ? 0 : (dz > hpx ? hpx : dz);
+			// Pixels with u - v > -xpx, i.e. from index v - xpx + 1 - u0.
+			const int in0 = dz_ok ? std::clamp(v - xpx + 1 - u0, a, split) : split;
+			fill(a, in0, shaded_face_south | shaded_face_clamped, clamp_dz);
+			fill(in0, split, shaded_face_south, clamp_dz);
+		}
+		// East: dz = -u; inside where v - u is in (-ypx, 0] and dz is in 0..hpx.
+		for (int i = split; i < b; i++) {
+			const int  u      = u0 + i;
+			const int  dz     = -u;
+			const bool inside = in_range(v - u, ypx) && dz >= 0 && dz <= hpx;
+			const int  cdz    = dz < 0 ? 0 : (dz > hpx ? hpx : dz);
+			height[i]         = height_of(cdz);
+			facing[i]         = static_cast<uint8_t>(shaded_face_east | (inside ? 0 : shaded_face_clamped));
+		}
+	};
+	sides(0, t0);
+	fill(t0, t1, shaded_face_top, hpx);
+	sides(t1, n);
+}
 /*
  *  Light falloff over t = d^2 / R^2: 1 at the light, 0 from the radius on.
  */
@@ -999,6 +1066,11 @@ namespace Shaded_cpu {
 	// whose tops meet at one height into those tops (facing top, the slab's
 	// top height), over r; reads outside r too.  Adds the pixels changed.
 	void merge_roof_seams(Shaded_scene_buffers& buf, const Shaded_rect& r, long& merged);
+	// The two halves of merge_roof_seams: the seams of rows y0..y1 of r, decided on the record as painted (read only, so
+	// bands of rows may run at once), and their writing.
+	void find_roof_seams(
+			const Shaded_scene_buffers& buf, const Shaded_rect& r, int y0, int y1, std::vector<std::pair<int, uint16_t>>& seams);
+	void write_roof_seams(Shaded_scene_buffers& buf, const std::vector<std::pair<int, uint16_t>>& seams);
 	// Overwrite a rectangle of an 8-bit frame (indexed like the buffers) with
 	// the debug view; lut maps a false colour code to a palette index.
 	void resolve_view(
@@ -1569,6 +1641,9 @@ private:
 	void                              prepare_cloud_map();
 	// EXULT_SHADED_VERIFY also lights each checked paint without the map and compares (debug).
 	bool      cloud_map_suspend = false;
+	// The speed-pass shortcuts of the light pass (cloud cells, ...): on unless EXULT_SHADED_FAST=0; the shortcuts give the
+	// levels the plain loops give, and the verify check compares the two.
+	bool      fast_paths       = true;
 	long long cloud_cmp_paints = 0, cloud_cmp_px = 0, cloud_cmp_max_level = 0, cloud_cmp_cover_n = 0;
 	double    cloud_cmp_cover_max = 0, cloud_cmp_cover_sum = 0;
 	// The weather palettes (FOG, LIGHTNING; raw 6-bit, 768 each) and the
@@ -1672,6 +1747,10 @@ private:
 	long long         verify_bad_paints    = 0;
 	long long         verify_bad_px        = 0;
 	long long         verify_colour_bad_px = 0;    // Overlay texels that differ from a fresh pass's.
+	long long         verify_fast_paints   = 0;    // Paints whose shortcut levels were compared with the plain loops'.
+	long long         verify_fast_bad_px   = 0;    // Pixels (any weather output) where they differ.
+	long long         verify_seam_paints   = 0;    // Paints whose roof seams were found in bands and compared with one pass.
+	long long         verify_seam_bad      = 0;    // Of them, those where the lists differ.
 	long long         overlay_shows        = 0;    // before_show calls, and their time.
 	double            overlay_show_us      = 0;
 	long long         verify_skipped       = 0;

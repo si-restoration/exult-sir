@@ -41,6 +41,9 @@
 #include <cmath>
 #include <cstdint>
 #include <vector>
+#ifdef _MSC_VER
+#	include <intrin.h>
+#endif
 
 class Shape_frame;
 
@@ -145,6 +148,32 @@ struct Shaded_cloud_map {
 };
 
 /*
+ *  Which clouds can reach a world pixel.  A cloud's mask covers a rectangle of world pixels, so along each axis a
+ *  bit per cloud (bit i: set.clouds[i]) is kept for each cell of shaded_cloud_cell_px pixels, wrapped round the world;
+ *  a pixel's candidates are the clouds in both its column and its row.  The test is conservative (rectangles grown by
+ *  a few pixels): the clouds it leaves out have a zero cover there, and the candidates are visited in cloud order, so
+ *  the cover is exactly what the loop over all the clouds gives.  Up to 64 clouds; with more it is not valid.
+ */
+// Index of the lowest set bit of v (not 0).
+inline int Shaded_lowest_bit(uint64_t v) {
+#ifdef _MSC_VER
+	unsigned long i = 0;
+	_BitScanForward64(&i, v);
+	return static_cast<int>(i);
+#else
+	return __builtin_ctzll(v);
+#endif
+}
+
+constexpr int shaded_cloud_cell_shift = 5;
+constexpr int shaded_cloud_cells_axis = shaded_world_pixels >> shaded_cloud_cell_shift;
+
+struct Shaded_cloud_cells {
+	bool                  valid = false;
+	std::vector<uint64_t> cols;    // shaded_cloud_cells_axis entries when valid.
+	std::vector<uint64_t> rows;
+};
+/*
  *  Everything the weather terms of the light pass read.
  */
 struct Shaded_weather_set {
@@ -158,6 +187,9 @@ struct Shaded_weather_set {
 	std::vector<uint8_t>           mask_data;
 	// The coarse cover map (Shaded_cloud_map), or null for the per-pixel cover.
 	const Shaded_cloud_map* cloud_map = nullptr;
+	// Which clouds can reach a world pixel (Shaded_build_cloud_cells), so the per-pixel cover tests only those; not valid: it tests
+	// all.
+	Shaded_cloud_cells cloud_cells;
 	// Lightning (FEAT-003): the flash map, -1 = none.
 	Shaded_shadow_set flash;
 	int32_t           flash_map = -1;
@@ -173,8 +205,44 @@ struct Shaded_weather_set {
 	std::vector<float>   sun_canopy;
 	std::vector<uint8_t> sun_canopy_op;
 	std::vector<uint8_t> day_open;
+	// Per column, the highest sun ceiling and canopy opacity over the 3 x 3 columns round it (Shaded_cpu::build_sun_near;
+	// empty: not built), so a point whose four columns cannot shade it is found without the blends.
+	std::vector<float>   sun_near_max;
+	std::vector<uint8_t> sun_near_op;
+	bool                 sun_fast = true;    // Use sun_near_max (off: the plain blends, as the check compares).
 };
 
+/*
+ *  Fill set.cloud_cells from its clouds and masks: for each cloud, the cells its mask's rectangle touches along each
+ *  axis, grown by 2 pixels each way for the float rounding of the pixel test.  Not valid (the cover tests every
+ *  cloud) when there are no clouds or more than 64.
+ */
+inline void Shaded_build_cloud_cells(Shaded_weather_set& set) {
+	Shaded_cloud_cells& cells = set.cloud_cells;
+	cells.valid               = false;
+	if (set.clouds.empty() || set.clouds.size() > 64) {
+		return;
+	}
+	cells.cols.assign(shaded_cloud_cells_axis, 0);
+	cells.rows.assign(shaded_cloud_cells_axis, 0);
+	auto mark = [](std::vector<uint64_t>& axis, float origin, int lo, int size, uint64_t bit) {
+		// World pixels [origin + lo - 2, origin + lo + size + 2], wrapped.
+		long first = (static_cast<long>(std::floor(origin)) + lo - 2) % shaded_world_pixels;
+		first += first < 0 ? shaded_world_pixels : 0;
+		const long last = first + size + 4;
+		for (long c = first >> shaded_cloud_cell_shift; c <= (last >> shaded_cloud_cell_shift); c++) {
+			axis[static_cast<size_t>(c % shaded_cloud_cells_axis)] |= bit;
+		}
+	};
+	for (size_t i = 0; i < set.clouds.size(); i++) {
+		const Shaded_cloud&      c   = set.clouds[i];
+		const Shaded_cloud_mask& m   = set.masks[static_cast<size_t>(c.mask)];
+		const uint64_t           bit = uint64_t(1) << i;
+		mark(cells.cols, c.wx, m.x0, m.w, bit);
+		mark(cells.rows, c.wy, m.y0, m.h, bit);
+	}
+	cells.valid = true;
+}
 /*
  *  The weather outputs of the light pass, indexed like the buffers (any
  *  may be null).
@@ -281,22 +349,51 @@ inline float Shaded_cloud_cover_pixels(const Shaded_weather_set& set, const Shad
 		return d;
 	};
 	float cover = 0.0f;
-	for (const Shaded_cloud& c : set.clouds) {
+	// One cloud's share of the cover at p (negative: p is outside it).
+	auto share = [&](const Shaded_cloud& c) {
 		const Shaded_cloud_mask& m = set.masks[static_cast<size_t>(c.mask)];
 		// Most pixels are outside most clouds: test x before working out y.
 		const float u  = wrap(p.x * static_cast<float>(c_tilesize) - c.wx);
 		const int   mx = static_cast<int>(std::floor(u)) - m.x0;
 		if (mx < 0 || mx >= m.w) {
-			continue;
+			return -1.0f;
 		}
 		const float v  = wrap(p.y * static_cast<float>(c_tilesize) - c.wy);
 		const int   my = static_cast<int>(std::floor(v)) - m.y0;
 		if (my < 0 || my >= m.h) {
+			return -1.0f;
+		}
+		return static_cast<float>(
+					   set.mask_data[m.offset + static_cast<size_t>(my) * static_cast<size_t>(m.w) + static_cast<size_t>(mx)])
+			   / 255.0f;
+	};
+	if (set.cloud_cells.valid) {
+		// Only the clouds that can reach p's cell, in cloud order.
+		auto cell = [](float world) {
+			int c = static_cast<int>(std::floor(world * static_cast<float>(c_tilesize))) % shaded_world_pixels;
+			c += c < 0 ? shaded_world_pixels : 0;
+			return c >> shaded_cloud_cell_shift;
+		};
+		uint64_t bits = set.cloud_cells.cols[static_cast<size_t>(cell(p.x))] & set.cloud_cells.rows[static_cast<size_t>(cell(p.y))];
+		while (bits) {
+			const float s = share(set.clouds[static_cast<size_t>(Shaded_lowest_bit(bits))]);
+			bits &= bits - 1;
+			if (s < 0.0f) {
+				continue;
+			}
+			cover += s;
+			if (cover >= 1.0f) {
+				return 1.0f;
+			}
+		}
+		return cover;
+	}
+	for (const Shaded_cloud& c : set.clouds) {
+		const float s = share(c);
+		if (s < 0.0f) {
 			continue;
 		}
-		cover += static_cast<float>(
-						 set.mask_data[m.offset + static_cast<size_t>(my) * static_cast<size_t>(m.w) + static_cast<size_t>(mx)])
-				 / 255.0f;
+		cover += s;
 		if (cover >= 1.0f) {
 			return 1.0f;
 		}
@@ -472,6 +569,11 @@ namespace Shaded_cpu {
 	void build_sun_ceiling(
 			const Shaded_grid_volume& vol, float dx, float dy, float slope, int max_tiles, std::vector<float>& solid,
 			std::vector<float>& canopy, std::vector<uint8_t>& canopy_op);
+	// The highest solid ceiling and canopy opacity over the 3 x 3 columns round each column (clamped at the edges) of a
+	// w x h grid: what Shaded_sun_term reads to skip the blends where nothing near can shade a point.
+	void build_sun_near(
+			int w, int h, const std::vector<float>& solid, const std::vector<uint8_t>& canopy_op, std::vector<float>& near_max,
+			std::vector<uint8_t>& near_op);
 	// The daylight map: 255 at a column open to the sky, falling to 0 at
 	// reach tiles by the chamfer distance through covered columns clear at
 	// lift 1 (open doors, doorways, bars as the grid's rules make them) and
@@ -544,6 +646,15 @@ inline Shaded_sun_result Shaded_sun_term(
 	}
 	const auto   w   = static_cast<size_t>(set.open_w);
 	const size_t col = static_cast<size_t>(ty) * w + static_cast<size_t>(tx);
+	const bool   covered = p.z + 1.0f / 32.0f < static_cast<float>(vol->sky[col]);
+	const float  soft    = std::max(params.sun_soft * params.sun_slope, 0.35f);    // Lifts of the penumbra.
+	if (!covered && set.sun_fast && !set.sun_near_max.empty() && set.sun_near_op[col] == 0
+		&& set.sun_near_max[col] <= p.z - 0.5f * soft - 0.01f) {
+		// In the open, with every column the blend reads at least half a penumbra below the point and no canopy over
+		// them: the point sees the sun in full (the sun's visibility is exactly 1: the clamp of a value past 1).
+		out.level = 1.0f - params.sun_shade * params.sun_k * (1.0f - face) * cloud;
+		return out;
+	}
 	// The four columns round the point (centres at +0.5), clamped at the
 	// grid's edge.
 	const float  gx  = qx - 0.5f;
@@ -561,7 +672,6 @@ inline Shaded_sun_result Shaded_sun_term(
 	auto        blend  = [&](auto&& get) {
         return tap[0] * get(idx[0]) + tap[1] * get(idx[1]) + tap[2] * get(idx[2]) + tap[3] * get(idx[3]);
 	};
-	const bool covered = p.z + 1.0f / 32.0f < static_cast<float>(vol->sky[col]);
 	if (covered) {
 		// Under cover: no sun, but what comes in through openings.
 		float day = 0.0f;
@@ -585,9 +695,8 @@ inline Shaded_sun_result Shaded_sun_term(
 		out.lamp  = 1.0f;
 		return out;
 	}
-	const float soft = std::max(params.sun_soft * params.sun_slope, 0.35f);    // Lifts of the penumbra.
-	auto        seen = [&](float ceiling) {
-        return std::clamp(0.5f - (ceiling - p.z) / soft, 0.0f, 1.0f);
+	auto seen = [&](float ceiling) {
+		return std::clamp(0.5f - (ceiling - p.z) / soft, 0.0f, 1.0f);
 	};
 	float vis = seen(blend([&](size_t i) {
 		return set.sun_ceiling[i];

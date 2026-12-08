@@ -216,8 +216,8 @@ endif
 # Unit tests (make check). serial-tests avoids needing automake's test-driver.
 AUTOMAKE_OPTIONS = serial-tests
 # The larger rain and snow pass and the palette rules parser are pure logic; the tests build their sources directly.
-check_PROGRAMS = weatherdrops_test palette_rules_test smoothzoom_test npcextra_test
-TESTS = weatherdrops_test palette_rules_test smoothzoom_test npcextra_test
+check_PROGRAMS = weatherdrops_test palette_rules_test smoothzoom_test npcextra_test shaded_speed_test
+TESTS = weatherdrops_test palette_rules_test smoothzoom_test npcextra_test shaded_speed_test
 weatherdrops_test_SOURCES = weatherdrops_test.cc weatherdrops.cc weatherdrops.h
 weatherdrops_test_CPPFLAGS = $(AM_CPPFLAGS)
 palette_rules_test_SOURCES = palette_rules.cc palette_rules.h palette_rules_test.cc
@@ -226,6 +226,8 @@ smoothzoom_test_SOURCES = smoothzoom_core.cc smoothzoom_core.h smoothzoom_test.c
 smoothzoom_test_CPPFLAGS = $(AM_CPPFLAGS)
 npcextra_test_SOURCES = npcextra_core.cc npcextra_core.h npcextra_test.cc
 npcextra_test_CPPFLAGS = $(AM_CPPFLAGS)
+shaded_speed_test_SOURCES = shaded_speed_test.cc shadedweather.h shadedlight.h
+shaded_speed_test_CPPFLAGS = $(AM_CPPFLAGS)
 EXTRA_DIST = 	\
 	README \
 	FAQ \

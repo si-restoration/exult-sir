@@ -187,6 +187,34 @@ void Shaded_cpu::build_sky_open(const Shaded_grid_volume& vol, float fade_tiles,
  *  the columns' cover heights (a sweep of a shadow over a height map, at
  *  the grid's resolution, so a tile row costs a few operations a tile).
  */
+void Shaded_cpu::build_sun_near(
+		int w, int h, const std::vector<float>& solid, const std::vector<uint8_t>& canopy_op, std::vector<float>& near_max,
+		std::vector<uint8_t>& near_op) {
+	const size_t count = static_cast<size_t>(std::max(w, 0)) * static_cast<size_t>(std::max(h, 0));
+	near_max.assign(count, -1e30f);
+	near_op.assign(count, 0);
+	if (count == 0 || solid.size() < count || canopy_op.size() < count) {
+		near_max.clear();
+		near_op.clear();
+		return;
+	}
+	for (int y = 0; y < h; y++) {
+		for (int x = 0; x < w; x++) {
+			float   m  = -1e30f;
+			uint8_t op = 0;
+			for (int yy = std::max(y - 1, 0); yy <= std::min(y + 1, h - 1); yy++) {
+				for (int xx = std::max(x - 1, 0); xx <= std::min(x + 1, w - 1); xx++) {
+					const size_t j = static_cast<size_t>(yy) * static_cast<size_t>(w) + static_cast<size_t>(xx);
+					m              = std::max(m, solid[j]);
+					op             = std::max(op, canopy_op[j]);
+				}
+			}
+			const size_t i = static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x);
+			near_max[i]    = m;
+			near_op[i]     = op;
+		}
+	}
+}
 void Shaded_cpu::build_sun_ceiling(
 		const Shaded_grid_volume& vol, float dx, float dy, float slope, int max_tiles, std::vector<float>& solid,
 		std::vector<float>& canopy, std::vector<uint8_t>& canopy_op) {
