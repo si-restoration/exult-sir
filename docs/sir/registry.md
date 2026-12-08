@@ -50,7 +50,7 @@ Planned (free) blocks. All are above every observed id. Take the whole block whe
 | (free) | 0x11B0-0x11BF | Left for the next shortcut-bar or Screens need. |
 | live-windows | 0x11C0-0x11CF | 16 ids: the themed Options row "Pause while windows are open" (0x11C0) and its help (0x11C1). |
 | world-map | 0x11D0-0x11EF | 32 ids (section 18). |
-| void-fill | 0x11F0-0x11FF | 16 ids (section 20). |
+| void-fill (RETIRED 8 Dec 2026) | 0x11F0-0x11FF | 16 ids, reserved and never reused. The feature was removed (fix/remove-void-fill); 0x11F0 and 0x11F1 are no longer in exultmsg.txt. |
 | cheat-npc-names | 0x1200-0x120F | 16 ids: 0x1200 "unused", the tag after a free NPC slot in the cheat window's NPC lists (`fix/cheat-npc-names`). |
 | smooth-movement | 0x1250-0x125F | 16 ids: 0x1250 Options row "Smooth walking:", 0x1251 its help (`feature/smooth-movement`, section 21). |
 | smooth-zoom | 0x1260-0x126F | 16 ids: 0x1260 Options row "Smooth zoom", 0x1261 its help (`feature/smooth-movement`, section 21). |
@@ -113,7 +113,7 @@ Planned: no feature has claimed an intrinsic yet. When one does, take the first 
 | `config/gameplay/quest_journal_show_all` | quest-journal | no | |
 | `config/gameplay/quest_journal_hints` | quest-journal (journal-hints) | no | Hint 1, Hint 2 and Solution entries in the Quest Journal, from `<PATCH>/quest_hints.txt`. |
 | `config/video/worldmap/{enabled,quest_markers}` | world-map | no, yes | `enabled` is off until a playtest. `quest_markers` hides the markers only. Both keys go in `data/mui_config_keys.txt`. |
-| `config/video/void_fill` | void-fill | no | yes or no. One key; the tuning is in `<PATCH>/void_fill.txt`. |
+| `config/video/void_fill` | void-fill (RETIRED 8 Dec 2026) | - | Removed; the key is reserved, never reused. An old config that holds it loads fine and the key is ignored. |
 | `config/gameplay/smooth_walking` | smooth-movement | no | yes or no. A single `config/gameplay` key (existing exception, beside `smooth_scrolling`). |
 | `config/video/smooth_zoom` | smooth-movement | no | yes or no. The regions are in `<PATCH>/zoom_regions.txt`. |
 | `config/gameplay/container_view` | dynamic-list-widget | classic | |
@@ -149,7 +149,7 @@ Planned: `item_categories` for Black Gate is in the bg flx already. New data fil
 | `sound_map.txt`, `sfx/NNN.wav` | sound-map | stock sounds |
 | `soundscape.txt`, `soundscape/*.ogg` | soundscape | no ambience |
 | `quests.txt` | quest-journal | no quest log, nothing read or saved |
-| `void_fill.txt`, `void_fill.msk` | void-fill | no fill, nothing read unless the option is on |
+| `void_fill.txt`, `void_fill.msk` | void-fill (RETIRED 8 Dec 2026) | - | Removed from the mod; names reserved, never reused. |
 | `zoom_regions.txt` | smooth-movement (smooth zoom) | no zoom, nothing read unless the option is on |
 | `quest_places.txt` | world-map | no quest markers and no named places; the fog and the pins still work |
 | `worldmap_si.txt`, `worldmap_si.png` | world-map | bundled table; the game's own map picture |
@@ -359,7 +359,7 @@ Branch `feature/paperdolls` (batch 9 commits on top of 4f4c0206c). Card: `.agent
 | `gump_info.txt` sections | `paperdoll_glyph`; set 5 of `paperdoll_slot`; fields 4-6 of `paperdoll_stats` | Names checked against upstream's `gump_info.txt` (none collide). |
 | `flx.in` entries | none | |
 ---
-## 20. void-fill block (3 Dec 2026, Systems stream)
+## 20. void-fill block (RETIRED 8 Dec 2026, James: the renderer fill was rolled back; ids and names stay reserved) (3 Dec 2026, Systems stream)
 Branch `feature/void-fill`, cut from `sir-integration` 6fde3af1e. Card: `.agents/tasks/pm/cards/void-fill.md`. A renderer-side snow or rock texture over the unfinished black mountain rock of Serpent Isle's overworld, from a mask file.
 | Kind | Allocation | Notes |
 |---|---|---|
