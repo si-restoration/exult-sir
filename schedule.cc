@@ -614,9 +614,9 @@ static int find_method(Usecode_class_symbol* cls, const char* meth, bool noerr) 
 Scripted_schedule::Scripted_schedule(Actor* n, int type)
 		: Schedule(n), inst(nullptr), now_what_id(0), im_dormant_id(0), ending_id(0), set_weapon_id(0), set_bed_id(0) {
 	const char*           nm  = Schedule_change::get_script_name(type);
-	Usecode_class_symbol* cls = ucmachine->get_class(nm);
+	Usecode_class_symbol* cls = nm ? ucmachine->get_class(nm) : nullptr;
 	if (!cls) {
-		cerr << "Could not find scripted schedule '" << nm << "'. Switching to 'Loiter' schedule instead." << endl;
+		cerr << "Could not find scripted schedule '" << (nm ? nm : "?") << "'. Switching to 'Loiter' schedule instead." << endl;
 		npc->set_schedule_type(loiter);
 		return;
 	} else {

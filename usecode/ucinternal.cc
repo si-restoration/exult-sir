@@ -3461,6 +3461,10 @@ void Usecode_internal::read_usevars() {
 		return;
 	}
 	const int cnt = nfile.read4();    // Global statics.
+	// Each one takes at least a byte of the file, so a larger count is a damaged file.
+	if (cnt < 0 || static_cast<size_t>(cnt) > nfile.getSize()) {
+		throw file_read_exception(USEVARS);
+	}
 	statics.resize(cnt);
 	int i;
 	for (i = 0; i < cnt; i++) {
@@ -3481,7 +3485,10 @@ void Usecode_internal::read_usevars() {
 			}
 			delete[] nm;
 		}
-		const int         cnt = nfile.read4();
+		const int cnt = nfile.read4();
+		if (cnt < 0 || static_cast<size_t>(cnt) > nfile.getSize()) {
+			throw file_read_exception(USEVARS);
+		}
 		Usecode_function* fun = find_function(funid);
 		if (!fun) {
 			continue;

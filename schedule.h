@@ -905,7 +905,12 @@ public:
 	}
 
 	static const char* get_script_name(int ty) {
-		return ty >= Schedule::first_scripted_schedule ? script_names[ty - Schedule::first_scripted_schedule].c_str() : nullptr;
+		if (ty < Schedule::first_scripted_schedule) {
+			return nullptr;
+		}
+		// A save or schedule file can name a script that is not in its list.
+		const size_t index = ty - Schedule::first_scripted_schedule;
+		return index < script_names.size() ? script_names[index].c_str() : nullptr;
 	}
 };
 
