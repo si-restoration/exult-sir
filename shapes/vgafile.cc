@@ -916,6 +916,11 @@ Shape_frame* Shape::read(
 		(framenum & 32)) {        // Reflection desired?
 		return reflect(shapes, shapenum, framenum & 0x1f, counts);
 	}
+	if (size_t(framenum) < frames.size() && frames[framenum]) {
+		// A flat shape keeps only frames 0-31, so a higher number (a damaged save can ask for one) lands on a frame
+		// that is already loaded, and the shape cache may hold a pointer to it. Keep that frame.
+		return frames[framenum].get();
+	}
 	return store_frame(std::move(frame), framenum);
 }
 

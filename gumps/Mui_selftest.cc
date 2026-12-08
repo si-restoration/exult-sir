@@ -2240,6 +2240,48 @@ namespace {
 			} else {
 				a->clear_flag(flg);
 			}
+		} else if (cmd == "shape-past-end") {
+			// shape-past-end NPC: a shape number past the end of shapes.vga (a damaged save names one) must give no
+			// picture and no frames, and an NPC with that shape can be moved and drawn without a crash.
+			int num = -1;
+			args >> num;
+			Actor* a = gwin->get_npc(num);
+			if (!a) {
+				expect(false, cmd + " " + rest, "no such NPC");
+			} else {
+				Shape_manager* sman = Shape_manager::get_instance();
+				const int      past = sman->get_shapes().get_num_shapes() + 5;
+				const ShapeID  sid(past, 0);
+				expect(sid.get_shape() == nullptr, cmd + " picture", "a picture");
+				expect(sman->get_shapes().get_num_frames(past) == 0, cmd + " frames", "frames");
+				// A flat shape keeps frames 0-31 only, so frame N + 32 of it is frame N, which the shape cache may
+				// already hold a pointer to. Ask for every one of both, then use the first pointers (AddressSanitizer
+				// reports a freed one).
+				std::vector<const Shape_frame*> first;
+				for (int shape = 0; shape < past; shape++) {
+					for (int frame = 0; frame < 32; frame++) {
+						first.push_back(ShapeID(shape, frame).get_shape());
+					}
+				}
+				for (int shape = 0; shape < past; shape++) {
+					for (int frame = 0; frame < 32; frame++) {
+						ShapeID(shape, frame + 32).get_shape();
+					}
+				}
+				int widest = 0;
+				for (const Shape_frame* f : first) {
+					if (f) {
+						widest = std::max(widest, f->get_width());
+					}
+				}
+				expect(widest > 0, cmd + " frames past 31", "no frame has a width");
+				const int  old  = a->get_shapenum();
+				const auto tile = a->get_tile();
+				a->set_shape(past);
+				a->move(tile);
+				a->set_shape(old);
+				a->move(tile);
+			}
 		} else if (cmd == "set-day") {
 			// set-day N: move the game clock to day N (a test helper).
 			int day = 0;
