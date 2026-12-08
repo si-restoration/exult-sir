@@ -68,64 +68,6 @@ namespace Void_fill_core {
 		std::array<std::array<uint8_t, 256>, c_levels> levels{};
 	};
 
-	// The sea flat as tiles: 8 x 8 frames, one picked per water mask tile by a hash of its position (a frame listed
-	// twice is twice as likely). Empty when the data names no water.
-	// With cum (cumulative weights, one per frame) a frame is picked in proportion to its weight.
-	// more[k - 1] is the sea of kind k (mask value 3 + k): the look of the sea differs by region in Origin's map (plain,
-	// waves, shore); a kind with no frames uses this set.
-	struct Water_set {
-		std::vector<std::array<uint8_t, 64>> frames;
-		std::vector<uint32_t>                cum;
-		std::vector<Water_set>               more;
-
-		bool usable() const {
-			return !frames.empty();
-		}
-
-		// The frame for a tile of the given kind, by a hash of the tile.
-		const std::array<uint8_t, 64>& pick(int kind, uint32_t hash) const;
-	};
-
-	// Origin lays its mountain ranges out of BLOCKS: 2 x 2 mountain tops of 64 x 64 (16 x 16 tiles, on the chunk grid),
-	// laid in rows; a row is mostly one block (a ridge row) and the row below it is another. The data file gives the
-	// blocks, the rows and the order of rows, as counted in Origin's map:
-	//   block K TL,TR,BL,BR*N   (K snow or rock; the blocks of K are numbered in the order of their lines)
-	//   row K D*N X*n ...       N rows are mostly block D; such a row holds block X n times
-	//   rowbelow K A>B*N        a row of mostly B lies below a row of mostly A, N times
-	struct Ridge_rows {
-		struct Row {
-			int                   main   = 0;
-			uint32_t              weight = 0;
-			std::vector<uint16_t> block;    // blocks of the row
-			std::vector<uint32_t> count;    // and how often
-		};
-
-		struct Below {
-			int      a, b;
-			uint32_t w;
-		};
-
-		std::vector<std::array<std::pair<int, int>, 4>> block;    // shape, frame: top left, top right, bottom left, bottom right
-		std::vector<Row>                                row;
-		std::vector<Below>                              below;
-
-		bool usable() const {
-			return !block.empty() && !row.empty();
-		}
-	};
-
-	// Lay a seamless (toroidal) picture of n x n blocks (n * 128 pixels across). imgs[i] is the 128 x 128 picture of
-	// block i (empty: never used). Row by row: the row type follows rowbelow from the row above (by weight; when the
-	// data has no link, any other row type by its weight), the last row preferring a type that leads back to the first;
-	// each block of a row is drawn from that row's blocks by count. Deterministic for a seed.
-	Index_image Lattice(const std::vector<Index_image>& imgs, const Ridge_rows& spec, int n, uint32_t seed);
-
-	// A sea kind named by the data: frames and weights.
-	struct Water_kind {
-		std::vector<std::pair<int, int>> frames;
-		std::vector<uint32_t>            weight;
-	};
-
 	// The tuning of the layer builder (read from <PATCH>/void_fill.txt).
 	struct Params {
 		int      tex_size     = 1024;
@@ -134,7 +76,6 @@ namespace Void_fill_core {
 		float    rock_bias    = 0.25f;
 		float    edge_shade   = 0.7f;
 		uint32_t seed         = 7;
-		bool     lattice      = false;    // textures are Origin's blocks in ridge rows (Lattice), not quilted
 	};
 
 	constexpr int c_chunk_tiles  = 16;                              // a chunk is 16 x 16 tiles
@@ -151,18 +92,13 @@ namespace Void_fill_core {
 		int                                           overlap = 8;
 		int                                           tries   = 96;
 		Params                                        par;
-		std::vector<std::vector<std::pair<int, int>>> frames;        // [0] snow, [1] rock: shape, frame
-		std::vector<std::pair<int, int>>              water;         // optional "water shape:frame ..." lines (sea flat frames)
-		std::vector<uint32_t>                         water_w;       // weights of water (S:F*W; 1 when no weight is given)
-		std::vector<Water_kind>                       water_more;    // "water K list": sea of kind K >= 1
-		Ridge_rows                                    lattice[2];    // [0] snow, [1] rock
+		std::vector<std::vector<std::pair<int, int>>> frames;    // [0] snow, [1] rock: shape, frame
 	};
 
 	// Parse the text of void_fill.txt. False when a list is empty or the numbers cannot work.
 	bool Parse_settings(const std::string& text, Settings& out);
 
-	// <PATCH>/void_fill.msk: the tiles to fill, 2 bits each (0 none, 1 snow, 2 rock, 3 + k water of kind k), by chunk.
-	// Two formats: SIRVFM01 (2 bits a tile, 0 to 3) and SIRVFM02 (4 bits a tile).
+	// <PATCH>/void_fill.msk: the tiles to fill, 2 bits each (0 none, 1 snow, 2 rock), by chunk.
 	class Mask {
 	public:
 		// Parse the file for map map_num. False (and the mask is left empty) on a bad header, a wrong
@@ -181,8 +117,8 @@ namespace Void_fill_core {
 		}
 
 	private:
-		std::vector<std::unique_ptr<std::array<uint8_t, 128>>> chunks_;    // 4 bits a tile
-		std::vector<uint8_t>                                   near_;
+		std::vector<std::unique_ptr<std::array<uint8_t, 64>>> chunks_;
+		std::vector<uint8_t>                                  near_;
 	};
 
 	// How a layer pixel is applied.
@@ -202,12 +138,9 @@ namespace Void_fill_core {
 	};
 
 	// Build the layer of the chunk whose first tile is (tx0, ty0) (multiples of 16, inside the world).
-	// cls holds c_grid x c_grid mask classes (0 none, 1 snow, 2 rock, 3 water) of the tiles from
-	// (tx0 - c_margin, ty0 - c_margin). tex[0] is the snow texture and tex[1] the rock texture. Water tiles
-	// are painted whole from water (when it is usable) and do not take part in the snow and rock fade.
-	void Build_chunk_layer(
-			const uint8_t* cls, int tx0, int ty0, const Params& par, const Class_texture tex[2], const Water_set* water,
-			Chunk_layer& out);
+	// cls holds c_grid x c_grid mask classes (0 none, 1 snow, 2 rock) of the tiles from
+	// (tx0 - c_margin, ty0 - c_margin). tex[0] is the snow texture and tex[1] the rock texture.
+	void Build_chunk_layer(const uint8_t* cls, int tx0, int ty0, const Params& par, const Class_texture tex[2], Chunk_layer& out);
 
 	// The screen rectangle a call may touch, in buffer pixels (x1 and y1 exclusive).
 	struct Clip {

@@ -92,7 +92,7 @@ static void test_mask() {
 	Mask m;
 	CHECK(m.empty());
 	CHECK(!m.parse("", 0));
-	CHECK(!m.parse("SIRVFM03\0\0\0\0", 0));
+	CHECK(!m.parse("SIRVFM02\0\0\0\0", 0));
 	std::string bad = mask_file(
 			0,
 			{
@@ -154,7 +154,7 @@ static void test_mask() {
     },
 						  3),
 				  0)
-		  && m.tile_class(3 * 16, 3 * 16) == 3);    // 3 is water
+		  && m.tile_class(3 * 16, 3 * 16) == 0);    // 3 is not a class
 }
 
 static void test_quilt() {
@@ -243,53 +243,6 @@ static std::vector<uint8_t> grid(const Mask& m, int cx, int cy) {
 	return cls;
 }
 
-static void test_water() {
-	Class_texture tex[2];
-	make_textures(tex);
-	Params par;
-	par.tex_size = 16;
-	Mask m;
-	CHECK(
-			m.parse(mask_file(
-							0,
-							{
-									{10, 10}
-    },
-							3),
-					0));
-	Water_set water;
-	for (int f = 0; f < 4; f++) {
-		water.frames.push_back({});
-		water.frames.back().fill(uint8_t(10 + f));
-	}
-	water.frames.push_back(water.frames[0]);    // a frame listed twice
-	CHECK(water.usable());
-	Chunk_layer none, wet, again;
-	const auto  g = grid(m, 10, 10);
-	Build_chunk_layer(g.data(), 10 * 16, 10 * 16, par, tex, nullptr, none);
-	CHECK(!none.any);    // no water set: water tiles stay black
-	Build_chunk_layer(g.data(), 10 * 16, 10 * 16, par, tex, &water, wet);
-	Build_chunk_layer(g.data(), 10 * 16, 10 * 16, par, tex, &water, again);
-	CHECK(wet.any && wet.idx == again.idx && wet.rim.empty());
-	bool tiles_ok = true;
-	for (int y = 0; y < c_chunk_px; y++) {
-		for (int x = 0; x < c_chunk_px; x++) {
-			const uint8_t v = wet.idx[size_t(y) * c_chunk_px + x];
-			tiles_ok        = tiles_ok && wet.mode[size_t(y) * c_chunk_px + x] == layer_solid && v >= 10 && v <= 13
-					   && v == wet.idx[size_t(y / 8 * 8) * c_chunk_px + x / 8 * 8];    // one frame a tile
-		}
-	}
-	CHECK(tiles_ok);
-	// A neighbour of the water chunk gets no snow fade from it.
-	Chunk_layer next;
-	Build_chunk_layer(grid(m, 11, 10).data(), 11 * 16, 10 * 16, par, tex, &water, next);
-	CHECK(!next.any);
-	Settings st;
-	CHECK(Parse_settings("snow 1:0\nrock 2:0\nsize 1008\nwater 8:8 8:8 8:9\n", st) && st.water.size() == 3
-		  && st.water[2].second == 9);
-	CHECK(Parse_settings("snow 1:0\nrock 2:0\nsize 1008\n", st) && st.water.empty());
-}
-
 static void test_layer() {
 	Class_texture tex[2];
 	make_textures(tex);
@@ -309,11 +262,11 @@ static void test_layer() {
 					0));
 	Chunk_layer empty, a, b, edge;
 	const auto  none = grid(m, 2, 2);
-	Build_chunk_layer(none.data(), 2 * 16, 2 * 16, par, tex, nullptr, empty);
+	Build_chunk_layer(none.data(), 2 * 16, 2 * 16, par, tex, empty);
 	CHECK(!empty.any && empty.idx.empty() && empty.rim.empty());
 	const auto inside = grid(m, 10, 10);
-	Build_chunk_layer(inside.data(), 10 * 16, 10 * 16, par, tex, nullptr, a);
-	Build_chunk_layer(inside.data(), 10 * 16, 10 * 16, par, tex, nullptr, b);
+	Build_chunk_layer(inside.data(), 10 * 16, 10 * 16, par, tex, a);
+	Build_chunk_layer(inside.data(), 10 * 16, 10 * 16, par, tex, b);
 	CHECK(a.any && a.idx.size() == size_t(c_chunk_px) * c_chunk_px && a.mode.size() == a.idx.size());
 	CHECK(a.idx == b.idx && a.mode == b.mode && a.rim == b.rim);    // a function of the mask
 	// The chunk's own corner tile has mask on two sides and the neighbour's mask on the others: its core is solid.
@@ -326,7 +279,7 @@ static void test_layer() {
 	}
 	CHECK(core_solid && all_snow);
 	// A chunk beside the mask: the fade is thin there; far pixels are none, rim pixels are listed.
-	Build_chunk_layer(grid(m, 9, 10).data(), 9 * 16, 10 * 16, par, tex, nullptr, edge);
+	Build_chunk_layer(grid(m, 9, 10).data(), 9 * 16, 10 * 16, par, tex, edge);
 	CHECK(edge.any);
 	size_t rim_count = 0, none_count = 0;
 	for (size_t p = 0; p < edge.mode.size(); p++) {
@@ -357,7 +310,7 @@ static void test_layer() {
 					2),
 			0));
 	Chunk_layer rock;
-	Build_chunk_layer(grid(rm, 10, 10).data(), 10 * 16, 10 * 16, par, tex, nullptr, rock);
+	Build_chunk_layer(grid(rm, 10, 10).data(), 10 * 16, 10 * 16, par, tex, rock);
 	size_t rock_px = 0, snow_px = 0;
 	for (int y = 16; y < c_chunk_px; y++) {
 		for (int x = 16; x < c_chunk_px; x++) {
@@ -450,94 +403,12 @@ static void test_paint() {
 	CHECK(shifted[size_t(2) * pitch + 4] == 77 && shifted[size_t(2) * pitch + 3] == 0 && shifted[size_t(1) * pitch + 4] == 0);
 }
 
-// Round 4: the 4-bit mask, sea kinds and weights, and the lattice of whole frames.
-static void test_round4() {
-	// A SIRVFM02 chunk: 128 bytes, 4 bits a tile; tile 0 is 5 (water of kind 2), tile 1 is 2 (rock).
-	std::string v2 = "SIRVFM02";
-	v2 += std::string("\0\0\1\0", 4);
-	v2 += char(4);
-	v2 += char(7);
-	std::string rec(128, '\0');
-	rec[0] = char(5 | (2 << 4));
-	v2 += rec;
-	Mask m;
-	CHECK(m.parse(v2, 0) && m.tile_class(4 * 16, 7 * 16) == 5 && m.tile_class(4 * 16 + 1, 7 * 16) == 2
-		  && m.tile_class(4 * 16 + 2, 7 * 16) == 0);
-	CHECK(!m.parse(v2.substr(0, v2.size() - 1), 0));
-	// Weights and kinds in the data file.
-	Settings st;
-	CHECK(Parse_settings("snow 1:0\nrock 2:0\nsize 1008\nwater 8:8*9000 6:1*3\nwater 2 19:0*5 19:1\n", st) && st.water.size() == 2
-		  && st.water_w[0] == 9000 && st.water_more.size() == 2 && st.water_more[0].frames.empty()
-		  && st.water_more[1].frames.size() == 2 && st.water_more[1].weight[1] == 1);
-	CHECK(!Parse_settings("snow 1:0\nrock 2:0\nsize 1008\nwater 8:8*x\n", st));
-	// The sea of a kind is picked by weight; a kind with no frames uses the first set.
-	Water_set ws;
-	ws.frames.assign(2, {});
-	ws.frames[0].fill(1);
-	ws.frames[1].fill(2);
-	ws.cum   = {99, 100};
-	int ones = 0;
-	for (uint32_t h = 0; h < 100; h++) {
-		ones += ws.pick(0, h)[0] == 1;
-	}
-	CHECK(ones == 99 && ws.pick(3, 5)[0] == 1);
-	ws.more.assign(1, Water_set());
-	ws.more[0].frames.assign(1, {});
-	ws.more[0].frames[0].fill(9);
-	CHECK(ws.pick(1, 7)[0] == 9 && ws.pick(2, 7)[0] == 1 && ws.pick(0, 7)[0] == 1);
-	// Ridge-row data: blocks, rows, and the order of rows.
-	const std::string lat = "snow 1:0\nrock 2:0\nsize 1024\n"
-							"block snow 5:0,5:2,5:1,5:3*40\nblock snow 5:4,5:6,5:5,5:7*30\nblock snow 6:0,6:0,6:0,6:0*9\n"
-							"row snow 0*5 0*20 2*1\nrow snow 1*4 1*30\nrowbelow snow 0>1*3 1>0*3\n"
-							"block rock 7:0,7:2,7:1,7:3\nrow rock 0*1 0*1\n";
-	CHECK(Parse_settings(lat, st) && st.par.lattice && st.lattice[0].block.size() == 3 && st.lattice[0].row.size() == 2
-		  && st.lattice[0].block[1][2] == std::make_pair(5, 5) && st.lattice[0].row[0].count[1] == 1
-		  && st.lattice[0].below.size() == 2 && st.lattice[1].usable());
-	CHECK(!Parse_settings(lat + "row snow 7*1 7*1\n", st));            // a row of a block not listed
-	CHECK(!Parse_settings(lat + "rowbelow snow 0>3*1\n", st));         // a link to a block not listed
-	CHECK(!Parse_settings(lat + "block snow 5:0,5:2,5:1*4\n", st));    // three tops, not four
-	CHECK(!Parse_settings(lat + "block moss 1:1,1:1,1:1,1:1\n", st));
-	CHECK(!Parse_settings("size 1000\n" + lat.substr(lat.find("block")), st));    // 1000 is not a multiple of 128
-	CHECK(Parse_settings("snow 1:0\nrock 2:0\nsize 1008\nblock snow 5:0,5:2,5:1,5:3\n", st)
-		  && !st.par.lattice);    // no rows: quilt
-	// The picture: rows alternate by rowbelow, each row is its own block, and the same seed gives the same picture.
-	std::vector<Index_image> imgs(3);
-	for (int k = 0; k < 3; k++) {
-		imgs[size_t(k)].w = imgs[size_t(k)].h = 128;
-		imgs[size_t(k)].px.assign(128 * 128, uint8_t(10 + k));
-	}
-	Ridge_rows spec;
-	CHECK(Parse_settings(lat, st));
-	spec                 = st.lattice[0];
-	spec.row[0].count[1] = 0;    // no plateau inserts
-	const Index_image a = Lattice(imgs, spec, 4, 3), b = Lattice(imgs, spec, 4, 3);
-	CHECK(a.w == 512 && a.px == b.px);
-	bool rows_ok = true;
-	for (int j = 0; j < 4; j++) {
-		const uint8_t first = a.px[size_t(j * 128) * 512];
-		rows_ok             = rows_ok && (first == 10 || first == 11);
-		if (j > 0) {
-			rows_ok = rows_ok && first != a.px[size_t((j - 1) * 128) * 512];
-		}
-		for (int i = 0; i < 4; i++) {
-			rows_ok = rows_ok && a.px[size_t(j * 128 + 64) * 512 + size_t(i * 128 + 64)] == first;
-		}
-	}
-	CHECK(rows_ok);
-	// A block with no picture is never laid, and a row with no usable block is skipped.
-	imgs[1].px.clear();
-	const Index_image c = Lattice(imgs, spec, 2, 3);
-	CHECK(c.px[0] == 10 && c.px[size_t(128) * 256 + 128] == 10);
-}
-
 int main() {
-	test_round4();
 	test_settings();
 	test_mask();
 	test_quilt();
 	test_brightness_and_noise();
 	test_layer();
-	test_water();
 	test_paint();
 	if (failures) {
 		std::cerr << failures << " check(s) failed\n";

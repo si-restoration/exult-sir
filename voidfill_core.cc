@@ -26,7 +26,6 @@
 #include <cmath>
 #include <limits>
 #include <sstream>
-#include <stdexcept>
 
 namespace Void_fill_core {
 	namespace {
@@ -251,127 +250,8 @@ namespace Void_fill_core {
 }    // namespace Void_fill_core
 
 namespace Void_fill_core {
-	const std::array<uint8_t, 64>& Water_set::pick(int kind, uint32_t hash) const {
-		const Water_set* ws = this;
-		if (kind >= 1 && size_t(kind) <= more.size() && more[size_t(kind) - 1].usable()) {
-			ws = &more[size_t(kind) - 1];
-		}
-		if (ws->cum.size() == ws->frames.size() && !ws->cum.empty() && ws->cum.back() > 0) {
-			const uint32_t r = hash % ws->cum.back();
-			return ws->frames[size_t(std::upper_bound(ws->cum.begin(), ws->cum.end(), r) - ws->cum.begin())];
-		}
-		return ws->frames[hash % ws->frames.size()];
-	}
-
-	Index_image Lattice(const std::vector<Index_image>& imgs, const Ridge_rows& spec, int n, uint32_t seed) {
-		Index_image out;
-		out.w = out.h = n * 128;
-		out.px.assign(size_t(out.w) * out.h, 0);
-		const size_t nb = spec.block.size();
-		if (n < 1 || imgs.size() != nb || nb == 0) {
-			return out;
-		}
-		auto ok = [&](int b) {
-			return b >= 0 && size_t(b) < nb && imgs[size_t(b)].px.size() == 128 * 128;
-		};
-		// Usable rows: a row whose blocks all lack pictures is never laid.
-		std::vector<int> rows;
-		for (size_t r = 0; r < spec.row.size(); r++) {
-			bool any = false;
-			for (size_t k = 0; k < spec.row[r].block.size(); k++) {
-				any = any || (ok(spec.row[r].block[k]) && spec.row[r].count[k] > 0);
-			}
-			if (any && spec.row[r].weight > 0) {
-				rows.push_back(int(r));
-			}
-		}
-		if (rows.empty()) {
-			return out;
-		}
-		Rng  rng{seed ? seed : 1u};
-		auto pick = [&](const std::vector<std::pair<int, uint32_t>>& c) {
-			uint64_t total = 0;
-			for (const auto& e : c) {
-				total += e.second;
-			}
-			uint64_t r = total ? (uint64_t(rng.next()) * total) >> 32 : 0;
-			for (const auto& e : c) {
-				if (r < e.second) {
-					return e.first;
-				}
-				r -= e.second;
-			}
-			return c.back().first;
-		};
-		auto row_of = [&](int main) {
-			for (int r : rows) {
-				if (spec.row[size_t(r)].main == main) {
-					return r;
-				}
-			}
-			return -1;
-		};
-		std::vector<int> seq;
-		for (int j = 0; j < n; j++) {
-			std::vector<std::pair<int, uint32_t>> c;
-			const int                             prev = seq.empty() ? -1 : spec.row[size_t(seq.back())].main;
-			for (const auto& l : spec.below) {
-				const int r = row_of(l.b);
-				if (l.a == prev && r >= 0 && l.w > 0) {
-					// The last row: only types that lead back to the first row, when there are any.
-					bool back = j < n - 1;
-					for (const auto& m : spec.below) {
-						back = back || (m.a == l.b && m.b == spec.row[size_t(seq[0])].main && m.w > 0);
-					}
-					if (back) {
-						c.emplace_back(r, l.w);
-					}
-				}
-			}
-			if (c.empty()) {
-				for (int r : rows) {
-					if (spec.row[size_t(r)].main != prev || rows.size() == 1) {
-						c.emplace_back(r, spec.row[size_t(r)].weight);
-					}
-				}
-			}
-			seq.push_back(pick(c));
-		}
-		for (int j = 0; j < n; j++) {
-			const Ridge_rows::Row&                row = spec.row[size_t(seq[size_t(j)])];
-			std::vector<std::pair<int, uint32_t>> c;
-			for (size_t k = 0; k < row.block.size(); k++) {
-				if (ok(row.block[k]) && row.count[k] > 0) {
-					c.emplace_back(row.block[k], row.count[k]);
-				}
-			}
-			for (int i = 0; i < n; i++) {
-				const Index_image& im = imgs[size_t(pick(c))];
-				for (int y = 0; y < 128; y++) {
-					std::copy_n(&im.px[size_t(y) * 128], 128, &out.px[size_t(j * 128 + y) * out.w + size_t(i) * 128]);
-				}
-			}
-		}
-		return out;
-	}
-}    // namespace Void_fill_core
-
-namespace Void_fill_core {
-	void Build_chunk_layer(
-			const uint8_t* cls_in, int tx0, int ty0, const Params& par, const Class_texture tex[2], const Water_set* water,
-			Chunk_layer& out) {
+	void Build_chunk_layer(const uint8_t* cls, int tx0, int ty0, const Params& par, const Class_texture tex[2], Chunk_layer& out) {
 		constexpr int gm = c_margin, gw = c_grid, gh = c_grid, n = c_chunk_tiles;
-		// Water tiles are not snow or rock: the fade below sees them as empty.
-		uint8_t cls[c_grid * c_grid];
-		bool    any_water = false;
-		for (int k = 0; k < gw * gh; k++) {
-			cls[k] = cls_in[k] >= 3 ? 0 : cls_in[k];
-		}
-		for (int j = 0; j < n && water && water->usable(); j++) {
-			for (int i = 0; i < n; i++) {
-				any_water = any_water || cls_in[(j + gm) * gw + i + gm] >= 3;
-			}
-		}
 		out.any = false;
 		out.idx.clear();
 		out.mode.clear();
@@ -380,7 +260,7 @@ namespace Void_fill_core {
 		for (int k = 0; k < gw * gh && !any; k++) {
 			any = cls[k] != 0;
 		}
-		if ((!any && !any_water) || tex[0].tex.px.empty() || tex[1].tex.px.empty()) {
+		if (!any || tex[0].tex.px.empty() || tex[1].tex.px.empty()) {
 			return;
 		}
 		// Share of rock among the masked tiles round each tile: two box passes (a triangle of 7 tiles
@@ -482,20 +362,14 @@ namespace Void_fill_core {
 						// Snow or rock: a coherent blob field against the smoothed class share, not per-pixel salt and pepper.
 						const float cn = 0.7f * Value_noise(wx / 48.f, wy / 48.f, par.seed + 9)
 										 + 0.3f * Value_noise(wx / 17.f, wy / 17.f, par.seed + 13);
-						int cl = bil(rock) > std::clamp((cn - 0.5f) * 1.8f + 0.5f + par.rock_bias, 0.02f, 1.5f) ? 1 : 0;
-						if (par.lattice) {
-							// Whole frames: each tile keeps its own class; beyond the mask the nearer share decides.
-							const int own = cls[size_t(tj + gm) * gw + size_t(ti + gm)];
-							cl            = own ? own - 1 : (bil(rock) > 0.5f ? 1 : 0);
-						}
-						const float   cs    = std::clamp(c, 0.0f, 1.0f);
-						const float   shade = par.edge_shade + (1 - par.edge_shade) * cs * cs * (3 - 2 * cs);
-						const float   b     = (1 + (bil(noise) - 0.5f) * 2 * par.noise_amount) * shade;
-						const int     lv    = std::clamp(int(std::floor((b - c_level_min) / c_level_step + h1)), 0, c_levels - 1);
-						const size_t  p     = size_t(tj * 8 + sy) * c_chunk_px + size_t(ti * 8 + sx);
-						const uint8_t src   = tex[cl].tex.px[size_t(wy % par.tex_size) * par.tex_size + (wx % par.tex_size)];
-						// A lattice picture is Origin's own art: no brightness steps over it.
-						out.idx[p]  = par.lattice ? src : tex[cl].levels[lv][src];
+						const int    cl    = bil(rock) > std::clamp((cn - 0.5f) * 1.8f + 0.5f + par.rock_bias, 0.02f, 1.5f) ? 1 : 0;
+						const float  cs    = std::clamp(c, 0.0f, 1.0f);
+						const float  shade = par.edge_shade + (1 - par.edge_shade) * cs * cs * (3 - 2 * cs);
+						const float  b     = (1 + (bil(noise) - 0.5f) * 2 * par.noise_amount) * shade;
+						const int    lv    = std::clamp(int(std::floor((b - c_level_min) / c_level_step + h1)), 0, c_levels - 1);
+						const size_t p     = size_t(tj * 8 + sy) * c_chunk_px + size_t(ti * 8 + sx);
+						out.idx[p]         = tex[cl].levels[lv]
+												   [tex[cl].tex.px[size_t(wy % par.tex_size) * par.tex_size + (wx % par.tex_size)]];
 						out.mode[p] = mode;
 						if (mode == layer_rim) {
 							// How far a drawn pixel may be: 4 to 24 pixels, varying in blobs, so a black gap
@@ -506,24 +380,6 @@ namespace Void_fill_core {
 						out.any = true;
 					}
 				}
-			}
-		}
-		// Water tiles: the sea flat's own pixels, tile for tile, so they join the real sea without a seam.
-		for (int tj = 0; tj < n && any_water; tj++) {
-			for (int ti = 0; ti < n; ti++) {
-				if (cls_in[(tj + gm) * gw + ti + gm] < 3) {
-					continue;
-				}
-				const int   wtx = tx0 + ti, wty = ty0 + tj;
-				const auto& fr = water->pick(cls_in[(tj + gm) * gw + ti + gm] - 3, Hash(uint32_t(wtx), uint32_t(wty), 41));
-				for (int sy = 0; sy < 8; sy++) {
-					for (int sx = 0; sx < 8; sx++) {
-						const size_t p = size_t(tj * 8 + sy) * c_chunk_px + size_t(ti * 8 + sx);
-						out.idx[p]     = fr[size_t(sy * 8 + sx)];
-						out.mode[p]    = layer_solid;
-					}
-				}
-				out.any = true;
 			}
 		}
 	}
@@ -588,117 +444,18 @@ namespace Void_fill_core {
 			if (!(ls >> key) || key[0] == '#') {
 				continue;
 			}
-			if (key == "snow" || key == "rock" || key == "water") {
+			if (key == "snow" || key == "rock") {
 				std::string f;
-				int         kind = 0;
 				while (ls >> f) {
 					const auto colon = f.find(':');
 					if (colon == std::string::npos) {
-						// "water K ...": the sea of kind K.
-						try {
-							kind = key == "water" ? std::stoi(f) : 0;
-						} catch (const std::exception&) {
-							return false;
-						}
-						if (kind < 0 || kind > 8) {
-							return false;
-						}
 						continue;
 					}
 					try {
-						const auto star = f.find('*');
-						const int  shp  = std::stoi(f.substr(0, colon));
-						const int  frm
-								= std::stoi(f.substr(colon + 1, star == std::string::npos ? std::string::npos : star - colon - 1));
-						const long wgt = star == std::string::npos ? 1 : std::stol(f.substr(star + 1));
-						if (wgt < 0 || wgt > 1000000) {
-							return false;
-						}
-						if (key != "water") {
-							out.frames[key == "rock"].emplace_back(shp, frm);
-						} else if (kind == 0) {
-							out.water.emplace_back(shp, frm);
-							out.water_w.push_back(uint32_t(wgt));
-						} else {
-							if (out.water_more.size() < size_t(kind)) {
-								out.water_more.resize(size_t(kind));
-							}
-							out.water_more[size_t(kind - 1)].frames.emplace_back(shp, frm);
-							out.water_more[size_t(kind - 1)].weight.push_back(uint32_t(wgt));
-						}
+						out.frames[key == "rock"].emplace_back(std::stoi(f.substr(0, colon)), std::stoi(f.substr(colon + 1)));
 					} catch (const std::exception&) {
 						return false;
 					}
-				}
-			} else if (key == "block" || key == "row" || key == "rowbelow") {
-				std::string name;
-				ls >> name;
-				if (name != "snow" && name != "rock") {
-					return false;
-				}
-				Ridge_rows& rr = out.lattice[name == "rock"];
-				// "A*N": A and N (N is 1 when no weight is given).
-				auto split = [](const std::string& t, std::string& head) {
-					const auto star = t.find('*');
-					head            = t.substr(0, star);
-					const long w    = star == std::string::npos ? 1 : std::stol(t.substr(star + 1));
-					if (w < 0 || w > 100000000) {
-						throw std::out_of_range("weight");
-					}
-					return uint32_t(w);
-				};
-				auto block_index = [&](const std::string& t) {
-					const int b = std::stoi(t);
-					if (b < 0 || size_t(b) >= rr.block.size()) {
-						throw std::out_of_range("block");
-					}
-					return b;
-				};
-				try {
-					std::string f, head;
-					if (key == "block") {
-						if (!(ls >> f)) {
-							return false;
-						}
-						split(f, head);    // the count is for the reader; rows carry the weights
-						std::array<std::pair<int, int>, 4> b;
-						size_t                             p = 0;
-						for (int q = 0; q < 4; q++) {
-							const size_t      comma = head.find(',', p);
-							const std::string cell  = head.substr(p, comma == std::string::npos ? std::string::npos : comma - p);
-							const size_t      colon = cell.find(':');
-							if (colon == std::string::npos || (q < 3 && comma == std::string::npos)) {
-								return false;
-							}
-							b[size_t(q)] = {std::stoi(cell.substr(0, colon)), std::stoi(cell.substr(colon + 1))};
-							p            = comma + 1;
-						}
-						rr.block.push_back(b);
-					} else if (key == "row") {
-						Ridge_rows::Row row;
-						if (!(ls >> f)) {
-							return false;
-						}
-						row.weight = split(f, head);
-						row.main   = block_index(head);
-						while (ls >> f) {
-							const uint32_t w = split(f, head);
-							row.block.push_back(uint16_t(block_index(head)));
-							row.count.push_back(w);
-						}
-						rr.row.push_back(std::move(row));
-					} else {
-						while (ls >> f) {
-							const uint32_t w  = split(f, head);
-							const auto     gt = head.find('>');
-							if (gt == std::string::npos) {
-								return false;
-							}
-							rr.below.push_back({block_index(head.substr(0, gt)), block_index(head.substr(gt + 1)), w});
-						}
-					}
-				} catch (const std::exception&) {
-					return false;
 				}
 			} else if (key == "map") {
 				ls >> out.map_num;
@@ -722,11 +479,6 @@ namespace Void_fill_core {
 				ls >> out.par.edge_shade;
 			}
 		}
-		if (out.lattice[0].usable() && out.lattice[1].usable()) {
-			// Origin's blocks (128 x 128 pixels) in ridge rows: the picture is n blocks across.
-			out.par.lattice = true;
-			return out.par.tex_size >= 128 && out.par.tex_size % 128 == 0 && out.par.noise_tiles > 1;
-		}
 		const int stride = out.patch - out.overlap;
 		return !out.frames[0].empty() && !out.frames[1].empty() && out.patch > 0 && out.overlap > 0 && stride > out.overlap
 			   && out.tries > 0 && out.par.tex_size > 0 && out.par.tex_size % stride == 0 && out.par.noise_tiles > 1;
@@ -735,32 +487,28 @@ namespace Void_fill_core {
 	bool Mask::parse(const std::string& data, int map_num) {
 		chunks_.clear();
 		near_.clear();
-		if (data.size() < 12 || (data.compare(0, 8, "SIRVFM01") != 0 && data.compare(0, 8, "SIRVFM02") != 0)) {
+		if (data.size() < 12 || data.compare(0, 8, "SIRVFM01") != 0) {
 			return false;
 		}
-		const bool v2 = data[7] == '2';
-		auto       u8 = [&](size_t p) {
-            return static_cast<uint8_t>(data[p]);
+		auto u8 = [&](size_t p) {
+			return static_cast<uint8_t>(data[p]);
 		};
-		const int    msk_map = u8(8) | (u8(9) << 8);
-		const int    n       = u8(10) | (u8(11) << 8);
-		const size_t rec_len = v2 ? 130 : 66;
-		if (msk_map != map_num || data.size() != 12 + size_t(n) * rec_len) {
+		const int msk_map = u8(8) | (u8(9) << 8);
+		const int n       = u8(10) | (u8(11) << 8);
+		if (msk_map != map_num || data.size() != 12 + size_t(n) * 66) {
 			return false;
 		}
 		chunks_.resize(size_t(c_world_chunks) * c_world_chunks);
 		for (int k = 0; k < n; k++) {
-			const size_t p  = 12 + size_t(k) * rec_len;
+			const size_t p  = 12 + size_t(k) * 66;
 			const int    cx = u8(p), cy = u8(p + 1);
 			if (cx >= c_world_chunks || cy >= c_world_chunks) {
 				chunks_.clear();
 				return false;
 			}
-			auto rec = std::make_unique<std::array<uint8_t, 128>>();
-			for (int t = 0; t < 256; t++) {
-				const int v
-						= v2 ? (u8(p + 2 + size_t(t / 2)) >> ((t % 2) * 4)) & 15 : (u8(p + 2 + size_t(t / 4)) >> ((t % 4) * 2)) & 3;
-				(*rec)[size_t(t / 2)] = uint8_t((*rec)[size_t(t / 2)] | (v << ((t % 2) * 4)));
+			auto rec = std::make_unique<std::array<uint8_t, 64>>();
+			for (int b = 0; b < 64; b++) {
+				(*rec)[size_t(b)] = u8(p + 2 + size_t(b));
 			}
 			chunks_[size_t(cy) * c_world_chunks + size_t(cx)] = std::move(rec);
 		}
@@ -794,6 +542,7 @@ namespace Void_fill_core {
 			return 0;
 		}
 		const int k = (ty % c_chunk_tiles) * c_chunk_tiles + (tx % c_chunk_tiles);
-		return ((*rec)[size_t(k / 2)] >> ((k % 2) * 4)) & 15;
+		const int v = ((*rec)[size_t(k / 4)] >> ((k % 4) * 2)) & 3;
+		return v == 3 ? 0 : v;
 	}
 }    // namespace Void_fill_core

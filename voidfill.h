@@ -85,7 +85,6 @@ private:
 	State                                      state = State::unknown;
 	Void_fill_core::Settings                   set;
 	Void_fill_core::Class_texture              classes[2];    // 0 snow (mask value 1), 1 rock (mask value 2).
-	Void_fill_core::Water_set                  water;         // sea tiles for mask value 3 (empty: water tiles stay black).
 	std::array<bool, 256>                      dark{};
 	Void_fill_core::Mask                       mask;
 	std::unordered_map<uint32_t, Entry>        cache;

@@ -8,23 +8,22 @@ round the east mountains of Serpent Isle (chunks 140..164 by 82..102, which cove
 import struct
 import sys
 
-MAGICS = {b"SIRVFM01": 66, b"SIRVFM02": 130}    # 2 or 4 bits a tile
+MAGIC = b"SIRVFM01"
 
 def main() -> None:
     src, dst = sys.argv[1], sys.argv[2]
     cx0, cy0, cx1, cy1 = (int(v) for v in sys.argv[3:7]) if len(sys.argv) >= 7 else (140, 82, 164, 102)
     data = open(src, "rb").read()
-    if data[:8] not in MAGICS:
+    if data[:8] != MAGIC:
         sys.exit("not a void_fill.msk")
-    rec_len = MAGICS[data[:8]]
     map_num, count = struct.unpack_from("<HH", data, 8)
     kept = []
     for k in range(count):
-        rec = data[12 + rec_len * k:12 + rec_len * (k + 1)]
+        rec = data[12 + 66 * k:12 + 66 * (k + 1)]
         if cx0 <= rec[0] <= cx1 and cy0 <= rec[1] <= cy1:
             kept.append(rec)
     with open(dst, "wb") as f:
-        f.write(data[:8] + struct.pack("<HH", map_num, len(kept)) + b"".join(kept))
+        f.write(MAGIC + struct.pack("<HH", map_num, len(kept)) + b"".join(kept))
     print(f"{len(kept)} of {count} chunks kept")
 
 if __name__ == "__main__":
