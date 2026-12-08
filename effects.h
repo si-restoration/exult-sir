@@ -285,9 +285,11 @@ public:
 	// Render (legacy direct paint into the current target).
 	virtual void paint();
 	void         paint_to_layer();
-	TileRect     get_pos() const {
+
+	TileRect get_pos() const {
 		return pos;
 	}
+
 
 	// Check for matching item.
 	bool is_text(Game_object* it) {

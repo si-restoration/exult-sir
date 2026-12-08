@@ -2369,8 +2369,8 @@ namespace {
 			int shape = 0;
 			args >> shape;
 			auto       obj = gwin->get_map()->create_ireg_object(shape, 0);
-			const auto te  = std::make_unique<Text_effect>("test", obj.get(), gwin);    // On the heap, which AddressSanitizer fills.
-			const auto r   = te->get_pos();
+			const auto te = std::make_unique<Text_effect>("test", obj.get(), gwin);    // On the heap, which AddressSanitizer fills.
+			const auto r  = te->get_pos();
 			expect(r.x == 0 && r.y == 0 && r.w == 0 && r.h == 0, "text effect of an unplaced item starts at zero",
 				   std::to_string(r.x) + "," + std::to_string(r.y) + "," + std::to_string(r.w) + "," + std::to_string(r.h));
 		} else if (cmd == "tip-item") {
