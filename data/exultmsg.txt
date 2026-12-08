@@ -2107,12 +2107,12 @@
 0x11F0:Fill empty mountains
 0x11F1:Paint snow and rock over the black, unfinished mountain areas of the Serpent Isle overworld. It needs the mod's void_fill data files; without them nothing changes. Off: the original black.
 0x1200:unused
-0x12C0:Codex
+0x12C0:Bestiary
 0x12C1:Monsters
 0x12C2:Books and scrolls
 0x12C3:Lore
 0x12C4:Journey
-0x12C5:Nothing is recorded yet. Meet creatures and open books to fill the codex.
+0x12C5:Nothing is recorded yet. Meet creatures to fill the Bestiary.
 0x12C6:Met
 0x12C7:Killed %1
 0x12C8:Opened
@@ -2130,14 +2130,14 @@
 0x12D4:Gold spent
 0x12D5:Places found
 0x12D7:not tracked
-0x12D8:Codex
-0x12D9:Adds a Codex and a Journey section to the Quest Journal. The codex fills in as you meet creatures and open books, from the mod's codex.txt. Off, or no codex.txt: nothing is counted and the journal is the original.
-0x12DA:Codex monster stats
-0x12DB:Show a creature's numbers and what hurts it in its codex entry, once the entry's data allows it (usually after a few kills).
+0x12D8:Bestiary and Library
+0x12D9:Adds a Bestiary, a Library and a Journey section to the Quest Journal. The Bestiary fills in as you meet creatures and the Library as you open books, from the mod's codex.txt. Off, or no codex.txt: nothing is counted and the journal is the original.
+0x12DA:Bestiary monster stats
+0x12DB:Show a creature's numbers and what hurts it in its Bestiary entry, once the entry's data allows it (usually after a few kills).
 0x12DC:Item tooltips
-0x12DD:Rest the pointer on an item or creature to see its name, weight, damage or armour, and a line from the codex. Off: the original name on click.
+0x12DD:Rest the pointer on an item or creature to see its name, weight, damage or armour, and a line from the Bestiary or Library. Off: the original name on click.
 0x12DF:Quests
-0x12E0:Switch between your quests, the codex of what you have met and read, and the record of your journey.
+0x12E0:Switch between your quests, the creatures you have met, the books you have read, and the record of your journey.
 0x12E1:Weight %1
 0x12E2:Damage %1
 0x12E3:Armour %1
@@ -2147,3 +2147,6 @@
 0x1251:People and creatures glide from tile to tile instead of jumping a tile at a time, and the view glides with the Avatar. Off: the original steps.
 0x1260:Smooth zoom
 0x1261:The view eases closer in towns and further out in the wilderness. It needs the mod's zoom_regions.txt; without it nothing changes. Combat and conversation keep the current zoom. Off: the view of the video settings.
+0x12E7:Nothing is recorded yet. Open books and scrolls to fill the Library.
+0x12E8:Library
+0x12E9:Bestiary:

@@ -42,7 +42,8 @@ public:
 	// Read the entries that are visible now (call before building; cheap, event driven).
 	void load();
 	void set_search(const std::string& s);
-	// Add the entries pane and the details pane (section 1) or the journey page (section 2) to 'body'.
+	// Add the entries pane and the details pane (section 1 Bestiary: monsters, section 2 Library: books and lore)
+	// or the journey page (section 3) to 'body'.
 	void build(Mui_box& body, int section);
 	// Test driver access.
 	int         shown_count() const;
@@ -65,6 +66,8 @@ private:
 	std::vector<int>             shown;    // Indexes into rows, in group then name order.
 	std::string                  search;
 	std::string                  selected;
+	int                          view = 1;    // 1 lists monsters, 2 lists books and lore.
+	void                         set_view(int section);
 	void                         apply_filter();
 	const Codex_entry_row*       row_for(const std::string& id) const;
 

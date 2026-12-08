@@ -2455,7 +2455,7 @@ namespace {
 			const bool has = U7exists(GAMEDAT_CODEX);
 			expect(has == (rest == "yes"), "codex file " + rest, has ? "yes" : "no");
 		} else if (cmd == "section") {
-			// section N: switch the open Quest Journal to Quests (0), Codex (1) or Journey (2).
+			// section N: switch the open Quest Journal to Quests (0), Bestiary (1), Library (2) or Journey (3).
 			if (auto* qw = dynamic_cast<Mui_quest_window*>(win)) {
 				qw->set_section(std::atoi(rest.c_str()));
 			} else {
@@ -2466,7 +2466,7 @@ namespace {
 			const int got = qw ? qw->section() : -1;
 			expect(got == std::atoi(rest.c_str()), "section " + rest, std::to_string(got));
 		} else if (cmd == "expect-codex-count") {
-			// Entries listed by the open Codex section.
+			// Entries listed by the open Bestiary or Library section.
 			auto*     qw  = dynamic_cast<Mui_quest_window*>(win);
 			const int got = qw ? qw->codex_shown_count() : -2;
 			expect(got == std::atoi(rest.c_str()), "codex count " + rest, std::to_string(got));

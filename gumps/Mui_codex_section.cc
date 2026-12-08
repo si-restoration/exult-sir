@@ -179,6 +179,13 @@ void Mui_codex_section::load() {
 	apply_filter();
 }
 
+void Mui_codex_section::set_view(int section) {
+	if (section != view && (section == 1 || section == 2)) {
+		view = section;
+		apply_filter();
+	}
+}
+
 void Mui_codex_section::set_search(const std::string& s) {
 	search = s;
 	apply_filter();
@@ -188,7 +195,8 @@ void Mui_codex_section::apply_filter() {
 	shown.clear();
 	const std::string needle = lower(search);
 	for (size_t i = 0; i < rows.size(); i++) {
-		if (needle.empty() || rows[i].hay.find(needle) != std::string::npos) {
+		const bool in_view = (group_of(rows[i].def->kind) == 0) == (view == 1);
+		if (in_view && (needle.empty() || rows[i].hay.find(needle) != std::string::npos)) {
 			shown.push_back(int(i));
 		}
 	}
@@ -245,7 +253,7 @@ std::vector<std::string> Mui_codex_section::shown_ids() const {
 }
 
 std::string Mui_codex_section::selected_dump(int section) const {
-	if (section == 2) {
+	if (section == 3) {
 		const auto j = Codex_log::get_instance().journey();
 		return "days=" + std::to_string(j.days) + " kills=" + std::to_string(j.kills) + " gold=" + std::to_string(j.gold)
 			   + " places=" + std::to_string(j.places);
@@ -456,11 +464,12 @@ private:
 };
 
 void Mui_codex_section::build(Mui_box& body, int section) {
-	if (section == 2) {
+	if (section == 3) {
 		auto scroll = std::make_unique<Mui_scroll_view>(std::make_unique<Codex_journey_page>(), "codex.journey.scroll");
 		body.add_widget(std::move(scroll));
 		return;
 	}
+	set_view(section);
 	// Count line.
 	const std::string count_text = replace_arg(
 			replace_arg(msg(0x12E4, "%1 of %2 entries shown"), "%1", std::to_string(shown.size())), "%2",
@@ -468,8 +477,9 @@ void Mui_codex_section::build(Mui_box& body, int section) {
 	body.add<Mui_label>(count_text, Mui_font_role::small, Mui_colour::text_dim)->id = "codex.count";
 	if (shown.empty()) {
 		auto* note = body.add<Mui_label>(
-				rows.empty() ? msg(0x12C5, "Nothing is recorded yet. Meet creatures and open books to fill the codex.")
-							 : msg(0xE3F, "Nothing matches."),
+				shown.empty() && !search.empty() ? msg(0xE3F, "Nothing matches.")
+				: view == 1                      ? msg(0x12C5, "Nothing is recorded yet. Meet creatures to fill the Bestiary.")
+							: msg(0x12E7, "Nothing is recorded yet. Open books and scrolls to fill the Library."),
 				Mui_font_role::body, Mui_colour::text_dim, true);
 		note->id = "codex.empty";
 	} else {
