@@ -1,0 +1,8 @@
+# A shape number past the end of shapes.vga (a damaged or hand-edited save can name one) used to read beyond the
+# shape table: the game died, or drew garbage, when such an NPC was loaded or moved. The shape file now answers
+# with no picture and no frames. Found by loading mutated copies of real saves under AddressSanitizer.
+# Run with tools/mui/tests/run.sh.
+display 960 600
+wait 1500
+shape-past-end 1
+shape-past-end 0

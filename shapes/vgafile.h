@@ -366,6 +366,10 @@ public:
 			r = imported_shapes[data.pointer_offset].get(
 					imported_sources, data.realshape, framenum, imported_cnts, data.source_offset);
 		} else {
+			if (shapenum < 0 || static_cast<size_t>(shapenum) >= shapes.size()) {
+				// A shape number a damaged save or a bad data file names, past the end of this file.
+				return nullptr;
+			}
 			assert(!shapes.empty());    // Because if shapes is nullptr
 			// here, we won't die on the deref
 			// but we will return rubbish.
@@ -402,6 +406,8 @@ public:
 		imported_map data;
 		if (get_imported_shape_data(shapenum, data)) {
 			return imported_shapes[data.pointer_offset].get_num_frames();
+		} else if (shapenum < 0 || static_cast<size_t>(shapenum) >= shapes.size()) {
+			return 0;
 		} else {
 			return shapes[shapenum].get_num_frames();
 		}
