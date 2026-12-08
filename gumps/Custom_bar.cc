@@ -620,7 +620,7 @@ void Custom_bar::rebuild() {
 	Game_window* gwin = window();
 	Actor*       party[9];
 	const int    cnt = gwin->get_party(party, 1);
-	style_name       = Mui::menu_style();
+	style_name       = Mui::window_style("shortcutbar");
 	if (style_name != "classic" && style_name != "ultima") {
 		style_name = "modern";
 	}

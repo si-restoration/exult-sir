@@ -35,7 +35,7 @@ expect-standard
 shot ${SHOTS}/after/${STYLE}-${SIZE}-options-first.png
 close
 wait 300
-open options gameplay/combat
+open options game/combat
 wait 500
 expect-standard
 shot ${SHOTS}/after/${STYLE}-${SIZE}-options-deep.png

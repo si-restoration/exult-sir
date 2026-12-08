@@ -24,13 +24,22 @@ expect-tree cheats.tree player hidden
 tree-expand cheats.tree group_party
 wait 100
 expect-tree cheats.tree player visible
+# --- regrouped: Party, NPCs, Items, World, Debug, each section under its group
+expect-tree cheats.tree group_npcs closed
+expect-tree cheats.tree group_items closed
+expect-tree cheats.tree group_world closed
+expect-tree cheats.tree group_debug closed
+expect-no-widget cheats.tree.group_scripts
+expect-no-widget cheats.tree.group_troubleshooting
 # --- every old section reached through the tree finds its control
 tab npcs
 wait 300
+expect-tree cheats.tree group_npcs open
 expect-tree cheats.tree npcs selected
 expect-has cheats.npc.search
 tab teleport
 wait 300
+expect-tree cheats.tree group_world open
 expect-has cheats.tele.go
 tab world
 wait 300
@@ -45,20 +54,22 @@ wait 300
 expect-has cheats.mapeditor
 tab flags
 wait 300
-expect-tree cheats.tree group_scripts open
+expect-tree cheats.tree group_debug open
 expect-has cheats.flag.toggle
 tab usecode
 wait 300
 expect-has cheats.usecode.open
 tab doctor_flags
 wait 300
-expect-tree cheats.tree group_troubleshooting open
+expect-tree cheats.tree group_debug open
 expect-has doctor.flags.search
 tab doctor_npcs
 wait 300
+expect-tree cheats.tree group_npcs open
 expect-has doctor.npcs.search
 tab doctor_items
 wait 300
+expect-tree cheats.tree group_items open
 expect-has doctor.items.shape
 tab doctor_checkup
 wait 300
@@ -85,6 +96,7 @@ expect-has cheats.tree
 expect-standard
 tab teleport
 wait 300
+expect-tree cheats.tree group_world open
 expect-has cheats.tele.go
 # --- footer: Classic screen at the left; no Close button (the X and Esc close, R5)
 expect-has cheats.classic

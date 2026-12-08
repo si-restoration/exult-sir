@@ -58,6 +58,19 @@ namespace Mui {
 		return style.empty() ? std::string("classic") : style;
 	}
 
+	std::string window_style(const char* window) {
+		const std::string global = menu_style();
+		if (!window || !*window) {
+			return global;
+		}
+		// Reading does not create the key; "follow" (the default) uses the menu style.
+		std::string style;
+		config->value(std::string("config/gameplay/window_style/") + window, style, "follow");
+		if (style == "classic_enhanced") {
+			style = "ultima";
+		}
+		return style.empty() || style == "follow" ? global : style;
+	}
 	int menu_scale() {
 		int pct = 100;
 		config->value("config/gameplay/menu_scale", pct, 100);
@@ -71,8 +84,8 @@ namespace Mui {
 		return pct - pct % 5;
 	}
 
-	bool themed() {
-		const std::string style = menu_style();
+	bool themed(const char* window) {
+		const std::string style = window_style(window);
 		if (style == "classic") {
 			return false;
 		}
@@ -84,7 +97,7 @@ namespace Mui {
 	}
 
 	bool open_game_menu() {
-		if (!themed()) {
+		if (!themed("gamemenu")) {
 			return false;
 		}
 		Gump_manager* gman = Game_window::get_instance()->get_gump_man();
@@ -103,7 +116,7 @@ namespace Mui {
 	}
 
 	bool open_options(const char* tab) {
-		if (!themed()) {
+		if (!themed("options")) {
 			return false;
 		}
 		Game_window*       gwin = Game_window::get_instance();
@@ -117,7 +130,7 @@ namespace Mui {
 		if (restored) {
 			*restored = false;
 		}
-		if (!themed()) {
+		if (!themed("journey")) {
 			return false;
 		}
 		Game_window*       gwin = Game_window::get_instance();
@@ -136,7 +149,7 @@ namespace Mui {
 	bool books_themed() {
 		std::string style;
 		config->value("config/gameplay/books/style", style, "classic");
-		return style == "themed" && themed();
+		return style == "themed" && themed("books");
 	}
 
 	bool read_book(Text_gump* book) {
@@ -148,7 +161,7 @@ namespace Mui {
 	}
 
 	bool open_quest_journal() {
-		if (!themed() || !(Quest_log::get_instance().available() || Codex_log::active())) {
+		if (!themed("journal") || !(Quest_log::get_instance().available() || Codex_log::active())) {
 			return false;
 		}
 		Game_window* gwin = Game_window::get_instance();
@@ -190,7 +203,7 @@ namespace Mui {
 	}
 
 	bool open_cheats() {
-		if (!themed() || !cheat() || !cheat.get_cheat_screen()) {
+		if (!themed("cheats") || !cheat() || !cheat.get_cheat_screen()) {
 			return false;
 		}
 		Game_window*     gwin = Game_window::get_instance();

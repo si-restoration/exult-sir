@@ -157,7 +157,7 @@ std::string Mui_book_window::title_for(const Text_gump* g) {
 	return g->is_scroll() ? message_or(0xF55, "Scroll") : message_or(0xF54, "Book");
 }
 
-Mui_book_window::Mui_book_window(Text_gump* source_) : Mui_window(title_for(source_)), source(source_) {
+Mui_book_window::Mui_book_window(Text_gump* source_) : Mui_window(title_for(source_), "books"), source(source_) {
 	scroll         = source->is_scroll();
 	const int from = std::clamp(source->get_themed_from(), 0, source->get_text_len());
 	plain          = Book_layout::to_plain(source->get_text() + from, size_t(source->get_text_len() - from), Font_map::to_unicode);

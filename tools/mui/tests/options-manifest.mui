@@ -1,0 +1,13 @@
+# The settings manifest (gumps/Mui_settings_manifest.cc): every Options row has one entry in a group that exists,
+# preset values are choices of their rows, each preset matches itself, the suggestion follows the machine.
+# Presets: choosing one sets its rows and shows it, changing one of them shows Custom, nothing is written before Apply.
+display 1280 800
+wait 1500
+style modern
+set-config config/video/perf_preset none
+expect-manifest
+expect-options-coverage 163
+expect-presets
+# Stock unchanged: the preset key is not created by looking at the rows.
+expect-config config/video/perf_preset <absent>
+quit

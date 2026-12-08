@@ -41,6 +41,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_painter.h"
 #include "Mui_quest_journal.h"
 #include "Mui_router.h"
+#include "Mui_settings_manifest.h"
 #include "Mui_window.h"
 #include "Mui_world_map.h"
 #include "Newfile_gump.h"
@@ -600,9 +601,172 @@ namespace {
 				   || r.id == "palette" || r.id == "universal";
 		}
 		if (t == T::display) {
-			return r.id == "language" || r.id == "fonts";
+			// The preset row shows what the other rows add up to; expect-presets covers it.
+			return r.id == "language" || r.id == "fonts" || r.id == "perf_preset";
 		}
 		return false;
+	}
+
+	// The settings manifest: every row of the six tables has exactly one entry in a group that exists, every preset value is
+	// a choice of its row, and each preset matches itself. Returns the problems.
+	std::vector<std::string> manifest_problems() {
+		using M = Mui_options_model;
+		std::vector<std::string> problems;
+		std::set<std::string>    refs;
+		std::set<std::string>    ids;
+		for (const auto& n : Mui_manifest::nodes()) {
+			if (!ids.insert(n.id).second) {
+				problems.push_back(std::string("duplicate group ") + n.id);
+			}
+			if (*n.parent && !M::find_group(n.parent)) {
+				problems.push_back(std::string("group ") + n.id + " has no parent " + n.parent);
+			}
+		}
+		std::map<std::string, M::Row> rows;
+		for (int t = 0; t < int(M::Tab::count); t++) {
+			for (const auto& r : M::table_of(M::Tab(t))) {
+				rows[std::string(M::tab_key(M::Tab(t))) + "/" + r.id] = r;
+			}
+		}
+		for (const auto& e : Mui_manifest::entries()) {
+			if (!refs.insert(e.ref).second) {
+				problems.push_back(std::string("duplicate entry ") + e.ref);
+			}
+			if (!ids.count(e.group)) {
+				problems.push_back(std::string(e.ref) + " is in the unknown group " + e.group);
+			}
+			const auto it = rows.find(e.ref);
+			if (it == rows.end()) {
+				// A mod's row (mod_sounds) only exists when the mod provides it.
+				if (std::string(e.ref) != "audio/mod_sounds") {
+					problems.push_back(std::string("entry ") + e.ref + " has no row");
+				}
+				continue;
+			}
+			if (e.preset.empty()) {
+				continue;
+			}
+			if (e.preset.size() != size_t(Mui_manifest::preset_count)) {
+				problems.push_back(std::string(e.ref) + " has " + std::to_string(e.preset.size()) + " preset values");
+				continue;
+			}
+			if (it->second.config_values.empty()) {
+				problems.push_back(std::string(e.ref) + " has preset values but is not a config row");
+				continue;
+			}
+			for (const char* v : e.preset) {
+				const auto& cv = it->second.config_values;
+				if (std::find(cv.begin(), cv.end(), std::string(v)) == cv.end()) {
+					problems.push_back(std::string(e.ref) + " preset value " + v + " is not one of its choices");
+				}
+			}
+		}
+		for (const auto& kv : rows) {
+			if (!refs.count(kv.first) && kv.first != "audio/mod_sounds") {
+				problems.push_back("row " + kv.first + " has no manifest entry");
+			}
+		}
+		for (int p = 0; p < Mui_manifest::preset_count; p++) {
+			const int got = Mui_manifest::match_preset([p](const std::string& ref) {
+				const auto* e = Mui_manifest::find(ref);
+				return e && !e->preset.empty() ? std::string(e->preset[size_t(p)]) : std::string();
+			});
+			if (got != p) {
+				problems.push_back(
+						std::string("preset ") + Mui_manifest::preset_name(p) + " matches as " + Mui_manifest::preset_name(got));
+			}
+		}
+		// Presets are ordered: no effect is on in a lower preset and off in a higher one.
+		for (const auto& e : Mui_manifest::entries()) {
+			if (e.preset.size() == size_t(Mui_manifest::preset_count)) {
+				for (int p = 1; p < Mui_manifest::preset_count; p++) {
+					if (std::string(e.preset[size_t(p - 1)]) == "yes" && std::string(e.preset[size_t(p)]) == "no") {
+						problems.push_back(std::string(e.ref) + " is on in a lower preset than it is off");
+					}
+				}
+			}
+		}
+		// The suggestion follows the machine; the signature ignores a few pixels of window size.
+		Mui_manifest::Machine m;
+		m.cores = 2;
+		if (Mui_manifest::suggest_preset(m) != Mui_manifest::preset_low) {
+			problems.emplace_back("2 cores should suggest low");
+		}
+		m.cores = 8;
+		if (Mui_manifest::suggest_preset(m) != Mui_manifest::preset_high) {
+			problems.emplace_back("8 cores without a GPU should suggest high");
+		}
+		m.accelerated = true;
+		if (Mui_manifest::suggest_preset(m) != Mui_manifest::preset_ultra) {
+			problems.emplace_back("8 cores with a GPU should suggest ultra");
+		}
+		m.cores = 4;
+		if (Mui_manifest::suggest_preset(m) != Mui_manifest::preset_high) {
+			problems.emplace_back("4 cores with a GPU should suggest high");
+		}
+		m.width                 = 1000;
+		m.height                = 700;
+		Mui_manifest::Machine n = m;
+		n.width                 = 1010;
+		if (Mui_manifest::signature(m) != Mui_manifest::signature(n)) {
+			problems.emplace_back("a few pixels of window size changed the signature");
+		}
+		n.cores = 8;
+		if (Mui_manifest::signature(m) == Mui_manifest::signature(n)) {
+			problems.emplace_back("a change of cores kept the signature");
+		}
+		return problems;
+	}
+
+	// Presets through the Display model: choosing one sets its rows and shows it, changing one of the rows shows Custom,
+	// and nothing is written before Apply. Leaves the config as it found it.
+	std::vector<std::string> preset_problems() {
+		using M = Mui_options_model;
+		std::vector<std::string> problems;
+		std::string              before;
+		config->value("config/video/perf_preset", before, "<absent>");
+		M    model(M::Tab::display);
+		auto value_of = [&model](const std::string& id) {
+			const auto* r = model.find(id);
+			return r && r->value >= 0 && r->value < int(r->config_values.size()) ? r->config_values[size_t(r->value)]
+																				 : std::string("?");
+		};
+		for (int p = 0; p < Mui_manifest::preset_count; p++) {
+			const auto* row = model.find("perf_preset");
+			if (!row) {
+				return {"no perf_preset row"};
+			}
+			model.set_value("perf_preset", p);
+			if (value_of("perf_preset") != Mui_manifest::preset_name(p)) {
+				problems.push_back(std::string("choosing ") + Mui_manifest::preset_name(p) + " shows " + value_of("perf_preset"));
+			}
+			for (const auto& e : Mui_manifest::entries()) {
+				const std::string ref = e.ref;
+				if (e.preset.empty() || ref.compare(0, 8, "display/") != 0) {
+					continue;
+				}
+				if (value_of(ref.substr(8)) != e.preset[size_t(p)]) {
+					problems.push_back(ref + " is " + value_of(ref.substr(8)) + " under " + Mui_manifest::preset_name(p));
+				}
+			}
+			// One switch off the preset: Custom (a toggle that is the same in the next preset can leave it).
+			const auto* light = model.find("shaded_light");
+			if (light) {
+				model.set_value("shaded_light", light->value == 0 ? 1 : 0);
+			}
+			if (value_of("perf_preset") != Mui_manifest::preset_name(Mui_manifest::match_preset([&](const std::string& ref) {
+					return ref.compare(0, 8, "display/") == 0 ? value_of(ref.substr(8)) : std::string();
+				}))) {
+				problems.emplace_back("the preset row does not follow the rows");
+			}
+		}
+		// Nothing is written until Apply: the key is as it was.
+		std::string after;
+		config->value("config/video/perf_preset", after, "<absent>");
+		if (after != before) {
+			problems.push_back("the preset key changed before Apply: " + before + " -> " + after);
+		}
+		return problems;
 	}
 
 	// Change every row of the six pages through its model, apply, read the
@@ -825,7 +989,7 @@ namespace {
 		} else if (what == "cheats" || what == "classic-cheats") {
 			// The classic cheat screen has its own loop the driver cannot
 			// reach: queue Escape so it closes straight away.
-			if (what == "classic-cheats" || !Mui::themed()) {
+			if (what == "classic-cheats" || !Mui::themed("cheats")) {
 				push_key(SDLK_ESCAPE, SDL_KMOD_NONE);
 				st.log_open    = false;
 				st.last_opened = "CheatScreen";
@@ -1420,6 +1584,29 @@ namespace {
 				text += "; " + pr;
 			}
 			expect(problems.empty() && (want < 0 || want == rows), "options coverage " + rest, text);
+		} else if (cmd == "expect-manifest") {
+			// expect-manifest: the settings manifest is complete and consistent (see manifest_problems()).
+			const auto  problems = manifest_problems();
+			std::string text     = std::to_string(Mui_manifest::entries().size()) + " entries";
+			for (const auto& pr : problems) {
+				text += "; " + pr;
+			}
+			expect(problems.empty(), "manifest", text);
+		} else if (cmd == "expect-presets") {
+			// expect-presets: choosing a preset sets its rows and shows it; changing a row shows Custom.
+			const auto  problems = preset_problems();
+			std::string text     = "ok";
+			for (const auto& pr : problems) {
+				text += "; " + pr;
+			}
+			expect(problems.empty(), "presets", text);
+		} else if (cmd == "expect-window-style") {
+			// expect-window-style WINDOW STYLE: the style Mui::window_style() gives that window.
+			std::string window;
+			std::string want;
+			args >> window >> want;
+			const std::string got = Mui::window_style(window.c_str());
+			expect(got == want, "window style " + window + " " + want, got);
 		} else if (cmd == "options-roundtrip") {
 			// Apply and read back every Options row (see options_roundtrip()).
 			std::vector<std::string> problems;

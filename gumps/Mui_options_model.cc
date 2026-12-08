@@ -36,6 +36,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_font.h"
 #include "Mui_item_tip.h"
 #include "Mui_router.h"
+#include "Mui_settings_manifest.h"
 #include "Mui_theme.h"
 #include "Mui_world_map.h"
 #include "Shortcut_layout.h"
@@ -353,6 +354,13 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		rows.push_back(on_off("weather_drop_splashes", 0x112B, 0x112C, "config/video/weather_drops/splashes", Apply::now, "no"));
 		// The view eases closer in towns and further out in the wilds (smoothzoom.h); needs the mod's zoom_regions.txt.
 		rows.push_back(on_off("smooth_zoom", 0x1260, 0x1261, "config/video/smooth_zoom", Apply::now, "no"));
+		// The performance preset and its machine suggestion (options-reorg, Mui_settings_manifest.cc). The preset row shows
+		// the preset every preset row matches, or Custom; choosing one sets those rows.
+		rows.push_back(config_row(
+				"perf_preset", 0x1284, 0x1285, "config/video/perf_preset", Apply::now,
+				{msg(0x127F), msg(0x1280), msg(0x1281), msg(0x1282), msg(0x1283)}, {"low", "medium", "high", "ultra", "custom"},
+				"custom"));
+		rows.push_back(on_off("perf_suggest", 0x1286, 0x1287, "config/video/perf_suggest", Apply::now, "yes"));
 		// The shortcut bar section: Customise, the quick slots, the place, and one choice per icon slot of
 		// each zone (the order of the slots is the order of the icons). Saved per game.
 		{
@@ -507,6 +515,33 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		books_pages.config_values  = {"auto", "one", "two"};
 		books_pages.config_default = "auto";
 		rows.push_back(std::move(books_pages));
+		// The look of each window: the menu style (follow), or Classic, Enhanced or Modern for this window only.
+		{
+			static const struct {
+				const char* id;
+				unsigned    label;
+				const char* key;
+			} windows[] = {
+					{     "options", 0x128A,     "config/gameplay/window_style/options"},
+					{      "cheats", 0x128B,      "config/gameplay/window_style/cheats"},
+					{    "gamemenu", 0x128C,    "config/gameplay/window_style/gamemenu"},
+					{     "journey", 0x128D,     "config/gameplay/window_style/journey"},
+					{     "journal", 0x128E,     "config/gameplay/window_style/journal"},
+					{       "books", 0x128F,       "config/gameplay/window_style/books"},
+					{    "worldmap", 0x1290,    "config/gameplay/window_style/worldmap"},
+					{   "inventory", 0x1291,   "config/gameplay/window_style/inventory"},
+					{ "shortcutbar", 0x1292, "config/gameplay/window_style/shortcutbar"},
+					{"conversation", 0x1293,           "config/gameplay/dialogue_style"},
+			};
+
+			for (const auto& w : windows) {
+				R r              = row((std::string("window_style_") + w.id).c_str(), -1, w.label, 0x1289, w.key);
+				r.config_labels  = {msg(0x127E), msg(0xC05), msg(0xC01), msg(0xC02)};
+				r.config_values  = {"follow", "classic", "ultima", "modern"};
+				r.config_default = "follow";
+				rows.push_back(std::move(r));
+			}
+		}
 		break;
 	}
 	default:
@@ -517,78 +552,29 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 
 /*
  *  The Options tree: where each row is shown. Only the place changes; the
- *  rows, their config keys and the classic gumps behind them do not.
+ *  rows, their config keys and the classic gumps behind them do not. The
+ *  places come from the settings manifest (Mui_settings_manifest.cc).
  */
 
 const std::vector<Mui_options_model::Group>& Mui_options_model::tree() {
-	// clang-format off
-	static const std::vector<Group> groups = {
-		{"picture", 0x1047, "", {}},
-		{"picture/window", 0x1050, "picture", {"video/fullscreen", "video/resolution", "video/share"}},
-		{"picture/game", 0x1051, "picture", {"video/game_area", "video/scaler", "video/scaling", "video/fill_mode",
-			"video/aspect", "video/fill_quality"}},
-		{"picture/layers", 0x1052, "picture", {"ui/size", "ui/scale_method", "ui/fill_mode", "ui/fill_scaler",
-			"ui/palette", "ui/universal", "ui/layer_mouse", "ui/layer_conversations", "ui/layer_gumps",
-			"ui/layer_hud_gumps", "ui/layer_text_gumps", "ui/layer_modal_gumps", "ui/layer_text_effects"}},
-		{"lighting", 0x1048, "", {}},
-		{"lighting/light", 0x1053, "lighting", {"display/shaded_light", "display/shaded_brightness",
-			"display/shaded_radius", "display/shaded_ambient", "display/shaded_softness"}},
-		{"lighting/shadows", 0x1054, "lighting", {"display/shaded_shadows", "display/shaded_shadow_strength",
-			"display/shaded_shadow_softness", "display/shaded_shadow_cheap", "display/shaded_roof_cover"}},
-		{"lighting/colour", 0x1055, "lighting", {"display/shaded_night_tint", "display/shaded_colour",
-			"display/shaded_colour_warmth"}},
-		{"lighting/sun", 0x1056, "lighting", {"display/shaded_sun", "display/shaded_sun_shade",
-			"display/shaded_sun_indoor", "display/shaded_sun_face", "display/shaded_sun_beams",
-			"display/shaded_sun_softness", "display/shaded_sun_reach"}},
-		{"lighting/weather", 0x1057, "lighting", {"display/shaded_weather", "display/shaded_cloud_shadows",
-			"display/shaded_overcast_soften", "display/shaded_fog", "display/shaded_fog_scatter",
-			"display/shaded_lightning_shadows", "display/shaded_precipitation", "display/weather_drop_size",
-			"display/weather_drop_density", "display/weather_drop_speed", "display/weather_drop_wind",
-			"display/weather_drop_splashes"}},
-		{"sound", 0x1049, "", {}},
-		{"sound/output", 0x1058, "sound", {"audio/mixer", "audio/audio", "audio/sample_rate", "audio/speaker"}},
-		{"sound/music", 0x1059, "sound", {"audio/music", "audio/looping", "audio/digital_music", "audio/midi_driver",
-			"audio/midi_settings"}},
-		{"sound/effects", 0x105A, "sound", {"audio/sfx", "audio/sfx_pack", "audio/mod_sounds"}},
-		{"sound/effects/volumes", 0x10E0, "sound/effects", {"audio/cat_combat", "audio/cat_interface",
-			"audio/cat_ambience", "audio/cat_world", "audio/cat_magic"}},
-		{"sound/speech", 0x105B, "sound", {"audio/speech", "audio/read_aloud", "audio/narrator_voice"}},
-		{"controls", 0x104A, "", {}},
-		{"controls/mouse", 0x105C, "controls", {"input/doubleclick", "input/rightclick_close", "input/right_pathfind",
-			"input/scroll_mouse", "input/mouse3rd", "input/fastmouse"}},
-		{"controls/gamepad", 0xFD8, "controls", {"input/controller"}},
-		{"controls/touch", 0x105D, "controls", {"input/item_menu", "input/dpad", "input/touch_pathfind"}},
-		{"controls/keys", 0x105E, "controls", {}},
-		{"gameplay", 0x104B, "", {}},
-		{"gameplay/pace", 0x105F, "gameplay", {"engine/speed", "engine/autonotes", "engine/gumps_pause",
-			"engine/alternate_drop"}},
-		{"gameplay/combat", 0x1060, "gameplay", {"engine/show_hits", "engine/combat_mode", "engine/charmed",
-			"engine/difficulty"}},
-		{"gameplay/rules", 0x1061, "gameplay", {"engine/enhancements", "engine/cheats", "engine/feeding"}},
-		{"screen", 0x104C, "", {}},
-		{"screen/hud", 0x1062, "screen", {"display/status_bars", "display/shortcut_bar", "display/outline",
-			"display/hide_missing", "display/text_bg"}},
-		{"screen/look", 0x1063, "screen", {"display/smooth_scrolling", "display/smooth_walking", "display/smooth_zoom", "display/paperdolls", "display/paperdoll_style", "display/ring_slots", "display/fonts",
-			"display/language"}},
-		{"shortcutbar", 0xEC0, "", {}},
-		{"shortcutbar/bar", 0xEC1, "shortcutbar", {"display/sb_custom", "display/sb_quick", "display/sb_place",
-			"display/sb_mode", "display/sb_edge", "display/sb_snap"}},
-		{"shortcutbar/menu", 0xEC2, "shortcutbar", {"display/sb_menu_1", "display/sb_menu_2", "display/sb_menu_3"}},
-		{"shortcutbar/game", 0xEC3, "shortcutbar", {"display/sb_game_1", "display/sb_game_2", "display/sb_game_3",
-			"display/sb_game_4", "display/sb_game_5", "display/sb_game_6"}},
-		{"shortcutbar/play", 0xEC4, "shortcutbar", {"display/sb_play_1", "display/sb_play_2", "display/sb_play_3",
-			"display/sb_play_4", "display/sb_play_5", "display/sb_play_6"}},
-		{"startup", 0x104D, "", {"display/skip_intro", "display/skip_first_scene", "display/extended_intro",
-			"display/android_autolaunch"}},
-		{"menus", 0x104E, "", {"ui/menu_style", "ui/menu_scale", "ui/menu_opacity", "ui/conversation_scale",
-			"ui/conversation_text", "ui/quest_journal_show_all", "ui/quest_journal_hints", "ui/codex", "ui/codex_stats", "ui/item_tooltips", "display/container_view", "ui/inventory_group_by", "ui/ttf", "ui/books_style", "ui/books_size", "ui/books_face", "ui/books_pages"}},
-		{"worldmap", 0x11E0, "", {"ui/worldmap_enabled", "ui/worldmap_markers"}},
-		{"advanced", 0x104F, "", {}},
-	};
-	// clang-format on
+	static const std::vector<Group> groups = [] {
+		std::vector<Group> out;
+		for (const auto& n : Mui_manifest::nodes()) {
+			Group g;
+			g.id     = n.id;
+			g.label  = n.label;
+			g.parent = n.parent;
+			for (const auto& e : Mui_manifest::entries()) {
+				if (g.id == e.group) {
+					g.rows.emplace_back(e.ref);
+				}
+			}
+			out.push_back(std::move(g));
+		}
+		return out;
+	}();
 	return groups;
 }
-
 const Mui_options_model::Group* Mui_options_model::find_group(const std::string& id) {
 	for (const auto& g : tree()) {
 		if (g.id == id) {
@@ -914,6 +900,14 @@ Gump_button* Mui_options_model::button(int id) const {
  *  number that is not one of the choices).
  */
 
+int Mui_options_model::config_index_of(const Row& r, const std::string& value) const {
+	const auto word = std::find(r.config_values.cbegin(), r.config_values.cend(), value);
+	if (word != r.config_values.cend()) {
+		return int(word - r.config_values.cbegin());
+	}
+	return config_index_near(r, std::strtol(value.c_str(), nullptr, 10));
+}
+
 int Mui_options_model::config_index(const Row& r) const {
 	std::string v;
 	config->value(r.keys, v, r.config_default.c_str());
@@ -940,7 +934,37 @@ int Mui_options_model::config_index(const Row& r) const {
 	return config_index_near(r, n);
 }
 
+/*
+ *  The preset every preset row of the page matches, or custom (the manifest's match_preset on the values the
+ *  rows show now, applied or not).
+ */
+int Mui_options_model::current_preset() const {
+	return Mui_manifest::match_preset([this](const std::string& ref) {
+		const std::string prefix = std::string(tab_key(which)) + "/";
+		if (ref.compare(0, prefix.size(), prefix) != 0) {
+			return std::string();
+		}
+		const Row* r = find(ref.substr(prefix.size()));
+		if (!r || !is_config_row(*r)) {
+			return std::string();
+		}
+		const auto it  = config_pending.find(r->id);
+		const int  idx = it != config_pending.end() ? it->second : config_index(*r);
+		return idx >= 0 && idx < int(r->config_values.size()) ? r->config_values[size_t(idx)] : std::string();
+	});
+}
+
 void Mui_options_model::refresh() {
+	if (which == Tab::display && find("perf_preset")) {
+		// The preset row follows the rows: choosing a preset sets them, changing one of them can leave Custom.
+		const int  shown = current_preset();
+		const auto base  = baseline.find("perf_preset");
+		if (base == baseline.end() || base->second != shown) {
+			config_pending["perf_preset"] = shown;
+		} else {
+			config_pending.erase("perf_preset");
+		}
+	}
 	for (auto& r : table) {
 		if (is_config_row(r)) {
 			r.visible     = true;
@@ -1073,9 +1097,27 @@ bool Mui_options_model::set_value(const std::string& id, int index) {
 		return false;
 	}
 	if (is_config_row(*r)) {
-		config_pending[id] = index;
+		if (id == "perf_preset" && which == Tab::display && index < Mui_manifest::preset_count) {
+			// A preset sets every row it has a value for; the rest keep their values.
+			for (const auto& e : Mui_manifest::entries()) {
+				const std::string ref = e.ref;
+				if (e.preset.empty() || ref.compare(0, 8, "display/") != 0) {
+					continue;
+				}
+				const Row* target = find(ref.substr(8));
+				if (target && is_config_row(*target)) {
+					config_pending[target->id] = config_index_of(*target, e.preset[size_t(index)]);
+				}
+			}
+			refresh();
+			return true;    // The rows the preset set show their new values.
+		}
+		const Row* preset_row   = which == Tab::display ? find("perf_preset") : nullptr;
+		const int  preset_shown = preset_row ? preset_row->value : -1;
+		config_pending[id]      = index;
 		refresh();
-		return false;
+		// Leaving a preset (or landing on one) changes the preset row.
+		return preset_row && find("perf_preset")->value != preset_shown;
 	}
 	if (!r->native_key.empty()) {
 		native_value[id] = index;
@@ -1143,7 +1185,7 @@ bool Mui_options_model::apply_config_rows() {
 				Audio::set_category_volume(cat, std::atoi(r.config_values[size_t(it->second)].c_str()), false);
 			}
 		}
-		shaded |= r.keys.rfind("config/video/shaded_light/", 0) == 0;
+		shaded |= r.keys.rfind("config/video/shaded_light/", 0) == 0 || r.keys.rfind("config/video/weather_drops/", 0) == 0;
 		if (r.keys == "config/gameplay/codex/enabled") {
 			Codex_log::get_instance().load();    // Reads codex.txt now, or stops counting.
 		}

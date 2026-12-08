@@ -2,7 +2,7 @@
 # timeout: 400
 # Keyboard (controller) alone, small screens (R11): in every window Tab reaches every control and
 # comes round, Enter or Space works the focused control, Esc backs out of a list or closes, and
-# every control is at least the minimum hit target, at 960x600, 1146x480 and 1280x800 (the Steam
+# every control (the regrouped Look and feel > Style rows and the Performance preset included) is at least the minimum hit target, at 960x600, 1146x480 and 1280x800 (the Steam
 # Deck) and Menu size 150 at 960x600, in Enhanced and Modern. Run with tools/mui/tests/run.sh.
 wait 1500
 inv-gump free-avatar
@@ -21,7 +21,21 @@ wait 600
 style ultima
 set-config config/gameplay/menu_scale 100
 wait 300
-open options gameplay/combat
+open options game/combat
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open options look/style
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open options graphics/preset
 wait 500
 expect-focus-walk
 expect-min-hit-size
@@ -120,7 +134,21 @@ wait 600
 style ultima
 set-config config/gameplay/menu_scale 100
 wait 300
-open options gameplay/combat
+open options game/combat
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open options look/style
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open options graphics/preset
 wait 500
 expect-focus-walk
 expect-min-hit-size
@@ -219,7 +247,21 @@ wait 600
 style ultima
 set-config config/gameplay/menu_scale 100
 wait 300
-open options gameplay/combat
+open options game/combat
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open options look/style
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open options graphics/preset
 wait 500
 expect-focus-walk
 expect-min-hit-size
@@ -318,7 +360,21 @@ wait 600
 style ultima
 set-config config/gameplay/menu_scale 150
 wait 300
-open options gameplay/combat
+open options game/combat
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open options look/style
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open options graphics/preset
 wait 500
 expect-focus-walk
 expect-min-hit-size
@@ -417,7 +473,21 @@ wait 600
 style modern
 set-config config/gameplay/menu_scale 100
 wait 300
-open options gameplay/combat
+open options game/combat
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open options look/style
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open options graphics/preset
 wait 500
 expect-focus-walk
 expect-min-hit-size
@@ -516,7 +586,21 @@ wait 600
 style modern
 set-config config/gameplay/menu_scale 100
 wait 300
-open options gameplay/combat
+open options game/combat
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open options look/style
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open options graphics/preset
 wait 500
 expect-focus-walk
 expect-min-hit-size
@@ -615,7 +699,21 @@ wait 600
 style modern
 set-config config/gameplay/menu_scale 100
 wait 300
-open options gameplay/combat
+open options game/combat
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open options look/style
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open options graphics/preset
 wait 500
 expect-focus-walk
 expect-min-hit-size
@@ -714,7 +812,21 @@ wait 600
 style modern
 set-config config/gameplay/menu_scale 150
 wait 300
-open options gameplay/combat
+open options game/combat
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open options look/style
+wait 500
+expect-focus-walk
+expect-min-hit-size
+key escape
+wait 300
+expect-window none
+open options graphics/preset
 wait 500
 expect-focus-walk
 expect-min-hit-size

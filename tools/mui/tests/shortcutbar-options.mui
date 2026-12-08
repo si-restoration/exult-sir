@@ -20,7 +20,7 @@ set-config config/shortcutbar/si/game_1 none
 set-config config/shortcutbar/si/game_2 none
 set-config config/shortcutbar/si/play_1 none
 style modern
-open options shortcutbar/bar
+open options look/shortcutbar/bar
 wait 400
 expect-has opt.display.sb_custom
 expect-has opt.display.sb_quick
@@ -77,7 +77,7 @@ shortbar expect-orient horizontal
 # the zones: choose and order the icons slot by slot
 click mui.close
 wait 400
-open options shortcutbar/game
+open options look/shortcutbar/game
 wait 400
 expect-has opt.display.sb_game_1
 expect-has opt.display.sb_game_6
@@ -96,7 +96,7 @@ expect-config config/shortcutbar/si/game_4 empty
 shortbar expect-zone game combat,map,inventory
 click mui.close
 wait 400
-open options shortcutbar/play
+open options look/shortcutbar/play
 wait 400
 select opt.display.sb_play_1 5
 wait 300
@@ -104,14 +104,14 @@ expect-config config/shortcutbar/si/play_1 abacus
 shortbar expect-zone play abacus,sextant,keyring,spellbook
 click mui.close
 wait 400
-open options shortcutbar/menu
+open options look/shortcutbar/menu
 wait 400
 expect-has opt.display.sb_menu_3
 click mui.close
 wait 400
 # Enhanced: the same section
 style ultima
-open options shortcutbar/bar
+open options look/shortcutbar/bar
 wait 400
 expect-widget opt.display.sb_custom 1
 expect-standard
@@ -120,7 +120,7 @@ click mui.close
 wait 400
 # Customise off from Options: the stock bar is back
 style modern
-open options shortcutbar/bar
+open options look/shortcutbar/bar
 wait 400
 select opt.display.sb_custom 0
 wait 400

@@ -8,9 +8,9 @@ expect-config config/gameplay/combat/difficulty 0
 open options
 wait 400
 # First visit: Picture & Window open, Window selected and its rows shown.
-expect-widget options.tree picture > picture/window
-expect-tree options.tree picture open
-expect-tree options.tree picture/window selected
+expect-widget options.tree display > display/window
+expect-tree options.tree display open
+expect-tree options.tree display/window selected
 expect-has opt.video.fullscreen
 expect-no-widget opt.audio.looping
 expect-no-widget mui.tabs
@@ -24,7 +24,7 @@ expect-tree options.tree sound/music visible
 # Audio is off in the test config, so only Output has rows; the other groups are greyed.
 click options.tree.sound/music
 wait 300
-expect-tree options.tree picture/window selected
+expect-tree options.tree display/window selected
 click options.tree.sound/output
 wait 300
 expect-tree options.tree sound/output selected
@@ -71,7 +71,7 @@ click options.tree.sound/output
 wait 300
 close
 wait 300
-expect-config config/gameplay/options_tree advanced advanced/config/gameplay picture sound sound/effects > sound/output
+expect-config config/gameplay/options_tree advanced advanced/config/gameplay display sound sound/effects > sound/output
 open options
 wait 400
 expect-tree options.tree sound open
@@ -82,7 +82,7 @@ close
 wait 300
 open options video
 wait 400
-expect-tree options.tree picture/window selected
+expect-tree options.tree display/window selected
 expect-has opt.video.fullscreen
 close
 wait 300
@@ -90,13 +90,13 @@ wait 300
 style ultima
 open options
 wait 400
-expect-tree options.tree picture/window selected
+expect-tree options.tree display/window selected
 expect-has opt.video.fullscreen
-click options.tree.picture/game
+click options.tree.display/game
 wait 300
 expect-has opt.video.scaler
 expect-standard
-click options.tree.picture/game.box
+click options.tree.display/game.box
 wait 200
 close
 wait 300

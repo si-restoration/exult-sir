@@ -25,6 +25,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Configuration.h"
 #include "Gump_manager.h"
 #include "Mui_router.h"
+#include "Mui_settings_manifest.h"
 #include "effects.h"
 #include "gamewin.h"
 #include "items.h"
@@ -146,12 +147,12 @@ namespace {
 	// Where an old tab lives in the tree.
 	std::string group_of_tab(const std::string& tab) {
 		static const std::map<std::string, std::string> places = {
-				{   "video", "picture/window"},
+				{   "video", "display/window"},
                 {   "audio",   "sound/output"},
-                {  "engine",  "gameplay/pace"},
-                { "display",     "screen/hud"},
+                {  "engine",      "game/pace"},
+                { "display",       "look/hud"},
 				{   "input", "controls/mouse"},
-                {      "ui",          "menus"},
+                {      "ui",     "look/style"},
                 {"advanced",       "advanced"},
 		};
 		const auto it = places.find(tab);
@@ -304,8 +305,33 @@ namespace {
 	}
 }    // namespace
 
-Mui_options_window::Mui_options_window(const char* tab) : Mui_window(Strings::Options()) {
+Mui_options_window::Mui_options_window(const char* tab) : Mui_window(Strings::Options(), "options") {
 	create_models();
+	// A machine Exult has not run on before (graphics, cores or window size): suggest a preset. Only a line of
+	// help; no setting changes. Not repeated for the same machine, and not while "Suggest a preset" is off.
+	{
+		bool suggest = true;
+		config->value("config/video/perf_suggest", suggest, true);
+		const Mui_manifest::Machine machine = Mui_manifest::this_machine();
+		const std::string           sig     = Mui_manifest::signature(machine);
+		std::string                 known;
+		config->value("config/video/perf_preset_machine", known, "");
+		if (suggest && known != sig) {
+			const int  want       = Mui_manifest::suggest_preset(machine);
+			const Row* preset_row = models[size_t(Model::Tab::display)]->find("perf_preset");
+			const int  shown      = preset_row ? preset_row->value : -1;
+			if (shown != want) {
+				const std::string name
+						= preset_row && want < int(preset_row->choices.size()) ? preset_row->choices[size_t(want)] : std::string();
+				suggestion      = get_text_msg(0x1288 - msg_file_start);
+				const size_t at = suggestion.find("%s");
+				if (at != std::string::npos) {
+					suggestion.replace(at, 2, name);
+				}
+			}
+			config->set("config/video/perf_preset_machine", sig, true);
+		}
+	}
 	for (const auto& m : models) {
 		std::map<std::string, int> vals;
 		for (const Row& row : m->rows()) {
@@ -327,9 +353,9 @@ Mui_options_window::Mui_options_window(const char* tab) : Mui_window(Strings::Op
 	if (tree_state.get_selected().empty() || !Mui_options_model::find_group(tree_state.get_selected())) {
 		if (tree_state.get_selected().rfind(advanced_prefix, 0) != 0 && tree_state.get_selected() != "advanced"
 			&& !is_keys_node(tree_state.get_selected())) {
-			// First visit: Picture & Window, Window.
-			tree_state.set_open("picture", true);
-			tree_state.set_selected("picture/window");
+			// First visit: Display, Window.
+			tree_state.set_open("display", true);
+			tree_state.set_selected("display/window");
 		}
 	}
 	if (tree_state.get_selected().rfind(advanced_prefix, 0) == 0) {
@@ -367,7 +393,7 @@ void Mui_options_window::create_models() {
 }
 
 std::string Mui_options_window::default_help() const {
-	return Strings::DefaultHelp();
+	return suggestion.empty() ? Strings::DefaultHelp() : suggestion;
 }
 
 /*
@@ -964,7 +990,7 @@ void Mui_options_window::jump_to_key_section() {
  */
 
 void Mui_options_window::apply_all(int keep_seconds) {
-	const std::string old_style       = Mui::menu_style();
+	const std::string old_style       = Mui::window_style("options");
 	bool              display_applied = false;
 	failed                            = false;
 	for (int t = 0; t < num_model_tabs; t++) {
@@ -1010,10 +1036,10 @@ void Mui_options_window::apply_all(int keep_seconds) {
 	gwin->set_all_dirty();
 	// A new menu style (UI page) applies to every themed window; classic
 	// closes them and opens the classic screens instead.
-	const std::string style = Mui::menu_style();
+	const std::string style = Mui::window_style("options");
 	if (style != old_style) {
-		if (Mui::themed()) {
-			switch_theme(style);
+		if (Mui::themed("options")) {
+			switch_theme(style, false);
 		} else {
 			finish();
 		}

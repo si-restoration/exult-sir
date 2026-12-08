@@ -77,6 +77,8 @@ protected:
 	std::string default_help() const override;
 
 private:
+	// A preset suggested for a machine Exult has not seen before (shown as the help line until something is hovered).
+	std::string suggestion;
 	using Model = Mui_options_model;
 	using Row   = Mui_options_model::Row;
 

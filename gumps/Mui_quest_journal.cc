@@ -764,7 +764,7 @@ namespace {
  *  Window.
  */
 
-Mui_quest_window::Mui_quest_window() : Mui_window(Strings::Title()) {
+Mui_quest_window::Mui_quest_window() : Mui_window(Strings::Title(), "journal") {
 	const Memory& m = memory();
 	selected        = m.selected;
 	if (Codex_log::active()) {

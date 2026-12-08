@@ -11,9 +11,9 @@ style modern
 set-config config/gameplay/options_tree none
 open options
 wait 500
-tree-expand-all options.tree picture
+tree-expand-all options.tree display
 tree-expand-all options.tree sound
-tree-expand-all options.tree lighting
+tree-expand-all options.tree graphics
 tree-expand-all options.tree controls
 tree-expand-all options.tree advanced
 wait 300
@@ -43,9 +43,9 @@ wait 300
 style ultima
 open options
 wait 500
-tree-expand-all options.tree picture
+tree-expand-all options.tree display
 tree-expand-all options.tree sound
-tree-expand-all options.tree lighting
+tree-expand-all options.tree graphics
 tree-expand-all options.tree controls
 tree-expand-all options.tree advanced
 wait 300
