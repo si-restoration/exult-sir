@@ -15,7 +15,7 @@ wait 1000
 expect-zoom in
 expect-game-area 212 132
 note-saves
-save-game 5 zoomed in
+save-game 13 zoomed in
 expect-saves-plus 1
 expect-save-named zoomed in
 open journey
