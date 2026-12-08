@@ -1,0 +1,11 @@
+# mod: uic
+# A text effect for an item that is not on the map (no chunk) took its position from its own uninitialised member:
+# a garbage rectangle, then signed integer overflow in Image_window::game_to_screen (UBSan, found by the robustness
+# sweep's script runs with every feature on). Its position must start at zero. Run with tools/mui/tests/run.sh
+# under AddressSanitizer, which fills new memory with 0xBE so the old code fails every time.
+# timeout: 60
+display 960 600
+pause-world on
+wait 1000
+text-effect-unplaced 567
+wait 200
