@@ -1643,7 +1643,7 @@ private:
 	bool      cloud_map_suspend = false;
 	// The speed-pass shortcuts of the light pass (cloud cells, ...): on unless EXULT_SHADED_FAST=0; the shortcuts give the
 	// levels the plain loops give, and the verify check compares the two.
-	bool      fast_paths       = true;
+	bool      fast_paths        = true;
 	int       lightbench_reps   = 0;    // EXULT_SHADED_LIGHTBENCH: repeat the light pass this many times once (a measuring tool).
 	int       lightbench_paints = 0;
 	void      bench_light_pass();
