@@ -48,7 +48,7 @@ static bool Read_zip_member(const char* zipname, const char* member, std::vector
 	if (!ds.good()) {
 		return false;
 	}
-	const unzFile uz = unzOpen(&ds);
+	unzFile uz = unzOpen(&ds);
 	if (!uz) {
 		return false;
 	}
@@ -61,7 +61,6 @@ static bool Read_zip_member(const char* zipname, const char* member, std::vector
 			unzCloseCurrentFile(uz);
 		}
 	}
-	unzClose(uz);
 	return ok;
 }
 #endif

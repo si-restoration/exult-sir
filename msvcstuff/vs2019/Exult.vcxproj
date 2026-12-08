@@ -606,6 +606,8 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClCompile Include="..\..\smoothzoom_core.cc" />
     <ClCompile Include="..\..\worldmap.cc" />
     <ClCompile Include="..\..\readnpcs.cc" />
+    <ClCompile Include="..\..\npcextra.cc" />
+    <ClCompile Include="..\..\npcextra_core.cc" />
     <ClCompile Include="..\..\schedule.cc" />
     <ClCompile Include="..\..\server\objserial.cc" />
     <ClCompile Include="..\..\server\servemsg.cc" />
@@ -926,6 +928,8 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClInclude Include="..\..\questlog.h" />
     <ClInclude Include="..\..\voidfill.h" />
     <ClInclude Include="..\..\voidfill_core.h" />
+    <ClInclude Include="..\..\npcextra.h" />
+    <ClInclude Include="..\..\npcextra_core.h" />
     <ClInclude Include="..\..\smoothzoom.h" />
     <ClInclude Include="..\..\smoothzoom_core.h" />
     <ClInclude Include="..\..\worldmap.h" />
