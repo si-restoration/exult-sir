@@ -1992,7 +1992,18 @@ void Shaded_cpu::light_rows(
 		const float base_x
 				= static_cast<float>(params.scroll_tx) + static_cast<float>(r.x + params.scroll_px) * inv_tile + 0.5f * inv_tile;
 		const float base_y = static_cast<float>(params.scroll_ty) + (static_cast<float>(y + params.scroll_py) + 0.5f) * inv_tile;
+		// The light bin of the column: x / bin_size, stepped along the row (for x >= 0).
+		int bin_col = r.x >= 0 ? std::min(r.x / params.bin_size, params.bins_x - 1) : 0;
+		int bin_end = r.x >= 0 ? (r.x / params.bin_size + 1) * params.bin_size : 0;
 		for (int x = r.x; x < r.x + r.w; x++) {
+			if (r.x >= 0) {
+				if (x >= bin_end) {
+					bin_col = std::min(bin_col + 1, params.bins_x - 1);
+					bin_end += params.bin_size;
+				}
+			} else {
+				bin_col = std::clamp(x / params.bin_size, 0, params.bins_x - 1);
+			}
 			const int     idx  = row + x;
 			const uint8_t face = buf.facing_map[idx] & shaded_face_mask;
 			if (face == shaded_face_none) {
@@ -2025,7 +2036,7 @@ void Shaded_cpu::light_rows(
 			const Shaded_normalf n        = Shaded_pixel_normal(buf, idx, face);
 			const int            id       = buf.object_ids[idx];
 			const bool           roof_px  = Is_roof_pixel(buf, id);
-			const int            bin      = bin_y * params.bins_x + std::clamp(x / params.bin_size, 0, params.bins_x - 1);
+			const int            bin      = bin_y * params.bins_x + bin_col;
 			float                sum      = 0.0f;
 			float                full     = 0.0f;                  // Unshadowed sum, with shadows.
 			float                tint[3]  = {0.0f, 0.0f, 0.0f};    // Colour-weighted sum.
@@ -2042,13 +2053,14 @@ void Shaded_cpu::light_rows(
 			if (weather) {
 				// Clouds take their share of the sky light where it is open.
 				const Shaded_point p{px, py, wz};
-				o             = Shaded_weather_open(*weather, p, n);
+				const Shaded_column_ref ref = Shaded_column_for(*weather, p, n);
+				o                           = Shaded_weather_open(*weather, p, ref);
 				const float c = o > 0.0f ? Shaded_cloud_cover(*weather, p) : 0.0f;
 				const float s = 1.0f - params.cloud_shadows * o * c;
 				ambient_p     = ambient * s;
 				if (sun) {
 					// The sun's shade, as far as the clouds leave it.
-					const Shaded_sun_result sr = Shaded_sun_term(params, *weather, p, n, s);
+					const Shaded_sun_result sr = Shaded_sun_term(params, *weather, p, n, s, ref);
 					ambient_p *= sr.level;
 					lamp_k = sr.lamp;
 				}
@@ -3024,6 +3036,9 @@ Shaded_light::Shaded_light()
 		// A debug check left in the environment makes every lit frame 5 to 45 times slower.
 		std::cout << "SHADED: EXULT_SHADED_VERIFY is set: every lit paint is checked against a full relight (debug only, slow)"
 				  << std::endl;
+	}
+	if (const char* reps = std::getenv("EXULT_SHADED_LIGHTBENCH"); reps && *reps) {
+		lightbench_reps = std::clamp(std::atoi(reps), 0, 1000);
 	}
 	if (const char* fast = std::getenv("EXULT_SHADED_FAST"); fast && *fast == '0') {
 		fast_paths = false;
@@ -6005,6 +6020,34 @@ void Shaded_light::check_weather(const Shaded_rect& r) {
  *  the frame is the unlit pixel remapped by the level.
  */
 
+/*
+ *  EXULT_SHADED_LIGHTBENCH=n: on the 40th full paint with weather, the light pass of the whole area again n times on the
+ *  same record (levels and weather outputs, no frame), and the fastest and median times printed.  A tool for measuring the
+ *  pass itself apart from the load on the machine.
+ */
+void Shaded_light::bench_light_pass() {
+	Game_window*              gwin = Game_window::get_instance();
+	const Shaded_rect         all{0, 0, gwin->get_width(), gwin->get_height()};
+	Shaded_shadow_set         fresh;
+	Shadow_stats              stats;
+	const bool                shadowed = shadow_pass(all, fresh, true, false, stats);
+	const Shaded_weather_set* weather  = weather_set.get();
+	const size_t              n        = buffers.light_levels.size();
+	std::vector<uint8_t>      levels(n), sky(n), fog(n), amt(n), lit(n), flash(n);
+	const Shaded_weather_out  out{sky.data(), fog.data(), flash.data(), amt.data(), lit.data()};
+	std::vector<uint32_t>     tint(n, shaded_default_tint);
+	tint_target = colour_painted ? tint.data() : nullptr;
+	std::vector<double> us;
+	for (int i = 0; i < lightbench_reps; i++) {
+		const Clock::time_point start = Clock::now();
+		light_pass(all, levels.data(), true, nullptr, shadowed ? &fresh : nullptr, nullptr, weather, &out);
+		us.push_back(std::chrono::duration<double, std::micro>(Clock::now() - start).count());
+	}
+	tint_target = nullptr;
+	std::sort(us.begin(), us.end());
+	std::cout << "SHADED-LIGHTBENCH: pixels=" << all.w * all.h << " threads=" << params.threads << " reps=" << us.size()
+			  << " min_us=" << us.front() << " median_us=" << us[us.size() / 2] << " fast=" << (fast_paths ? 1 : 0) << std::endl;
+}
 void Shaded_light::verify_paint() {
 	Game_window* gwin = Game_window::get_instance();
 	if (weather_set_on && params.flash > 0.0f) {
@@ -6379,6 +6422,9 @@ void Shaded_light::finish_paint(Image_window8& win, bool full) {
 	}
 	if (verify_on && pass && apply && !checks) {
 		verify_paint();
+	}
+	if (lightbench_reps > 0 && pass && apply && !checks && full && weather_set_on && ++lightbench_paints == 40) {
+		bench_light_pass();
 	}
 	if (checks) {
 		// The threaded pass must give what one thread does.

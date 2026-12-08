@@ -1644,6 +1644,9 @@ private:
 	// The speed-pass shortcuts of the light pass (cloud cells, ...): on unless EXULT_SHADED_FAST=0; the shortcuts give the
 	// levels the plain loops give, and the verify check compares the two.
 	bool      fast_paths       = true;
+	int       lightbench_reps   = 0;    // EXULT_SHADED_LIGHTBENCH: repeat the light pass this many times once (a measuring tool).
+	int       lightbench_paints = 0;
+	void      bench_light_pass();
 	long long cloud_cmp_paints = 0, cloud_cmp_px = 0, cloud_cmp_max_level = 0, cloud_cmp_cover_n = 0;
 	double    cloud_cmp_cover_max = 0, cloud_cmp_cover_sum = 0;
 	// The weather palettes (FOG, LIGHTNING; raw 6-bit, 768 each) and the

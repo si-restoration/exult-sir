@@ -257,6 +257,46 @@ struct Shaded_weather_out {
 };
 
 /*
+ *  The sky map's column in front of a surface point p with normal n (half a tile along the normal's x and y), as
+ *  Shaded_weather_open and Shaded_sun_term both take it: worked out once per pixel by the light pass and passed to both.
+ *  ok is false without a grid or when the column is off it.
+ */
+struct Shaded_column_ref {
+	float  qx = 0.0f, qy = 0.0f;
+	int    tx = -1, ty = -1;
+	size_t col = 0;
+	bool   ok  = false;
+};
+
+// A grid column of world coordinate w (tiles), from the origin: into the world's 0 .. c_num_tiles - 1 (the points are at most
+// a little outside it: a step or two, not a division), or -1 off the grid's size.
+inline int Shaded_grid_column(float w, int origin, int size) {
+	int c = static_cast<int>(std::floor(w)) - origin;
+	while (c < 0) {
+		c += c_num_tiles;
+	}
+	while (c >= c_num_tiles) {
+		c -= c_num_tiles;
+	}
+	return c < size ? c : -1;
+}
+
+inline Shaded_column_ref Shaded_column_for(const Shaded_weather_set& set, const Shaded_point& p, const Shaded_normalf& n) {
+	Shaded_column_ref ref;
+	if (!set.grid || set.open_w <= 0 || set.open_h <= 0) {
+		return ref;
+	}
+	ref.qx = p.x + 0.5f * n.x;
+	ref.qy = p.y + 0.5f * n.y;
+	ref.tx = Shaded_grid_column(ref.qx, set.open_tx, set.open_w);
+	ref.ty = Shaded_grid_column(ref.qy, set.open_ty, set.open_h);
+	ref.ok = ref.tx >= 0 && ref.ty >= 0;
+	if (ref.ok) {
+		ref.col = static_cast<size_t>(ref.ty) * static_cast<size_t>(set.open_w) + static_cast<size_t>(ref.tx);
+	}
+	return ref;
+}
+/*
  *  How open to the sky a surface point p with normal n is, 0..1.  The
  *  column sampled is the one in front of the face (half a tile along the
  *  normal's x and y).  At or above the column's cover (roof tops, open
@@ -264,25 +304,20 @@ struct Shaded_weather_out {
  *  that point, leaving out columns solid at p's lift (walls), so the sky
  *  light fades in at doorways and never comes through a wall.
  */
-inline float Shaded_weather_open(const Shaded_weather_set& set, const Shaded_point& p, const Shaded_normalf& n) {
+inline float Shaded_weather_open(const Shaded_weather_set& set, const Shaded_point& p, const Shaded_column_ref& ref) {
 	const Shaded_grid_volume* vol = set.grid;
 	if (!vol || set.open_w <= 0 || set.open_h <= 0) {
 		return 1.0f;
 	}
 	auto column = [](float w, int origin, int size) {
-		int c = static_cast<int>(std::floor(w)) - origin;
-		c %= c_num_tiles;
-		c += c < 0 ? c_num_tiles : 0;
-		return c < size ? c : -1;
+		return Shaded_grid_column(w, origin, size);
 	};
-	const float qx = p.x + 0.5f * n.x;
-	const float qy = p.y + 0.5f * n.y;
-	const int   tx = column(qx, set.open_tx, set.open_w);
-	const int   ty = column(qy, set.open_ty, set.open_h);
-	if (tx < 0 || ty < 0) {
+	if (!ref.ok) {
 		return 1.0f;    // Off the grid: nothing known to cover it.
 	}
-	const size_t col = static_cast<size_t>(ty) * static_cast<size_t>(set.open_w) + static_cast<size_t>(tx);
+	const float  qx  = ref.qx;
+	const float  qy  = ref.qy;
+	const size_t col = ref.col;
 	if (p.z + 1.0f / 32.0f >= static_cast<float>(vol->sky[col])) {
 		return 1.0f;
 	}
@@ -310,6 +345,10 @@ inline float Shaded_weather_open(const Shaded_weather_set& set, const Shaded_poi
 		return static_cast<float>(set.open[col]) / 255.0f;
 	}
 	return vsum / (wsum * 255.0f);
+}
+
+inline float Shaded_weather_open(const Shaded_weather_set& set, const Shaded_point& p, const Shaded_normalf& n) {
+	return Shaded_weather_open(set, p, Shaded_column_for(set, p, n));
 }
 
 /*
@@ -370,8 +409,13 @@ inline float Shaded_cloud_cover_pixels(const Shaded_weather_set& set, const Shad
 	if (set.cloud_cells.valid) {
 		// Only the clouds that can reach p's cell, in cloud order.
 		auto cell = [](float world) {
-			int c = static_cast<int>(std::floor(world * static_cast<float>(c_tilesize))) % shaded_world_pixels;
-			c += c < 0 ? shaded_world_pixels : 0;
+			int c = static_cast<int>(std::floor(world * static_cast<float>(c_tilesize)));
+			while (c < 0) {
+				c += shaded_world_pixels;
+			}
+			while (c >= shaded_world_pixels) {
+				c -= shaded_world_pixels;
+			}
 			return c >> shaded_cloud_cell_shift;
 		};
 		uint64_t bits = set.cloud_cells.cols[static_cast<size_t>(cell(p.x))] & set.cloud_cells.rows[static_cast<size_t>(cell(p.y))];
@@ -617,7 +661,7 @@ inline float Shaded_sun_face(const Shaded_light_params& params, const Shaded_nor
 
 inline Shaded_sun_result Shaded_sun_term(
 		const Shaded_light_params& params, const Shaded_weather_set& set, const Shaded_point& p, const Shaded_normalf& n,
-		float cloud) {
+		float cloud, const Shaded_column_ref& ref) {
 	Shaded_sun_result         out;
 	const float               face_lit = Shaded_sun_face(params, n);
 	const float               face     = 1.0f - params.sun_face * (1.0f - face_lit);
@@ -631,21 +675,16 @@ inline Shaded_sun_result Shaded_sun_term(
 		return out;
 	}
 	auto column = [](float w, int origin, int size) {
-		int c = static_cast<int>(std::floor(w)) - origin;
-		c %= c_num_tiles;
-		c += c < 0 ? c_num_tiles : 0;
-		return c < size ? c : -1;
+		return Shaded_grid_column(w, origin, size);
 	};
-	const float qx = p.x + 0.5f * n.x;
-	const float qy = p.y + 0.5f * n.y;
-	const int   tx = column(qx, set.open_tx, set.open_w);
-	const int   ty = column(qy, set.open_ty, set.open_h);
-	if (tx < 0 || ty < 0) {
+	if (!ref.ok) {
 		out.level = 1.0f - params.sun_shade * params.sun_k * (1.0f - face) * cloud;
 		return out;
 	}
+	const float  qx      = ref.qx;
+	const float  qy      = ref.qy;
 	const auto   w   = static_cast<size_t>(set.open_w);
-	const size_t col = static_cast<size_t>(ty) * w + static_cast<size_t>(tx);
+	const size_t col     = ref.col;
 	const bool   covered = p.z + 1.0f / 32.0f < static_cast<float>(vol->sky[col]);
 	const float  soft    = std::max(params.sun_soft * params.sun_slope, 0.35f);    // Lifts of the penumbra.
 	if (!covered && set.sun_fast && !set.sun_near_max.empty() && set.sun_near_op[col] == 0
@@ -713,6 +752,12 @@ inline Shaded_sun_result Shaded_sun_term(
 	}
 	out.level = 1.0f - params.sun_shade * params.sun_k * (1.0f - vis * face) * cloud;
 	return out;
+}
+
+inline Shaded_sun_result Shaded_sun_term(
+		const Shaded_light_params& params, const Shaded_weather_set& set, const Shaded_point& p, const Shaded_normalf& n,
+		float cloud) {
+	return Shaded_sun_term(params, set, p, n, cloud, Shaded_column_for(set, p, n));
 }
 
 // Synthetic tests over hand-built volumes; prints SHADED-WEATHER: TEST
