@@ -2486,6 +2486,16 @@ namespace {
 			auto*             qw  = dynamic_cast<Mui_quest_window*>(win);
 			const std::string got = qw ? qw->codex_dump() : "no Quest Journal";
 			expect(got.find(rest) == std::string::npos, "codex detail lacks " + rest, got);
+		} else if (cmd == "text-effect-unplaced") {
+			// text-effect-unplaced SHAPE: a text effect for an item that is not on the map (no chunk). Its position must
+			// start at zero; it used to read its own uninitialised position (a garbage rectangle).
+			int shape = 0;
+			args >> shape;
+			auto       obj = gwin->get_map()->create_ireg_object(shape, 0);
+			const auto te = std::make_unique<Text_effect>("test", obj.get(), gwin);    // On the heap, which AddressSanitizer fills.
+			const auto r  = te->get_pos();
+			expect(r.x == 0 && r.y == 0 && r.w == 0 && r.h == 0, "text effect of an unplaced item starts at zero",
+				   std::to_string(r.x) + "," + std::to_string(r.y) + "," + std::to_string(r.w) + "," + std::to_string(r.h));
 		} else if (cmd == "tip-item") {
 			// tip-item SHAPE FRAME QUALITY: what the rich tooltip says for a new item of that kind (one line each, "|" between).
 			int shape = 0;

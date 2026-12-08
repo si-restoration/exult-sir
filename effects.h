@@ -264,7 +264,7 @@ class Text_effect : public Time_sensitive, public Game_singletons {
 	std::string      msg;     // What to print.
 	Game_object_weak item;    // Item text is on.  May be null.
 	Tile_coord       tpos;    // Position to display it at.
-	TileRect         pos;
+	TileRect         pos{0, 0, 0, 0};
 	short            width, height;    // Dimensions of rectangle.
 	int              num_ticks;        // # ticks passed.
 	// Each text snippet is drawn onto its own layer so it can be scaled
@@ -285,6 +285,10 @@ public:
 	// Render (legacy direct paint into the current target).
 	virtual void paint();
 	void         paint_to_layer();
+
+	TileRect get_pos() const {
+		return pos;
+	}
 
 	// Check for matching item.
 	bool is_text(Game_object* it) {
