@@ -290,7 +290,6 @@ public:
 		return pos;
 	}
 
-
 	// Check for matching item.
 	bool is_text(Game_object* it) {
 		return it == item.lock().get();
