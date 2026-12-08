@@ -9,7 +9,7 @@ pause-world on
 set-config config/shortcutbar/si/custom none
 set-config config/shortcutbar/bg/custom none
 style modern
-open options screen/hud
+open options look/hud
 wait 400
 select opt.display.shortcut_bar 2
 wait 400
@@ -26,7 +26,7 @@ shot ${SHOTS}/sbstock-enhanced-yes.png
 style modern
 wait 300
 shot ${SHOTS}/sbstock-modern-yes.png
-open options screen/hud
+open options look/hud
 wait 400
 select opt.display.shortcut_bar 1
 wait 400
@@ -42,7 +42,7 @@ shot ${SHOTS}/sbstock-enhanced-trans.png
 style modern
 wait 300
 shot ${SHOTS}/sbstock-modern-trans.png
-open options screen/hud
+open options look/hud
 wait 400
 select opt.display.shortcut_bar 0
 wait 400

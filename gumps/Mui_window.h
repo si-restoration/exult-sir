@@ -65,7 +65,8 @@ public:
 		return Screen_kind::standard;
 	}
 
-	explicit Mui_window(std::string title_);
+	// window_key: the window's name for its own style (Mui::window_style()), null for the menu style.
+	explicit Mui_window(std::string title_, const char* window_key = nullptr);
 	~Mui_window() override;
 
 	// Gump interface.
@@ -181,7 +182,7 @@ public:
 	void show_prompt(const std::string& msg, const std::string& initial, std::function<void(bool, const std::string&)> done);
 
 	// Switch the menu style (writes config/gameplay/menu_style) and relayout.
-	void switch_theme(const std::string& name);
+	void switch_theme(const std::string& name, bool write_menu_style = true);
 	// Close the window (returns from do_modal_gump).
 	void finish();
 	// Run fn at the next safe point (outside widget callbacks), e.g. to

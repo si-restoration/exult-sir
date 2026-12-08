@@ -12,7 +12,7 @@ inv-gump free-avatar
 pause-world on
 set-config config/gameplay/menu_opacity none
 set-config config/gameplay/inventory_group_by none
-set-config config/gameplay/quest_journal_show_all none
+set-config config/gameplay/window_style/cheats none
 pad attach
 wait 800
 # ===== ultima 960x600 Menu size 100
@@ -22,29 +22,29 @@ style ultima
 set-config config/gameplay/menu_scale 100
 wait 400
 # --- the tree: step, collapse, expand
-open options picture/game
+open options display/game
 wait 500
 focus options.tree
 expect-pad-walk
-expect-tree options.tree picture/game selected
+expect-tree options.tree display/game selected
 pad tap LEFT
-expect-tree options.tree picture selected
+expect-tree options.tree display selected
 pad tap LEFT
-expect-tree options.tree picture closed
+expect-tree options.tree display closed
 pad tap RIGHT
-expect-tree options.tree picture open
+expect-tree options.tree display open
 pad tap RIGHT
-expect-tree options.tree picture/window selected
+expect-tree options.tree display/window selected
 pad tap DOWN
-expect-tree options.tree picture/game selected
+expect-tree options.tree display/game selected
 pad tap B
 wait 400
 expect-window none
 # --- slider, toggle, segmented, Revert changes
 set-config config/gameplay/menu_opacity none
 set-config config/gameplay/inventory_group_by none
-set-config config/gameplay/quest_journal_show_all none
-open options menus
+set-config config/gameplay/window_style/cheats none
+open options look/style
 wait 500
 focus options.tree
 pad tap RB
@@ -57,30 +57,36 @@ pad tap LEFT
 expect-config config/gameplay/menu_opacity 95
 pad tap DOWN
 pad tap DOWN
-pad tap DOWN
-expect-focus opt.ui.quest_journal_show_all
+expect-focus opt.ui.window_style_cheats
 pad tap A
-expect-config config/gameplay/quest_journal_show_all yes
+expect-focus opt.ui.window_style_cheats.list
 pad tap DOWN
-pad tap DOWN
-expect-focus opt.ui.inventory_group_by
-pad tap RIGHT
-expect-config config/gameplay/inventory_group_by item
+pad tap A
+expect-focus opt.ui.window_style_cheats
+expect-config config/gameplay/window_style/cheats classic
 expect-pad-walk
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+expect-focus opt.ui.window_style_shortcutbar
 pad tap DOWN
 pad tap DOWN
 expect-focus mui.btn.revert
 pad tap A
 wait 500
-expect-config config/gameplay/inventory_group_by companion
+expect-config config/gameplay/window_style/cheats follow
 expect-widget opt.ui.menu_opacity 8
-expect-widget opt.ui.quest_journal_show_all 0
-expect-widget opt.ui.inventory_group_by 0
+expect-widget opt.ui.window_style_cheats Follow the menu style
 pad tap B
 wait 400
 expect-window none
 # --- dropdown: A opens the list, Down, A picks, B closes the list and not the window
-open options gameplay/combat
+open options game/combat
 wait 500
 focus opt.engine.difficulty
 expect-widget opt.engine.difficulty Normal
@@ -107,7 +113,7 @@ pad tap B
 wait 400
 expect-window none
 # --- the keep prompt: B (No) reverts, A (Yes) keeps
-open options picture/game
+open options display/game
 wait 500
 focus opt.video.scaling
 expect-widget opt.video.scaling 1
@@ -140,29 +146,29 @@ style ultima
 set-config config/gameplay/menu_scale 100
 wait 400
 # --- the tree: step, collapse, expand
-open options picture/game
+open options display/game
 wait 500
 focus options.tree
 expect-pad-walk
-expect-tree options.tree picture/game selected
+expect-tree options.tree display/game selected
 pad tap LEFT
-expect-tree options.tree picture selected
+expect-tree options.tree display selected
 pad tap LEFT
-expect-tree options.tree picture closed
+expect-tree options.tree display closed
 pad tap RIGHT
-expect-tree options.tree picture open
+expect-tree options.tree display open
 pad tap RIGHT
-expect-tree options.tree picture/window selected
+expect-tree options.tree display/window selected
 pad tap DOWN
-expect-tree options.tree picture/game selected
+expect-tree options.tree display/game selected
 pad tap B
 wait 400
 expect-window none
 # --- slider, toggle, segmented, Revert changes
 set-config config/gameplay/menu_opacity none
 set-config config/gameplay/inventory_group_by none
-set-config config/gameplay/quest_journal_show_all none
-open options menus
+set-config config/gameplay/window_style/cheats none
+open options look/style
 wait 500
 focus options.tree
 pad tap RB
@@ -175,30 +181,36 @@ pad tap LEFT
 expect-config config/gameplay/menu_opacity 95
 pad tap DOWN
 pad tap DOWN
-pad tap DOWN
-expect-focus opt.ui.quest_journal_show_all
+expect-focus opt.ui.window_style_cheats
 pad tap A
-expect-config config/gameplay/quest_journal_show_all yes
+expect-focus opt.ui.window_style_cheats.list
 pad tap DOWN
-pad tap DOWN
-expect-focus opt.ui.inventory_group_by
-pad tap RIGHT
-expect-config config/gameplay/inventory_group_by item
+pad tap A
+expect-focus opt.ui.window_style_cheats
+expect-config config/gameplay/window_style/cheats classic
 expect-pad-walk
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+expect-focus opt.ui.window_style_shortcutbar
 pad tap DOWN
 pad tap DOWN
 expect-focus mui.btn.revert
 pad tap A
 wait 500
-expect-config config/gameplay/inventory_group_by companion
+expect-config config/gameplay/window_style/cheats follow
 expect-widget opt.ui.menu_opacity 8
-expect-widget opt.ui.quest_journal_show_all 0
-expect-widget opt.ui.inventory_group_by 0
+expect-widget opt.ui.window_style_cheats Follow the menu style
 pad tap B
 wait 400
 expect-window none
 # --- dropdown: A opens the list, Down, A picks, B closes the list and not the window
-open options gameplay/combat
+open options game/combat
 wait 500
 focus opt.engine.difficulty
 expect-widget opt.engine.difficulty Normal
@@ -225,7 +237,7 @@ pad tap B
 wait 400
 expect-window none
 # --- the keep prompt: B (No) reverts, A (Yes) keeps
-open options picture/game
+open options display/game
 wait 500
 focus opt.video.scaling
 expect-widget opt.video.scaling 1
@@ -258,29 +270,29 @@ style modern
 set-config config/gameplay/menu_scale 100
 wait 400
 # --- the tree: step, collapse, expand
-open options picture/game
+open options display/game
 wait 500
 focus options.tree
 expect-pad-walk
-expect-tree options.tree picture/game selected
+expect-tree options.tree display/game selected
 pad tap LEFT
-expect-tree options.tree picture selected
+expect-tree options.tree display selected
 pad tap LEFT
-expect-tree options.tree picture closed
+expect-tree options.tree display closed
 pad tap RIGHT
-expect-tree options.tree picture open
+expect-tree options.tree display open
 pad tap RIGHT
-expect-tree options.tree picture/window selected
+expect-tree options.tree display/window selected
 pad tap DOWN
-expect-tree options.tree picture/game selected
+expect-tree options.tree display/game selected
 pad tap B
 wait 400
 expect-window none
 # --- slider, toggle, segmented, Revert changes
 set-config config/gameplay/menu_opacity none
 set-config config/gameplay/inventory_group_by none
-set-config config/gameplay/quest_journal_show_all none
-open options menus
+set-config config/gameplay/window_style/cheats none
+open options look/style
 wait 500
 focus options.tree
 pad tap RB
@@ -293,30 +305,36 @@ pad tap LEFT
 expect-config config/gameplay/menu_opacity 95
 pad tap DOWN
 pad tap DOWN
-pad tap DOWN
-expect-focus opt.ui.quest_journal_show_all
+expect-focus opt.ui.window_style_cheats
 pad tap A
-expect-config config/gameplay/quest_journal_show_all yes
+expect-focus opt.ui.window_style_cheats.list
 pad tap DOWN
-pad tap DOWN
-expect-focus opt.ui.inventory_group_by
-pad tap RIGHT
-expect-config config/gameplay/inventory_group_by item
+pad tap A
+expect-focus opt.ui.window_style_cheats
+expect-config config/gameplay/window_style/cheats classic
 expect-pad-walk
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+expect-focus opt.ui.window_style_shortcutbar
 pad tap DOWN
 pad tap DOWN
 expect-focus mui.btn.revert
 pad tap A
 wait 500
-expect-config config/gameplay/inventory_group_by companion
+expect-config config/gameplay/window_style/cheats follow
 expect-widget opt.ui.menu_opacity 8
-expect-widget opt.ui.quest_journal_show_all 0
-expect-widget opt.ui.inventory_group_by 0
+expect-widget opt.ui.window_style_cheats Follow the menu style
 pad tap B
 wait 400
 expect-window none
 # --- dropdown: A opens the list, Down, A picks, B closes the list and not the window
-open options gameplay/combat
+open options game/combat
 wait 500
 focus opt.engine.difficulty
 expect-widget opt.engine.difficulty Normal
@@ -343,7 +361,7 @@ pad tap B
 wait 400
 expect-window none
 # --- the keep prompt: B (No) reverts, A (Yes) keeps
-open options picture/game
+open options display/game
 wait 500
 focus opt.video.scaling
 expect-widget opt.video.scaling 1
@@ -376,29 +394,29 @@ style modern
 set-config config/gameplay/menu_scale 100
 wait 400
 # --- the tree: step, collapse, expand
-open options picture/game
+open options display/game
 wait 500
 focus options.tree
 expect-pad-walk
-expect-tree options.tree picture/game selected
+expect-tree options.tree display/game selected
 pad tap LEFT
-expect-tree options.tree picture selected
+expect-tree options.tree display selected
 pad tap LEFT
-expect-tree options.tree picture closed
+expect-tree options.tree display closed
 pad tap RIGHT
-expect-tree options.tree picture open
+expect-tree options.tree display open
 pad tap RIGHT
-expect-tree options.tree picture/window selected
+expect-tree options.tree display/window selected
 pad tap DOWN
-expect-tree options.tree picture/game selected
+expect-tree options.tree display/game selected
 pad tap B
 wait 400
 expect-window none
 # --- slider, toggle, segmented, Revert changes
 set-config config/gameplay/menu_opacity none
 set-config config/gameplay/inventory_group_by none
-set-config config/gameplay/quest_journal_show_all none
-open options menus
+set-config config/gameplay/window_style/cheats none
+open options look/style
 wait 500
 focus options.tree
 pad tap RB
@@ -411,30 +429,36 @@ pad tap LEFT
 expect-config config/gameplay/menu_opacity 95
 pad tap DOWN
 pad tap DOWN
-pad tap DOWN
-expect-focus opt.ui.quest_journal_show_all
+expect-focus opt.ui.window_style_cheats
 pad tap A
-expect-config config/gameplay/quest_journal_show_all yes
+expect-focus opt.ui.window_style_cheats.list
 pad tap DOWN
-pad tap DOWN
-expect-focus opt.ui.inventory_group_by
-pad tap RIGHT
-expect-config config/gameplay/inventory_group_by item
+pad tap A
+expect-focus opt.ui.window_style_cheats
+expect-config config/gameplay/window_style/cheats classic
 expect-pad-walk
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+expect-focus opt.ui.window_style_shortcutbar
 pad tap DOWN
 pad tap DOWN
 expect-focus mui.btn.revert
 pad tap A
 wait 500
-expect-config config/gameplay/inventory_group_by companion
+expect-config config/gameplay/window_style/cheats follow
 expect-widget opt.ui.menu_opacity 8
-expect-widget opt.ui.quest_journal_show_all 0
-expect-widget opt.ui.inventory_group_by 0
+expect-widget opt.ui.window_style_cheats Follow the menu style
 pad tap B
 wait 400
 expect-window none
 # --- dropdown: A opens the list, Down, A picks, B closes the list and not the window
-open options gameplay/combat
+open options game/combat
 wait 500
 focus opt.engine.difficulty
 expect-widget opt.engine.difficulty Normal
@@ -461,7 +485,7 @@ pad tap B
 wait 400
 expect-window none
 # --- the keep prompt: B (No) reverts, A (Yes) keeps
-open options picture/game
+open options display/game
 wait 500
 focus opt.video.scaling
 expect-widget opt.video.scaling 1
@@ -494,29 +518,29 @@ style modern
 set-config config/gameplay/menu_scale 150
 wait 400
 # --- the tree: step, collapse, expand
-open options picture/game
+open options display/game
 wait 500
 focus options.tree
 expect-pad-walk
-expect-tree options.tree picture/game selected
+expect-tree options.tree display/game selected
 pad tap LEFT
-expect-tree options.tree picture selected
+expect-tree options.tree display selected
 pad tap LEFT
-expect-tree options.tree picture closed
+expect-tree options.tree display closed
 pad tap RIGHT
-expect-tree options.tree picture open
+expect-tree options.tree display open
 pad tap RIGHT
-expect-tree options.tree picture/window selected
+expect-tree options.tree display/window selected
 pad tap DOWN
-expect-tree options.tree picture/game selected
+expect-tree options.tree display/game selected
 pad tap B
 wait 400
 expect-window none
 # --- slider, toggle, segmented, Revert changes
 set-config config/gameplay/menu_opacity none
 set-config config/gameplay/inventory_group_by none
-set-config config/gameplay/quest_journal_show_all none
-open options menus
+set-config config/gameplay/window_style/cheats none
+open options look/style
 wait 500
 focus options.tree
 pad tap RB
@@ -529,30 +553,36 @@ pad tap LEFT
 expect-config config/gameplay/menu_opacity 95
 pad tap DOWN
 pad tap DOWN
-pad tap DOWN
-expect-focus opt.ui.quest_journal_show_all
+expect-focus opt.ui.window_style_cheats
 pad tap A
-expect-config config/gameplay/quest_journal_show_all yes
+expect-focus opt.ui.window_style_cheats.list
 pad tap DOWN
-pad tap DOWN
-expect-focus opt.ui.inventory_group_by
-pad tap RIGHT
-expect-config config/gameplay/inventory_group_by item
+pad tap A
+expect-focus opt.ui.window_style_cheats
+expect-config config/gameplay/window_style/cheats classic
 expect-pad-walk
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+pad tap DOWN
+expect-focus opt.ui.window_style_shortcutbar
 pad tap DOWN
 pad tap DOWN
 expect-focus mui.btn.revert
 pad tap A
 wait 500
-expect-config config/gameplay/inventory_group_by companion
+expect-config config/gameplay/window_style/cheats follow
 expect-widget opt.ui.menu_opacity 8
-expect-widget opt.ui.quest_journal_show_all 0
-expect-widget opt.ui.inventory_group_by 0
+expect-widget opt.ui.window_style_cheats Follow the menu style
 pad tap B
 wait 400
 expect-window none
 # --- dropdown: A opens the list, Down, A picks, B closes the list and not the window
-open options gameplay/combat
+open options game/combat
 wait 500
 focus opt.engine.difficulty
 expect-widget opt.engine.difficulty Normal
@@ -579,7 +609,7 @@ pad tap B
 wait 400
 expect-window none
 # --- the keep prompt: B (No) reverts, A (Yes) keeps
-open options picture/game
+open options display/game
 wait 500
 focus opt.video.scaling
 expect-widget opt.video.scaling 1

@@ -124,7 +124,7 @@ namespace {
 
 	// The style the map is painted in: the menu style (Classic, Enhanced = "ultima", Modern and any mod theme).
 	Art_style art_style() {
-		const std::string s = Mui::menu_style();
+		const std::string s = Mui::window_style("worldmap");
 		return s == "classic" ? Art_style::classic : s == "ultima" ? Art_style::enhanced : Art_style::modern;
 	}
 
@@ -1281,7 +1281,7 @@ namespace {
 	};
 }    // namespace
 
-Mui_world_map_window::Mui_world_map_window() : Mui_window(title_text()) {
+Mui_world_map_window::Mui_world_map_window() : Mui_window(title_text(), "worldmap") {
 	Game_window* gwin = Game_window::get_instance();
 	mapnum            = gwin->get_map() ? gwin->get_map()->get_num() : 0;
 	look_for_custom_png();
@@ -1294,7 +1294,7 @@ void Mui_world_map_window::prepare() {
 	if (!World_map::enabled() || !gwin || !gwin->get_main_actor()) {
 		return;
 	}
-	auto theme = Mui_theme::load(Mui::menu_style());
+	auto theme = Mui_theme::load(Mui::window_style("worldmap"));
 	if (!theme) {
 		theme = Mui_theme::load("modern");
 	}

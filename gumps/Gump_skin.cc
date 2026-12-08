@@ -68,7 +68,7 @@ namespace Gump_theme {
 		if (!gwin || gwin->is_in_exult_menu()) {
 			return nullptr;
 		}
-		const std::string style = Mui::menu_style();
+		const std::string style = Mui::window_style("inventory");
 		if (style == "classic") {
 			return nullptr;
 		}

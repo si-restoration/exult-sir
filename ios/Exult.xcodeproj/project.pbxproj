@@ -70,6 +70,7 @@
 		5A586572CD137C766CC2AB69 /* Mui_keys_model.cc in Sources */ = {isa = PBXBuildFile; fileRef = 9BE07FB210DB9F5B25044498 /* Mui_keys_model.cc */; };
 		398FDC355B8932A69CD2DDBC /* Mui_options.cc in Sources */ = {isa = PBXBuildFile; fileRef = AE7ED961820FD2C8113BE86B /* Mui_options.cc */; };
 		12900DF5323DB5B1B26D6CE2 /* Mui_options_model.cc in Sources */ = {isa = PBXBuildFile; fileRef = 6BAAE0F36582D8B30C15981A /* Mui_options_model.cc */; };
+		A1B2C3D4E5F60718293A4B5C /* Mui_settings_manifest.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5D /* Mui_settings_manifest.cc */; };
 		B1CC8AF349F3F7D4F3B1FF2C /* Mui_painter.cc in Sources */ = {isa = PBXBuildFile; fileRef = 7F1188412F6B47CD4F44FC76 /* Mui_painter.cc */; };
 		367E5709A2C669FF3012D52A /* Mui_router.cc in Sources */ = {isa = PBXBuildFile; fileRef = 017DE7C51958E40CCBCFE268 /* Mui_router.cc */; };
 		FB26D4E6E07E540C2A17B6CB /* Mui_selftest.cc in Sources */ = {isa = PBXBuildFile; fileRef = 1F1118693CC4BB56E4EAEC5A /* Mui_selftest.cc */; };
@@ -533,6 +534,8 @@
 		330881FB1B7E7AC82D709483 /* Mui_options.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Mui_options.h; path = ../gumps/Mui_options.h; sourceTree = "<group>"; };
 		6BAAE0F36582D8B30C15981A /* Mui_options_model.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Mui_options_model.cc; path = ../gumps/Mui_options_model.cc; sourceTree = "<group>"; };
 		DDD8837F27B19C018BD2D2C9 /* Mui_options_model.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Mui_options_model.h; path = ../gumps/Mui_options_model.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B5D /* Mui_settings_manifest.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Mui_settings_manifest.cc; path = ../gumps/Mui_settings_manifest.cc; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B5E /* Mui_settings_manifest.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Mui_settings_manifest.h; path = ../gumps/Mui_settings_manifest.h; sourceTree = "<group>"; };
 		7F1188412F6B47CD4F44FC76 /* Mui_painter.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Mui_painter.cc; path = ../gumps/Mui_painter.cc; sourceTree = "<group>"; };
 		FCA50364024F94E0CE295AFE /* Mui_painter.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Mui_painter.h; path = ../gumps/Mui_painter.h; sourceTree = "<group>"; };
 		017DE7C51958E40CCBCFE268 /* Mui_router.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = Mui_router.cc; path = ../gumps/Mui_router.cc; sourceTree = "<group>"; };
@@ -1869,6 +1872,8 @@
 				330881FB1B7E7AC82D709483 /* Mui_options.h */,
 				6BAAE0F36582D8B30C15981A /* Mui_options_model.cc */,
 				DDD8837F27B19C018BD2D2C9 /* Mui_options_model.h */,
+				A1B2C3D4E5F60718293A4B5D /* Mui_settings_manifest.cc */,
+				A1B2C3D4E5F60718293A4B5E /* Mui_settings_manifest.h */,
 				7F1188412F6B47CD4F44FC76 /* Mui_painter.cc */,
 				FCA50364024F94E0CE295AFE /* Mui_painter.h */,
 				017DE7C51958E40CCBCFE268 /* Mui_router.cc */,
@@ -2462,6 +2467,7 @@
 				5A586572CD137C766CC2AB69 /* Mui_keys_model.cc in Sources */,
 				398FDC355B8932A69CD2DDBC /* Mui_options.cc in Sources */,
 				12900DF5323DB5B1B26D6CE2 /* Mui_options_model.cc in Sources */,
+				A1B2C3D4E5F60718293A4B5C /* Mui_settings_manifest.cc in Sources */,
 				B1CC8AF349F3F7D4F3B1FF2C /* Mui_painter.cc in Sources */,
 				367E5709A2C669FF3012D52A /* Mui_router.cc in Sources */,
 				FB26D4E6E07E540C2A17B6CB /* Mui_selftest.cc in Sources */,

@@ -171,6 +171,8 @@ private:
 	}
 
 	int  config_index(const Row& r) const;
+	int  config_index_of(const Row& r, const std::string& value) const;
+	int  current_preset() const;
 	bool apply_config_rows();
 };
 

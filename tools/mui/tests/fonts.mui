@@ -30,7 +30,7 @@ wait 500
 font-audit-row options-window ${SHOTS}/font-audit.md
 close
 wait 300
-open options gameplay/combat
+open options game/combat
 wait 500
 font-audit-row options-combat ${SHOTS}/font-audit.md
 close
@@ -92,7 +92,7 @@ wait 500
 font-audit-row options-window ${SHOTS}/font-audit.md
 close
 wait 300
-open options gameplay/combat
+open options game/combat
 wait 500
 font-audit-row options-combat ${SHOTS}/font-audit.md
 close

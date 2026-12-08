@@ -72,9 +72,10 @@ namespace {
 			return Msg(0xCCD);
 		}
 
-		// Tree groups from 0x106B: Party & travel, World, Scripts & flags, Troubleshooting.
+		// Tree groups: Party, NPCs, Items, World, Debug (options-reorg's block, World is the older 0x106C).
 		static auto Group(int i) {
-			return Msg(0x106B + unsigned(i));
+			static const unsigned ids[] = {0x1294, 0x1295, 0x1296, 0x106C, 0x1297};
+			return Msg(ids[i]);
 		}
 
 		static auto ClassicScreen() {
@@ -183,13 +184,15 @@ namespace {
 		int         count;
 	};
 
-	// Sections by group: player, npcs, teleport | world, weather, mapedit | flags, usecode | the five doctor sections.
-	constexpr int         group_sections[] = {0, 2, 3, 1, 12, 6, 4, 5, 7, 8, 9, 10, 11};
+	// Sections by group (docs/options_reorg.md): Party (player) | NPCs (npcs, NPC browser) | Items (item finder) |
+	// World (world & time, weather, teleport, map editor) | Debug (flags, usecode, named flags, check-up, safety & report).
+	constexpr int         group_sections[] = {0, 2, 8, 9, 1, 12, 3, 6, 4, 5, 7, 10, 11};
 	constexpr Cheat_group groups[]         = {
-            {          "group_party", 0, 3},
-            {          "group_world", 3, 3},
-            {        "group_scripts", 6, 2},
-            {"group_troubleshooting", 8, 5}
+            {"group_party", 0, 1},
+            { "group_npcs", 1, 2},
+            {"group_items", 3, 1},
+            {"group_world", 4, 4},
+            {"group_debug", 8, 5}
     };
 	constexpr int num_groups = int(std::size(groups));
 
@@ -243,7 +246,7 @@ namespace {
 	};
 }    // namespace
 
-Mui_cheat_window::Mui_cheat_window() : Mui_window(Strings::Cheats()), cscreen(cheat.get_cheat_screen()) {
+Mui_cheat_window::Mui_cheat_window() : Mui_window(Strings::Cheats(), "cheats"), cscreen(cheat.get_cheat_screen()) {
 	tab_index = std::clamp(last_section, 0, num_sections - 1);
 	tree_state.parse(session_tree);
 	if (tree_state.get_selected().empty() || section_index(tree_state.get_selected()) < 0) {

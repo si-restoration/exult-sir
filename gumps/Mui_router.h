@@ -37,7 +37,12 @@ namespace Mui {
 	// config/gameplay/menu_opacity: background and frame of the themed
 	// windows in percent (60-100 in steps of 5; default_pct when unset).
 	int  menu_opacity(int default_pct = 100);
-	bool themed();
+	// The style of one window: config/gameplay/window_style/<window> (follow, classic, ultima, modern; default
+	// follow), else the menu style. window is one of: options, cheats, gamemenu, journey, journal, books,
+	// worldmap, inventory, shortcutbar. The conversation has its own key (dialogue_style).
+	std::string window_style(const char* window);
+	// themed() is the menu style, themed("options") that window's style.
+	bool themed(const char* window = nullptr);
 	bool open_game_menu();
 	bool open_options(const char* tab = nullptr);
 	// restored (if given) is set when a game was loaded there.

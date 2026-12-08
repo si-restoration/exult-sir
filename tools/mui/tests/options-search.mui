@@ -8,37 +8,36 @@ open options
 wait 400
 expect-tree options.tree controls open
 expect-tree options.tree controls/mouse selected
-# A row result: its path, and choosing it opens Picture & Window > Game picture.
+# A row result: its path, and choosing it opens Display > Game picture.
 click options.search
 wait 100
 type scaler
 wait 300
 expect-widget-atleast options.search.count 2
 expect-has options.result.video.scaler
-expect-widget options.result.video.scaler Picture & Window > Game picture > Scaler
-expect-widget options.result.ui.scale_method Picture & Window > Interface layers > Interface scaler
+expect-widget options.result.video.scaler Display > Game picture > Scaler
+expect-widget options.result.ui.scale_method Look and feel > Interface picture > Interface scaler
 expect-tree options.tree controls/mouse selected
 click options.result.video.scaler
 wait 300
 expect-widget options.search
 expect-no-widget options.result.video.scaler
-expect-tree options.tree picture open
-expect-tree options.tree picture/game selected
+expect-tree options.tree display open
+expect-tree options.tree display/game selected
 expect-tree options.tree controls open
 expect-tree options.tree sound closed
 expect-has opt.video.scaler
 expect-has row.video.scaler
-# A group result: "shadow" lists Lighting & Shadows and the Shadows group.
+# A group result: "shadow" lists the Shadows group, with its path.
 click options.search
 wait 100
 type shadow
 wait 300
-expect-widget options.result.group.lighting Lighting & Shadows
-expect-widget options.result.group.lighting/shadows Lighting & Shadows > Shadows
-click options.result.group.lighting/shadows
+expect-widget options.result.group.graphics/shadows Graphics and effects > Shadows
+click options.result.group.graphics/shadows
 wait 300
-expect-tree options.tree lighting open
-expect-tree options.tree lighting/shadows selected
+expect-tree options.tree graphics open
+expect-tree options.tree graphics/shadows selected
 expect-has opt.display.shaded_shadows
 # Clearing the search brings the tree back exactly as it was.
 tree-state options.tree
@@ -50,7 +49,7 @@ expect-widget-atleast options.search.count 1
 click options.search.clear
 wait 300
 expect-no-widget options.search.count
-expect-widget options.tree controls lighting picture > lighting/shadows
+expect-widget options.tree controls display graphics > graphics/shadows
 # A key binding result opens Controls > Key bindings; an Advanced key opens Advanced on its section.
 click options.search
 wait 100
@@ -80,7 +79,7 @@ click options.result.audio.looping
 wait 300
 expect-tree options.tree sound open
 expect-tree options.tree sound/music selected
-expect-tree options.tree lighting open
+expect-tree options.tree graphics open
 expect-has opt.audio.looping
 # The two toggles applied at once (D1); Revert changes puts them back, the X closes.
 click mui.btn.revert
@@ -88,5 +87,5 @@ wait 500
 click mui.close
 wait 300
 expect-config config/audio/enabled no
-expect-config config/gameplay/options_tree advanced controls lighting picture sound > sound/music
+expect-config config/gameplay/options_tree advanced controls display graphics sound > sound/music
 quit

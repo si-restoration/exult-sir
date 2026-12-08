@@ -13,7 +13,7 @@ pad attach
 wait 400
 pad enabled no
 wait 200
-open options gameplay/combat
+open options game/combat
 wait 500
 expect-focus opt.engine.show_hits
 pad tap DOWN
@@ -70,7 +70,7 @@ pad enabled yes
 # --- no pad: the keyboard is the same
 pad detach
 wait 400
-open options gameplay/combat
+open options game/combat
 wait 500
 expect-focus opt.engine.show_hits
 key down

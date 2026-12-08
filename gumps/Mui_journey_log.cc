@@ -750,7 +750,7 @@ namespace {
 	}
 }    // namespace
 
-Mui_journey_window::Mui_journey_window(Mode mode_) : Mui_window(journey_title(mode_)), mode(mode_) {
+Mui_journey_window::Mui_journey_window(Mode mode_) : Mui_window(journey_title(mode_), "journey"), mode(mode_) {
 	gwin->get_tqueue()->pause(SDL_GetTicks());
 	std::string v;
 	config->value(view_key, v, "grid");

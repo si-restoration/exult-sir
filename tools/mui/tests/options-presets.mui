@@ -1,0 +1,51 @@
+# Performance presets in the Options window: Graphics and effects > Performance preset. Choosing a preset sets the
+# lighting, shadow, weather and smoothness switches and shows it; changing one of them shows Custom; the choice is
+# written once, when applied. A config with no preset key shows Custom (or the preset the switches match).
+display 1280 800
+wait 1500
+style modern
+set-config config/video/perf_preset none
+set-config config/video/perf_suggest no
+open options graphics
+wait 500
+expect-has opt.display.perf_preset
+expect-has opt.display.perf_suggest
+# Custom (4): the stock switches match no preset, and nothing was written by looking.
+expect-widget opt.display.perf_preset Custom
+expect-config config/video/perf_preset <absent>
+select opt.display.perf_preset 0
+wait 500
+expect-widget opt.display.perf_preset Low
+expect-config config/video/perf_preset low
+# Light is off by default, so Low writes nothing for it; the sun is on by default, so Low writes no.
+expect-config config/video/shaded_light/enabled <absent>
+expect-config config/video/shaded_light/sun/enabled no
+select opt.display.perf_preset 3
+wait 500
+expect-widget opt.display.perf_preset Ultra
+expect-config config/video/perf_preset ultra
+expect-config config/video/shaded_light/enabled yes
+expect-config config/video/shaded_light/sun/enabled yes
+expect-config config/video/shaded_light/weather/enabled yes
+# One switch off the preset: Custom, written when applied.
+select opt.display.shaded_sun 0
+wait 500
+expect-widget opt.display.perf_preset Custom
+expect-config config/video/perf_preset custom
+# Medium: effects partly on.
+select opt.display.perf_preset 1
+wait 500
+expect-widget opt.display.perf_preset Medium
+expect-widget opt.display.shaded_sun 0
+expect-config config/video/perf_preset medium
+expect-config config/video/shaded_light/enabled yes
+expect-config config/video/shaded_light/sun/enabled no
+close
+wait 300
+# Reopened: the switches still add up to Medium.
+open options graphics
+wait 500
+expect-widget opt.display.perf_preset Medium
+close
+wait 300
+quit

@@ -19,7 +19,7 @@ expect-control-metrics
 expect-tree-box options.tree
 close
 wait 300
-open options gameplay/combat
+open options game/combat
 wait 500
 expect-control-metrics
 close
@@ -29,7 +29,7 @@ wait 500
 expect-control-metrics
 close
 wait 300
-open options picture/window
+open options display/window
 wait 500
 expect-control-metrics
 close
@@ -57,7 +57,7 @@ inv-gump expect-tree-box
 inv-gump close
 style ultima
 wait 300
-open options gameplay/combat
+open options game/combat
 wait 500
 expect-control-metrics
 expect-tree-box options.tree

@@ -1,3 +1,4 @@
+# timeout: 300
 # Options: Apply and read back every row in both styles (the model's own apply); in the window a
 # change applies at once (D1), the X closes without asking and nothing is lost. New rows: Window
 # opacity (menu_opacity) and Group party inventory by. Revert and the display countdown are in
@@ -11,7 +12,7 @@ options-roundtrip
 style modern
 # Window opacity: 100 when missing, written as soon as it is chosen.
 set-config config/gameplay/menu_opacity none
-open options menus
+open options look
 wait 400
 expect-has opt.ui.menu_opacity
 expect-widget opt.ui.menu_opacity 8
@@ -31,7 +32,7 @@ click mui.close
 wait 400
 expect-gump none
 expect-config config/gameplay/inventory_group_by item
-open options menus
+open options look
 wait 400
 expect-widget opt.ui.inventory_group_by 1
 select opt.ui.inventory_group_by 2

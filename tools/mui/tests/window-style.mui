@@ -1,0 +1,86 @@
+# Per-window style: config/gameplay/window_style/<window> (follow, classic, ultima, modern; default follow) overrides the
+# menu style for that window only. Follow, or no key, is today's behaviour. Classic and stock are unchanged.
+display 1280 800
+wait 1500
+style modern
+set-config config/gameplay/window_style/options none
+set-config config/gameplay/window_style/cheats none
+set-config config/gameplay/window_style/journey none
+# No key: every window follows the menu style.
+expect-window-style options modern
+expect-window-style cheats modern
+expect-window-style journey modern
+expect-window-style books modern
+expect-window-style worldmap modern
+expect-window-style inventory modern
+expect-window-style shortcutbar modern
+# One window on its own style, the others follow.
+set-config config/gameplay/window_style/cheats ultima
+expect-window-style cheats ultima
+expect-window-style options modern
+expect-window-style journey modern
+# follow is the same as no key; the old name of Enhanced is accepted.
+set-config config/gameplay/window_style/journey follow
+expect-window-style journey modern
+set-config config/gameplay/window_style/journey classic_enhanced
+expect-window-style journey ultima
+set-config config/gameplay/window_style/journey none
+# The window opens in its own style.
+open cheats
+wait 400
+expect-open Mui_cheat_window
+expect-style ultima
+close
+wait 300
+open options
+wait 400
+expect-open Mui_options_window
+expect-style modern
+close
+wait 300
+# The menu style moves the windows that follow; the one with its own style stays.
+style ultima
+set-config config/gameplay/window_style/cheats modern
+expect-window-style cheats modern
+expect-window-style options ultima
+open options
+wait 400
+expect-style ultima
+close
+wait 300
+open cheats
+wait 400
+expect-style modern
+close
+wait 300
+# Classic menu style, one window themed: that window is themed, the others are stock.
+style classic
+set-config config/gameplay/window_style/cheats ultima
+expect-window-style cheats ultima
+expect-window-style options classic
+expect-window-style gamemenu classic
+open cheats
+wait 400
+expect-open Mui_cheat_window
+expect-style ultima
+close
+wait 300
+# The rows are in Look and feel: choose a style for the cheat window there; it is written at once.
+style modern
+set-config config/gameplay/window_style/cheats none
+open options look/style
+wait 500
+expect-has opt.ui.window_style_cheats
+expect-widget opt.ui.window_style_cheats Follow the menu style
+select opt.ui.window_style_cheats 2
+wait 400
+expect-config config/gameplay/window_style/cheats ultima
+expect-window-style cheats ultima
+select opt.ui.window_style_cheats 0
+wait 400
+expect-window-style cheats modern
+close
+wait 300
+# The conversation row is the existing dialogue_style key.
+set-config config/gameplay/window_style/cheats none
+quit

@@ -226,6 +226,7 @@ GUMPS_OBJS:= \
 	gumps/Mui_keys_model.o \
 	gumps/Mui_options.o \
 	gumps/Mui_options_model.o \
+	gumps/Mui_settings_manifest.o \
 	gumps/Mui_painter.o \
 	gumps/Mui_paperdoll.o \
 	gumps/Mui_quest_journal.o \

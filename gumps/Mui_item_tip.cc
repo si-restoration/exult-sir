@@ -131,7 +131,7 @@ namespace {
 		if (dw <= 0 || dh <= 0) {
 			return false;
 		}
-		auto theme = Mui_theme::load(Mui::menu_style());
+		auto theme = Mui_theme::load(Mui::window_style("inventory"));
 		if (!theme) {
 			theme = Mui_theme::load("modern");
 		}

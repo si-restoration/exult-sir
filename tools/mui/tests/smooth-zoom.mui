@@ -18,7 +18,7 @@ wait 600
 shot ${SHOTS}/after/smooth-zoom-off.png
 # ---- The Options row: present and off; on is in exult.cfg.
 style modern
-open options screen/look
+open options graphics/motion
 wait 500
 expect-has opt.display.smooth_zoom
 expect-widget opt.display.smooth_zoom 0

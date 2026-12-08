@@ -105,7 +105,7 @@ namespace {
 	};
 }    // namespace
 
-Mui_game_menu::Mui_game_menu() : Mui_window(Strings::GameMenu()) {}
+Mui_game_menu::Mui_game_menu() : Mui_window(Strings::GameMenu(), "gamemenu") {}
 
 void Mui_game_menu::build(Mui_box& body) {
 	body.gap = 10;
@@ -231,13 +231,13 @@ void Mui_game_menu::cheats() {
 }
 
 void Mui_game_menu::follow_style() {
-	if (!Mui::themed()) {
+	if (!Mui::themed("gamemenu")) {
 		// Classic now: Mui::open_game_menu() opens the classic menu.
 		classic_now = true;
 		finish();
 		return;
 	}
-	switch_theme(Mui::menu_style());
+	switch_theme(Mui::window_style("gamemenu"), false);
 }
 
 void Mui_game_menu::quit() {

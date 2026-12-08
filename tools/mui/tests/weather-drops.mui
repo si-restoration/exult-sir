@@ -9,7 +9,7 @@ set-config config/video/weather_drops/density 100
 set-config config/video/weather_drops/speed 100
 set-config config/video/weather_drops/wind 100
 set-config config/video/weather_drops/splashes no
-open options lighting/weather
+open options graphics/drops
 wait 500
 expect-has opt.display.weather_drop_size
 expect-has opt.display.weather_drop_density

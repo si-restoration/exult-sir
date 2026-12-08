@@ -2148,3 +2148,43 @@
 0x12E7:Nothing is recorded yet. Open books and scrolls to fill the Library.
 0x12E8:Library
 0x12E9:Bestiary:
+0x1270:Game
+0x1271:Display
+0x1272:Look and feel
+0x1273:Graphics and effects
+0x1274:Text and speech
+0x1275:Journal, Bestiary and Library
+0x1276:Style
+0x1277:Windows and figures
+0x1278:Interface picture
+0x1279:Performance preset
+0x127A:Motion
+0x127B:Weather drops
+0x127C:Text
+0x127D:Read aloud
+0x127E:Follow the menu style
+0x127F:Low
+0x1280:Medium
+0x1281:High
+0x1282:Ultra
+0x1283:Custom
+0x1284:Performance preset
+0x1285:Sets the lighting, shadow, weather and smoothness switches together. Low turns the effects off for slow machines, Ultra turns them all on. Change any one of those switches and this shows Custom. Your other settings are never touched.
+0x1286:Suggest a preset
+0x1287:When Exult starts on a new machine (graphics, number of cores or window size), suggest a preset here. It only suggests; it never changes a setting for you.
+0x1288:Suggested for this machine: %s. Choose it under Graphics and effects, Performance preset.
+0x1289:Look of this window. Follow uses the menu style; Classic, Enhanced or Modern is for this window only.
+0x128A:Options window
+0x128B:Cheat window
+0x128C:Game menu
+0x128D:Journey Log
+0x128E:Quest Journal
+0x128F:Books and scrolls
+0x1290:World map
+0x1291:Inventory and paperdoll
+0x1292:Shortcut bar
+0x1293:Conversations
+0x1294:Party
+0x1295:NPCs
+0x1296:Items
+0x1297:Debug

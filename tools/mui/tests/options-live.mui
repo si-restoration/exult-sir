@@ -8,7 +8,7 @@ wait 1500
 style modern
 set-config config/gameplay/menu_opacity none
 set-config config/gameplay/inventory_group_by none
-open options menus
+open options look
 wait 400
 expect-no-widget mui.btn.ok
 expect-no-widget mui.btn.cancel
@@ -40,7 +40,7 @@ wait 400
 expect-gump none
 expect-config config/gameplay/inventory_group_by item
 # --- a display change asks to keep it: No goes back
-open options picture/game
+open options display/game
 wait 500
 expect-has opt.video.scaling
 note-widget opt.video.scaling

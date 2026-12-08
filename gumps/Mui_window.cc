@@ -131,8 +131,8 @@ namespace {
 	}
 }    // namespace
 
-Mui_window::Mui_window(std::string title_) : Modal_gump(nullptr, -1), title(std::move(title_)) {
-	theme_ptr = Mui_theme::load(Mui::menu_style());
+Mui_window::Mui_window(std::string title_, const char* window_key) : Modal_gump(nullptr, -1), title(std::move(title_)) {
+	theme_ptr = Mui_theme::load(Mui::window_style(window_key));
 	if (!theme_ptr) {
 		theme_ptr = Mui_theme::load("modern");
 	}
@@ -1129,13 +1129,15 @@ void Mui_window::finish() {
  *  Theme.
  */
 
-void Mui_window::switch_theme(const std::string& name) {
-	post([this, name] {
+void Mui_window::switch_theme(const std::string& name, bool write_menu_style) {
+	post([this, name, write_menu_style] {
 		auto t = Mui_theme::load(name);
 		if (!t) {
 			return;
 		}
-		config->set("config/gameplay/menu_style", name, true);
+		if (write_menu_style) {
+			config->set("config/gameplay/menu_style", name, true);
+		}
 		Custom_bar::sync();
 		reset_position();
 		theme_ptr      = t;
