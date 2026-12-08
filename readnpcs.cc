@@ -61,6 +61,11 @@ void Game_window::read_npcs() {
 		if (nfile.good()) {
 			num_npcs1 = nfile.read2();    // Get counts.
 			num_npcs  = num_npcs1 + nfile.read2();
+			// A record is at least 49 bytes (the original game's size), so more NPCs than the file can hold means a
+			// damaged count, which would otherwise make up tens of thousands of NPCs out of nothing.
+			if (static_cast<size_t>(num_npcs) > nfile.getSize() / 32) {
+				throw file_read_exception(NPC_DAT);
+			}
 			main_actor->read(&nfile, 0, false, fix_unused);
 		} else {
 			if (!Game::is_editing()) {
@@ -202,6 +207,9 @@ std::unique_ptr<short[]> Set_to_read_schedules(
 		num_npcs         = sfile.read4();
 		num_script_names = sfile.read2();
 	}
+	if (num_npcs < 0 || num_npcs > 0x10000) {    // Offsets are 16-bit, so no file holds more NPCs than that.
+		throw file_read_exception(GSCHEDULE);
+	}
 	auto offsets = std::make_unique<short[]>(num_npcs);
 	int  i;    // Read offsets with list of scheds.
 	for (i = 0; i < num_npcs; i++) {
@@ -216,6 +224,9 @@ std::unique_ptr<short[]> Set_to_read_schedules(
 
 void Read_a_schedule(IStreamDataSource& sfile, int index, Actor* npc, int entsize, const short* offsets) {
 	const int cnt = offsets[index] - offsets[index - 1];
+	if (cnt < 0) {    // Offsets that run backwards: a damaged file.
+		throw file_read_exception(GSCHEDULE);
+	}
 	// Read schedules into this array.
 	Actor::Schedule_list list(cnt);
 	unsigned char        ent[10];
