@@ -268,15 +268,13 @@ struct Shaded_column_ref {
 	bool   ok  = false;
 };
 
-// A grid column of world coordinate w (tiles), from the origin: into the world's 0 .. c_num_tiles - 1 (the points are at most
-// a little outside it: a step or two, not a division), or -1 off the grid's size.
+// A grid column of world coordinate w (tiles), from the origin: into the world's 0 .. c_num_tiles - 1 (points are almost always
+// inside it, so the division is for the rare one outside), or -1 off the grid's size.
 inline int Shaded_grid_column(float w, int origin, int size) {
 	int c = static_cast<int>(std::floor(w)) - origin;
-	while (c < 0) {
-		c += c_num_tiles;
-	}
-	while (c >= c_num_tiles) {
-		c -= c_num_tiles;
+	if (c < 0 || c >= c_num_tiles) {
+		c %= c_num_tiles;
+		c += c < 0 ? c_num_tiles : 0;
 	}
 	return c < size ? c : -1;
 }
@@ -410,11 +408,9 @@ inline float Shaded_cloud_cover_pixels(const Shaded_weather_set& set, const Shad
 		// Only the clouds that can reach p's cell, in cloud order.
 		auto cell = [](float world) {
 			int c = static_cast<int>(std::floor(world * static_cast<float>(c_tilesize)));
-			while (c < 0) {
-				c += shaded_world_pixels;
-			}
-			while (c >= shaded_world_pixels) {
-				c -= shaded_world_pixels;
+			if (c < 0 || c >= shaded_world_pixels) {
+				c %= shaded_world_pixels;
+				c += c < 0 ? shaded_world_pixels : 0;
 			}
 			return c >> shaded_cloud_cell_shift;
 		};
