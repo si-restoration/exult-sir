@@ -1067,6 +1067,7 @@ void Shaded_cpu::find_roof_seams(
 		}
 	}
 }
+
 int Shaded_cpu::view_code(const Shaded_scene_buffers& buf, const Shaded_light_params& params, int index) {
 	const uint8_t facing = buf.facing_map[index];
 	switch (static_cast<Shaded_view>(params.view)) {
@@ -2052,12 +2053,12 @@ void Shaded_cpu::light_rows(
 			float lamp_k    = 1.0f;       // Lamps' share: off by day in the open.
 			if (weather) {
 				// Clouds take their share of the sky light where it is open.
-				const Shaded_point p{px, py, wz};
+				const Shaded_point      p{px, py, wz};
 				const Shaded_column_ref ref = Shaded_column_for(*weather, p, n);
 				o                           = Shaded_weather_open(*weather, p, ref);
-				const float c = o > 0.0f ? Shaded_cloud_cover(*weather, p) : 0.0f;
-				const float s = 1.0f - params.cloud_shadows * o * c;
-				ambient_p     = ambient * s;
+				const float c               = o > 0.0f ? Shaded_cloud_cover(*weather, p) : 0.0f;
+				const float s               = 1.0f - params.cloud_shadows * o * c;
+				ambient_p                   = ambient * s;
 				if (sun) {
 					// The sun's shade, as far as the clouds leave it.
 					const Shaded_sun_result sr = Shaded_sun_term(params, *weather, p, n, s, ref);
@@ -6048,6 +6049,7 @@ void Shaded_light::bench_light_pass() {
 	std::cout << "SHADED-LIGHTBENCH: pixels=" << all.w * all.h << " threads=" << params.threads << " reps=" << us.size()
 			  << " min_us=" << us.front() << " median_us=" << us[us.size() / 2] << " fast=" << (fast_paths ? 1 : 0) << std::endl;
 }
+
 void Shaded_light::verify_paint() {
 	Game_window* gwin = Game_window::get_instance();
 	if (weather_set_on && params.flash > 0.0f) {

@@ -215,6 +215,7 @@ void Shaded_cpu::build_sun_near(
 		}
 	}
 }
+
 void Shaded_cpu::build_sun_ceiling(
 		const Shaded_grid_volume& vol, float dx, float dy, float slope, int max_tiles, std::vector<float>& solid,
 		std::vector<float>& canopy, std::vector<uint8_t>& canopy_op) {

@@ -573,6 +573,7 @@ inline void Shaded_record_box_row(
 	fill(t0, t1, shaded_face_top, hpx);
 	sides(t1, n);
 }
+
 /*
  *  Light falloff over t = d^2 / R^2: 1 at the light, 0 from the radius on.
  */
@@ -1640,7 +1641,7 @@ private:
 	double                            cloud_map_us     = 0;
 	void                              prepare_cloud_map();
 	// EXULT_SHADED_VERIFY also lights each checked paint without the map and compares (debug).
-	bool      cloud_map_suspend = false;
+	bool cloud_map_suspend = false;
 	// The speed-pass shortcuts of the light pass (cloud cells, ...): on unless EXULT_SHADED_FAST=0; the shortcuts give the
 	// levels the plain loops give, and the verify check compares the two.
 	bool      fast_paths        = true;

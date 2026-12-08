@@ -173,6 +173,7 @@ struct Shaded_cloud_cells {
 	std::vector<uint64_t> cols;    // shaded_cloud_cells_axis entries when valid.
 	std::vector<uint64_t> rows;
 };
+
 /*
  *  Everything the weather terms of the light pass read.
  */
@@ -243,6 +244,7 @@ inline void Shaded_build_cloud_cells(Shaded_weather_set& set) {
 	}
 	cells.valid = true;
 }
+
 /*
  *  The weather outputs of the light pass, indexed like the buffers (any
  *  may be null).
@@ -294,6 +296,7 @@ inline Shaded_column_ref Shaded_column_for(const Shaded_weather_set& set, const 
 	}
 	return ref;
 }
+
 /*
  *  How open to the sky a surface point p with normal n is, 0..1.  The
  *  column sampled is the one in front of the face (half a tile along the
@@ -679,7 +682,7 @@ inline Shaded_sun_result Shaded_sun_term(
 	}
 	const float  qx      = ref.qx;
 	const float  qy      = ref.qy;
-	const auto   w   = static_cast<size_t>(set.open_w);
+	const auto   w       = static_cast<size_t>(set.open_w);
 	const size_t col     = ref.col;
 	const bool   covered = p.z + 1.0f / 32.0f < static_cast<float>(vol->sky[col]);
 	const float  soft    = std::max(params.sun_soft * params.sun_slope, 0.35f);    // Lifts of the penumbra.
