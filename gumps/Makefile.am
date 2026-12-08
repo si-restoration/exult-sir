@@ -95,6 +95,8 @@ libgumps_la_SOURCES = \
 	Mui_options.h \
 	Mui_options_model.cc \
 	Mui_options_model.h \
+	Mui_settings_manifest.cc \
+	Mui_settings_manifest.h \
 	Mui_painter.cc \
 	Mui_painter.h \
 	Mui_paperdoll.cc \

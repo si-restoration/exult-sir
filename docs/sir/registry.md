@@ -54,7 +54,8 @@ Planned (free) blocks. All are above every observed id. Take the whole block whe
 | cheat-npc-names | 0x1200-0x120F | 16 ids: 0x1200 "unused", the tag after a free NPC slot in the cheat window's NPC lists (`fix/cheat-npc-names`). |
 | smooth-movement | 0x1250-0x125F | 16 ids: 0x1250 Options row "Smooth walking:", 0x1251 its help (`feature/smooth-movement`, section 21). |
 | smooth-zoom | 0x1260-0x126F | 16 ids: 0x1260 Options row "Smooth zoom", 0x1261 its help (`feature/smooth-movement`, section 21). |
-| (unassigned) | 0x1210-0x124F, 0x1270 and above | Next block goes here (gpu-scaling's card proposes 0x1240-0x124F). |
+| options-reorg | 0x1270-0x12BF | 80 ids: 0x1270-0x1297 used (section and group labels, preset and window-style rows, cheat groups); 0x1298-0x12BF free (`feature/options-reorg`, section 22). |
+| (unassigned) | 0x1210-0x124F, 0x12C0 and above | Next block goes here (gpu-scaling's card proposes 0x1240-0x124F). |
 
 Free blocks below 0xEB0 inside the used area (0xDA7-0xDBF, 0xE9B-0xE9F, 0xEA8-0xEAF) belong to the feature named in the tables above. 0xE98 and 0xE99 are read by `ActionQuestJournal`; they stay with quest-journal.
 
@@ -227,6 +228,7 @@ runtime-ttf | feature/runtime-ttf | 0x10C0-0x10DF | modern-ui
 weather-cheat | feature/weather-cheat | 0x1100-0x111F | shaded-light
 weather-drops | feature/weather-drops | 0x1120-0x113F | weather-cheat
 cheat-npc-names | fix/cheat-npc-names | 0x1200-0x120F | modern-ui
+options-reorg | feature/options-reorg | 0x1270-0x12BF | modern-ui,shaded-light,weather-drops,smooth-movement
 smooth-movement | feature/smooth-movement | 0x1250-0x125F,0x1260-0x126F | controller,shaded-light
 valuables-purse | feature/valuables-purse | 0x1160-0x116F | party-inventory
 live-windows | feature/live-windows | 0x11C0-0x11CF | modern-ui,party-inventory,quest-journal
@@ -378,3 +380,11 @@ Branch `feature/smooth-movement`, cut from `sir-integration` a9e5f2c82 (transiti
 | Patch-folder data files | `zoom_regions.txt` | Read only when the zoom option is on; missing means no zoom. |
 | Environment | `EXULT_GLIDE_LOG` | Smooth walking's diagnostic log (was `QOTC_GLIDE_LOG` in his branch). |
 | Key actions, usecode intrinsics, save files, `flx.in` entries | none | |
+---
+## 22. options-reorg block (9 Dec 2026, Screens stream)
+Branch `feature/options-reorg`. Card: `.agents/tasks/pm/cards/options-reorg.md`. Doc: `docs/options_reorg.md`.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x1270-0x12BF | 0x1270-0x1274 section labels, 0x1275-0x127D group labels, 0x127E-0x1283 "Follow the menu style" and the preset names, 0x1284-0x1288 preset rows and the suggestion line, 0x1289-0x1293 per-window style rows, 0x1294-0x1297 cheat groups. 0x1298-0x12BF free. |
+| Config keys | `config/video/perf_preset`, `config/video/perf_suggest`, `config/video/perf_preset_machine`, `config/gameplay/window_style/*` | In `data/mui_config_keys.txt`. `perf_preset` is only written when a preset is chosen. `dialogue_style` (older) is the Conversations window's own key. |
+| Patch-folder data files, key actions, usecode intrinsics, save files, `flx.in` entries | none | |
