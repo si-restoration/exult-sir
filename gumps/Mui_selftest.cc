@@ -2240,6 +2240,47 @@ namespace {
 			} else {
 				a->clear_flag(flg);
 			}
+		} else if (cmd == "set-npc-stat" || cmd == "expect-npc-stat") {
+			// set-npc-stat NPC STAT N: set a stat as the cheat screens do (Actor::set_property).
+			// expect-npc-stat NPC STAT N: the stat holds N. STAT is strength, dexterity, intelligence, health,
+			// combat, mana, magic or food. Test helpers.
+			int         npc = -1;
+			std::string stat;
+			int         val = 0;
+			args >> npc >> stat >> val;
+			static const std::pair<const char*, Actor::Item_properties> stats[] = {
+					{    "strength",     Actor::strength},
+                    {   "dexterity",    Actor::dexterity},
+                    {"intelligence", Actor::intelligence},
+					{      "health",       Actor::health},
+                    {      "combat",       Actor::combat},
+                    {        "mana",         Actor::mana},
+					{       "magic",        Actor::magic},
+                    {        "food",   Actor::food_level},
+			};
+			Actor* a    = gwin->get_npc(npc);
+			int    prop = -1;
+			for (const auto& s : stats) {
+				if (stat == s.first) {
+					prop = s.second;
+				}
+			}
+			if (!a || prop < 0) {
+				expect(false, cmd + " " + rest, a ? "no such stat" : "no such NPC");
+			} else if (cmd == "set-npc-stat") {
+				a->set_property(prop, val);
+			} else {
+				expect(a->get_property(prop) == val, "npc stat " + rest, std::to_string(a->get_property(prop)));
+			}
+		} else if (cmd == "expect-npc-flag") {
+			// expect-npc-flag NPC FLAG on|off: an object flag of an NPC is set or clear.
+			int         npc = -1;
+			int         flg = 0;
+			std::string onoff;
+			args >> npc >> flg >> onoff;
+			const Actor* a = gwin->get_npc(npc);
+			expect(a && a->get_flag(flg) == (onoff == "on"), "npc flag " + rest,
+				   a ? (a->get_flag(flg) ? "on" : "off") : "<missing>");
 		} else if (cmd == "set-day") {
 			// set-day N: move the game clock to day N (a test helper).
 			int day = 0;

@@ -76,6 +76,7 @@
 #include "worldmap.h"
 
 #include <algorithm> /* swap. */
+#include <climits>
 #include <cstdlib>
 #include <cstring>
 #include <iostream> /* Debugging. */
@@ -2642,9 +2643,49 @@ void Actor::set_npc_name(const char* n) {
 }
 
 /*
+ *  The highest value of a property that Actor::write() stores without spilling into the
+ *  flags packed in the same byte (see actorio.cc), or INT_MAX if it has no such limit.
+ */
+int Actor::get_property_max(int prop) {
+	switch (static_cast<Item_properties>(prop)) {
+	case strength:    // Skin colour and freeze above it; BG keeps 6 bits.
+		return Game::get_game_type() == BLACK_GATE ? 0x3F : 0x1F;
+	case dexterity:    // The whole byte.
+		return 255;
+	case intelligence:    // Read, tournament and polymorph above it.
+		return 0x1F;
+	case health:    // Stored as a signed byte; negative means dying.
+		return 127;
+	case combat:
+		return 30;
+	case mana:    // Read back no higher than magic.
+	case magic:
+		return 30;
+	case food_level:
+		return 31;
+	default:
+		return INT_MAX;
+	}
+}
+
+/*
  *  Set property.
  */
 void Actor::set_property(int prop, int val) {
+	switch (static_cast<Item_properties>(prop)) {
+	case strength:
+	case dexterity:
+	case intelligence:
+	case mana:
+		// Never wider than the save keeps: 255 here would come back as set flags.
+		val = std::clamp(val, 0, get_property_max(prop));
+		break;
+	case health:
+		val = std::min(val, get_property_max(prop));
+		break;
+	default:
+		break;
+	}
 	if (prop == health && ((party_id != -1) || (npc_num == 0)) && cheat.in_god_mode() && val < properties[prop]) {
 		return;
 	}
