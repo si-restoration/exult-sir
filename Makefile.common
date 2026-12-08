@@ -44,6 +44,8 @@ MAIN_OBJS:=actions.o \
 	smoothzoom_core.o \
 	worldmap.o \
 	readnpcs.o \
+	npcextra.o \
+	npcextra_core.o \
 	schedule.o \
 	shadedlight.o \
 	shadedgrid.o \

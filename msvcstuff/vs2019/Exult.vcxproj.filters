@@ -326,6 +326,12 @@
     <ClCompile Include="..\..\voidfill_core.cc">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\npcextra.cc">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\npcextra_core.cc">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\smoothzoom.cc">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -2018,6 +2024,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\voidfill_core.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\npcextra.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\npcextra_core.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\smoothzoom.h">
