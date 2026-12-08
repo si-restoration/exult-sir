@@ -1,0 +1,20 @@
+# Stock-unchanged proof for the void fill removal (fix/remove-void-fill, James 8 Dec): black void and uncovered
+# caves are drawn as Origin shipped them. The script saves one picture per view; stock-black-run.sh runs it with
+# two engine binaries and compares the pictures byte for byte. The old option key is set to show that an old
+# config holding it is ignored without error.
+# timeout: 120
+display 1720 720
+wait 1500
+set-config config/video/void_fill yes
+teleport 2437 1475
+wait 1500
+shot ${SHOTS}/after/stock-black-east-mountain.png
+teleport 1050 1650 0
+wait 1500
+shot ${SHOTS}/after/stock-black-town.png
+teleport 2000 2000 0
+wait 1500
+shot ${SHOTS}/after/stock-black-2000-2000.png
+teleport 483 2483 0
+wait 1500
+shot ${SHOTS}/after/stock-black-483-2483.png
