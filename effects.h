@@ -491,4 +491,6 @@ public:
 
 // Read the larger rain and snow settings again (after the Options window applies a change).
 void reload_weather_drop_settings();
+// The weather drops' wind setting in percent (100 is stock); the environment foundation's wind scalar.
+int weather_drop_wind_percent();
 #endif

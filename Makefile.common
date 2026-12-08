@@ -40,6 +40,8 @@ MAIN_OBJS:=actions.o \
 	questlog.o \
 	smoothzoom.o \
 	smoothzoom_core.o \
+	environment.o \
+	environment_core.o \
 	worldmap.o \
 	readnpcs.o \
 	npcextra.o \

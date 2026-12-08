@@ -29,6 +29,8 @@ cp "$ENGINE/quests/mui/quest_places.txt" "$RUN/mods/uicq/data/"
 cp "$HERE/codex/codex.txt" "$RUN/mods/uicq/data/"
 # the smooth zoom script (smooth-zoom.mui) needs its regions in the uicq mod; off by default, so others see no change
 cp "$HERE/smoothzoom/zoom_regions.txt" "$RUN/mods/uicq/data/"
+# the environment foundation script (environment.mui) reads this one; the option is off until its run turns it on
+cp "$HERE/environment/environment.txt" "$RUN/mods/uicq/data/"
 for MODNAME in uic uicq; do
 cat > "$RUN/mods/$MODNAME.cfg" <<MOD
 <mod_info>
@@ -88,6 +90,8 @@ elif [ $# -eq 0 ]; then
 		# the ttf scripts are screenshot scripts driven by ttf-run.sh (they need STYLE, W, H)
 		*/ttf.mui | */ttf-classic.mui) ;;
 		*/book-shots.mui) ;;
+		# the environment scripts need the option on or off and their own config: environment-run.sh
+		*/environment.mui | */environment-checks.mui) ;;
 		# the controller scripts need a virtual pad and their own config: run-pad.sh (docs/controller.md)
 		*/controller*.mui) ;;
 		*) set -- "$@" "$f" ;;

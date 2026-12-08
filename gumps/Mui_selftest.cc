@@ -53,6 +53,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "conversation.h"
 #include "databuf.h"
 #include "effects.h"
+#include "environment.h"
 #include "exult.h"
 #include "fnames.h"
 #include "game.h"
@@ -1858,6 +1859,73 @@ namespace {
 			const int          l   = z.level();
 			const std::string  got = !z.active() ? "off" : z.easing() ? "easing" : l > 0 ? "in" : l < 0 ? "out" : "normal";
 			expect(got == rest, "zoom " + rest, got);
+		} else if (cmd == "env-dump") {
+			// env-dump LABEL: write the environment foundation's debug dump (config/video/environment/dump_dir).
+			std::cout << "MUI-TEST info " << Environment::get().dump(rest) << std::endl;
+		} else if (cmd == "expect-env") {
+			// expect-env on|off: the environment foundation is running (option on and the grid up).
+			const std::string got = Environment::get().active() ? "on" : "off";
+			expect(got == rest, "environment " + rest, got);
+		} else if (cmd == "expect-env-roof") {
+			// expect-env-roof TX TY roof|ceiling|canopy|fade|open: the roof map at a tile (fade: open but inside the fade).
+			int         tx = 0;
+			int         ty = 0;
+			std::string want;
+			args >> tx >> ty >> want;
+			Environment&      env  = Environment::get();
+			const uint8_t     bits = env.columns(tx, ty);
+			const std::string got  = (bits & Environment_core::col_roof)      ? "roof"
+									 : (bits & Environment_core::col_ceiling) ? "ceiling"
+									 : (bits & Environment_core::col_canopy)  ? "canopy"
+									 : env.shelter(tx, ty) > 0                ? "fade"
+																			  : "open";
+			expect(got == want, "roof map " + rest, got);
+		} else if (cmd == "expect-env-region") {
+			// expect-env-region TX TY NAME|none [HOUR]: the region table at a tile.
+			int         tx = 0;
+			int         ty = 0;
+			std::string want;
+			int         hour = -1;
+			args >> tx >> ty >> want >> hour;
+			const auto*       region = Environment::get().region_at(tx, ty, hour);
+			const std::string got    = region ? region->name : "none";
+			expect(got == want, "region " + rest, got);
+		} else if (cmd == "env-weather") {
+			// env-weather KIND: start a weather kind until changed (clear stops all), as the cheat window does.
+			Cheat_weather::Kind kind = Cheat_weather::Kind::clear;
+			if (!Cheat_weather::from_key(rest, kind)) {
+				expect(false, "env-weather " + rest, "unknown kind");
+			} else if (kind == Cheat_weather::Kind::clear) {
+				Cheat_weather::stop();
+			} else {
+				Cheat_weather::stop();
+				Cheat_weather::start(kind, 0);
+			}
+		} else if (cmd == "expect-env-weather") {
+			// expect-env-weather rain|snow|fog|clear: the weather state's flags.
+			const auto&       ws  = Environment::get().weather();
+			const std::string got = ws.raining ? "rain" : ws.snowing ? "snow" : ws.fog ? "fog" : "clear";
+			expect(got == rest, "environment weather " + rest, got);
+		} else if (cmd == "expect-env-level") {
+			// expect-env-level snow|wet|wind MIN MAX: the weather state's value is in the range (cover and wetness
+			// in percent).
+			std::string what;
+			int         lo = 0;
+			int         hi = 0;
+			args >> what >> lo >> hi;
+			const auto& ws  = Environment::get().weather();
+			const int   got = what == "snow"  ? static_cast<int>(ws.snow * 100.0f + 0.5f)
+							  : what == "wet" ? static_cast<int>(ws.wet * 100.0f + 0.5f)
+											  : ws.wind;
+			expect(got >= lo && got <= hi, "environment " + rest, std::to_string(got));
+		} else if (cmd == "expect-env-material") {
+			// expect-env-material TX TY CLASS: the material class of the top thing on a tile.
+			int         tx = 0;
+			int         ty = 0;
+			std::string want;
+			args >> tx >> ty >> want;
+			const std::string got = Environment_core::Material_name(Environment::get().material_at(tx, ty));
+			expect(got == want, "material " + rest, got);
 		} else if (cmd == "combat") {
 			// combat on|off: combat mode, as the C key.
 			if ((rest == "on") != gwin->in_combat()) {

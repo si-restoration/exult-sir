@@ -308,3 +308,6 @@ config/gameplay/codex/journey|bool|yes||now|Show the Journey section (days, foes
 config/gameplay/tooltips/enabled|bool|no||now|Rest the pointer on an item or creature for a moment to see a small tooltip with its name, weight, damage or armour and a Bestiary or Library line. Enhanced and Modern only; off is the original name on click.
 config/gameplay/tooltips/delay|int|400|100..3000|now|Milliseconds the pointer must rest before an item tooltip shows.
 config/video/smooth_zoom|bool|no||now|Ease the view closer in towns and further out in the wilderness, from the mod's zoom_regions.txt (Fill, Fit and Aspect Correct Fit modes). Off, or no data file: the game area of the video settings.
+config/video/environment/enabled|bool|no||restart|Environment foundation: builds the roof map, region table, window list, material classes and weather state that weather, snow and cave effects will read, from the mod's environment.txt. It draws nothing by itself. Off: nothing is built or read.
+config/video/environment/fade_tiles|int|-1|-1..8|now|Width in tiles of the fade at the walls of the roof map (0 is a hard edge). -1 uses the data file's value (3 if it has none).
+config/video/environment/dump_dir|path|||restart|Debug only. A folder for the text dumps of the roof map and materials that a headless test script writes with env-dump. Empty: no dumps.
