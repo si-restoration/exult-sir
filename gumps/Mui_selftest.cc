@@ -51,6 +51,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "cheat_weather.h"
 #include "codexlog.h"
 #include "conversation.h"
+#include "databuf.h"
 #include "effects.h"
 #include "exult.h"
 #include "fnames.h"
@@ -2239,6 +2240,54 @@ namespace {
 				a->set_flag(flg);
 			} else {
 				a->clear_flag(flg);
+			}
+		} else if (cmd == "set-npc-prop" || cmd == "expect-npc-prop") {
+			// set-npc-prop NPC PROP VALUE / expect-npc-prop NPC PROP VALUE: an NPC's stat (Actor::strength is 0, and so on).
+			int num   = -1;
+			int prop  = 0;
+			int value = 0;
+			args >> num >> prop >> value;
+			Actor* a = gwin->get_npc(num);
+			if (!a) {
+				expect(false, cmd + " " + rest, "no such NPC");
+			} else if (cmd == "set-npc-prop") {
+				a->set_property(prop, value);
+			} else {
+				const int got = a->get_property(prop);
+				expect(got == value, cmd + " " + rest, std::to_string(got));
+			}
+		} else if (cmd == "expect-npc-flag") {
+			// expect-npc-flag NPC FLAG on|off: an object flag of an NPC.
+			int         num = -1;
+			int         flg = 0;
+			std::string onoff;
+			args >> num >> flg >> onoff;
+			const Actor* a = gwin->get_npc(num);
+			expect(a && a->get_flag(flg) == (onoff == "on"), cmd + " " + rest,
+				   !a                 ? "no such NPC"
+				   : a->get_flag(flg) ? "on"
+									  : "off");
+		} else if (cmd == "expect-npc-skin") {
+			// expect-npc-skin NPC N: the skin colour of an NPC (the Avatar's one is saved with its stats).
+			int num  = -1;
+			int skin = 0;
+			args >> num >> skin;
+			const Actor* a = gwin->get_npc(num);
+			expect(a && a->get_skin_color() == skin, cmd + " " + rest, a ? std::to_string(a->get_skin_color()) : "no such NPC");
+		} else if (cmd == "npc-roundtrip") {
+			// npc-roundtrip NPC: write the NPC's npc.dat record to memory and read it back, as a save and a load do.
+			int num = -1;
+			args >> num;
+			Actor* a = gwin->get_npc(num);
+			if (!a) {
+				expect(false, cmd + " " + rest, "no such NPC");
+			} else {
+				std::vector<unsigned char> mem(8192);
+				OBufferDataSpan            out(mem.data(), mem.size());
+				a->write(&out);
+				IBufferDataView in(mem.data(), out.getPos());
+				bool            fix_unused = false;
+				a->read(&in, num, false, fix_unused);
 			}
 		} else if (cmd == "set-day") {
 			// set-day N: move the game clock to day N (a test helper).

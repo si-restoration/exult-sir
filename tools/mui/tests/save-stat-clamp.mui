@@ -1,0 +1,42 @@
+# A stat past its field in the save format must not spill into the flags that share its byte. The cheat screen
+# lets strength, intelligence, combat, health and food go to 255; in npc.dat strength shares a byte with the
+# skin colour and the freeze flag, intelligence with read, tournament and polymorph, combat with Petra, and
+# health and food are read back signed. Before the fix the Avatar came back frozen with another skin colour
+# (tester report, issue 11). npc-roundtrip writes the Avatar's record and reads it back, as a save and a load do.
+# Run with tools/mui/tests/run.sh.
+display 960 600
+wait 1500
+# the new game Avatar is polymorphed (SI skin and sex), and stays so
+expect-npc-flag 0 32 on
+# an ordinary Avatar comes back as it was
+set-npc-prop 0 0 20
+set-npc-prop 0 2 18
+set-npc-prop 0 4 25
+set-npc-prop 0 3 25
+npc-roundtrip 0
+expect-npc-prop 0 0 20
+expect-npc-prop 0 2 18
+expect-npc-prop 0 4 25
+expect-npc-prop 0 3 25
+expect-npc-flag 0 37 off
+expect-npc-skin 0 0
+# every stat at the cheat screen's 255 (set_property already holds combat, magic and food to 30, 30 and 31)
+set-npc-prop 0 0 255
+set-npc-prop 0 2 255
+set-npc-prop 0 4 255
+set-npc-prop 0 3 255
+set-npc-prop 0 6 255
+set-npc-prop 0 9 255
+npc-roundtrip 0
+expect-npc-prop 0 0 31
+expect-npc-prop 0 2 31
+expect-npc-prop 0 4 30
+expect-npc-prop 0 3 127
+expect-npc-prop 0 6 30
+expect-npc-prop 0 9 31
+expect-npc-flag 0 37 off
+expect-npc-flag 0 34 off
+expect-npc-flag 0 29 off
+expect-npc-flag 0 32 on
+expect-npc-flag 0 35 off
+expect-npc-skin 0 0
