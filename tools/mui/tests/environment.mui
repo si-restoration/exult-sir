@@ -1,0 +1,48 @@
+# mod: uicq
+# Environment foundation (feature/environment-foundation, docs/environment.md): the roof map, region table, window
+# list, material classes and weather state. It draws nothing, so every picture here must be the same with the option
+# off and no data, off with data, and on with data (environment-run.sh runs this and compares the pictures). Environment: ENV_LABEL names the run and ENV_EXPECT is on or off. The "on" run sets
+# config/video/environment/dump_dir, so env-dump writes the text dumps; with the option off it writes nothing.
+# timeout: 180
+display 960 600
+pause-world on
+wait 1500
+inv-gump free-avatar
+# random rain and splashes would differ between runs: stop the weather just before each picture
+env-weather clear
+expect-env ${ENV_EXPECT}
+# Monitor
+teleport 930 2610 0
+wait 1200
+env-weather clear
+wait 250
+env-dump monitor
+shot ${SHOTS}/after/env-${ENV_LABEL}-monitor.png
+# Fawn
+teleport 1040 1790 0
+wait 1200
+env-weather clear
+wait 250
+env-dump fawn
+shot ${SHOTS}/after/env-${ENV_LABEL}-fawn.png
+# Moonshade
+teleport 2322 1914 0
+wait 1200
+env-weather clear
+wait 250
+env-dump moonshade
+shot ${SHOTS}/after/env-${ENV_LABEL}-moonshade.png
+# A cave (below ground, east end of the map)
+teleport 2614 1605 0
+wait 1200
+env-weather clear
+wait 250
+env-dump cave
+shot ${SHOTS}/after/env-${ENV_LABEL}-cave.png
+# Open country
+teleport 2000 2000 0
+wait 1200
+env-weather clear
+wait 250
+env-dump open
+shot ${SHOTS}/after/env-${ENV_LABEL}-open.png
