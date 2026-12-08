@@ -177,51 +177,66 @@ static inline int pow2(int x) {
 	return x * x;
 }
 
-// a nearest-average-colour 1/3 scaler
+// a nearest-average-colour scaler: the middle 288x180 of the game area (every 3x3 block becomes a pixel), or the
+// whole game area when it is smaller than that (smooth zoom can make it as small as 200x125).
 unique_ptr<unsigned char[]> Image_window8::mini_screenshot() {
-	int i;
 	if (!paletted_surface) {
 		return nullptr;
 	}
-
 	auto                 buf    = make_unique<Uint8[]>(96 * 60);
-	const int            w      = 3 * 96;
-	const int            h      = 3 * 60;
+	const int            gw     = get_game_width();
+	const int            gh     = get_game_height();
 	const unsigned char* pixels = ibuf->get_bits();
 	const int            pitch  = ibuf->get_line_width();
-
-	for (int y = 0; y < h; y += 3) {
-		for (int x = 0; x < w; x += 3) {
-			// calculate average colour
-			int r = 0;
-			int g = 0;
-			int b = 0;
-			for (i = 0; i < 3; i++) {
-				for (int j = 0; j < 3; j++) {
-					const int pix = pixels[pitch * (j + y + (get_game_height() - h) / 2) + i + x + (get_game_width() - w) / 2];
+	// The source rectangle: x0, y0, width and height in game pixels.
+	int x0 = 0;
+	int y0 = 0;
+	int sw = gw;
+	int sh = gh;
+	if (gw >= 3 * 96 && gh >= 3 * 60) {
+		sw = 3 * 96;
+		sh = 3 * 60;
+		x0 = (gw - sw) / 2;
+		y0 = (gh - sh) / 2;
+	}
+	if (sw < 96 || sh < 60) {
+		return buf;    // Too small to sample: leave it black.
+	}
+	for (int my = 0; my < 60; my++) {
+		for (int mx = 0; mx < 96; mx++) {
+			// calculate average colour of this pixel's block
+			int       r  = 0;
+			int       g  = 0;
+			int       b  = 0;
+			const int bx = x0 + mx * sw / 96;
+			const int by = y0 + my * sh / 60;
+			const int ex = x0 + (mx + 1) * sw / 96;
+			const int ey = y0 + (my + 1) * sh / 60;
+			for (int yy = by; yy < ey; yy++) {
+				for (int xx = bx; xx < ex; xx++) {
+					const int pix = pixels[pitch * yy + xx];
 					r += colors[3 * pix + 0];
 					g += colors[3 * pix + 1];
 					b += colors[3 * pix + 2];
 				}
 			}
-			r = r / 9;
-			g = g / 9;
-			b = b / 9;
-
+			const int count = (ex - bx) * (ey - by);
+			r               = r / count;
+			g               = g / count;
+			b               = b / count;
 			// find nearest-colour in non-rotating palette
 			int bestdist  = INT_MAX;
 			int bestindex = -1;
-			for (i = 0; i < 224; i++) {
+			for (int i = 0; i < 224; i++) {
 				const int dist = pow2(colors[3 * i + 0] - r) + pow2(colors[3 * i + 1] - g) + pow2(colors[3 * i + 2] - b);
 				if (dist < bestdist) {
 					bestdist  = dist;
 					bestindex = i;
 				}
 			}
-			buf[y * w / 9 + x / 3] = bestindex;
+			buf[my * 96 + mx] = bestindex;
 		}
 	}
-
 	return buf;
 }
 

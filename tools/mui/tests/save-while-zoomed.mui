@@ -1,0 +1,23 @@
+# mod: uicq
+# The save game's 96x60 screenshot is taken from the game area. With smooth zoom on, the view in a town eases in to a
+# game area of 212x132 game pixels, smaller than the 288x180 the screenshot scaler used to read, so it read past the
+# end of the picture (an AddressSanitizer heap-buffer-overflow in Image_window8::mini_screenshot, found by running
+# the whole script suite with every feature on). Saving, and opening the Journey screen, in a zoomed-in view must work.
+# Run with tools/mui/tests/run.sh under AddressSanitizer.
+# timeout: 120
+display 960 600
+pause-world on
+wait 1500
+set-config config/video/smooth_zoom yes
+wait 150
+expect-zoom easing
+wait 1000
+expect-zoom in
+expect-game-area 212 132
+note-saves
+save-game 5 zoomed in
+expect-saves-plus 1
+expect-save-named zoomed in
+open journey
+wait 300
+close
