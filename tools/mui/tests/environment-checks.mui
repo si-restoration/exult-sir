@@ -1,0 +1,56 @@
+# mod: uicq
+# Environment foundation tables on real map positions (read off the dumps; environment-run.sh runs this with the option on).
+# timeout: 180
+display 960 600
+pause-world on
+wait 1500
+inv-gump free-avatar
+expect-env on
+teleport 1040 1790 0
+wait 1200
+# roof map: a roofed block, the open courtyard, the fade beside a roof
+expect-env-roof 1004 1773 roof
+expect-env-roof 1040 1790 open
+expect-env-roof 1008 1776 fade
+# region table, with and without a time band
+expect-env-region 1040 1790 Fawn
+expect-env-region 930 2610 Monitor
+expect-env-region 2000 2000 none 12
+expect-env-region 2000 2000 Wilds 23
+expect-env-region 2000 2000 Wilds 4
+expect-env-region 2000 2000 none 5
+# material classes
+expect-env-material 1004 1773 stone
+teleport 930 2610 0
+wait 1200
+expect-env-material 931 2610 stone
+teleport 2614 1605 0
+wait 1200
+expect-env-roof 2592 1588 ceiling
+expect-env-roof 2589 1588 fade
+teleport 2322 1914 0
+wait 1200
+expect-env-roof 2320 1919 ceiling
+# weather state: follows the running effects, snow cover and wetness build and drain at the data file's rates (8 s)
+env-weather clear
+wait 300
+expect-env-weather clear
+expect-env-level snow 0 0
+expect-env-level wet 0 0
+expect-env-level wind 100 100
+env-weather rain
+wait 6500
+expect-env-weather rain
+expect-env-level wet 60 100
+expect-env-level snow 0 0
+env-weather snow
+wait 100
+expect-env-weather snow
+wait 6500
+expect-env-level snow 60 100
+expect-env-level wet 0 40
+env-weather clear
+wait 9000
+expect-env-weather clear
+expect-env-level snow 0 5
+expect-env-level wet 0 5

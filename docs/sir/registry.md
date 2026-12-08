@@ -114,6 +114,7 @@ Planned: no feature has claimed an intrinsic yet. When one does, take the first 
 | `config/gameplay/quest_journal_hints` | quest-journal (journal-hints) | no | Hint 1, Hint 2 and Solution entries in the Quest Journal, from `<PATCH>/quest_hints.txt`. |
 | `config/video/worldmap/{enabled,quest_markers}` | world-map | no, yes | `enabled` is off until a playtest. `quest_markers` hides the markers only. Both keys go in `data/mui_config_keys.txt`. |
 | `config/video/void_fill` | void-fill | no | yes or no. One key; the tuning is in `<PATCH>/void_fill.txt`. |
+| `config/video/environment/{enabled,fade_tiles,dump_dir}` | environment-foundation | no, data, empty | `enabled` yes or no (turns on the occlusion grid and the tables). `fade_tiles` 0-8 overrides the data file's roof fade width. `dump_dir` is a debug key for headless scripts only (no Options row; listed for the settings manifest). |
 | `config/gameplay/smooth_walking` | smooth-movement | no | yes or no. A single `config/gameplay` key (existing exception, beside `smooth_scrolling`). |
 | `config/video/smooth_zoom` | smooth-movement | no | yes or no. The regions are in `<PATCH>/zoom_regions.txt`. |
 | `config/gameplay/container_view` | dynamic-list-widget | classic | |
@@ -151,6 +152,7 @@ Planned: `item_categories` for Black Gate is in the bg flx already. New data fil
 | `quests.txt` | quest-journal | no quest log, nothing read or saved |
 | `void_fill.txt`, `void_fill.msk` | void-fill | no fill, nothing read unless the option is on |
 | `zoom_regions.txt` | smooth-movement (smooth zoom) | no zoom, nothing read unless the option is on |
+| `environment.txt` | environment-foundation | no regions, windows or material classes; read only when the option is on |
 | `quest_places.txt` | world-map | no quest markers and no named places; the fog and the pins still work |
 | `worldmap_si.txt`, `worldmap_si.png` | world-map | bundled table; the game's own map picture |
 | `worldmap_poi_si.txt` | world-map (batch 14) | bundled rules for the automatic points of interest |
@@ -232,6 +234,7 @@ valuables-purse | feature/valuables-purse | 0x1160-0x116F | party-inventory
 live-windows | feature/live-windows | 0x11C0-0x11CF | modern-ui,party-inventory,quest-journal
 world-map | feature/world-map | 0x11D0-0x11EF | modern-ui,quest-journal
 void-fill | feature/void-fill | 0x11F0-0x11FF |
+environment-foundation | feature/environment-foundation | | shaded-light
 ```
 ---
 ## 10. tts block (29 Nov 2026, Text stream)
@@ -377,4 +380,13 @@ Branch `feature/smooth-movement`, cut from `sir-integration` a9e5f2c82 (transiti
 | Config keys | `config/gameplay/smooth_walking`, `config/video/smooth_zoom` | yes or no, default no. In `data/mui_config_keys.txt`. |
 | Patch-folder data files | `zoom_regions.txt` | Read only when the zoom option is on; missing means no zoom. |
 | Environment | `EXULT_GLIDE_LOG` | Smooth walking's diagnostic log (was `QOTC_GLIDE_LOG` in his branch). |
+| Key actions, usecode intrinsics, save files, `flx.in` entries | none | |
+---
+## 22. environment-foundation block (9 Dec 2026, Systems stream)
+Branch `feature/environment-foundation`, cut from `sir-integration` babed73e8. Card: `.agents/tasks/pm/cards/environment-foundation.md`. The roof map, region table, window list, material class table and weather state that the weather, particle, colour and cave cards read. It draws nothing.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | none | No Options rows now: the options reorganisation introduces a settings manifest, and the three keys below go in it. |
+| Config keys | `config/video/environment/enabled` (no), `fade_tiles` (data, 0-8), `dump_dir` (empty) | Each in `data/mui_config_keys.txt`. `dump_dir` is debug only. |
+| Patch-folder data files | `environment.txt` | Format in `environment_core.h`. Read only when the option is on; missing means empty tables. |
 | Key actions, usecode intrinsics, save files, `flx.in` entries | none | |

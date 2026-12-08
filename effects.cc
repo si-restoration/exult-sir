@@ -1634,6 +1634,10 @@ void reload_weather_drop_settings() {
 	drop_settings_read = false;
 }
 
+int weather_drop_wind_percent() {
+	return weather_drop_settings().wind;
+}
+
 /*
  *  Raining.
  */

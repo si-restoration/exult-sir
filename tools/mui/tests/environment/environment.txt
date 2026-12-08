@@ -1,0 +1,34 @@
+# Test data for environment.mui (copied into the uicq mod by run.sh). Not game data: Serpent Isle shape numbers
+# read off the dumps and the shaded_grid.txt rows, to check the tables work on the real map.
+fade_tiles 3
+snow_fill 8
+snow_melt 8
+wet_fill 8
+wet_dry 8
+# Places (map 0). Tile boxes are loose round the town centres of the world map's calibration points.
+region 0 858 1533 1187 2007 Fawn
+region 0 800 2500 1100 2750 Monitor
+region 0 2100 1723 2494 2126 Moonshade
+region 0 2560 1560 2680 1640 Cavern
+region 0 2850 1980 2950 2060 Cavern
+region 0 0 0 3071 3071 Wilds 22-5
+# Windows (the glass window rows of shaded_grid.txt).
+window 158 1 any 255 210 140 90
+window 158 2 any 255 210 140 90
+window 158 5 any 255 210 140 90
+window 438 * any 255 200 120 80
+window 508 * any 255 200 120 80
+window 512 * any 255 200 120 80
+window 732 * any 255 200 120 80
+# Ground and floor shapes read off the dumps (name in the game's item table).
+material stone 24 *
+material stone 18 *
+material stone 15 *
+material stone 1 *
+material stone 51 *
+material wood 14 *
+material wood 17 *
+material grass 41 *
+material grass 66 *
+material grass 147 *
+material sand 10 *
