@@ -573,6 +573,8 @@ public:
 
 	void set_npc_name(const char* n);
 	void set_property(int prop, int val);
+	// The largest value of a stat that a save keeps (the bits left over for the flags packed beside it).
+	static int get_property_max(int prop);
 	bool try_to_hit(Game_object* attacker, int attval) override;
 	// Under attack.
 	Game_object* attacked(Game_object* attacker, int weapon_shape = 0, int ammo_shape = 0, bool explosion = false) override;

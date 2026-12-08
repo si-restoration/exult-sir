@@ -1,0 +1,57 @@
+# The cheat screens set any stat to 255. The save packs flags into the top bits of three stat bytes
+# (strength: skin colour and freeze, intelligence: read, tournament and polymorph, combat: petra), so a
+# stat past its field's width came back from a save as set flags and a wrong shape (the Avatar drawn as
+# water: github.com/si-restoration/serpent-isle-restored #11). Actor::set_property now keeps each stat
+# inside what the save stores. This script sets every stat of the Avatar to 255, saves, restores, and
+# expects the clamped values, no stray flags and the same shape. Run with tools/mui/tests/run.sh.
+wait 1500
+pause-world on
+expect-npc-shape 0 239
+# the Avatar's own polymorph flag (the male default shape) is on in a new game and stays on
+expect-npc-flag 0 32 on
+set-npc-stat 0 magic 255
+set-npc-stat 0 strength 255
+set-npc-stat 0 dexterity 255
+set-npc-stat 0 intelligence 255
+set-npc-stat 0 combat 255
+set-npc-stat 0 health 255
+set-npc-stat 0 mana 255
+set-npc-stat 0 food 255
+# the ranges the save keeps (Serpent Isle)
+expect-npc-stat 0 strength 31
+expect-npc-stat 0 dexterity 255
+expect-npc-stat 0 intelligence 31
+expect-npc-stat 0 health 127
+expect-npc-stat 0 combat 30
+expect-npc-stat 0 magic 30
+expect-npc-stat 0 mana 30
+expect-npc-stat 0 food 31
+# below the range: no negative strength, intelligence or dexterity
+set-npc-stat 0 strength -5
+set-npc-stat 0 intelligence -5
+set-npc-stat 0 dexterity -5
+expect-npc-stat 0 strength 0
+expect-npc-stat 0 intelligence 0
+expect-npc-stat 0 dexterity 0
+set-npc-stat 0 strength 255
+set-npc-stat 0 intelligence 255
+set-npc-stat 0 dexterity 255
+save-game 1 stat range
+restore-game 1
+wait 1000
+expect-npc-shape 0 239
+expect-npc-stat 0 strength 31
+expect-npc-stat 0 dexterity 255
+expect-npc-stat 0 intelligence 31
+expect-npc-stat 0 health 127
+expect-npc-stat 0 combat 30
+expect-npc-stat 0 magic 30
+expect-npc-stat 0 mana 30
+expect-npc-stat 0 food 31
+# flags 29 tournament, 34 read, 35 petra, 37 freeze: off; 32 polymorph: as before
+expect-npc-flag 0 29 off
+expect-npc-flag 0 32 on
+expect-npc-flag 0 34 off
+expect-npc-flag 0 35 off
+expect-npc-flag 0 37 off
+quit

@@ -171,14 +171,14 @@ std::shared_ptr<CheatScreen::Menu> CheatScreen::NPCMenu(Actor* actor) {
 	{
 		// Stats Left Column - Generated from this array
 		std::tuple<const char*, Actor::Item_properties, int, int> stats[] = {
-				{   Strings::NPCStatsMenu::Dexterity,    Actor::dexterity, 0, 255},
-				{   Strings::NPCStatsMenu::FoodLevel,   Actor::food_level, 0, 255},
-				{Strings::NPCStatsMenu::Intellicence, Actor::intelligence, 0, 255},
-				{    Strings::NPCStatsMenu::Strength,     Actor::strength, 0, 255},
-				{ Strings::NPCStatsMenu::CombatSkill,       Actor::combat, 0, 255},
-				{   Strings::NPCStatsMenu::HitPoints,       Actor::health, 0, 255},
-				{ Strings::NPCStatsMenu::MagicPoints,        Actor::magic, 0, 255},
-				{   Strings::NPCStatsMenu::ManaLevel,         Actor::mana, 0, 255},
+				{   Strings::NPCStatsMenu::Dexterity,    Actor::dexterity, 0,    Actor::get_property_max(Actor::dexterity)},
+				{   Strings::NPCStatsMenu::FoodLevel,   Actor::food_level, 0,   Actor::get_property_max(Actor::food_level)},
+				{Strings::NPCStatsMenu::Intellicence, Actor::intelligence, 0, Actor::get_property_max(Actor::intelligence)},
+				{    Strings::NPCStatsMenu::Strength,     Actor::strength, 0,     Actor::get_property_max(Actor::strength)},
+				{ Strings::NPCStatsMenu::CombatSkill,       Actor::combat, 0,       Actor::get_property_max(Actor::combat)},
+				{   Strings::NPCStatsMenu::HitPoints,       Actor::health, 0,       Actor::get_property_max(Actor::health)},
+				{ Strings::NPCStatsMenu::MagicPoints,        Actor::magic, 0,        Actor::get_property_max(Actor::magic)},
+				{   Strings::NPCStatsMenu::ManaLevel,         Actor::mana, 0,         Actor::get_property_max(Actor::mana)},
 		};
 		int stat_posy = maxy - offsety1 - 108;
 		for (const auto& stat : stats) {
