@@ -51,7 +51,6 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "shadedlight.h"
 #include "smoothzoom.h"
 #include "sound_categories.h"
-#include "voidfill.h"
 #include "worldmap.h"
 
 #include <algorithm>
@@ -352,8 +351,6 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		rows.push_back(percent("weather_drop_speed", 0x1127, 0x1128, "config/video/weather_drops/speed", 25, 300, 25));
 		rows.push_back(percent("weather_drop_wind", 0x1129, 0x112A, "config/video/weather_drops/wind", 0, 200, 25));
 		rows.push_back(on_off("weather_drop_splashes", 0x112B, 0x112C, "config/video/weather_drops/splashes", Apply::now, "no"));
-		// Snow and rock over the unfinished black mountains (voidfill.h); off is the original picture.
-		rows.push_back(on_off("void_fill", 0x11F0, 0x11F1, "config/video/void_fill", Apply::now, "no"));
 		// The view eases closer in towns and further out in the wilds (smoothzoom.h); needs the mod's zoom_regions.txt.
 		rows.push_back(on_off("smooth_zoom", 0x1260, 0x1261, "config/video/smooth_zoom", Apply::now, "no"));
 		// The shortcut bar section: Customise, the quick slots, the place, and one choice per icon slot of
@@ -571,7 +568,7 @@ const std::vector<Mui_options_model::Group>& Mui_options_model::tree() {
 		{"screen", 0x104C, "", {}},
 		{"screen/hud", 0x1062, "screen", {"display/status_bars", "display/shortcut_bar", "display/outline",
 			"display/hide_missing", "display/text_bg"}},
-		{"screen/look", 0x1063, "screen", {"display/smooth_scrolling", "display/smooth_walking", "display/smooth_zoom", "display/paperdolls", "display/paperdoll_style", "display/ring_slots", "display/void_fill", "display/fonts",
+		{"screen/look", 0x1063, "screen", {"display/smooth_scrolling", "display/smooth_walking", "display/smooth_zoom", "display/paperdolls", "display/paperdoll_style", "display/ring_slots", "display/fonts",
 			"display/language"}},
 		{"shortcutbar", 0xEC0, "", {}},
 		{"shortcutbar/bar", 0xEC1, "shortcutbar", {"display/sb_custom", "display/sb_quick", "display/sb_place",
@@ -1152,11 +1149,6 @@ bool Mui_options_model::apply_config_rows() {
 		}
 		if (r.keys == "config/gameplay/tooltips/enabled") {
 			Item_tip::refresh_config();
-		}
-		if (r.keys == "config/video/void_fill") {
-			// Takes effect at once: the fill is built or dropped on the next paint.
-			Void_fill::refresh_config();
-			Game_window::get_instance()->set_all_dirty();
 		}
 		if (r.keys == "config/video/smooth_zoom") {
 			// Takes effect at once: off goes back to the video settings' game area.

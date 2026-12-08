@@ -27,8 +27,6 @@ cp "$ENGINE/quests/mui/quests.txt" "$ENGINE/quests/mui/quest_hints.txt" "$RUN/mo
 cp "$ENGINE/quests/mui/quest_places.txt" "$RUN/mods/uicq/data/"
 # the codex scripts (codex.mui) read this one; the option is off until a script turns it on
 cp "$HERE/codex/codex.txt" "$RUN/mods/uicq/data/"
-# the void fill scripts (voidfill.mui) need its data in the uicq mod; the uic mod has none (voidfill-nodata.mui)
-cp "$HERE/voidfill/void_fill.txt" "$HERE/voidfill/void_fill.msk" "$RUN/mods/uicq/data/"
 # the smooth zoom script (smooth-zoom.mui) needs its regions in the uicq mod; off by default, so others see no change
 cp "$HERE/smoothzoom/zoom_regions.txt" "$RUN/mods/uicq/data/"
 for MODNAME in uic uicq; do
@@ -90,8 +88,6 @@ elif [ $# -eq 0 ]; then
 		# the ttf scripts are screenshot scripts driven by ttf-run.sh (they need STYLE, W, H)
 		*/ttf.mui | */ttf-classic.mui) ;;
 		*/book-shots.mui) ;;
-		# the void fill scripts need a 1720x720 game area: voidfill-run.sh
-		*/voidfill*.mui) ;;
 		# the controller scripts need a virtual pad and their own config: run-pad.sh (docs/controller.md)
 		*/controller*.mui) ;;
 		*) set -- "$@" "$f" ;;

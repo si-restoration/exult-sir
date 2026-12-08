@@ -301,7 +301,6 @@ config/gameplay/books/style|enum|classic|classic,themed|now|How books and scroll
 config/gameplay/books/text_size|enum|normal|small,normal,large|now|Text size in the themed book window. When unset, the conversation text size is used. Read when a book opens.
 config/gameplay/books/face|enum|serif|serif,sans|now|Letter style of the themed book window. Read when a book opens.
 config/gameplay/books/pages|enum|auto|auto,one,two|now|Pages shown in the themed book window: auto shows two when the window is wide enough. Scrolls are always one page.
-config/video/void_fill|bool|no||now|Paint snow and rock texture over the unfinished black mountain areas of the Serpent Isle overworld, from the mod's void_fill.txt and void_fill.msk. Off, or no data files: nothing is read and the picture is the original.
 config/gameplay/codex/enabled|bool|no||now|Add a Bestiary, a Library and a Journey section to the Quest Journal: entries fill in as the party meets creatures and opens books, from the mod's codex.txt. Off, or no codex.txt: nothing is read, counted or saved and the journal is the original.
 config/gameplay/codex/show_stats|bool|no||now|Show a creature's numbers and what hurts or spares it in its Bestiary entry when the entry's stats line allows it.
 config/gameplay/codex/show_total|bool|no||now|Show how many entries a Bestiary or Library group has next to the count of those found. Off: only found entries are counted.

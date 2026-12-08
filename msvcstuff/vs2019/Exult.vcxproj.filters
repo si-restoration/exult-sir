@@ -320,12 +320,6 @@
     <ClCompile Include="..\..\questlog.cc">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\voidfill.cc">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\voidfill_core.cc">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\npcextra.cc">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -2018,12 +2012,6 @@
       <Filter>gumps</Filter>
     </ClInclude>
     <ClInclude Include="..\..\questlog.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\voidfill.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\voidfill_core.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\npcextra.h">
