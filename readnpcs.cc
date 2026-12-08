@@ -30,6 +30,7 @@
 #include "gamewin.h"
 #include "miscinf.h"
 #include "monsters.h"
+#include "npcextra.h"
 #include "schedule.h"
 #include "ucmachine.h"
 #include "utils.h"
@@ -45,6 +46,8 @@ using std::ios;
 using std::ofstream;
 using std::vector;
 
+static void Read_extra_schedules(const Npc_extra_data& extra);
+
 /*
  *  Read in the NPC's, plus the monster info.
  */
@@ -54,13 +57,17 @@ void Game_window::read_npcs() {
 	const Main_actor_shared ava = std::make_shared<Main_actor>("", 0);
 	npcs[0]                     = ava;
 	camera_actor = main_actor = ava.get();
-	bool fix_unused           = false;    // Get set for old savegames.
+	bool           fix_unused = false;    // Get set for old savegames.
+	Npc_extra_data extra;                 // NPCs a mod added since the save.
 	{
 		int             num_npcs;
 		IFileDataSource nfile(NPC_DAT);
 		if (nfile.good()) {
 			num_npcs1 = nfile.read2();    // Get counts.
 			num_npcs  = num_npcs1 + nfile.read2();
+			if (!Game::is_editing() && Npc_extra_load(num_npcs, extra)) {
+				num_npcs = extra.total;
+			}
 			main_actor->read(&nfile, 0, false, fix_unused);
 		} else {
 			if (!Game::is_editing()) {
@@ -79,10 +86,16 @@ void Game_window::read_npcs() {
 
 		// Don't like it... no i don't.
 		center_view(main_actor->get_tile());
+		// Records past the save's come from the mod's initial game.
+		IBufferDataView extra_src(extra.npc.data() + extra.pos, extra.total > 0 ? extra.npc.size() - extra.pos : 0);
 		for (int i = 1; i < num_npcs; i++) {    // Create the rest.
 			npcs[i]   = std::make_shared<Npc_actor>("", 0);
 			auto& npc = npcs[i];
-			npc->read(&nfile, i, i < num_npcs1, fix_unused);
+			if (extra.total > 0 && i >= extra.first) {
+				npc->read(&extra_src, i, i < num_npcs1, fix_unused);
+			} else {
+				npc->read(&nfile, i, i < num_npcs1, fix_unused);
+			}
 			if (npc->is_unused()) {
 				// Not part of the game.
 				Game_object_shared keep;
@@ -133,6 +146,9 @@ void Game_window::read_npcs() {
 		set_moving_barge(b);
 	}
 	read_schedules();    // Now get their schedules.
+	if (extra.total > 0) {
+		Read_extra_schedules(extra);
+	}
 	center_view(main_actor->get_tile());
 }
 
@@ -186,10 +202,10 @@ void Game_window::write_npcs() {
  */
 
 std::unique_ptr<short[]> Set_to_read_schedules(
-		IStreamDataSource& sfile,
-		int&               num_npcs,           // # npc's returnes.
-		int&               entsize,            // Entry size returned.
-		int&               num_script_names    // # of usecode script names ret'd.
+		IDataSource& sfile,
+		int&         num_npcs,           // # npc's returnes.
+		int&         entsize,            // Entry size returned.
+		int&         num_script_names    // # of usecode script names ret'd.
 ) {
 	entsize          = 4;    // 4 is U7's size.
 	num_script_names = 0;
@@ -214,7 +230,7 @@ std::unique_ptr<short[]> Set_to_read_schedules(
  *  Read one NPC's schedule.
  */
 
-void Read_a_schedule(IStreamDataSource& sfile, int index, Actor* npc, int entsize, const short* offsets) {
+void Read_a_schedule(IDataSource& sfile, int index, Actor* npc, int entsize, const short* offsets) {
 	const int cnt = offsets[index] - offsets[index - 1];
 	// Read schedules into this array.
 	Actor::Schedule_list list(cnt);
@@ -352,4 +368,30 @@ void Game_window::revert_schedules(Actor* npc) {
 	sfile.skip(offsets[npc->get_npc_num() - 1] * std::streamoff(entsize));
 
 	Read_a_schedule(sfile, npc->get_npc_num(), npc, entsize, offsets.get());
+}
+
+/*
+ *  Give the NPCs read from a mod's initial game (see npcextra.h) their
+ *  schedules from its schedule.dat.  The save's schedule.dat has none for them.
+ */
+static void Read_extra_schedules(const Npc_extra_data& extra) {
+	if (extra.schedule.empty()) {
+		return;
+	}
+	IBufferDataView sfile(extra.schedule.data(), extra.schedule.size());
+	int             num_npcs;
+	int             entsize;
+	int             num_script_names;
+	auto            offsets = Set_to_read_schedules(sfile, num_npcs, entsize, num_script_names);
+	if (num_script_names) {
+		// Script names are numbered per file, so they can't be mixed with the save's.
+		cerr << "Extra NPCs: the mod's schedule.dat has script names. Not reading its schedules." << endl;
+		return;
+	}
+	const size_t body = sfile.getPos();
+	Game_window* gwin = Game_window::get_instance();
+	for (int i = extra.first; i < extra.total && i < num_npcs; i++) {
+		sfile.seek(body + static_cast<size_t>(offsets[i - 1]) * entsize);
+		Read_a_schedule(sfile, i, gwin->get_npc(i), entsize, offsets.get());
+	}
 }
