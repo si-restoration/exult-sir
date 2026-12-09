@@ -1174,6 +1174,9 @@
     <ClInclude Include="..\..\palette.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\npc_slot.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\palette_rules.h">
       <Filter>Header Files</Filter>
     </ClInclude>

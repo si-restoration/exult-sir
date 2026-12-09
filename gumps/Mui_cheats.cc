@@ -33,6 +33,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "gamemap.h"
 #include "gamewin.h"
 #include "items.h"
+#include "npc_slot.h"
+#include "schedule.h"
 #include "shadedweather.h"
 #include "shapeid.h"
 #include "ucmachine.h"
@@ -823,7 +825,7 @@ std::string Mui_cheat_window::npc_list_name(const Actor* a) {
 		return std::string();
 	}
 	std::string name = a->get_npc_name();
-	if (a->is_unused()) {
+	if (Npc_slot_is_free(name, a->get_schedules() ? a->get_schedules()->size() : 0, a->is_unused())) {
 		name += std::string(" (") + Strings::Msg(0x1200) + ")";
 	}
 	return name;

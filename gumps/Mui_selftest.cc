@@ -69,8 +69,10 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "keys.h"
 #include "listfiles.h"
 #include "mouse.h"
+#include "npc_slot.h"
 #include "palette.h"
 #include "questlog.h"
+#include "schedule.h"
 #include "shadedlight.h"
 #include "shadedweather.h"
 #include "smoothzoom.h"
@@ -2464,7 +2466,8 @@ namespace {
 				const std::string name = a->get_npc_name();
 				const bool        tag  = got.size() > name.size();
 				tagged += tag ? 1 : 0;
-				if (name.empty() || got.compare(0, name.size(), name) != 0 || tag != a->is_unused()) {
+				if (name.empty() || got.compare(0, name.size(), name) != 0
+					|| tag != Npc_slot_is_free(name, a->get_schedules() ? a->get_schedules()->size() : 0, a->is_unused())) {
 					bad++;
 					if (first.empty()) {
 						first = std::to_string(i) + " '" + got + "'";
