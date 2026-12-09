@@ -1,0 +1,46 @@
+# Positional sound measurement (feature/audio-mix, docs/audio_mix.md). Sound 900 is a 1200 Hz tone, 906 the same and kept
+# centred by the data file. audiomix-run.sh measures the left and right levels of each in the disk audio output.
+# The sounds are played in the order audiomix-measure.py expects. Distances are tiles from the Avatar.
+# timeout: 120
+display 960 600
+wait 1500
+teleport 1040 1790 0
+wait 2000
+pause-world on
+audio-stop-music
+wait 500
+expect-audio-mix positional ${AM_EXPECT}
+expect-audio-place 900 -6 0 0 ${AM_PLACE}
+expect-audio-place 900 6 0 0 ${AM_PLACE}
+expect-audio-place 900 0 0 0 ${AM_PLACE}
+expect-audio-place 900 30 0 0 ${AM_PLACE}
+expect-audio-place 906 6 0 0 ${AM_PLACE}
+# 1 centre, 2 left, 3 right
+audio-sfx 900 0 0 0
+wait 1300
+audio-sfx 900 -6 0 0
+wait 1300
+audio-sfx 900 6 0 0
+wait 1300
+# 4-6 right at 3, 8, 14 tiles
+audio-sfx 900 3 0 0
+wait 1300
+audio-sfx 900 8 0 0
+wait 1300
+audio-sfx 900 14 0 0
+wait 1300
+# 7 left far, 8 straight south (distance, no pan)
+audio-sfx 900 -14 0 0
+wait 1300
+audio-sfx 900 0 10 0
+wait 1300
+# 9 out of hearing (silent)
+audio-sfx 900 30 0 0
+wait 1300
+# 10 kept centred by the data, 11 no position.
+audio-sfx 906 6 0 0
+wait 1300
+audio-sfx-centre 900
+wait 6000
+# The script ends at its last command, so a check after the wait holds the game while the end is written.
+expect-audio-mix positional ${AM_EXPECT}

@@ -1,0 +1,8 @@
+# Test data for positional sound (audiomix-run.sh). Not the stock shape, so a run with the option on is told apart from stock:
+# the range is shorter, the sides are reached sooner and the fall-off is linear. 906 stays centred.
+version 1
+range 16
+pan_width 8
+curve linear
+lift_falloff 8
+centre sfx 906
