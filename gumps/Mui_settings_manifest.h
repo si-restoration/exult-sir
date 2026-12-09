@@ -67,8 +67,8 @@ namespace Mui_manifest {
 	const std::vector<Entry>& entries();    // Every row, in display order within its group.
 	const Entry*              find(const std::string& ref);
 	// A row that only exists when a mod or the game ships its data (mod sounds, music states, positional sound).
-	bool                      is_optional_row(const std::string& ref);
-	const char*               preset_name(int preset);    // "low".."ultra", "custom".
+	bool        is_optional_row(const std::string& ref);
+	const char* preset_name(int preset);    // "low".."ultra", "custom".
 	// The preset whose values every preset row has (value_of gives the row's
 	// current config value by ref), or preset_custom.
 	int match_preset(const std::function<std::string(const std::string&)>& value_of);

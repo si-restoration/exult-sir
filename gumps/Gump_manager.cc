@@ -1441,7 +1441,7 @@ bool Gump_manager::do_modal_gump(
 	std::vector<float> bench_modal_us;    // HYGIENE BENCH ONLY
 	std::vector<float> bench_modal_shown_us;
 	do {
-		Delay();    // Wait a fraction of a second.
+		Delay();                            // Wait a fraction of a second.
 		Audio_mix::pump(SDL_GetTicks());    // A music fade goes on while a modal window holds the game.
 		const auto   bench_t0 = std::chrono::steady_clock::now();
 		const uint32 bench_b0 = gwin->blits;
