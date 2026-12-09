@@ -74,10 +74,11 @@ Results on 9 Dec 2026 (all 6 runs pass):
 
 | Change (test data) | Wanted (90-10% of a straight fade) | Measured out / in | Curve out (25/50/75%) | Curve in |
 |---|---|---|---|---|
-| explore to combat, out 1000 in 1500 | 800 / 1200 ms | 760 / 1220 ms | 0.74 0.51 0.26 | 0.26 0.50 0.76 |
-| combat to explore, out 500 in 2000 | 400 / 1600 ms | 430 / 1580 ms | 0.82 0.54 0.29 | 0.26 0.50 0.74 |
-| explore to explore | cut | 30 / 30 ms | | |
-| any change, option off | cut | 20-40 ms | | |
+| explore to combat, out 1000 in 1500 | 800 / 1200 ms | 790 / 1210 ms | 0.74 0.50 0.26 | 0.23 0.46 0.75 |
+| combat to explore, out 500 in 2000 | 400 / 1600 ms | 430 / 1590 ms | 0.80 0.53 0.27 | 0.26 0.50 0.73 |
+| stings: quest started (100%), place Fawn (50%), quest failed (no rule) | 1.00, 0.50, none | 1.00, 0.50, none | | |
+| explore to explore | cut | 20 / 20 ms | | |
+| any change, option off (with or without data) | cut, no stings | 20-40 ms, no stings | | |
 
 | Source (tiles from the Avatar) | Stock left / right | Option on (test file) left / right |
 |---|---|---|
