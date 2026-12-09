@@ -55,8 +55,8 @@ Planned (free) blocks. All are above every observed id. Take the whole block whe
 | smooth-movement | 0x1250-0x125F | 16 ids: 0x1250 Options row "Smooth walking:", 0x1251 its help (`feature/smooth-movement`, section 21). |
 | smooth-zoom | 0x1260-0x126F | 16 ids: 0x1260 Options row "Smooth zoom", 0x1261 its help (`feature/smooth-movement`, section 21). |
 | options-reorg | 0x1270-0x12BF | 80 ids: 0x1270-0x1297 used (section and group labels, preset and window-style rows, cheat groups); 0x1298-0x12BF free (`feature/options-reorg`, section 22). |
-| audio-mix | 0x12C0-0x12CF | 16 ids: 0x12C0 Options row "Music crossfade and stings", 0x12C1 its help, 0x12C2 row "Sound direction and distance", 0x12C3 its help (`feature/audio-mix`, section 24). |
-| (unassigned) | 0x1210-0x124F, 0x12D0 and above | Next block goes here (gpu-scaling's card proposes 0x1240-0x124F). |
+| audio-mix | 0x12F0-0x12FF | 16 ids: 0x12F0 Options row "Music crossfade and stings", 0x12F1 its help, 0x12F2 row "Sound direction and distance", 0x12F3 its help (`feature/audio-mix`, section 24). 0x12C0-0x12E9 are in use in `sir-integration` by the codex wiring (`0527b74a1`) and are not in this table yet. |
+| (unassigned) | 0x1210-0x124F, 0x12EA-0x12EF, 0x1300 and above | Next block goes here (gpu-scaling's card proposes 0x1240-0x124F). |
 
 Free blocks below 0xEB0 inside the used area (0xDA7-0xDBF, 0xE9B-0xE9F, 0xEA8-0xEAF) belong to the feature named in the tables above. 0xE98 and 0xE99 are read by `ActionQuestJournal`; they stay with quest-journal.
 
@@ -242,7 +242,7 @@ live-windows | feature/live-windows | 0x11C0-0x11CF | modern-ui,party-inventory,
 world-map | feature/world-map | 0x11D0-0x11EF | modern-ui,quest-journal
 void-fill | feature/void-fill | 0x11F0-0x11FF |
 environment-foundation | feature/environment-foundation | | shaded-light
-audio-mix | feature/audio-mix | 0x12C0-0x12CF | sound-map,sound-categories,options-reorg
+audio-mix | feature/audio-mix | 0x12F0-0x12FF | sound-map,sound-categories,options-reorg
 ```
 ---
 ## 10. tts block (29 Nov 2026, Text stream)
@@ -410,7 +410,7 @@ Branch `feature/options-reorg`. Card: `.agents/tasks/pm/cards/options-reorg.md`.
 Branch `feature/audio-mix`, cut from `sir-integration` 84a5ed8c3 (transitional exception: it needs the settings manifest of options-reorg and the sound categories). Cards: `.agents/tasks/pm/cards/music-crossfade.md` (phase 1, with stings) and `positional-sound.md` (phase 2), merged by the re-phasing plan. Doc: `docs/audio_mix.md`.
 | Kind | Allocation | Notes |
 |---|---|---|
-| exultmsg ids | 0x12C0-0x12CF | 0x12C0-0x12C3 used (two Options rows and their help). 0x12C4-0x12CF free. |
+| exultmsg ids | 0x12F0-0x12FF | 0x12F0-0x12F3 used (two Options rows and their help). 0x12F4-0x12FF free. The first draft of this block took 0x12C0-0x12CF, which codex already uses. |
 | Config keys | `config/audio/crossfade/enabled` (no), `config/audio/positional/enabled` (no) | Each in `data/mui_config_keys.txt`. Two manifest rows: `audio/crossfade` in `sound/music`, `audio/positional` in `sound/effects`. |
 | Patch-folder data files | `music_states.txt`, `positional_sound.txt` | Formats in `audio/audiomix_core.h` and `docs/audio_mix.md`. Each is read only when its option is on. |
 | Key actions, usecode intrinsics, save files, `flx.in` entries | none | Stings read the quest journal's and the world map's own events; no usecode call is added. |
