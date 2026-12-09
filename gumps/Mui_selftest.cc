@@ -22,6 +22,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "Mui_selftest.h"
 
+#include "Audio.h"
 #include "Configuration.h"
 #include "Controller.h"
 #include "Custom_bar.h"
@@ -48,6 +49,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Text_gump.h"
 #include "Yesno_gump.h"
 #include "actors.h"
+#include "audiomix.h"
 #include "cheat.h"
 #include "cheat_weather.h"
 #include "codexlog.h"
@@ -638,8 +640,8 @@ namespace {
 			}
 			const auto it = rows.find(e.ref);
 			if (it == rows.end()) {
-				// A mod's row (mod_sounds) only exists when the mod provides it.
-				if (std::string(e.ref) != "audio/mod_sounds") {
+				// A mod's row (mod_sounds, crossfade, positional) only exists when the mod provides it.
+				if (!Mui_manifest::is_optional_row(e.ref)) {
 					problems.push_back(std::string("entry ") + e.ref + " has no row");
 				}
 				continue;
@@ -663,7 +665,7 @@ namespace {
 			}
 		}
 		for (const auto& kv : rows) {
-			if (!refs.count(kv.first) && kv.first != "audio/mod_sounds") {
+			if (!refs.count(kv.first) && !Mui_manifest::is_optional_row(kv.first)) {
 				problems.push_back("row " + kv.first + " has no manifest entry");
 			}
 		}
@@ -2040,6 +2042,74 @@ namespace {
 			Image_window*     iw  = gwin->get_win();
 			const std::string got = std::to_string(iw->get_game_width()) + " " + std::to_string(iw->get_game_height());
 			expect(got == rest, "game area " + rest, got);
+		} else if (cmd == "audio-music") {
+			// audio-music TRACK: start a music track the way the engine does (so a crossfade, if on, takes it over).
+			int track = 0;
+			args >> track;
+			Audio::get_ptr()->start_music(track, true);
+		} else if (cmd == "audio-sting") {
+			// audio-sting quest ID STATUS | place NAME: the event the journal or the world map sends (a sting if a rule names it).
+			std::string kind;
+			std::string name;
+			std::string status;
+			args >> kind >> name >> status;
+			const int chan = kind == "quest" ? Audio_mix::get().sting_quest(name, status) : Audio_mix::get().sting_place(name);
+			std::cout << "MUI-TEST info audio-sting " << rest << " channel " << chan << std::endl;
+		} else if (cmd == "audio-stop-music") {
+			Audio::get_ptr()->stop_music();
+		} else if (cmd == "audio-sfx") {
+			// audio-sfx NUM DX DY [LIFT]: play sound NUM at the tile DX, DY (east, south) from the Avatar, as a world sound.
+			int num  = 0;
+			int dx   = 0;
+			int dy   = 0;
+			int lift = 0;
+			args >> num >> dx >> dy >> lift;
+			const Tile_coord at   = gwin->get_main_actor()->get_tile();
+			const int        chan = Audio::get_ptr()->play_sound_effect(
+                    num, Tile_coord(at.tx + dx, at.ty + dy, at.tz + lift), AUDIO_MAX_VOLUME, 0);
+			std::cout << "MUI-TEST info audio-sfx " << rest << " channel " << chan << std::endl;
+		} else if (cmd == "audio-sfx-centre") {
+			// audio-sfx-centre NUM: play sound NUM with no position (always centred).
+			int num = 0;
+			args >> num;
+			const int chan = Audio::get_ptr()->play_sound_effect(num);
+			std::cout << "MUI-TEST info audio-sfx-centre " << rest << " channel " << chan << std::endl;
+		} else if (cmd == "expect-audio-mix") {
+			// expect-audio-mix crossfade|positional on|off: the option is on and its data file loaded.
+			std::string what;
+			std::string want;
+			args >> what >> want;
+			const Audio_mix& mix = Audio_mix::get();
+			const bool on = what == "crossfade" ? mix.crossfade_active() : what == "positional" ? mix.positional_active() : false;
+			const std::string got = on ? "on" : "off";
+			expect(got == want, "audio mix " + rest, got);
+		} else if (cmd == "expect-audio-place") {
+			// expect-audio-place SFX DX DY LIFT stock|model: the mixer numbers for a sound DX, DY tiles from the Avatar are
+			// the stock ones (option off), or the model's (option on). Both come from the engine's own functions.
+			int         sfx  = 0;
+			int         dx   = 0;
+			int         dy   = 0;
+			int         lift = 0;
+			std::string want;
+			args >> sfx >> dx >> dy >> lift >> want;
+			const Tile_coord at = gwin->get_main_actor()->get_tile();
+			const Tile_coord to(at.tx + dx, at.ty + dy, at.tz + lift);
+			int              distance = 0;
+			int              balance  = 0;
+			bool             centred  = false;
+			const bool       model    = Audio_mix::get().place(sfx, to, distance, balance, centred);
+			if (!model) {
+				Audio::get_2d_position_for_tile(to, distance, balance);
+			}
+			const Audiomix::Placement stock = Audiomix::stock_placement(dx, dy, to.tz, at.tz);
+			// The stock numbers are read from the window centre and the camera's lift; with the camera on the Avatar they
+			// are the same tile.
+			const bool same_as_stock
+					= (distance > 256 && stock.distance > 256) || (distance == stock.distance && balance == stock.balance);
+			std::cout << "MUI-TEST info audio-place " << rest << " -> distance " << distance << " balance " << balance << " ("
+					  << (model ? "model" : "stock") << ")" << std::endl;
+			expect((want == "model") == model && (want == "model" || same_as_stock), "audio place " + rest,
+				   std::string(model ? "model" : "stock") + " " + std::to_string(distance) + " " + std::to_string(balance));
 		} else if (cmd == "expect-zoom") {
 			// expect-zoom in|normal|out|off: the smooth zoom's level (off: not active), once it has settled.
 			const Smooth_zoom& z   = Smooth_zoom::get();

@@ -44,6 +44,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "UIOptions_gump.h"
 #include "VideoOptions_gump.h"
 #include "actors.h"
+#include "audiomix.h"
 #include "codexlog.h"
 #include "effects.h"
 #include "gamewin.h"
@@ -210,6 +211,28 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
                 return x.id == "sfx_pack";
             });
 			rows.insert(pack + 1, std::move(mod));
+		}
+		// Music crossfade and positional sound (feature/audio-mix): each row shows when the game or mod ships its data
+		// file (or its option is already on), so an Options window with no such data is the stock one.
+		{
+			auto audio_switch = [&row](const char* id, unsigned label, unsigned help, const char* key) {
+				R r              = row(id, -1, label, help, key);
+				r.config_labels  = {GumpStrings::Disabled(), GumpStrings::Enabled()};
+				r.config_values  = {"no", "yes"};
+				r.config_default = "no";
+				return r;
+			};
+			const auto wanted = [](const char* file, const char* key) {
+				std::string v;
+				config->value(key, v, "no");
+				return v == "yes" || U7exists(file);
+			};
+			if (wanted("<PATCH>/music_states.txt", "config/audio/crossfade/enabled")) {
+				rows.push_back(audio_switch("crossfade", 0x12F0, 0x12F1, "config/audio/crossfade/enabled"));
+			}
+			if (wanted("<PATCH>/positional_sound.txt", "config/audio/positional/enabled")) {
+				rows.push_back(audio_switch("positional", 0x12F2, 0x12F3, "config/audio/positional/enabled"));
+			}
 		}
 		// Volume by type (feature/sound-categories): one 0-100% slider per sound category, under Sound effects.
 		{
@@ -653,7 +676,7 @@ int Mui_options_model::check_tree(std::vector<std::string>& problems) {
 	}
 	for (const auto& kv : refs) {
 		// A row of a mod only has its place when the mod provides it.
-		if (kv.first != "audio/mod_sounds") {
+		if (!Mui_manifest::is_optional_row(kv.first)) {
 			problems.push_back("tree lists " + kv.first + " but no table has it");
 		}
 	}
@@ -1176,6 +1199,9 @@ bool Mui_options_model::apply_config_rows() {
 			continue;
 		}
 		config->set(r.keys, r.config_values[size_t(it->second)], false);
+		if (r.keys == "config/audio/crossfade/enabled" || r.keys == "config/audio/positional/enabled") {
+			Audio_mix::get().load();    // Reads the data file now, or stops using it.
+		}
 		if (r.keys == "config/audio/effects/mod_sounds" && Audio::get_ptr()) {
 			Audio::get_ptr()->set_mod_sounds_enabled(r.config_values[size_t(it->second)] != "no");
 		}

@@ -40,6 +40,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <unistd.h>
 #include <vorbis/codec.h>
 
+#include <algorithm>
 #include <climits>
 #include <iostream>
 
@@ -1064,7 +1065,7 @@ bool MyMidiPlayer::ogg_play_track(const std::string& filename, int num, bool rep
 	ds->seek(0);
 	Pentagram::AudioSample* ogg_sample = new Pentagram::OggAudioSample(std::move(ds));
 
-	int vol         = (ogg_volume * 255) / 100;
+	int vol         = (ogg_volume * 255) / 100 * music_gain / 1000;
 	ogg_instance_id = mixer->playSample(ogg_sample, repeat ? -1 : 0, INT_MAX, false, 65536, vol, vol);
 
 	ogg_sample->Release();
@@ -1114,14 +1115,14 @@ void MyMidiPlayer::SetOggMusicVolume(int vol, bool savetoconfig) {
 	}
 	Pentagram::AudioMixer* mixer = Pentagram::AudioMixer::get_instance();
 	if (mixer->isPlaying(ogg_instance_id)) {
-		vol = (vol * 255) / 100;
+		vol = (vol * 255) / 100 * music_gain / 1000;
 		mixer->setVolume(ogg_instance_id, vol, vol);
 	}
 }
 
 int MyMidiPlayer::GetMidiMusicVolume() {
 	if (midi_driver) {
-		return midi_driver->getGlobalVolume();
+		return music_gain != 1000 ? midi_base_volume : midi_driver->getGlobalVolume();
 	}
 	return 0;
 }
@@ -1139,9 +1140,34 @@ void MyMidiPlayer::SetMidiMusicVolume(int vol, bool savetoconfig) {
 		vol = 100;
 	}
 
-	midi_driver->setGlobalVolume(vol);
+	if (music_gain != 1000) {
+		// A fade is running: keep the player's volume and apply the gain on top of it.
+		midi_base_volume = vol;
+		midi_driver->setGlobalVolume(vol * music_gain / 1000);
+	} else {
+		midi_driver->setGlobalVolume(vol);
+	}
 	if (savetoconfig) {
 		config->set("config/audio/midi/volume_" + midi_driver->getName(), std::to_string(vol), true);
+	}
+}
+
+void MyMidiPlayer::set_music_gain(int permille) {
+	permille = std::max(0, std::min(1000, permille));
+	if (permille == music_gain) {
+		return;
+	}
+	if (music_gain == 1000 && midi_driver) {
+		midi_base_volume = midi_driver->getGlobalVolume();
+	}
+	music_gain                   = permille;
+	Pentagram::AudioMixer* mixer = Pentagram::AudioMixer::get_instance();
+	if (ogg_instance_id != -1 && mixer->isPlaying(ogg_instance_id)) {
+		const int vol = (ogg_volume * 255) / 100 * music_gain / 1000;
+		mixer->setVolume(ogg_instance_id, vol, vol);
+	}
+	if (midi_driver) {
+		midi_driver->setGlobalVolume(music_gain == 1000 ? midi_base_volume : midi_base_volume * music_gain / 1000);
 	}
 }
 

@@ -157,6 +157,8 @@ config/audio/categories/ambience|int|100|0..100|now|Volume of the ambience sound
 config/audio/categories/world|int|100|0..100|now|Volume of the world sounds in per cent.
 config/audio/categories/magic|int|100|0..100|now|Volume of the magic sounds in per cent.
 config/audio/categories/*|int|100|0..100|now|Volume of one sound type in per cent. Names: combat, interface, ambience, world, magic.
+config/audio/crossfade/enabled|bool|no||now|Fade between the music states in music_states.txt instead of cutting, and play its stings. Does nothing without that file from the game or mod.
+config/audio/positional/enabled|bool|no||now|Pan sound effects by where they are from the Avatar and fade them with distance, by positional_sound.txt. Does nothing without that file from the game or mod.
 config/audio/speech/enabled|bool|yes||restart|Play spoken lines (Serpent Isle, and Black Gate with the speech pack). Anything other than no counts as on.
 config/audio/speech/with_subs|bool|no||restart|Show the text of spoken lines as subtitles.
 config/audio/speech/speech_volume|int|100|0..100|restart|Speech volume in per cent.

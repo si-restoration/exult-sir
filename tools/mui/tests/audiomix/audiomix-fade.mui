@@ -1,0 +1,32 @@
+# Music crossfade measurement (feature/audio-mix, docs/audio_mix.md). audiomix-run.sh runs it with the disk audio driver
+# and measures the output file. Tracks 101, 102 and 103 are tones (300, 900 and 500 Hz) in the mod's music folder.
+# explore -> combat -> explore (fades when the option is on), then explore -> explore (always a cut).
+# timeout: 120
+display 960 600
+wait 1500
+# A quiet place, with the world held: no passer-by talks, and the fade runs while the game is paused.
+teleport 1040 1790 0
+wait 1500
+pause-world on
+audio-stop-music
+wait 500
+expect-audio-mix crossfade ${AM_EXPECT}
+audio-music 101
+wait 3000
+audio-music 102
+wait 6000
+audio-music 103
+wait 6500
+audio-music 101
+wait 3000
+audio-stop-music
+wait 1500
+# Stings (1200 Hz): a journal step and a place found, the second at half volume. None with the option off.
+audio-sting quest gwenno started
+wait 1500
+audio-sting place Fawn
+wait 1500
+audio-sting quest gwenno failed
+wait 2000
+# The script ends at its last command, so a check after the wait holds the game while the end is written.
+expect-audio-mix crossfade ${AM_EXPECT}

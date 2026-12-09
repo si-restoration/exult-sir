@@ -19,6 +19,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "Configuration.h"
 #include "actors.h"
+#include "audiomix.h"
 #include "exult_constants.h"
 #include "fnames.h"
 #include "gameclk.h"
@@ -154,7 +155,9 @@ void Quest_log::load() {
 			reveals.clear();
 		}
 	}
+	quiet = true;
 	evaluate();
+	quiet = false;
 	if (std::getenv("EXULT_QUEST_TRACE") != nullptr) {
 		// Which givers get a portrait in the journal (Mui_quest_journal.cc uses the same test).
 		Game_window* gwin = Game_window::get_instance();
@@ -190,6 +193,7 @@ int Quest_log::evaluate() {
 	// EXULT_QUEST_TRACE=1 reports what the polls cost (perf-check.sh reads it).
 	static const bool trace = std::getenv("EXULT_QUEST_TRACE") != nullptr;
 	const auto        t0    = trace ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point();
+	const unsigned    seq0  = state.last_seq();
 	const int         n     = state.evaluate(defs, game_world, day);
 	legacy_save             = false;
 	if (trace) {
@@ -199,6 +203,14 @@ int Quest_log::evaluate() {
 		count++;
 		total += us;
 		std::cerr << "QUEST-TIMING polls=" << count << " last_us=" << us << " avg_us=" << total / count << std::endl;
+	}
+	if (n > 0 && !quiet) {
+		// Journal steps just made: a sting plays for the ones a rule names (music_states.txt; nothing without the option).
+		for (const Quest_entry& e : state.entries()) {
+			if (e.seq > seq0) {
+				Audio_mix::get().sting_quest(e.id, quest_status_name(e.state));
+			}
+		}
 	}
 	return n;
 }

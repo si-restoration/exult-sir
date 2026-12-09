@@ -25,6 +25,7 @@
 #include "Configuration.h"
 #include "Flex.h"
 #include "actors.h"
+#include "audiomix.h"
 #include "conv.h"
 #include "databuf.h"
 #include "exult.h"
@@ -439,6 +440,7 @@ void Audio::set_mod_sounds_enabled(bool ena) {
 void Audio::Init_sfx() {
 	Init_sfx_pack();
 	Load_sound_map();
+	Audio_mix::get().load();    // Crossfade and positional sound: nothing happens unless their option is on and data exists.
 }
 
 /*
@@ -706,7 +708,13 @@ bool Audio::start_music(int num, bool continuous, MyMidiPlayer::ForceType force,
 	cout << formatTicks() << "Audio subsystem request: Music start " << num << " in flex " << flex << endl;
 #endif
 	if (audio_enabled && music_enabled && mixer && mixer->getMidiPlayer()) {
-		return mixer->getMidiPlayer()->start_music(num, music_looping == LoopingType::Never ? false : continuous, force, flex);
+		const bool repeat = music_looping == LoopingType::Never ? false : continuous;
+		// Crossfade (opt-in): a change between music states fades out and in; every other request is the stock one.
+		if (flex == MAINMUS && force == MyMidiPlayer::Force_None && Audio_mix::get().start_music(num, repeat)) {
+			return true;
+		}
+		Audio_mix::get().cancel_fade();
+		return mixer->getMidiPlayer()->start_music(num, repeat, force, flex);
 	}
 	return false;
 }
@@ -720,6 +728,7 @@ bool Audio::start_music(const std::string& fname, int num, bool continuous, MyMi
 	cout << formatTicks() << "Audio subsystem request: Music start " << num << " in file " << fname << endl;
 #endif
 	if (audio_enabled && music_enabled && mixer && mixer->getMidiPlayer()) {
+		Audio_mix::get().cancel_fade();
 		return mixer->getMidiPlayer()->start_music(fname, num, music_looping == LoopingType::Never ? false : continuous, force);
 	}
 	return false;
@@ -734,6 +743,7 @@ void Audio::stop_music() {
 	}
 
 	if (mixer && mixer->getMidiPlayer()) {
+		Audio_mix::get().cancel_fade();
 		mixer->getMidiPlayer()->stop_music(true);
 	}
 }
@@ -1020,11 +1030,21 @@ int Audio::play_sound_effect(int num, const Game_object* obj, int volume, int re
 int Audio::play_sound_effect(int num, const Tile_coord& tile, int volume, int repeat) {
 	int distance;
 	int balance;
-	get_2d_position_for_tile(tile, distance, balance);
+	// Positional sound (opt-in) places the sound from the Avatar by its own model; otherwise the stock numbers.
+	Audio_mix& mix     = Audio_mix::get();
+	bool       centred = false;
+	const bool placed  = mix.place(num, tile, distance, balance, centred);
+	if (!placed) {
+		get_2d_position_for_tile(tile, distance, balance);
+	}
 	if (distance > 256) {
 		distance = 256;
 	}
-	return play_sound_effect(num, volume, balance, repeat, distance);
+	const int channel = play_sound_effect(num, volume, balance, repeat, distance);
+	if (centred) {
+		mix.note_centred(channel);
+	}
+	return channel;
 }
 
 int Audio::update_sound_effect(int chan, const Game_object* obj) {
@@ -1040,7 +1060,14 @@ int Audio::update_sound_effect(int chan, const Tile_coord& tile) {
 
 	int distance;
 	int balance;
-	get_2d_position_for_tile(tile, distance, balance);
+	if (Audio_mix::get().is_centred_channel(chan)) {
+		return mixer->set2DPosition(chan, 0, 0) ? chan : -1;    // A sound the data keeps centred.
+	}
+	// The model is the one that placed the sound (if the option is on); the sound number is not known here.
+	bool centred = false;
+	if (!Audio_mix::get().place(-1, tile, distance, balance, centred)) {
+		get_2d_position_for_tile(tile, distance, balance);
+	}
 	if (distance > 256) {
 		mixer->stopSample(chan);
 		return -1;

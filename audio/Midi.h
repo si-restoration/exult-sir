@@ -110,6 +110,13 @@ public:
 	//! Get volume of current Midi device volume
 	//! \return The current midi device volume. This will return 0 if Music is disabled
 	int GetMidiMusicVolume();
+	//! The music's gain in thousandths of the player's volume (1000 is the volume as set). Only the music crossfade
+	//! changes it (audiomix.h); at 1000 every volume path is the stock one.
+	void set_music_gain(int permille);
+
+	int get_music_gain() const {
+		return music_gain;
+	}
 
 #ifdef ENABLE_MIDISFX
 	void start_sound_effect(int num);
@@ -161,6 +168,8 @@ private:
 	sint32      ogg_instance_id = -1;
 	int         ogg_volume      = 100;
 	std::string oggfailed;
+	int         music_gain       = 1000;
+	int         midi_base_volume = 100;    // The player's MIDI volume while the gain is below 1000.
 
 public:
 	//! Set Volume for Ogg Music Playback. This will

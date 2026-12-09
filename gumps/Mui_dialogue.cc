@@ -32,6 +32,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "Mui_window.h"
 #include "Tts.h"
 #include "actors.h"
+#include "audiomix.h"
 #include "exult.h"
 #include "game.h"
 #include "gamewin.h"
@@ -1404,6 +1405,7 @@ int Mui_dialogue::wait_input(Wait mode) {
 		}
 		const uint32 ticks = SDL_GetTicks();
 		Game::set_ticks(ticks);
+		Audio_mix::pump(ticks);    // A music fade goes on while the conversation holds the game.
 		Mui_selftest::on_dialogue_frame();
 		Mouse::mouse()->hide();
 		Mouse::mouse_update = false;

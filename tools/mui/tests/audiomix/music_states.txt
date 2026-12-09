@@ -1,0 +1,9 @@
+# Test data for the music crossfade (audiomix-run.sh): three tones stand in for three tracks.
+#   101 = 300 Hz (explore), 102 = 900 Hz (combat), 103 = 500 Hz (explore)
+version 1
+fade out=1000 in=1500
+state explore 101,103
+state combat 102
+transition combat->explore out=500 in=2000
+sting quest=* status=started -> 900
+sting place=Fawn -> 900 volume=50 category=interface

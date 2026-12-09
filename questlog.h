@@ -80,5 +80,7 @@ private:
 	// A save from before the journal: derive states but leave the day blank.
 	bool legacy_save = false;
 	long last_poll   = -1;    // Game minutes of the last evaluation.
+	// True while load() evaluates: what it finds is the saved state, not a step the player just made (no sting).
+	bool quiet = false;
 };
 #endif

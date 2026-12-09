@@ -2188,3 +2188,7 @@
 0x1295:NPCs
 0x1296:Items
 0x1297:Debug
+0x12F0:Music fades and stings:
+0x12F1:Fade between exploring, combat and town music instead of cutting, and play the short stings the mod names. Needs the mod's music_states.txt.
+0x12F2:Sound direction and distance:
+0x12F3:Effects pan left or right by where they are from the Avatar and grow quieter with distance. Needs the mod's positional_sound.txt.
