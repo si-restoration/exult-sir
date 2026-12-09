@@ -299,6 +299,9 @@ constexpr int32_t shaded_light_mounted = 64;
 constexpr uint32_t shaded_default_tint = 0xffd6aau;
 // Most lights in one paint.
 constexpr int shaded_max_lights = 256;
+// Objects drawn over a carried light's bearer that it does not light
+// (Shaded_light::find_covers), per light; unused slots are shaded_id_none.
+constexpr int shaded_light_covers = 4;
 
 /*
  *  One light of the current paint, as uploaded to a storage buffer later
@@ -1153,7 +1156,7 @@ namespace Shaded_cpu {
 			const Shaded_scene_buffers& buf, const Shaded_light_params& params, const Shaded_light_record* lights,
 			const uint32_t* bin_offsets, const uint16_t* bin_lights, const Shaded_rect& r, int y0, int y1, uint8_t* levels,
 			const Shaded_shadow_set* shadows = nullptr, uint8_t* shadow_out = nullptr, const Shaded_weather_set* weather = nullptr,
-			const Shaded_weather_out* wout = nullptr, uint32_t* tint_out = nullptr);
+			const Shaded_weather_out* wout = nullptr, uint32_t* tint_out = nullptr, const uint16_t* covers = nullptr);
 	// Relight rows [y0, y1) of r of an 8-bit frame (indexed like the
 	// buffers): frame[i] = remap[levels[i] * 256 + frame[i]].
 	void apply_light_rows(
@@ -1431,6 +1434,10 @@ private:
 	std::vector<Shaded_light_row>   light_rows;
 	uint64_t                        light_hash    = 0;
 	bool                            warned_lights = false;
+	// shaded_light_covers record ids per light: the objects drawn over its
+	// bearer, which it does not light; and their hash, for the levels key.
+	std::vector<uint16_t> light_covers;
+	uint64_t              covers_hash = 0;
 	// Palette state (filter_palette): the ambient palette A, the remap
 	// tables built from it, and the palette displayed while active.
 	bool                       lit_active         = false;
@@ -1779,6 +1786,7 @@ private:
 	// The glow row of an object that is not a light source, if it has one.
 	bool find_glow(int shape, int frame, Shaded_light_entry& entry, Shaded_light_row& row) const;
 	void gather_lights();
+	void find_covers();
 	void add_light(
 			const Game_object& source, const Game_object& owner, const Shaded_light_entry& entry, Shaded_light_row row,
 			bool carried);
