@@ -383,6 +383,7 @@ void Game_clock::reload_sun_tint(bool show) {
 		Palette::set_sun_tint(tint_now);
 	}
 }
+
 static inline int get_weather_state(bool cloudy, bool foggy) {
 	return foggy ? Palette_rules::weather_fog : (cloudy ? Palette_rules::weather_overcast : Palette_rules::weather_clear);
 }
