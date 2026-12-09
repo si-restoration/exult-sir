@@ -19,6 +19,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "Configuration.h"
 #include "actors.h"
+#include "audiomix.h"
 #include "chunks.h"
 #include "databuf.h"
 #include "egg.h"
@@ -326,12 +327,18 @@ void World_map::on_move(int map, int tx, int ty) {
 	}
 	int changed = explored.reveal_disc(map, tx / World_store::tiles_per_chunk, ty / World_store::tiles_per_chunk, sight_radius);
 	if (const Region_row* r = place_data.region_at(map, tx, ty)) {
-		changed += explored.visit_place(r->name) ? 1 : 0;
+		if (explored.visit_place(r->name)) {
+			changed++;
+			Audio_mix::get().sting_place(r->name);    // A place found: a sting if music_states.txt names one.
+		}
 	}
 	if (map == 0) {
 		for (const Poi& p : poi_list) {
 			if (std::max(std::abs(p.tx - tx), std::abs(p.ty - ty)) <= p.radius) {
-				changed += explored.visit_place(p.key()) ? 1 : 0;
+				if (explored.visit_place(p.key())) {
+					changed++;
+					Audio_mix::get().sting_place(p.key());
+				}
 			}
 		}
 	}

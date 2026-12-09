@@ -25,6 +25,7 @@
 #include "Configuration.h"
 #include "Flex.h"
 #include "actors.h"
+#include "audiomix.h"
 #include "conv.h"
 #include "databuf.h"
 #include "exult.h"
@@ -439,6 +440,7 @@ void Audio::set_mod_sounds_enabled(bool ena) {
 void Audio::Init_sfx() {
 	Init_sfx_pack();
 	Load_sound_map();
+	Audio_mix::get().load();    // Crossfade and positional sound: nothing happens unless their option is on and data exists.
 }
 
 /*
@@ -706,7 +708,13 @@ bool Audio::start_music(int num, bool continuous, MyMidiPlayer::ForceType force,
 	cout << formatTicks() << "Audio subsystem request: Music start " << num << " in flex " << flex << endl;
 #endif
 	if (audio_enabled && music_enabled && mixer && mixer->getMidiPlayer()) {
-		return mixer->getMidiPlayer()->start_music(num, music_looping == LoopingType::Never ? false : continuous, force, flex);
+		const bool repeat = music_looping == LoopingType::Never ? false : continuous;
+		// Crossfade (opt-in): a change between music states fades out and in; every other request is the stock one.
+		if (flex == MAINMUS && force == MyMidiPlayer::Force_None && Audio_mix::get().start_music(num, repeat)) {
+			return true;
+		}
+		Audio_mix::get().cancel_fade();
+		return mixer->getMidiPlayer()->start_music(num, repeat, force, flex);
 	}
 	return false;
 }
@@ -720,6 +728,7 @@ bool Audio::start_music(const std::string& fname, int num, bool continuous, MyMi
 	cout << formatTicks() << "Audio subsystem request: Music start " << num << " in file " << fname << endl;
 #endif
 	if (audio_enabled && music_enabled && mixer && mixer->getMidiPlayer()) {
+		Audio_mix::get().cancel_fade();
 		return mixer->getMidiPlayer()->start_music(fname, num, music_looping == LoopingType::Never ? false : continuous, force);
 	}
 	return false;
@@ -734,6 +743,7 @@ void Audio::stop_music() {
 	}
 
 	if (mixer && mixer->getMidiPlayer()) {
+		Audio_mix::get().cancel_fade();
 		mixer->getMidiPlayer()->stop_music(true);
 	}
 }
