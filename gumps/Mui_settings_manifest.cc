@@ -263,6 +263,7 @@ namespace Mui_manifest {
 	bool is_optional_row(const std::string& ref) {
 		return ref == "audio/mod_sounds" || ref == "audio/crossfade" || ref == "audio/positional";
 	}
+
 	const Entry* find(const std::string& ref) {
 		for (const auto& e : entries()) {
 			if (ref == e.ref) {
