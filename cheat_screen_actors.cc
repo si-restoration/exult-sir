@@ -30,6 +30,7 @@
 #include "gamewin.h"
 #include "ignore_unused_variable_warning.h"
 #include "miscinf.h"
+#include "npc_slot.h"
 #include "party.h"
 #include "schedule.h"
 #include "vgafile.h"
@@ -341,7 +342,9 @@ std::shared_ptr<CheatScreen::Menu> CheatScreen::NPCMenu(Actor* actor) {
 			const std::string namestr = actor->get_npc_name();
 			snprintf(
 					buf, sizeof(buf), "%s%i - %s%s", Strings::NPCMenu::NPC_(), num, namestr.c_str(),
-					actor->is_unused() ? Strings::NPCMenu::unused() : "");
+					Npc_slot_is_free(namestr, actor->get_schedules() ? actor->get_schedules()->size() : 0, actor->is_unused())
+							? Strings::NPCMenu::unused()
+							: "");
 			font->paint_text_fixedwidth(ibuf, buf, offsetx, 0, 8, fontcolor.colors);
 
 			if (actor->get_chunk()) {
