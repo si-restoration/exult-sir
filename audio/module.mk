@@ -2,7 +2,7 @@
 # includes us, since that has to now our path anyway.
 LPATH := audio
 
-LSRC := $(filter-out $(LPATH)/sound_map_test.cc,$(wildcard $(LPATH)/*.cc))
+LSRC := $(filter-out $(LPATH)/sound_map_test.cc $(LPATH)/audiomix_test.cc,$(wildcard $(LPATH)/*.cc))
 LPRODUCTS := 
 
 #u7audiotool_OBJ := u7audiotool.o

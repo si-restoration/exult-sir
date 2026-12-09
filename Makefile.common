@@ -133,6 +133,8 @@ AUDIO_OBJS:=\
 	audio/speech_speechd.o    \
 	audio/speech_win.o    \
 	audio/sound_categories.o    \
+	audio/audiomix.o            \
+	audio/audiomix_core.o       \
 	audio/sound_map.o    \
 	$(MIDI_DRV_OBJS)
 # unused: test.o u7audiotool.o

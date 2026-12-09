@@ -640,8 +640,8 @@ namespace {
 			}
 			const auto it = rows.find(e.ref);
 			if (it == rows.end()) {
-				// A mod's row (mod_sounds) only exists when the mod provides it.
-				if (std::string(e.ref) != "audio/mod_sounds") {
+				// A mod's row (mod_sounds, crossfade, positional) only exists when the mod provides it.
+				if (!Mui_manifest::is_optional_row(e.ref)) {
 					problems.push_back(std::string("entry ") + e.ref + " has no row");
 				}
 				continue;
@@ -665,7 +665,7 @@ namespace {
 			}
 		}
 		for (const auto& kv : rows) {
-			if (!refs.count(kv.first) && kv.first != "audio/mod_sounds") {
+			if (!refs.count(kv.first) && !Mui_manifest::is_optional_row(kv.first)) {
 				problems.push_back("row " + kv.first + " has no manifest entry");
 			}
 		}

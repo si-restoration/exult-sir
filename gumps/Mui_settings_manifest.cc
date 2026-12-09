@@ -218,9 +218,11 @@ namespace Mui_manifest {
 		{"audio/digital_music", "sound/music", Cost::memory, {}},
 		{"audio/midi_driver", "sound/music", Cost::free, {}},
 		{"audio/midi_settings", "sound/music", Cost::free, {}},
+		{"audio/crossfade", "sound/music", Cost::free, {}},
 		{"audio/sfx", "sound/effects", Cost::free, {}},
 		{"audio/sfx_pack", "sound/effects", Cost::memory, {}},
 		{"audio/mod_sounds", "sound/effects", Cost::free, {}},
+		{"audio/positional", "sound/effects", Cost::free, {}},
 		{"audio/cat_combat", "sound/effects/volumes", Cost::free, {}},
 		{"audio/cat_interface", "sound/effects/volumes", Cost::free, {}},
 		{"audio/cat_ambience", "sound/effects/volumes", Cost::free, {}},
@@ -255,6 +257,9 @@ namespace Mui_manifest {
 
 	// clang-format on
 
+	bool is_optional_row(const std::string& ref) {
+		return ref == "audio/mod_sounds" || ref == "audio/crossfade" || ref == "audio/positional";
+	}
 	const Entry* find(const std::string& ref) {
 		for (const auto& e : entries()) {
 			if (ref == e.ref) {
