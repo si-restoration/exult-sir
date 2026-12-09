@@ -444,6 +444,8 @@ struct Shaded_scene_buffers {
 	// codes above are the 3-bit forms of the 8-bit path).
 	std::vector<uint8_t> fog_amount;
 	std::vector<uint8_t> fog_light;
+	// How much of the sun's light reaches each pixel, 0 (shade) to 255 (sun): where the sun's colour goes.
+	std::vector<uint8_t> sun_levels;
 	std::vector<uint8_t> flash_levels;
 	std::vector<uint8_t> particle_mask;
 	// Octahedral unit normal (Shaded_encode_normal), where facing is
@@ -1210,11 +1212,15 @@ namespace Shaded_cpu {
 	// ambient row amb_q takes that colour; then the fog in front of it
 	// (fog_codes may be null).  fog_rgb is the fog colour 0..255; out_* are
 	// gw wide.  The unlit pixels are copied to world for the shown check.
+	// sun (may be null) is each pixel's share of the sun's light, 0..255, and
+	// sun_gain six channel gains (sun r, g, b, then shade r, g, b; 256 = 1):
+	// the pixel's colour is multiplied by their mix, before the fog.
 	void colour_rows(
 			const Shaded_scene_buffers& buf, const Shaded_rect& r, int y0, int y1, const uint8_t* levels,
 			const unsigned char* frame, const uint32_t* mul_tab, const uint32_t* add_tab, const uint32_t* tint, int amb_q,
 			const uint8_t* day768, const uint8_t* fog_codes, const uint8_t* fog_amt, const uint8_t* fog_lit, const int* fog_rgb,
-			int gw, uint32_t* out_mul, uint32_t* out_add, uint8_t* world);
+			int gw, uint32_t* out_mul, uint32_t* out_add, uint8_t* world, const uint8_t* sun = nullptr,
+			const int* sun_gain = nullptr);
 }    // namespace Shaded_cpu
 
 // Which parts of the shadows are traced (EXULT_SHADED_SHADOW_PARTS).
@@ -1257,6 +1263,24 @@ public:
 		return lighting_on && params.shadows != 0;
 	}
 
+	// The sun's colour (sun_tint.h) for the overlay: on when the option and its
+	// ramp are there; gains are sun r, g, b then shade r, g, b, 256 = unchanged.
+	void set_sun_colour(bool on, const int gains[6]);
+
+	bool sun_gains_active() const {
+		for (const int g : sun_gains) {
+			if (g != 256) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	// The sun's colour is drawn by the overlay (the full-colour option and the
+	// sun are on with lighting), so the clock leaves the palette untinted.
+	bool sun_colour_wanted() const {
+		return lighting_on && params.sun != 0 && sun_colour_on && (colour_env == 0 ? false : (colour_env > 0 || colour_option));
+	}
 	// Lighting is on and so is the sun (the grid then runs too).
 	bool sun_wanted() const {
 		return lighting_on && params.sun != 0;
@@ -1447,6 +1471,8 @@ private:
 	std::vector<unsigned char> displayed_pal;    // 768: B'.
 	std::vector<uint8_t>       remap;            // shaded_remap_size.
 	// The full-colour light overlay (see Shaded_cpu::build_colour_ramp).
+	bool                                  sun_colour_on     = false;    // The sun tint option is on and has a ramp.
+	int                                   sun_gains[6]      = {256, 256, 256, 256, 256, 256};
 	bool                  colour_option     = true;     // config colour.
 	int                   colour_env        = -1;       // EXULT_SHADED_COLOUR: 0 off, 1 on, 2 forced without a renderer.
 	float                 colour_warmth     = 0.5f;     // How warm the lamp colour is (1 = amber, 0 = the game's palette).
@@ -1479,6 +1505,7 @@ private:
 		const unsigned char* frame;
 		int                  fog_rgb[3];
 		bool                 fog;
+		const int*           sun_gain = nullptr;    // The sun's colour gains, or null for none.
 	};
 
 	const Colour_target*              colour_target = nullptr;

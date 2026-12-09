@@ -47,6 +47,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "audiomix.h"
 #include "codexlog.h"
 #include "effects.h"
+#include "gameclk.h"
 #include "gamewin.h"
 #include "ibuf8.h"
 #include "items.h"
@@ -377,6 +378,10 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		rows.push_back(on_off("weather_drop_splashes", 0x112B, 0x112C, "config/video/weather_drops/splashes", Apply::now, "no"));
 		// The view eases closer in towns and further out in the wilds (smoothzoom.h); needs the mod's zoom_regions.txt.
 		rows.push_back(on_off("smooth_zoom", 0x1260, 0x1261, "config/video/smooth_zoom", Apply::now, "no"));
+		// The sun's colour through the day and the lamp light fade (sun_tint.h); off is stock.
+		rows.push_back(on_off("sun_tint", 0x1210, 0x1211, "config/video/sun_tint/enabled", Apply::now, "no"));
+		rows.push_back(percent("sun_tint_strength", 0x1212, 0x1213, "config/video/sun_tint/strength", 10, 100, 10, "60"));
+		rows.push_back(on_off("sun_tint_fade", 0x1214, 0x1215, "config/video/sun_tint/fade", Apply::now, "yes"));
 		// The performance preset and its machine suggestion (options-reorg, Mui_settings_manifest.cc). The preset row shows
 		// the preset every preset row matches, or Custom; choosing one sets those rows.
 		rows.push_back(config_row(
@@ -1192,7 +1197,8 @@ void Mui_options_model::activate(const std::string& id) {
  */
 
 bool Mui_options_model::apply_config_rows() {
-	bool shaded = false;
+	bool shaded   = false;
+	bool sun_tint = false;
 	for (const auto& r : table) {
 		const auto it = config_pending.find(r.id);
 		if (!is_config_row(r) || it == config_pending.end() || !row_changed(r)) {
@@ -1223,6 +1229,7 @@ bool Mui_options_model::apply_config_rows() {
 			// Takes effect at once: off goes back to the video settings' game area.
 			Smooth_zoom::refresh_config();
 		}
+		sun_tint |= r.keys.rfind("config/video/sun_tint/", 0) == 0;
 		if (r.keys == "config/gameplay/paperdoll/ring_slots") {
 			// Takes effect at once: extra ring tiles of an open paperdoll appear or go.
 			Actor::set_ring_slots(std::atoi(r.config_values[size_t(it->second)].c_str()));
@@ -1230,6 +1237,9 @@ bool Mui_options_model::apply_config_rows() {
 		}
 	}
 	config_pending.clear();
+	if (sun_tint) {
+		Game_window::get_instance()->get_clock()->reload_sun_tint(true);    // Takes effect at once.
+	}
 	return shaded;
 }
 

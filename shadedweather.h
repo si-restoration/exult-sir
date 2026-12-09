@@ -256,6 +256,8 @@ struct Shaded_weather_out {
 	// The fog's amount and light on it, 0..255 (null: only the codes).
 	uint8_t* fog_amt = nullptr;
 	uint8_t* fog_lit = nullptr;
+	// How much of the sun's light reaches the pixel, 0 (in its shade) to 255 (in the sun), for the sun's colour.
+	uint8_t* sun = nullptr;
 };
 
 /*

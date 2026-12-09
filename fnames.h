@@ -80,6 +80,7 @@
 #define PALETTES_FLX         "<STATIC>/palettes.flx"
 #define PATCH_PALETTES       "<PATCH>/palettes.flx"
 #define PATCH_PALETTE_RULES  "<PATCH>/palette_rules.txt"
+#define PATCH_SUN_TINT       "<PATCH>/sun_tint.txt"
 #define INTRO_DAT            "<STATIC>/intro.dat"
 #define PATCH_INTRO          "<PATCH>/intro.dat"
 #define INTROPAL_DAT         "<STATIC>/intropal.dat"

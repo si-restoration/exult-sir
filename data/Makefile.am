@@ -39,7 +39,8 @@ EXULT_FLX_OBJECTS = \
 	fonts/ui_serif.ttf \
 	fonts/ui_serif_bold.ttf \
 	controller_map.txt \
-	tts_pronounce.txt
+	tts_pronounce.txt \
+	sun_tint.txt
 
 EXULT_FONTS_ORIGINAL_VGA_OBJECTS = \
 	fonts/original.in \

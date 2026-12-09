@@ -1888,6 +1888,7 @@ void Shaded_cpu::light_rows(
 	uint8_t*    fog_out   = weather && wout ? wout->fog : nullptr;      // Codes 0 without fog.
 	uint8_t*    fog_amt   = fog_out ? wout->fog_amt : nullptr;          // Amount 0..255, for the colour pass.
 	uint8_t*    fog_lit   = fog_out ? wout->fog_lit : nullptr;          // Light on it 0..255.
+	uint8_t*    sun_out   = weather && wout ? wout->sun : nullptr;      // Share of the sun's light 0..255.
 	uint8_t*    flash_out = weather && wout ? wout->flash : nullptr;    // Levels 0 without a flash.
 	// A lightning flash: its shadow map and unit direction in tiles.
 	const Shaded_shadow_map* flash_map = weather && params.flash > 0.0f && weather->flash_map >= 0
@@ -2018,6 +2019,9 @@ void Shaded_cpu::light_rows(
 				if (sky_out) {
 					sky_out[idx] = 255;
 				}
+				if (sun_out) {
+					sun_out[idx] = 255;
+				}
 				if (fog_out) {
 					fog_out[idx] = 0;
 					if (fog_amt && fog_lit) {
@@ -2048,6 +2052,9 @@ void Shaded_cpu::light_rows(
                     tint[2] += w * l.blue;
                 }
 			};
+			if (sun_out) {
+				sun_out[idx] = 255;    // In the sun, unless the sun term says otherwise.
+			}
 			float ambient_p = ambient;    // The sky term, after the weather.
 			float o         = 1.0f;       // Open to the sky.
 			float lamp_k    = 1.0f;       // Lamps' share: off by day in the open.
@@ -2064,6 +2071,13 @@ void Shaded_cpu::light_rows(
 					const Shaded_sun_result sr = Shaded_sun_term(params, *weather, p, n, s, ref);
 					ambient_p *= sr.level;
 					lamp_k = sr.lamp;
+					if (sun_out) {
+						// 1 in the sun, 0 where the shade or the indoors takes the most light.
+						const float depth
+								= std::max(std::max(params.sun_shade * params.sun_k, params.sun_indoor * params.sun_fade), 0.01f);
+						sun_out[idx] = static_cast<uint8_t>(
+								std::lround(std::clamp((sr.level - (1.0f - depth)) / depth, 0.0f, 1.0f) * 255.0f));
+					}
 				}
 				if (sky_out) {
 					sky_out[idx] = o <= 0.0f ? 0 : static_cast<uint8_t>(1 + std::lround(std::clamp(s, 0.0f, 1.0f) * 254.0f));
@@ -2772,7 +2786,7 @@ void Shaded_cpu::colour_rows(
 		const Shaded_scene_buffers& buf, const Shaded_rect& r, int y0, int y1, const uint8_t* levels, const unsigned char* frame,
 		const uint32_t* mul_tab, const uint32_t* add_tab, const uint32_t* tint, int amb_q, const uint8_t* day768,
 		const uint8_t* fog_codes, const uint8_t* fog_amt, const uint8_t* fog_lit, const int* fog_rgb, int gw, uint32_t* out_mul,
-		uint32_t* out_add, uint8_t* world) {
+		uint32_t* out_add, uint8_t* world, const uint8_t* sun, const int* sun_gain) {
 	// What a texel pair gives over DAY's colour c (0..255) of one channel.
 	auto shown = [](uint32_t m, uint32_t a, int sh, int c) {
 		return std::min(255, (2 * c * static_cast<int>((m >> sh) & 0xff) + 127) / 255 + static_cast<int>((a >> sh) & 0xff));
@@ -2813,6 +2827,25 @@ void Shaded_cpu::colour_rows(
 										std::lround(want - 2.0f * static_cast<float>(have) * static_cast<float>(mk) / 255.0f)),
 								0, 255);
 					}
+					nm |= static_cast<uint32_t>(mk) << sh;
+					na |= static_cast<uint32_t>(ak) << sh;
+				}
+				m = nm;
+				a = na;
+			}
+			if (sun_gain && pix >= 1 && pix <= shaded_last_lit_index) {
+				// The sun's colour: warm where the sun reaches, cool in its shade, as far as the pixel is in each.
+				uint32_t nm = 0xff000000u, na = 0xff000000u;
+				for (int k = 0; k < 3; k++) {
+					// The texel pair scaled by the gain: the multiply up to its cap (128), the rest of it added.
+					const int sh   = 16 - 8 * k;
+					const int lit  = sun ? sun[i] : 255;    // No weather pass: all in the sun.
+					const int gain = (sun_gain[k] * lit + sun_gain[3 + k] * (255 - lit) + 127) / 255;
+					const int mg   = (static_cast<int>((m >> sh) & 0xff) * gain + 128) / 256;
+					const int mk   = std::min(mg, 128);
+					const int have = day768[3 * pix + k] * 255 / 63;
+					const int ak   = std::min(
+                            255, (static_cast<int>((a >> sh) & 0xff) * gain + 128) / 256 + (2 * have * (mg - mk) + 127) / 255);
 					nm |= static_cast<uint32_t>(mk) << sh;
 					na |= static_cast<uint32_t>(ak) << sh;
 				}
@@ -4555,6 +4588,7 @@ bool Shaded_light::setup_buffers(Image_window8& win) {
 		buffers.fog_codes.assign(count, 0);
 		buffers.fog_amount.assign(count, 0);
 		buffers.fog_light.assign(count, 0);
+		buffers.sun_levels.assign(count, 255);
 		buffers.flash_levels.assign(count, 0);
 		buffers.particle_mask.assign(count, 0);
 		buffers.normal_map.assign(count, 0);
@@ -4714,9 +4748,9 @@ void Shaded_light::shift(int dx, int dy) {
 	const int dst_x = area.x + std::max(-dx, 0);
 	// The weather outputs and the drop mask move like the light levels.
 	// clang-format off
-	std::vector<uint8_t>* const weather_buffers[6]
-			= {&buffers.sky_levels,    &buffers.fog_codes,  &buffers.flash_levels,
-			   &buffers.particle_mask, &buffers.fog_amount, &buffers.fog_light};
+	std::vector<uint8_t>* const weather_buffers[7]
+			= {&buffers.sky_levels,    &buffers.fog_codes,  &buffers.flash_levels, &buffers.particle_mask,
+			   &buffers.fog_amount, &buffers.fog_light, &buffers.sun_levels};
 	// clang-format on
 	auto move_row = [&](int src_y, int dst_y) {
 		const int from = buffers.index(src_x, src_y);
@@ -4961,14 +4995,14 @@ int Shaded_light::light_pass(
             // border pixels): the overlay arrays are ov_w x ov_h, so keep to them.
             const Shaded_rect cr = Intersect(r, Shaded_rect{0, 0, ov_w, ov_h});
             if (cr.w > 0 && cr.h > 0 && std::max(y0, cr.y) < std::min(y1, cr.y + cr.h)) {
-                Shaded_cpu::colour_rows(
-                        buffers, cr, std::max(y0, cr.y), std::min(y1, cr.y + cr.h), levels, ct->frame, colour_mul_tab.data(),
-                        colour_add_tab.data(), buffers.light_tint.data(), colour_amb_q, ref_pals[0].data(),
-                        ct->fog && wout ? wout->fog : nullptr, ct->fog && wout ? wout->fog_amt : nullptr,
-                        ct->fog && wout ? wout->fog_lit : nullptr, ct->fog_rgb, ov_w, ov_mul.data(), ov_add.data(),
-                        ov_world.data());
-            }
-        }
+				Shaded_cpu::colour_rows(
+						buffers, cr, std::max(y0, cr.y), std::min(y1, cr.y + cr.h), levels, ct->frame, colour_mul_tab.data(),
+						colour_add_tab.data(), buffers.light_tint.data(), colour_amb_q, ref_pals[0].data(),
+						ct->fog && wout ? wout->fog : nullptr, ct->fog && wout ? wout->fog_amt : nullptr,
+						ct->fog && wout ? wout->fog_lit : nullptr, ct->fog_rgb, ov_w, ov_mul.data(), ov_add.data(), ov_world.data(),
+						wout ? wout->sun : nullptr, ct->sun_gain);
+			}
+		}
 	};
 	// Bands are taken as the workers come free: more bands than threads
 	// even out a machine's faster and slower cores.
@@ -6226,7 +6260,9 @@ void Shaded_light::verify_paint() {
 				params.fog && fog_table.size() == shaded_fog_table_size && weather_set_on ? buffers.fog_codes.data() : nullptr,
 				params.fog && fog_table.size() == shaded_fog_table_size && weather_set_on ? buffers.fog_amount.data() : nullptr,
 				params.fog && fog_table.size() == shaded_fog_table_size && weather_set_on ? buffers.fog_light.data() : nullptr,
-				fog_rgb, ov_w, fresh_mul.data(), fresh_add.data(), fresh_world.data());
+				fog_rgb, ov_w, fresh_mul.data(), fresh_add.data(), fresh_world.data(),
+				sun_colour_on && sun_gains_active() && weather_set_on ? buffers.sun_levels.data() : nullptr,
+				sun_colour_on && sun_gains_active() ? sun_gains : nullptr);
 		for (int y = all.y; y < all.y + all.h; y++) {
 			const int idx = buffers.index(all.x, y);
 			for (int x = 0; x < all.w; x++) {
@@ -6278,8 +6314,10 @@ void Shaded_light::finish_paint(Image_window8& win, bool full) {
 							 && colour_mul_tab.size() == shaded_remap_size && !ov_mul.empty() && !ref_pals.empty()
 							 && buffers.light_tint.size() == buffers.light_levels.size();
 	Colour_target colour_info{
-			frame, {0, 0, 0},
-             params.fog && fog_table.size() == shaded_fog_table_size
+			frame,
+			{0, 0, 0},
+			params.fog && fog_table.size() == shaded_fog_table_size,
+			sun_colour_on && sun_gains_active() ? sun_gains : nullptr
     };
 	for (int k = 0; k < 3; k++) {
 		colour_info.fog_rgb[k] = static_cast<int>(std::lround(std::clamp(fog_colour[k], 0.0f, 63.0f) * 255.0f / 63.0f));
@@ -6293,8 +6331,9 @@ void Shaded_light::finish_paint(Image_window8& win, bool full) {
 	shadow_set_on  = false;
 	weather_set_on = false;
 	const Shaded_weather_out wout{
-			buffers.sky_levels.data(), buffers.fog_codes.data(), buffers.flash_levels.data(), buffers.fog_amount.data(),
-			buffers.fog_light.data()};
+			buffers.sky_levels.data(),   buffers.fog_codes.data(),
+			buffers.flash_levels.data(), buffers.fog_amount.data(),
+			buffers.fog_light.data(),    sun_colour_on && sun_gains_active() ? buffers.sun_levels.data() : nullptr};
 	if (pass) {
 		// The lights' own objects, as recorded in this frame (0 = not painted).
 		for (size_t i = 0; i < lights.size(); i++) {
@@ -6505,6 +6544,29 @@ void Shaded_light::finish_paint(Image_window8& win, bool full) {
 	}
 }
 
+/*
+ *  The sun's colour (sun_tint.h): the gains sun r, g, b then shade r, g, b
+ *  (256 = unchanged). A change of a few steps repaints the whole game area
+ *  once; a smaller one waits, so the colour following the minutes does not
+ *  repaint every minute.
+ */
+void Shaded_light::set_sun_colour(bool on, const int gains[6]) {
+	bool changed = on != sun_colour_on;
+	int  most    = 0;
+	for (int k = 0; k < 6; k++) {
+		most = std::max(most, std::abs(gains[k] - sun_gains[k]));
+	}
+	changed = changed || most >= 3;
+	if (!changed) {
+		return;
+	}
+	sun_colour_on = on;
+	std::copy(gains, gains + 6, sun_gains);
+	if (lit_active) {
+		need_full = true;
+		Game_window::get_instance()->set_all_dirty();
+	}
+}
 /*
  *  Colour mode: the overlay shows the light when the option is on, lighting
  *  is active, the normal view is shown and the window has a renderer

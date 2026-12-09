@@ -27,6 +27,8 @@
 #include "Configuration.h"
 #include "actors.h"
 #include "cheat.h"
+#include "databuf.h"
+#include "exult_flx.h"
 #include "fnames.h"
 #include "game.h"
 #include "gamemap.h"
@@ -37,8 +39,10 @@
 #include "utils.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <iostream> /* Debugging. */
 #include <map>
+#include <sstream>
 
 static inline bool is_dark_palette(int pal) {
 	return pal == PALETTE_DUSK || pal == PALETTE_NIGHT;
@@ -147,6 +151,238 @@ static int limit_darkness(int choice, int slot, int cap) {
 	return pct >= 100 ? slot : Palette_rules::make_mix(choice, slot, static_cast<int>(pct));
 }
 
+/*
+ *  The palettes that carry the sun's colour: the clock's day, dusk, dawn,
+ *  night, overcast and fog palettes, and any blend of two of them. Light
+ *  spells, candles, invisibility, infravision and the rest describe their
+ *  own light.
+ */
+static inline bool takes_sun_tint(int pal) {
+	return Palette_rules::is_mix(pal) || pal == PALETTE_DAY || pal == PALETTE_DUSK || pal == PALETTE_NIGHT
+		   || pal == PALETTE_OVERCAST || pal == PALETTE_FOG;
+}
+
+static inline bool same_tint(const Sun_tint::Rgb& a, const Sun_tint::Rgb& b) {
+	return a.r == b.r && a.g == b.g && a.b == b.b;
+}
+
+/*
+ *  A light fade: a lamp, light spell or dungeon palette switch shown over
+ *  about 0.6 s of steps instead of a cut. It runs only for that time, one
+ *  event per step.
+ */
+class Game_clock::Light_fade : public Time_sensitive {
+	constexpr static int     steps    = 18;
+	constexpr static int     delay_ms = 33;
+	Game_clock&              clock;
+	Time_queue*              tqueue;
+	Palette                  start, end;
+	int                      step = 0;
+	int                      to_palette;
+	Sun_tint::Rgb            tint_from, tint_to;
+	std::unique_ptr<Palette> current;
+
+public:
+	Light_fade(Game_clock& c, Time_queue* tq, Palette* from, int to, const Sun_tint::Rgb& t0, const Sun_tint::Rgb& t1)
+			: clock(c), tqueue(tq), start(from), to_palette(to), tint_from(t0), tint_to(t1) {
+		end.load_index(to);
+	}
+
+	// The palette on screen, to start another fade from.
+	Palette* shown() {
+		return current ? current.get() : &start;
+	}
+
+	void queue() {
+		tqueue->add(Game::get_ticks() + delay_ms, this, static_cast<uintptr>(0));
+	}
+
+	void handle_event(unsigned long, uintptr) override {
+		step++;
+		if (step >= steps) {
+			clock.end_light_fade(to_palette);    // Deletes this.
+			return;
+		}
+		Game_window* gwin = Game_window::get_instance();
+		if (gwin->get_pal()->is_faded_out()) {
+			clock.end_light_fade(to_palette);
+			return;
+		}
+		current = start.create_intermediate(end, steps, step);
+		if (current) {
+			Palette::set_sun_tint(Sun_tint::mix(tint_from, tint_to, static_cast<float>(step) / static_cast<float>(steps)));
+			current->apply(false);
+			gwin->set_painted();
+		}
+		queue();
+	}
+};
+
+Game_clock::Game_clock(Time_queue* tq)
+		: tqueue(tq), hour(6), minute(0), ticks(0), day(0), light_source_level(0), old_light_level(0), old_special_light(false),
+		  old_infravision(false), old_invisible(false), dungeon(255), overcast(0), was_overcast(false), fog(0), was_foggy(false),
+		  time_rate(1), mood(0), mood_fade(0), rule_target(-1), rule_fade(0), dim_max(100) {}
+
+// The game window deletes the time queue first: only the fade itself is left to free.
+Game_clock::~Game_clock() = default;
+
+void Game_clock::cancel_light_fade() {
+	if (light_fade) {
+		tqueue->remove(light_fade.get());
+		light_fade.reset();
+	}
+}
+
+/*
+ *  The fade is over: show the palette it was heading for, with the tint.
+ */
+void Game_clock::end_light_fade(int palette) {
+	Game_window* gwin = Game_window::get_instance();
+	// The fade is deleted by its own event; it is not queued now.
+	light_fade.reset();
+	if (sun_log) {
+		std::cout << "SUN-TINT: light fade done, palette " << palette << " at " << Game::get_ticks() << std::endl;
+	}
+	tint_now = tint_target;
+	Palette::set_sun_tint(tint_now);
+	auto* pal = gwin->get_pal();
+	pal->set(palette);
+	if (!pal->is_faded_out()) {
+		pal->apply(false);
+		gwin->set_painted();
+	}
+}
+
+/*
+ *  The tint the clock wants now: the ramp at the time, kept to the strength,
+ *  less under cloud and fog. None (stock) when the option is off, for a
+ *  palette that has its own light, and when shaded light colours the sun
+ *  itself.
+ */
+Sun_tint::Rgb Game_clock::wanted_tint() const {
+	if (!sun_enabled || sun_ramp.empty() || !tint_ok || Shaded_light::get().sun_colour_wanted()) {
+		return Sun_tint::Rgb{};
+	}
+	return Sun_tint::tint_at(sun_ramp, false, hour, minute, sun_strength, overcast > 0, fog > 0);
+}
+
+/*
+ *  Tell shaded light the sun's colours (the overlay's side of the option):
+ *  the sun's and the shade's, kept to the strength, as 8.8 fixed point.
+ */
+void Game_clock::update_sun_colour() {
+	const bool on = sun_enabled && !sun_ramp.empty();
+	int        gains[6];
+	if (on && tint_ok) {
+		Sun_tint::to_fixed(Sun_tint::tint_at(sun_ramp, false, hour, minute, sun_strength, overcast > 0, fog > 0), gains);
+		Sun_tint::to_fixed(Sun_tint::tint_at(sun_ramp, true, hour, minute, sun_strength, overcast > 0, fog > 0), gains + 3);
+	} else {
+		std::fill(gains, gains + 6, 256);
+	}
+	Shaded_light::get().set_sun_colour(on, gains);
+}
+
+/*
+ *  Move the applied tint towards the wanted one, and show it. A slow change
+ *  (the time of day) is a step too small to see; a quick one (cloud, a lamp
+ *  going out) takes a few events. immediate: at once.
+ */
+void Game_clock::ease_tint(bool immediate, bool show) {
+	Sun_tint::Rgb next = tint_target;
+	if (!immediate) {
+		constexpr float most = 0.1f;
+		next.r               = tint_now.r + std::clamp(tint_target.r - tint_now.r, -most, most);
+		next.g               = tint_now.g + std::clamp(tint_target.g - tint_now.g, -most, most);
+		next.b               = tint_now.b + std::clamp(tint_target.b - tint_now.b, -most, most);
+	}
+	if (same_tint(next, tint_now)) {
+		return;
+	}
+	tint_now = next;
+	Palette::set_sun_tint(tint_now);
+	if (!show || light_fade) {
+		return;    // Its steps, or the palette set next, show the tint.
+	}
+	Game_window* gwin = Game_window::get_instance();
+	if (!gwin->get_pal() || gwin->get_pal()->is_faded_out()) {
+		return;
+	}
+	if (transition && transition->get_current_palette()) {
+		transition->get_current_palette()->apply(false);
+	} else {
+		gwin->get_pal()->apply(false);
+	}
+	gwin->set_painted();
+}
+
+/*
+ *  Read the sun tint settings and ramp (config/video/sun_tint, then
+ *  <PATCH>/sun_tint.txt over the one in exult.flx). Off: no ramp is read and
+ *  the tint is none. show: put the change on screen now.
+ */
+void Game_clock::reload_sun_tint(bool show) {
+	std::string enabled = "no";
+	config->value("config/video/sun_tint/enabled", enabled, "no");
+	int strength = 60;
+	config->value("config/video/sun_tint/strength", strength, 60);
+	std::string fade = "yes";
+	config->value("config/video/sun_tint/fade", fade, "yes");
+	// EXULT_SUN_TINT=off or STRENGTH[,fade|nofade] overrides the settings (dumps and tests).
+	if (const char* env = std::getenv("EXULT_SUN_TINT"); env && *env) {
+		const std::string text = env;
+		enabled                = text == "off" ? "no" : "yes";
+		if (enabled == "yes") {
+			strength = std::atoi(text.c_str());
+			fade     = text.find("nofade") == std::string::npos ? "yes" : "no";
+		}
+	}
+	sun_log      = std::getenv("EXULT_SUN_TINT_LOG") != nullptr;
+	sun_enabled  = enabled == "yes";
+	sun_fade     = sun_enabled && fade == "yes";
+	sun_strength = static_cast<float>(std::clamp(strength, 0, 100)) / 100.0f;
+	sun_ramp     = Sun_tint::Ramp();
+	if (sun_enabled) {
+		std::string              text;
+		std::vector<std::string> warnings;
+		if (U7exists(PATCH_SUN_TINT)) {
+			if (auto in = U7open_in(PATCH_SUN_TINT, true)) {
+				std::ostringstream ss;
+				ss << in->rdbuf();
+				text = ss.str();
+			}
+		}
+		if (text.empty()) {
+			try {
+				IExultDataSource ds(File_spec(BUNDLE_CHECK(BUNDLE_EXULT_FLX, EXULT_FLX)), EXULT_FLX_SUN_TINT_TXT);
+				if (ds.good() && ds.getSize() > 0) {
+					text.assign(reinterpret_cast<const char*>(ds.getPtr()), ds.getSize());
+				}
+			} catch (const std::exception& e) {
+				std::cerr << "sun_tint.txt: cannot read the bundled ramp: " << e.what() << std::endl;
+			}
+		}
+		std::istringstream in(text);
+		sun_ramp = Sun_tint::load(in, &warnings);
+		for (const auto& w : warnings) {
+			std::cerr << "sun_tint.txt: " << w << std::endl;
+		}
+	}
+	if (!sun_fade) {
+		cancel_light_fade();
+	}
+	update_sun_colour();
+	tint_target = wanted_tint();
+	if (sun_log) {
+		std::cout << "SUN-TINT: " << (sun_enabled ? "on" : "off") << " strength " << sun_strength << " fade " << sun_fade
+				  << " rows " << sun_ramp.sun.size() << "/" << sun_ramp.shade.size() << std::endl;
+	}
+	if (show) {
+		ease_tint(true);
+	} else {
+		tint_now = tint_target;
+		Palette::set_sun_tint(tint_now);
+	}
+}
 static inline int get_weather_state(bool cloudy, bool foggy) {
 	return foggy ? Palette_rules::weather_fog : (cloudy ? Palette_rules::weather_overcast : Palette_rules::weather_clear);
 }
@@ -319,6 +555,13 @@ void Game_clock::set_time_palette(bool force) {
 	old_invisible     = invis;
 	old_infravision   = infra;
 
+	// The sun's colour for the palette now in force.
+	tint_ok = new_dungeon == 0 && takes_sun_tint(new_palette);
+	update_sun_colour();
+	tint_target = wanted_tint();
+	if (!light_change) {
+		cancel_light_fade();
+	}
 	auto apply_palette = [gwin](int palette) {
 		auto* pal = gwin->get_pal();
 		pal->set(palette);
@@ -328,6 +571,7 @@ void Game_clock::set_time_palette(bool force) {
 	};
 	if (invis_change || infra_change || gwin->get_pal()->is_faded_out()) {
 		transition.reset();
+		ease_tint(true, false);
 		apply_palette(new_palette);
 		return;
 	}
@@ -341,6 +585,27 @@ void Game_clock::set_time_palette(bool force) {
 	}
 	if (light_change) {
 		transition.reset();
+		if (sun_fade && !shaded && old_palette != new_palette) {
+			// A lamp or light spell: fade over about 0.6 s, from what is on screen if a fade was running.
+			Palette                     from_pal;
+			Palette*                    from = light_fade ? light_fade->shown() : nullptr;
+			std::unique_ptr<Light_fade> next;
+			if (!from) {
+				from_pal.load_index(old_palette);
+				from = &from_pal;
+			}
+			next = std::make_unique<Light_fade>(*this, tqueue, from, new_palette, tint_now, tint_target);
+			cancel_light_fade();
+			light_fade = std::move(next);
+			light_fade->queue();
+			if (sun_log) {
+				std::cout << "SUN-TINT: light fade " << old_palette << " -> " << new_palette << " at " << Game::get_ticks()
+						  << std::endl;
+			}
+			return;
+		}
+		cancel_light_fade();
+		ease_tint(true, false);
 		apply_palette(new_palette);
 		return;
 	}
@@ -500,6 +765,8 @@ void Game_clock::handle_event(
 		if (min_old != minute) {
 			Check_freezing();
 			check_palette_rules();
+			update_sun_colour();
+			tint_target = wanted_tint();
 		}
 	}
 
@@ -527,6 +794,9 @@ void Game_clock::handle_event(
 		COUT("Clock updated to " << hour << ':' << minute);
 	}
 	Quest_log::get_instance().tick();    // Cheap; does nothing without a quests.txt.
+	if (!same_tint(tint_now, tint_target)) {
+		ease_tint(false);    // The tint follows the time and weather in small steps.
+	}
 	curtime += gwin->get_std_delay();
 	tqueue->add(curtime, this, udata);
 }

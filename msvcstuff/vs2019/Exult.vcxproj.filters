@@ -290,6 +290,9 @@
     <ClCompile Include="..\..\palette_rules.cc">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\sun_tint.cc">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\party.cc">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -1172,6 +1175,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\palette_rules.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\sun_tint.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\party.h">
