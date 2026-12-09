@@ -4588,7 +4588,6 @@ bool Shaded_light::setup_buffers(Image_window8& win) {
 		buffers.fog_codes.assign(count, 0);
 		buffers.fog_amount.assign(count, 0);
 		buffers.fog_light.assign(count, 0);
-		buffers.sun_levels.assign(count, 255);
 		buffers.flash_levels.assign(count, 0);
 		buffers.particle_mask.assign(count, 0);
 		buffers.normal_map.assign(count, 0);
@@ -4610,6 +4609,15 @@ bool Shaded_light::setup_buffers(Image_window8& win) {
 		params.buffer_height = buffers.height;
 		params.buffer_stride = buffers.stride;
 		params.buffer_origin = buffers.origin;
+		buffers.sun_levels.clear();    // Sized below, only while the sun colour reads it.
+	}
+	// The sun levels exist only while the sun colour is on: with it off the buffer costs no fill and no scroll.
+	if (sun_colour_on) {
+		if (buffers.sun_levels.size() != buffers.height_map.size()) {
+			buffers.sun_levels.assign(buffers.height_map.size(), 255);
+		}
+	} else if (!buffers.sun_levels.empty()) {
+		std::vector<uint8_t>().swap(buffers.sun_levels);
 	}
 	return true;
 }
@@ -4748,10 +4756,14 @@ void Shaded_light::shift(int dx, int dy) {
 	const int dst_x = area.x + std::max(-dx, 0);
 	// The weather outputs and the drop mask move like the light levels.
 	// clang-format off
-	std::vector<uint8_t>* const weather_buffers[7]
+	std::vector<uint8_t>* weather_buffers[7]
 			= {&buffers.sky_levels,    &buffers.fog_codes,  &buffers.flash_levels, &buffers.particle_mask,
-			   &buffers.fog_amount, &buffers.fog_light, &buffers.sun_levels};
+			   &buffers.fog_amount, &buffers.fog_light, nullptr};
 	// clang-format on
+	size_t weather_count = 6;
+	if (!buffers.sun_levels.empty()) {    // Only while the sun colour is on.
+		weather_buffers[weather_count++] = &buffers.sun_levels;
+	}
 	auto move_row = [&](int src_y, int dst_y) {
 		const int from = buffers.index(src_x, src_y);
 		const int to   = buffers.index(dst_x, dst_y);
@@ -4762,7 +4774,8 @@ void Shaded_light::shift(int dx, int dy) {
 		std::copy_n(buffers.shadow_levels.begin() + from, w, buffers.shadow_levels.begin() + to);
 		std::copy_n(buffers.normal_map.begin() + from, w, buffers.normal_map.begin() + to);
 		std::copy_n(buffers.light_tint.begin() + from, w, buffers.light_tint.begin() + to);
-		for (std::vector<uint8_t>* b : weather_buffers) {
+		for (size_t wi = 0; wi < weather_count; wi++) {
+			std::vector<uint8_t>* b = weather_buffers[wi];
 			std::copy_n(b->begin() + from, w, b->begin() + to);
 		}
 	};
@@ -4800,7 +4813,8 @@ void Shaded_light::shift(int dx, int dy) {
 			std::copy(n16.begin(), n16.end(), buffers.normal_map.begin() + to);
 			std::copy_n(buffers.light_tint.begin() + from, w, t32.begin());
 			std::copy(t32.begin(), t32.end(), buffers.light_tint.begin() + to);
-			for (std::vector<uint8_t>* b : weather_buffers) {
+			for (size_t wi = 0; wi < weather_count; wi++) {
+				std::vector<uint8_t>* b = weather_buffers[wi];
 				std::copy_n(b->begin() + from, w, s8.begin());
 				std::copy(s8.begin(), s8.end(), b->begin() + to);
 			}
