@@ -575,6 +575,7 @@ const std::vector<Mui_options_model::Group>& Mui_options_model::tree() {
 	}();
 	return groups;
 }
+
 const Mui_options_model::Group* Mui_options_model::find_group(const std::string& id) {
 	for (const auto& g : tree()) {
 		if (g.id == id) {
