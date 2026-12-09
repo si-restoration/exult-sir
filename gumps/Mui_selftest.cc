@@ -2474,8 +2474,7 @@ namespace {
 					}
 				}
 			}
-			expect(bad == 0, "every NPC listed under its stored name, free slots tagged",
-				   std::to_string(bad) + " bad " + first);
+			expect(bad == 0, "every NPC listed under its stored name, free slots tagged", std::to_string(bad) + " bad " + first);
 		} else if (cmd == "expect-npc-near-avatar") {
 			// On the Avatar's map and at most TILES tiles away.
 			int num   = -1;
