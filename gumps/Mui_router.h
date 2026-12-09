@@ -36,7 +36,7 @@ namespace Mui {
 	int menu_scale();
 	// config/gameplay/menu_opacity: background and frame of the themed
 	// windows in percent (60-100 in steps of 5; default_pct when unset).
-	int  menu_opacity(int default_pct = 100);
+	int menu_opacity(int default_pct = 100);
 	// The style of one window: config/gameplay/window_style/<window> (follow, classic, ultima, modern; default
 	// follow), else the menu style. window is one of: options, cheats, gamemenu, journey, journal, books,
 	// worldmap, inventory, shortcutbar. The conversation has its own key (dialogue_style).

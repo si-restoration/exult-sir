@@ -71,6 +71,7 @@ namespace Mui {
 		}
 		return style.empty() || style == "follow" ? global : style;
 	}
+
 	int menu_scale() {
 		int pct = 100;
 		config->value("config/gameplay/menu_scale", pct, 100);
