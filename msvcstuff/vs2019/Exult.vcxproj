@@ -900,6 +900,7 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClInclude Include="..\..\objs\spellbook.h" />
     <ClInclude Include="..\..\objs\virstone.h" />
     <ClInclude Include="..\..\palette.h" />
+    <ClInclude Include="..\..\npc_slot.h" />
     <ClInclude Include="..\..\palette_rules.h" />
     <ClInclude Include="..\..\party.h" />
     <ClInclude Include="..\..\pathfinder\Astar.h" />

@@ -741,6 +741,7 @@
 		E700DC721A6E30A7006C8BE4 /* palette.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = palette.cc; path = ../palette.cc; sourceTree = "<group>"; };
 		A1B2C3D4E5F600010000AA01 /* palette_rules.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = palette_rules.cc; path = ../palette_rules.cc; sourceTree = "<group>"; };
 		E700DC731A6E30A7006C8BE4 /* palette.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = palette.h; path = ../palette.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600010000AC01 /* npc_slot.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = npc_slot.h; path = ../npc_slot.h; sourceTree = "<group>"; };
 		A1B2C3D4E5F600010000AA02 /* palette_rules.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = palette_rules.h; path = ../palette_rules.h; sourceTree = "<group>"; };
 		E700DC741A6E30A7006C8BE4 /* party.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = party.cc; path = ../party.cc; sourceTree = "<group>"; };
 		E700DC751A6E30A7006C8BE4 /* party.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = party.h; path = ../party.h; sourceTree = "<group>"; };
@@ -1433,6 +1434,7 @@
 				E700DC721A6E30A7006C8BE4 /* palette.cc */,
 				E700DC731A6E30A7006C8BE4 /* palette.h */,
 				A1B2C3D4E5F600010000AA01 /* palette_rules.cc */,
+				A1B2C3D4E5F600010000AC01 /* npc_slot.h */,
 				A1B2C3D4E5F600010000AA02 /* palette_rules.h */,
 				E700DC741A6E30A7006C8BE4 /* party.cc */,
 				E700DC751A6E30A7006C8BE4 /* party.h */,
