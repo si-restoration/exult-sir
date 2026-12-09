@@ -1030,11 +1030,21 @@ int Audio::play_sound_effect(int num, const Game_object* obj, int volume, int re
 int Audio::play_sound_effect(int num, const Tile_coord& tile, int volume, int repeat) {
 	int distance;
 	int balance;
-	get_2d_position_for_tile(tile, distance, balance);
+	// Positional sound (opt-in) places the sound from the Avatar by its own model; otherwise the stock numbers.
+	Audio_mix& mix     = Audio_mix::get();
+	bool       centred = false;
+	const bool placed  = mix.place(num, tile, distance, balance, centred);
+	if (!placed) {
+		get_2d_position_for_tile(tile, distance, balance);
+	}
 	if (distance > 256) {
 		distance = 256;
 	}
-	return play_sound_effect(num, volume, balance, repeat, distance);
+	const int channel = play_sound_effect(num, volume, balance, repeat, distance);
+	if (centred) {
+		mix.note_centred(channel);
+	}
+	return channel;
 }
 
 int Audio::update_sound_effect(int chan, const Game_object* obj) {
@@ -1050,7 +1060,14 @@ int Audio::update_sound_effect(int chan, const Tile_coord& tile) {
 
 	int distance;
 	int balance;
-	get_2d_position_for_tile(tile, distance, balance);
+	if (Audio_mix::get().is_centred_channel(chan)) {
+		return mixer->set2DPosition(chan, 0, 0) ? chan : -1;    // A sound the data keeps centred.
+	}
+	// The model is the one that placed the sound (if the option is on); the sound number is not known here.
+	bool centred = false;
+	if (!Audio_mix::get().place(-1, tile, distance, balance, centred)) {
+		get_2d_position_for_tile(tile, distance, balance);
+	}
 	if (distance > 256) {
 		mixer->stopSample(chan);
 		return -1;
