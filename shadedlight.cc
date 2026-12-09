@@ -4995,14 +4995,14 @@ int Shaded_light::light_pass(
             // border pixels): the overlay arrays are ov_w x ov_h, so keep to them.
             const Shaded_rect cr = Intersect(r, Shaded_rect{0, 0, ov_w, ov_h});
             if (cr.w > 0 && cr.h > 0 && std::max(y0, cr.y) < std::min(y1, cr.y + cr.h)) {
-				Shaded_cpu::colour_rows(
-						buffers, cr, std::max(y0, cr.y), std::min(y1, cr.y + cr.h), levels, ct->frame, colour_mul_tab.data(),
-						colour_add_tab.data(), buffers.light_tint.data(), colour_amb_q, ref_pals[0].data(),
-						ct->fog && wout ? wout->fog : nullptr, ct->fog && wout ? wout->fog_amt : nullptr,
-						ct->fog && wout ? wout->fog_lit : nullptr, ct->fog_rgb, ov_w, ov_mul.data(), ov_add.data(), ov_world.data(),
-						wout ? wout->sun : nullptr, ct->sun_gain);
-			}
-		}
+                Shaded_cpu::colour_rows(
+                        buffers, cr, std::max(y0, cr.y), std::min(y1, cr.y + cr.h), levels, ct->frame, colour_mul_tab.data(),
+                        colour_add_tab.data(), buffers.light_tint.data(), colour_amb_q, ref_pals[0].data(),
+                        ct->fog && wout ? wout->fog : nullptr, ct->fog && wout ? wout->fog_amt : nullptr,
+                        ct->fog && wout ? wout->fog_lit : nullptr, ct->fog_rgb, ov_w, ov_mul.data(), ov_add.data(), ov_world.data(),
+                        wout ? wout->sun : nullptr, ct->sun_gain);
+            }
+        }
 	};
 	// Bands are taken as the workers come free: more bands than threads
 	// even out a machine's faster and slower cores.
@@ -6567,6 +6567,7 @@ void Shaded_light::set_sun_colour(bool on, const int gains[6]) {
 		Game_window::get_instance()->set_all_dirty();
 	}
 }
+
 /*
  *  Colour mode: the overlay shows the light when the option is on, lighting
  *  is active, the normal view is shown and the window has a renderer

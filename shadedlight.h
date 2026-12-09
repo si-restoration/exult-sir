@@ -1281,6 +1281,7 @@ public:
 	bool sun_colour_wanted() const {
 		return lighting_on && params.sun != 0 && sun_colour_on && (colour_env == 0 ? false : (colour_env > 0 || colour_option));
 	}
+
 	// Lighting is on and so is the sun (the grid then runs too).
 	bool sun_wanted() const {
 		return lighting_on && params.sun != 0;
@@ -1471,8 +1472,8 @@ private:
 	std::vector<unsigned char> displayed_pal;    // 768: B'.
 	std::vector<uint8_t>       remap;            // shaded_remap_size.
 	// The full-colour light overlay (see Shaded_cpu::build_colour_ramp).
-	bool                                  sun_colour_on     = false;    // The sun tint option is on and has a ramp.
-	int                                   sun_gains[6]      = {256, 256, 256, 256, 256, 256};
+	bool                  sun_colour_on     = false;    // The sun tint option is on and has a ramp.
+	int                   sun_gains[6]      = {256, 256, 256, 256, 256, 256};
 	bool                  colour_option     = true;     // config colour.
 	int                   colour_env        = -1;       // EXULT_SHADED_COLOUR: 0 off, 1 on, 2 forced without a renderer.
 	float                 colour_warmth     = 0.5f;     // How warm the lamp colour is (1 = amber, 0 = the game's palette).
