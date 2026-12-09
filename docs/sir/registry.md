@@ -55,7 +55,9 @@ Planned (free) blocks. All are above every observed id. Take the whole block whe
 | smooth-movement | 0x1250-0x125F | 16 ids: 0x1250 Options row "Smooth walking:", 0x1251 its help (`feature/smooth-movement`, section 21). |
 | smooth-zoom | 0x1260-0x126F | 16 ids: 0x1260 Options row "Smooth zoom", 0x1261 its help (`feature/smooth-movement`, section 21). |
 | options-reorg | 0x1270-0x12BF | 80 ids: 0x1270-0x1297 used (section and group labels, preset and window-style rows, cheat groups); 0x1298-0x12BF free (`feature/options-reorg`, section 22). |
-| (unassigned) | 0x1210-0x124F, 0x12C0 and above | Next block goes here (gpu-scaling's card proposes 0x1240-0x124F). |
+| sun-tint | 0x1210-0x121F | 16 ids: the Options rows "Sun tint", "Tint strength", "Fade light changes" and their help lines (`feature/sun-tint`, section 24). The card's proposed 0x1260-0x126F is smooth-zoom's. |
+| (in use, not registered) | 0x12C0-0x12E9 | Used by the codex (Bestiary, Library, item tooltips) in `data/exultmsg.txt`; its block still needs a row here. |
+| (unassigned) | 0x1220-0x124F, 0x12EA and above | Next block goes here (gpu-scaling's card proposes 0x1240-0x124F). |
 
 Free blocks below 0xEB0 inside the used area (0xDA7-0xDBF, 0xE9B-0xE9F, 0xEA8-0xEAF) belong to the feature named in the tables above. 0xE98 and 0xE99 are read by `ActionQuestJournal`; they stay with quest-journal.
 
@@ -104,6 +106,7 @@ Planned: no feature has claimed an intrinsic yet. When one does, take the first 
 
 | Prefix or key | Feature | Default | Notes |
 |---|---|---|---|
+| `config/video/sun_tint/{enabled,strength,fade}` | sun-tint | no, 60, yes | `enabled` yes or no (off: identical to stock). `strength` 0-100, how far the ramp's colours go. `fade` yes or no, the 0.6 s lamp and spell light fade, only while `enabled`. |
 | `config/video/palette_rules/{enabled,dim/max}` | mod-palettes | yes, 100 | `enabled` yes or no; with no `palette_rules.txt` nothing changes whatever it says. `dim/max` is the player's limit on how much darker than stock the rules may make a palette, percent 0-100 (100 = no limit). Upstream has no themed Options window: config only upstream (a stock Options gump row was judged not small, see the card); the Edition Options row is a later wiring item. |
 | `config/video/shaded_light/dim/{enabled,max}` | mod-palettes (Part B) | yes, 100 | Reserved for the Edition's local dimming; `max` is meant to be the same limit as `palette_rules/dim/max`. |
 | `config/video/shaded_light/*` (39 rows in `mui_config_keys.txt`, including `sun/*` and `weather/*`) | shaded-light | `enabled` per bundled table | Also `config/video/shaded_light_grid`. |
@@ -160,6 +163,7 @@ Planned: `item_categories` for Black Gate is in the bg flx already. New data fil
 | `item_categories.txt` | party-inventory | bundled table |
 | `doctor_rules.txt`, `global_flags.txt` | game-doctor | bundled table |
 | `shaded_light.txt`, `shaded_grid.txt` | shaded-light | bundled table |
+| `sun_tint.txt` | sun-tint | no tint (the option is off); bundled ramp in `exult.flx` when on without a file |
 | `palette_rules.txt` | mod-palettes | stock palettes, no rules read (the file may also carry `dim=` for Part B) |
 | `gump_info.txt` section `gump_theme` | themed-gumps | stock gump skin |
 
@@ -237,6 +241,7 @@ live-windows | feature/live-windows | 0x11C0-0x11CF | modern-ui,party-inventory,
 world-map | feature/world-map | 0x11D0-0x11EF | modern-ui,quest-journal
 void-fill | feature/void-fill | 0x11F0-0x11FF |
 environment-foundation | feature/environment-foundation | | shaded-light
+sun-tint | feature/sun-tint | 0x1210-0x121F | shaded-light,options-reorg
 ```
 ---
 ## 10. tts block (29 Nov 2026, Text stream)
@@ -400,3 +405,12 @@ Branch `feature/options-reorg`. Card: `.agents/tasks/pm/cards/options-reorg.md`.
 | exultmsg ids | 0x1270-0x12BF | 0x1270-0x1274 section labels, 0x1275-0x127D group labels, 0x127E-0x1283 "Follow the menu style" and the preset names, 0x1284-0x1288 preset rows and the suggestion line, 0x1289-0x1293 per-window style rows, 0x1294-0x1297 cheat groups. 0x1298-0x12BF free. |
 | Config keys | `config/video/perf_preset`, `config/video/perf_suggest`, `config/video/perf_preset_machine`, `config/gameplay/window_style/*` | In `data/mui_config_keys.txt`. `perf_preset` is only written when a preset is chosen. `dialogue_style` (older) is the Conversations window's own key. |
 | Patch-folder data files, key actions, usecode intrinsics, save files, `flx.in` entries | none | |
+## 24. sun-tint block (9 Dec 2026, Systems stream)
+Branch `feature/sun-tint`, cut from `sir-integration` 84a5ed8c3 (batch 19; transitional exception: needs shaded light and the options-reorg manifest). Card: `.agents/tasks/pm/cards/sun-tint.md`. Doc: `docs/sun_tint.md`.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x1210-0x121F | 0x1210 "Sun tint", 0x1211 its help, 0x1212 "Tint strength", 0x1213 its help, 0x1214 "Fade light changes", 0x1215 its help. 0x1216-0x121F free. |
+| Config keys | `config/video/sun_tint/{enabled,strength,fade}` | `enabled` no, `strength` 60, `fade` yes. In `data/mui_config_keys.txt`. |
+| Patch-folder data files | `sun_tint.txt` | Replaces the bundled ramp (`data/sun_tint.txt` in `exult.flx`); read only when the option is on. |
+| `flx.in` entries | `exult.flx` `sun_tint.txt` | Index 43. |
+| Key actions, usecode intrinsics, save files | none | The tint is a function of the clock. |

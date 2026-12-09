@@ -2188,3 +2188,9 @@
 0x1295:NPCs
 0x1296:Items
 0x1297:Debug
+0x1210:Sun tint
+0x1211:The light changes colour through the day: gold at dawn and dusk, neutral at noon, cool at night, greyer under cloud and fog. With shaded light, colour and the sun on, sunlit places turn warm and the shade cool instead. Off: the original palettes.
+0x1212:Tint strength
+0x1213:How far the sun tint's colours go, from a hint to the full ramp. Brightness stays the same.
+0x1214:Fade light changes
+0x1215:A torch, lamp or light spell brightens or darkens the view over about half a second instead of at once, while the sun tint is on. Invisibility and infravision still switch at once.

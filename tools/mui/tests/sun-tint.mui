@@ -1,0 +1,29 @@
+# Sun tint (feature/sun-tint, docs/sun_tint.md): the Options rows and their defaults, and the option taking effect at
+# once: off is the stock palette (no tint), on tints by the hour from the bundled ramp, off again is stock. Run with run.sh.
+# timeout: 90
+display 960 600
+pause-world on
+wait 1500
+# ---- Off (the default): no tint.
+expect-config config/video/sun_tint/enabled <absent>
+expect-sun-tint neutral
+# ---- The Options rows: present, with their defaults.
+style modern
+open options graphics/colour
+wait 500
+expect-has opt.display.sun_tint
+expect-widget opt.display.sun_tint 0
+expect-has opt.display.sun_tint_strength
+expect-has opt.display.sun_tint_fade
+close
+wait 300
+# ---- On at 06:00 (the new game's hour): gold.
+set-config config/video/sun_tint/enabled yes
+wait 300
+expect-sun-tint warm
+shot ${SHOTS}/after/sun-tint-on.png
+# ---- Off again: stock at once.
+set-config config/video/sun_tint/enabled no
+wait 300
+expect-sun-tint neutral
+set-config config/video/sun_tint/enabled none

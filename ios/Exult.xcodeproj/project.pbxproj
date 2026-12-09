@@ -190,6 +190,7 @@
 		E700DCA81A6E30A7006C8BE4 /* npctime.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC701A6E30A7006C8BE4 /* npctime.cc */; };
 		E700DCA91A6E30A7006C8BE4 /* palette.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC721A6E30A7006C8BE4 /* palette.cc */; };
 		A1B2C3D4E5F600010000AA03 /* palette_rules.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600010000AA01 /* palette_rules.cc */; };
+		A1B2C3D4E5F600010000AD03 /* sun_tint.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600010000AD01 /* sun_tint.cc */; };
 		E700DCAA1A6E30A7006C8BE4 /* party.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC741A6E30A7006C8BE4 /* party.cc */; };
 		E700DCAB1A6E30A7006C8BE4 /* paths.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC761A6E30A7006C8BE4 /* paths.cc */; };
 		E700DCAC1A6E30A7006C8BE4 /* readnpcs.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC781A6E30A7006C8BE4 /* readnpcs.cc */; };
@@ -763,6 +764,8 @@
 		A1B2C3D4E5F600010000AA01 /* palette_rules.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = palette_rules.cc; path = ../palette_rules.cc; sourceTree = "<group>"; };
 		E700DC731A6E30A7006C8BE4 /* palette.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = palette.h; path = ../palette.h; sourceTree = "<group>"; };
 		A1B2C3D4E5F600010000AA02 /* palette_rules.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = palette_rules.h; path = ../palette_rules.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F600010000AD01 /* sun_tint.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = sun_tint.cc; path = ../sun_tint.cc; sourceTree = "<group>"; };
+		A1B2C3D4E5F600010000AD02 /* sun_tint.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = sun_tint.h; path = ../sun_tint.h; sourceTree = "<group>"; };
 		E700DC741A6E30A7006C8BE4 /* party.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = party.cc; path = ../party.cc; sourceTree = "<group>"; };
 		E700DC751A6E30A7006C8BE4 /* party.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = party.h; path = ../party.h; sourceTree = "<group>"; };
 		E700DC761A6E30A7006C8BE4 /* paths.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = paths.cc; path = ../paths.cc; sourceTree = "<group>"; };
@@ -1475,6 +1478,8 @@
 				E700DC731A6E30A7006C8BE4 /* palette.h */,
 				A1B2C3D4E5F600010000AA01 /* palette_rules.cc */,
 				A1B2C3D4E5F600010000AA02 /* palette_rules.h */,
+				A1B2C3D4E5F600010000AD01 /* sun_tint.cc */,
+				A1B2C3D4E5F600010000AD02 /* sun_tint.h */,
 				E700DC741A6E30A7006C8BE4 /* party.cc */,
 				E700DC751A6E30A7006C8BE4 /* party.h */,
 				E700DC761A6E30A7006C8BE4 /* paths.cc */,
@@ -2614,6 +2619,7 @@
 				E7A50000000000000000770E /* speech_mac.mm in Sources */,
 				E700DCA91A6E30A7006C8BE4 /* palette.cc in Sources */,
 				A1B2C3D4E5F600010000AA03 /* palette_rules.cc in Sources */,
+				A1B2C3D4E5F600010000AD03 /* sun_tint.cc in Sources */,
 				E700DCDB1A6E30D8006C8BE4 /* contain.cc in Sources */,
 				E700DE821A6E3497006C8BE4 /* Face_button.cc in Sources */,
 				E700DC231A6E2CE7006C8BE4 /* OggAudioSample.cc in Sources */,

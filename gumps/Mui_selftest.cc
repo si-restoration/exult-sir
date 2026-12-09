@@ -67,6 +67,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "keys.h"
 #include "listfiles.h"
 #include "mouse.h"
+#include "palette.h"
 #include "questlog.h"
 #include "shadedlight.h"
 #include "shadedweather.h"
@@ -1566,6 +1567,9 @@ namespace {
 			if (key == "config/video/smooth_zoom") {
 				Smooth_zoom::refresh_config();
 			}
+			if (key.rfind("config/video/sun_tint/", 0) == 0) {
+				Game_window::get_instance()->get_clock()->reload_sun_tint(true);
+			}
 		} else if (cmd == "teleport") {
 			// teleport X Y [LIFT]: move the party at once (no eggs) and paint.
 			int tx = 0;
@@ -2046,6 +2050,11 @@ namespace {
 			const int          l   = z.level();
 			const std::string  got = !z.active() ? "off" : z.easing() ? "easing" : l > 0 ? "in" : l < 0 ? "out" : "normal";
 			expect(got == rest, "zoom " + rest, got);
+		} else if (cmd == "expect-sun-tint") {
+			// expect-sun-tint neutral|warm|cool: the colour the clock puts over the palette (sun_tint.h), once eased.
+			const Sun_tint::Rgb& c   = Palette::get_sun_tint();
+			const std::string    got = c.neutral() ? "neutral" : c.r > c.b ? "warm" : "cool";
+			expect(got == rest, "sun tint " + rest, got);
 		} else if (cmd == "env-dump") {
 			// env-dump LABEL: write the environment foundation's debug dump (config/video/environment/dump_dir).
 			std::cout << "MUI-TEST info " << Environment::get().dump(rest) << std::endl;
