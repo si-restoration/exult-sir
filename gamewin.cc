@@ -605,6 +605,7 @@ void Game_window::init_files(bool cycle) {
 	// Force clock to start.
 	tqueue->add(timer, clock, this);
 	clock->load_palette_rules();    // Optional mod palettes.
+	clock->reload_sun_tint(false);    // Optional sun colour.
 	// Go to starting chunk
 	scrolltx_lp = scrolltx_l = scrolltx = game->get_start_tile_x();
 	scrollty_lp = scrollty_l = scrollty = game->get_start_tile_y();

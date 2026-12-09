@@ -23,6 +23,7 @@
 
 #include "palette.h"
 #include "palette_rules.h"
+#include "sun_tint.h"
 #include "tqueue.h"
 
 #include <memory>
@@ -57,17 +58,29 @@ class Game_clock : public Time_sensitive {
 	int                                 rule_target;      // Palette chosen at the last evaluation, -1 = none yet.
 	int                                 rule_fade;        // Fade of the rule that was last in force.
 	int                                 dim_max;          // Player's darkness limit, percent.
+	// The sun's colour (sun_tint.h): the palette tint of Classic and Enhanced, and the light fade.
+	class Light_fade;
+	Sun_tint::Ramp                      sun_ramp;                // From sun_tint.txt; empty: the option is off or has no data.
+	bool                                sun_enabled  = false;    // config/video/sun_tint/enabled
+	bool                                sun_fade     = false;    // ... fade: lamp and spell palette switches fade.
+	bool                                sun_log      = false;    // EXULT_SUN_TINT_LOG: say what the tint and fades do.
+	float                               sun_strength = 0.6f;     // ... strength, 0..1.
+	bool                                tint_ok      = false;    // The palette in force takes the tint.
+	Sun_tint::Rgb                       tint_target;             // What the tint should be now.
+	Sun_tint::Rgb                       tint_now;                // What is applied (eases to tint_target).
+	std::unique_ptr<Light_fade>         light_fade;
+	Sun_tint::Rgb                       wanted_tint() const;
+	void                                update_sun_colour();
+	void                                ease_tint(bool immediate, bool show = true);
+	void                                end_light_fade(int palette);
 	void                                set_time_palette(bool force);
 	int                                 apply_palette_rules(int slot, int hour, int weather, bool bypass, int* fade) const;
 	void                                set_light_source_level(int lev);
 	void                                check_hunger() const;
 
 public:
-	Game_clock(Time_queue* tq)
-			: tqueue(tq), hour(6), minute(0), ticks(0), day(0), light_source_level(0), old_light_level(0), old_special_light(false),
-			  old_infravision(false), old_invisible(false), dungeon(255), overcast(0), was_overcast(false), fog(0),
-			  was_foggy(false), time_rate(1), mood(0), mood_fade(0), rule_target(-1), rule_fade(0), dim_max(100) {}
-
+	Game_clock(Time_queue* tq);
+	~Game_clock() override;
 	int get_hour() const {
 		return hour;
 	}
@@ -131,7 +144,12 @@ public:
 		rule_target              = -1;
 		rule_fade                = 0;
 		transition.reset();
+		cancel_light_fade();
 	}
+
+	// The sun's colour over the palettes and the 0.6 s light fade. Off or no data: stock.
+	void reload_sun_tint(bool show);
+	void cancel_light_fade();
 
 	// Palette rules (palette_rules.txt). Missing file or option off: stock.
 	void load_palette_rules();

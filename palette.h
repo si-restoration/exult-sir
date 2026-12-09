@@ -24,6 +24,8 @@ class Image_window8;
 struct File_spec;
 class U7multiobject;
 
+#include "sun_tint.h"
+
 #include <memory>
 
 /*
@@ -70,8 +72,17 @@ class Palette {
 	void border_colours(unsigned char out[768]);
 
 	static unsigned char border[3];
+	// The sun's colour over the world's palettes (sun_tint.h); neutral is stock.
+	static Sun_tint::Rgb sun_tint_colour;
 
 public:
+	static void set_sun_tint(const Sun_tint::Rgb& c) {
+		sun_tint_colour = c;
+	}
+
+	static const Sun_tint::Rgb& get_sun_tint() {
+		return sun_tint_colour;
+	}
 	Palette();
 	Palette(Palette* pal);      // "Copy" constructor.
 	void take(Palette* pal);    // Copies a palette into another.

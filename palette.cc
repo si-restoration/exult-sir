@@ -54,6 +54,7 @@
 using std::size_t;
 using std::string;
 
+Sun_tint::Rgb Palette::sun_tint_colour;
 unsigned char Palette::border[3] = {0, 0, 0};
 
 Palette::Palette()
@@ -182,8 +183,18 @@ void Palette::apply(bool repaint) {
 		pal1[255 * 3 + 2] = border[2] * 63 / 255;
 	}
 
-	unsigned char shaded[768];
-	win->set_palette(shaded_colours(pal1, shaded), max_val, brightness);
+	unsigned char        shaded[768];
+	const unsigned char* shown = shaded_colours(pal1, shaded);
+	unsigned char        tinted[768];
+	if (!sun_tint_colour.neutral()) {
+		// The sun's colour over the world (Sun_tint): not over the border entry.
+		Sun_tint::apply_palette(shown, sun_tint_colour, tinted);
+		if (border255) {
+			memcpy(tinted + 3 * 255, shown + 3 * 255, 3);
+		}
+		shown = tinted;
+	}
+	win->set_palette(shown, max_val, brightness);
 
 	pal1[255 * 3 + 0] = r;
 	pal1[255 * 3 + 1] = g;
