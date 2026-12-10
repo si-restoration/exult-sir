@@ -22,6 +22,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "common_types.h"
 #include "ignore_unused_variable_warning.h"
 
+#include <atomic>
 #include <memory>
 
 class IDataSource;
@@ -38,7 +39,7 @@ namespace Pentagram {
 		uint32                   buffer_limit;
 		std::unique_ptr<uint8[]> buffer;
 
-		uint32 refcount;
+		std::atomic<uint32> refcount;
 
 		// these are mutable so the const method initDecompressor can change
 		// them as needed
@@ -93,17 +94,17 @@ namespace Pentagram {
 		}
 
 		void IncRef() {
-			refcount++;
+			refcount.fetch_add(1, std::memory_order_relaxed);
 		}
 
 		void Release() {
-			if (!--refcount) {
+			if (refcount.fetch_sub(1, std::memory_order_acq_rel) == 1) {
 				delete this;
 			}
 		}
 
 		uint32 getRefCount() {
-			return refcount;
+			return refcount.load(std::memory_order_relaxed);
 		}
 
 		virtual bool isVocSample() const {
