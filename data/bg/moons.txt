@@ -1,0 +1,18 @@
+# The Black Gate's two moons, for the moonlight option (config/video/moons/enabled).
+# Put a copy in <PATCH>/moons.txt to change them; no rebuild is needed.
+#
+# moon NAME CYCLE_DAYS OFFSET_DAYS PHASES STRENGTH R G B TILT
+#   CYCLE_DAYS   days from one new moon to the next
+#   OFFSET_DAYS  days added to the game's day before the cycle is taken
+#   PHASES       phases in a cycle (a phase changes at midnight)
+#   STRENGTH     light of a full moon high up, per cent
+#   R G B        colour of its light, 0 to 255
+#   TILT         degrees its arc is turned from the sun's
+# Data choice: the lore gives Trammel 8 phases in 9 days and Felucca 8 in 14, so the
+# cycles below are 9 and 14 days. Change them here if you read it another way.
+moon Trammel 9 0 8 100 190 205 255 0
+moon Felucca 14 0 8 80 255 225 170 25
+# The full moon is highest at this hour, and every moon is up for this many hours.
+# A new moon is therefore highest at 13:00, a quarter in the evening or morning.
+full_transit 1
+arc 12

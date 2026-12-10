@@ -174,6 +174,7 @@ struct Shaded_cloud_cells {
 	std::vector<uint64_t> rows;
 };
 
+struct Shaded_moon_pass;
 /*
  *  Everything the weather terms of the light pass read.
  */
@@ -211,6 +212,26 @@ struct Shaded_weather_set {
 	std::vector<float>   sun_near_max;
 	std::vector<uint8_t> sun_near_op;
 	bool                 sun_fast = true;    // Use sun_near_max (off: the plain blends, as the check compares).
+	// The moons' pass (Shaded_light's moon_pass), or null: the light pass then does nothing for them.
+	const Shaded_moon_pass* moon = nullptr;
+};
+
+/*
+ *  The moonlight of a paint (set only while a moon is up and the option is on).  The brighter moon is traced as the
+ *  sun is, through the unchanged Shaded_sun_term: view is the sun's parameters with the moon's direction and a sun_shade,
+ *  sun_k, sun_fade and sun_indoor of 1, so its level is 1 where the moon reaches the pixel and 0 in shadow or under a
+ *  roof; set holds the moon's own ceilings over the same grid.  The dimmer moon only adds fill by face and open sky.
+ */
+struct Shaded_moon_pass {
+	bool                on    = false;
+	bool                trace = false;    // Trace the brighter moon (off: face and open sky only).
+	Shaded_light_params view{};
+	Shaded_weather_set  set;
+	float               k_bright = 0.0f;                    // Light the brighter moon adds, in lamp units.
+	float               k_fill   = 0.0f;                    // The dimmer moon's.
+	float               bright_rgb[3]{0.0f, 0.0f, 0.0f};    // Their colours, 0..1.
+	float               fill_rgb[3]{0.0f, 0.0f, 0.0f};
+	float               fill_x = 0.0f, fill_y = 0.0f, fill_z = 1.0f;    // The dimmer moon's direction (z in tiles).
 };
 
 /*
