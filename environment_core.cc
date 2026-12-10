@@ -246,6 +246,28 @@ namespace Environment_core {
 		}
 	}
 
+	bool Drop_shown(uint8_t shelter, uint32_t drop_key) {
+		if (shelter == 0) {
+			return true;
+		}
+		if (shelter == 255) {
+			return false;
+		}
+		// A 32 bit integer mix (the finaliser of murmur3), so near keys do not give near results.
+		uint32_t h = drop_key;
+		h ^= h >> 16;
+		h *= 0x85ebca6bU;
+		h ^= h >> 13;
+		h *= 0xc2b2ae35U;
+		h ^= h >> 16;
+		return (h & 255U) >= shelter;
+	}
+
+	void Drop_tile(int abs_px, int abs_py, int& tx, int& ty) {
+		// Pixels are never negative in the world, but floor anyway so a stray value stays on its own side of tile 0.
+		tx = abs_px >= 0 ? abs_px / 8 : -((7 - abs_px) / 8);
+		ty = abs_py >= 0 ? abs_py / 8 : -((7 - abs_py) / 8);
+	}
 	void Fade_shelter(const std::vector<uint8_t>& columns, int sx, int sy, int radius, std::vector<uint8_t>& soft) {
 		const size_t n = static_cast<size_t>(std::max(sx, 0)) * static_cast<size_t>(std::max(sy, 0));
 		soft.assign(n, 0);

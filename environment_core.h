@@ -153,6 +153,13 @@ namespace Environment_core {
 	// so weather fades in over a few tiles at the walls. Tiles outside the grid are open. radius 0 gives 255 or 0.
 	void Fade_shelter(const std::vector<uint8_t>& columns, int sx, int sy, int radius, std::vector<uint8_t>& soft);
 
+	// ---- Weather drops over sheltered tiles
+	// A drop is shown when the low 8 bits of a hash of its key are at least the shelter (0 to 255): shelter 0 shows every
+	// drop, 255 hides every drop, and in between the share shown falls evenly. The same key always gives the same answer,
+	// so a drop does not flicker while the shelter stays the same.
+	bool Drop_shown(uint8_t shelter, uint32_t drop_key);
+	// The world tile (lift 0, 8 pixels a tile) under an absolute pixel.
+	void Drop_tile(int abs_px, int abs_py, int& tx, int& ty);
 	// ---- Weather state
 	struct Weather_state {
 		float snow    = 0.0f;    // Snow cover 0 to 1.
