@@ -1752,6 +1752,7 @@ private:
 	std::string                       moon_test_weather;       // EXULT_MOONS_WEATHER=rain|overcast|fog (test only).
 	int                               moon_key    = -1;        // Game minute the states were worked out for.
 	bool                              moon_active = false;     // A moon lights this paint.
+	bool                              moon_only   = false;     // The weather pass runs for the moons alone.
 	int                               moon_bright = -1;        // Index of the brighter moon (kept with 10% hysteresis).
 	std::vector<Moons::Moon_state>    moon_states;
 	std::vector<float>                moon_light;                // Per moon: strength x illumination x altitude x night.

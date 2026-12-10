@@ -25,8 +25,18 @@ Put `NAME.cube` in `<PATCH>/luts/` (the mod's patch folder; a name is letters, d
 Options rows "Colour look" (0x1310, 0x1311; labels 0x1314-0x131F) and "Look strength" (0x1312, 0x1313), graphics / colour. No preset picks a look, since it is taste. Both apply at once. `EXULT_LUT=NAME[,STRENGTH]` overrides the config for tests.
 ## Checks and timings
 - `lut_test`: parse, sampling, grading and bad-file cases (in `make check`).
-- `tests/sir/lut_test.sh`: all 11 looks differ from none at 06, 12 and 23 h in 85-97% of pixels; strength 0 shares 99.2-100% of colours with none (the world moves between runs, the counter is 0); a gump's solid area (84495 px) is identical with the look on and off while 83.6% of the screen differs; posterize leaves 15 and ega 8 distinct colours in a flat crop. The base-build twin was not run (no base build exists); verify-a should.
-- Cost at 960x600 with `EXULT_SHADED_TIMING`, on a machine that was not quiet, two runs each, full-pass light average: night still none 3.5 / 4.2 ms, teal_orange 4.1 / 4.5 ms; day street none 5.8 / 6.0 ms, teal_orange 5.9 / 5.9 ms. The average over all light passes at night rose from 0.40 to 0.60 ms, and with a look on there are more light passes (night 375 to 428). The frame budget bench (verify-a) is not recorded here.
+- `tests/sir/lut_test.sh`: all 11 looks differ from none at 06, 12 and 23 h in 85-97% of pixels; strength 0 matches none (the counter is 0); a gump's solid area (84495 px) is identical with the look on and off while 83.6% of the screen differs; posterize leaves 15 and ega 8 distinct colours in a flat crop. With a base build (`lut_test.sh BASE_EXULT`) each build is shot twice per hour: the best pair across the builds must share as many colours as the worse pair within one build (clouds are random, people walk and torches flicker, so two runs of one build differ too), and the colour tables in the dump (ramp, remap and colour LUT levels, 66 lines) must be identical; strength 0 against none is judged the same way. Against f7ffd5370: none against base, cross best 0.9944 / 0.9932 / 0.9989 at 06 / 12 / 23 h, within 0.9832 / 0.9726 / 0.9887, tables identical; strength 0 against none, cross best 0.9996 / 0.9977 / 0.9995, tables identical.
+- Cost at 960x600 with `EXULT_SHADED_TIMING`, on a machine that was not quiet, two runs each, full-pass light average: night still none 3.5 / 4.2 ms, teal_orange 4.1 / 4.5 ms; day street none 5.8 / 6.0 ms, teal_orange 5.9 / 5.9 ms. The average over all light passes at night rose from 0.40 to 0.60 ms, and with a look on there are more light passes (night 375 to 428).
+- Frame bench (perf2 runner, `SHOWN-TIMING`, colour forced on, 20 s each, one run per cell, load 3.4-5.2, not quiet), p50 / p95 ms:
+
+| scene | look | 8 threads 960x600 | 1 thread 960x600 | 8 threads 1720x720 |
+|---|---|---|---|---|
+| night-still | none | 6.2 / 23.4 | 3.9 / 27.6 | 8.6 / 25.0 |
+| night-still | teal_orange | 6.4 / 20.9 | 5.4 / 30.3 | 12.4 / 30.1 |
+| day-street | none | 6.3 / 17.8 | 15.0 / 34.3 | 21.7 / 26.1 |
+| day-street | teal_orange | 7.2 / 18.2 | 13.9 / 40.4 | 22.5 / 34.2 |
+
+  Posterize runs swung from near none to several times slower between repeats as the machine load rose to 7-10. The slow runs were slow everywhere (the map paint, which the look does not touch, was 6 times slower too), and a profile showed no look code among the hot spots. On a quieter run, posterize at night-still with 1 thread was p50 9.2 / p95 40.4 ms, and the full-paint light pass 20.6 ms against 16.5 ms with no look. The budget run on a quiet machine is left to integration.
 ## Known limits
 - A look maps the colours the game shows, and the game only has 256 of them, so a gentle look barely changes the picture. `faded_print` and `warm_film` are subtle by design.
 - The grade follows the shaded light on-screen colours, so a look needs shaded light on and is stock without it.

@@ -28,7 +28,7 @@ run() {
 	mkdir -p "$dir/gamedat" "$dir/saves"
 	cat > "$dir/exult.cfg" <<CFG
 <config>
-  <disk><data_path>$ENGINE/data</data_path><game><blackgate><path>$GAMEPATH</path>
+  <disk><data_path>${bin:h}/data</data_path><game><blackgate><path>$GAMEPATH</path>
     <gamedat_path>$dir/gamedat</gamedat_path><savegame_path>$dir/saves</savegame_path></blackgate></game></disk>
   <gameplay><skip_splash>yes</skip_splash><cheat>yes</cheat></gameplay>
   <audio><enabled>no</enabled></audio>
@@ -46,6 +46,9 @@ CFG
 }
 png() { echo "$OUT/$1/d/shaded-0-screen.png"; }
 info() { echo "$OUT/$1/d/shaded-0-info.txt"; }
+# The colour tables in the dump (ramp, remap and colour LUT levels) do not depend on the world, so they must match exactly.
+tables() { grep -E '^(ramp |lut [0-9]|colour lut)' "$1"; }
+same_tables() { [[ -n $(tables "$1") ]] && [[ "$(tables "$1")" == "$(tables "$2")" ]]; }
 # stat NAME: "mean_luma mean_r mean_b" of the game area of a shot.
 stat() {
 	python3 - "$(png $1)" <<'PY'
@@ -66,14 +69,29 @@ run off-1 "$EXULT" 1 5 0
 if ! grep -q "^moons on" "$(info off-1)" && [[ -f "$(png off-1)" ]]; then verdict 1 "option off: no moon in the dump" "$(grep -c '^moons on' "$(info off-1)") moon lines"
 else verdict 0 "option off: no moon in the dump" "$(info off-1)"; fi
 if [[ -n $BASE ]]; then
+	run off-2 "$EXULT" 1 5 0
 	run base-1 "$BASE" 1 5 0
-	python3 - "$(png base-1)" "$(png off-1)" <<'PY' && verdict 1 "option off equals base" "colours shared" || verdict 0 "option off equals base" "colours differ"
+	run base-2 "$BASE" 1 5 0
+	r=$(python3 - "$(png base-1)" "$(png base-2)" "$(png off-1)" "$(png off-2)" <<'PY'
 import sys
+from itertools import product
 from PIL import Image
-a, b = (list(Image.open(p).convert("RGB").getdata()) for p in sys.argv[1:3])
-sa, sb = set(a), set(b)
-sys.exit(0 if sum(p in sa for p in b) / len(b) >= 0.999 and sum(p in sb for p in a) / len(a) >= 0.999 else 1)
+a1, a2, b1, b2 = (list(Image.open(p).convert("RGB").getdata()) for p in sys.argv[1:5])
+def share(x, y):
+    sx, sy = set(x), set(y)
+    return min(sum(p in sx for p in y) / len(y), sum(p in sy for p in x) / len(x))
+# The world is not still between runs (clouds are random, people walk, torches flicker), so two runs of one build do not
+# share every colour either. Stock-unchanged: some pair across the builds agrees as well as the worse of the two pairs
+# within one build, or at 99.9% (a change to stock would put every cross pair below both).
+within = min(share(a1, a2), share(b1, b2))
+cross = [share(x, y) for x, y in product((a1, a2), (b1, b2))]
+ok = max(cross) >= min(within, 0.999)
+print(f"{'PASS' if ok else 'FAIL'} cross best {max(cross):.4f} mean {sum(cross) / 4:.4f} within {within:.4f}")
+sys.exit(0 if ok else 1)
 PY
+	) && verdict 1 "option off equals base" "${r#* }" || verdict 0 "option off equals base" "${r#* }"
+	same_tables "$(info base-1)" "$(info off-1)" && verdict 1 "option off: colour tables equal base's" "$(tables "$(info off-1)" | wc -l | tr -d ' ') lines" \
+		|| verdict 0 "option off: colour tables equal base's" "differ"
 fi
 # 2. Full moon against double new moon.
 run full "$EXULT" 1 5 1

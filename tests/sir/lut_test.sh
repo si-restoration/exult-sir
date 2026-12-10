@@ -37,21 +37,38 @@ shot() {
 	) > "$OUT/$name.log" 2>&1
 }
 png() { echo "$OUT/$1/shaded-0-screen.png"; }
+info() { echo "$OUT/$1/shaded-0-info.txt"; }
+# The colour tables in the dump (ramp, remap and colour LUT levels) do not depend on the world, so they must match exactly.
+tables() { grep -E '^(ramp |lut [0-9]|colour lut)' "$1"; }
+same_tables() { [[ -n $(tables "$1") ]] && [[ "$(tables "$1")" == "$(tables "$2")" ]]; }
 # 1. None is stock.
 for h in $hours; do
 	shot none-$h "$EXULT" $h -
+	shot none2-$h "$EXULT" $h -
 	if [[ -n $BASE ]]; then
 		shot base-$h "$BASE" $h -
-		python3 - "$(png base-$h)" "$(png none-$h)" $h <<'PY' || fails=$((fails + 1))
+		shot base2-$h "$BASE" $h -
+		r=$(python3 - "$(png base-$h)" "$(png base2-$h)" "$(png none-$h)" "$(png none2-$h)" <<'PY'
 import sys
+from itertools import product
 from PIL import Image
-a, b = (list(Image.open(p).convert("RGB").getdata()) for p in sys.argv[1:3])
-sa, sb = set(a), set(b)
-fwd, back = sum(p in sa for p in b) / len(b), sum(p in sb for p in a) / len(a)
-ok = fwd >= 0.999 and back >= 0.999
-print(f"LUT-TEST {'PASS' if ok else 'FAIL'} none equals base at {sys.argv[3]}:00 (shared colours {fwd:.4f} / {back:.4f})")
+a1, a2, b1, b2 = (list(Image.open(p).convert("RGB").getdata()) for p in sys.argv[1:5])
+def share(x, y):
+    sx, sy = set(x), set(y)
+    return min(sum(p in sx for p in y) / len(y), sum(p in sy for p in x) / len(x))
+# The world is not still between runs (clouds are random, people walk, torches flicker), so two runs of one build do not
+# share every colour either. Stock-unchanged: some pair across the builds agrees as well as the worse of the two pairs
+# within one build, or at 99.9% (a change to stock would put every cross pair below both).
+within = min(share(a1, a2), share(b1, b2))
+cross = [share(x, y) for x, y in product((a1, a2), (b1, b2))]
+ok = max(cross) >= min(within, 0.999)
+print(f"{'PASS' if ok else 'FAIL'} cross best {max(cross):.4f} mean {sum(cross) / 4:.4f} within {within:.4f}")
 sys.exit(0 if ok else 1)
 PY
+		) || fails=$((fails + 1))
+		echo "LUT-TEST ${r%% *} none equals base at $h:00 (shared colours ${r#* })"
+		if same_tables "$(info base-$h)" "$(info none-$h)"; then echo "LUT-TEST PASS none's colour tables equal base's at $h:00"
+		else echo "LUT-TEST FAIL none's colour tables differ from base's at $h:00"; fails=$((fails + 1)); fi
 	fi
 done
 # 2. Every look differs from none at every hour; strength 0 equals none.
@@ -71,16 +88,28 @@ PY
 done
 for h in $hours; do
 	shot s0-$h "$EXULT" $h vivid,0
-	python3 - "$(png none-$h)" "$(png s0-$h)" $h <<'PY' || fails=$((fails + 1))
+	shot s0b-$h "$EXULT" $h vivid,0
+	r=$(python3 - "$(png none-$h)" "$(png none2-$h)" "$(png s0-$h)" "$(png s0b-$h)" <<'PY'
 import sys
+from itertools import product
 from PIL import Image
-a, b = (list(Image.open(p).convert("RGB").getdata()) for p in sys.argv[1:3])
-sa, sb = set(a), set(b)
-fwd, back = sum(p in sa for p in b) / len(b), sum(p in sb for p in a) / len(a)
-ok = fwd >= 0.98 and back >= 0.98    # The world is not still between runs (water, people), so not exact.
-print(f"LUT-TEST {'PASS' if ok else 'FAIL'} strength 0 equals none at {sys.argv[3]}:00 ({fwd:.4f} / {back:.4f})")
+a1, a2, b1, b2 = (list(Image.open(p).convert("RGB").getdata()) for p in sys.argv[1:5])
+def share(x, y):
+    sx, sy = set(x), set(y)
+    return min(sum(p in sx for p in y) / len(y), sum(p in sy for p in x) / len(x))
+# The world is not still between runs (clouds are random, people walk, torches flicker), so two runs of one build do not
+# share every colour either. Stock-unchanged: some pair across the builds agrees as well as the worse of the two pairs
+# within one build, or at 99.9% (a change to stock would put every cross pair below both).
+within = min(share(a1, a2), share(b1, b2))
+cross = [share(x, y) for x, y in product((a1, a2), (b1, b2))]
+ok = max(cross) >= min(within, 0.999)
+print(f"{'PASS' if ok else 'FAIL'} cross best {max(cross):.4f} mean {sum(cross) / 4:.4f} within {within:.4f}")
 sys.exit(0 if ok else 1)
 PY
+	) || fails=$((fails + 1))
+	echo "LUT-TEST ${r%% *} strength 0 equals none at $h:00 (${r#* })"
+	if same_tables "$(info none-$h)" "$(info s0-$h)"; then echo "LUT-TEST PASS strength 0 colour tables equal none's at $h:00"
+	else echo "LUT-TEST FAIL strength 0 colour tables differ from none's at $h:00"; fails=$((fails + 1)); fi
 done
 # 3. The gump is not graded.
 mkdir -p "$OUT/gump"
