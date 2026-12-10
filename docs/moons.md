@@ -43,6 +43,27 @@ Options rows "Moons" (0x1320, 0x1321) and "Moon shadows" (0x1322, 0x1323), graph
 | 1146x480 | 1 | p95 16.9-27.8 | p95 34.0-42.3 | p95 50 |
 
   The p95 limits hold. The p50 limit at default threads is missed with the moons off as well (6 of the 12 moons-off cells at default threads are over 8 ms): that is the shaded light's own cost at these settings in Black Gate, and the moons add about 0.5 ms to it (median of the 12 paired cells). Full-paint light pass at 1 thread: 28-33 ms with moons against 5-7 ms off (14-17 ms off when the egg's clouds came); before the shortcut it was 37 ms, and 1-thread walk p95 was 47.5-51.7 ms. Moonlight reaches every pixel, so the exponent, tint and colour work that a moonless night skips runs everywhere; with only the moons in the weather pass, unchanged levels are kept (see above).
+## Render budget, verify-a (11 Dec, bench lock, headless, not a quiet Mac: load 2-10)
+Binaries: stock is the batch 20 build (f7ffd5370), new is this branch at 6a361a0ec. Four standard scenes plus Fawn by day in rain, 20 s each, James's light settings, animation fps 20, scale 1, 3 runs per cell at 960x600 and 1 at 1146x480, default threads and 1 thread. Configs: `off` (defaults), `nodata` (look file missing, moons on with no moons data), `allon` (roof weather, teal_orange, moons), `roof` (roof weather only, rain scene). Medians of the per-scene differences against stock; CPU is user+sys per run (the loop runs flat out, so it is also per shown frame, which varies with n):
+| size / threads | config | p50 | p95 | CPU per run | CPU per shown frame |
+|---|---|---|---|---|---|
+| 960x600 default | off | -0.97 ms | -0.2 ms | -6.9% | +4.3% |
+| 960x600 default | nodata | -0.13 ms | -0.2 ms | +1.4% | +1.1% |
+| 960x600 default | allon | +0.17 ms | +0.1 ms | +5.0% | +7.8% |
+| 1146x480 default | off | +0.23 ms | -0.1 ms | +3.3% | +5.4% |
+| 1146x480 default | nodata | -0.13 ms | +0.6 ms | +5.3% | +1.1% |
+| 1146x480 default | allon | +0.35 ms | +1.2 ms | +7.4% | +8.7% |
+| 960x600 1 thread (1 run) | off / nodata / allon | +1.1 / +0.2 / +0.9 ms | +2.0 / +1.9 / +2.1 ms | -2.2 / -0.9 / +4.5% | +5.1 / +5.8 / +8.8% |
+| 1146x480 1 thread (1 run) | off / nodata / allon | +0.6 / +0.05 / +2.9 ms | +1.1 / +1.4 / +2.7 ms | +5.0 / +4.4 / +7.4% | +5.1 / +2.6 / +8.8% |
+The machine was loaded, so the noise is large: the same stock build moved from 8.0 to 7.0 ms p50 and from 8.3 to 6.3 s CPU between two rounds of one cell. Off and no-data differences are inside that noise and have no sign. Roof weather alone in rain: p50 9.2 ms against stock 10.5 (960x600 default), CPU -5.6%. p95 is report-only here. A paired check on Black Gate at night (6 alternating stock / off pairs, 960x600, default threads): still p50 7.02 vs 6.71 ms, CPU 7.44 vs 5.77 s; walk p50 6.97 vs 6.95 ms, CPU 7.56 vs 7.98 s. So off is stock. Raw rows and logs: `/tmp/relit-session-a-run/bench/` (matrix-all.txt, bg-out.txt, ab-out.txt).
+
+Black Gate, moons on (shadows) against stock, Trinsic 01:00 day 5, 2 runs per cell, 960x600 and 1146x480, still and walk: median p50 +0.65 ms (cells -0.03 to +1.08) and p95 -1.4 ms at default threads; CPU per run +51% (walk 12.8-14.0 s against 7.7 s; still 7.2-9.0 s against 6.2-6.4 s). With 1 thread: p50 +2.7 ms (cells +0.2 to +6.8), p95 +15.5 ms; walk at 960x600 reached p95 45.1 / 41.6 ms (limit 50). The moons' p50 stays at or under 8 ms in 6 of 8 default-thread cells and reaches 8.8 ms in two. The CPU cost of moonlight on a walking night is real and is the item to cut next.
+
+## Sanitisers, verify-a (11 Dec)
+Builds of this branch at 6a361a0ec in separate worktrees, configured with `tools/sir/configure-worktree.sh --asan` (clang -O1 `-fsanitize=address,undefined`) and, for TSan, the same script with `CFLAGS/CXXFLAGS=-g -O1 -fsanitize=thread` and `LDFLAGS=-fsanitize=thread`. Headless (`SDL_VIDEO_DRIVER=dummy`), run through `/tmp/relit-session-a-run/bench/san.sh asan|tsan`: the five Serpent Isle bench scenes (night still, night walk, day street, fight, rain at Fawn) with roof weather, teal_orange and moons all on (light threads = 8), the Black Gate moons night scene, still and walk, `tools/mui/tests/roof-weather-run.sh`, `tests/sir/lut_test.sh` and `tests/sir/moons_test.sh`.
+- ASan+UBSan: 0 AddressSanitizer reports, 0 `runtime error` lines in every log. All scenes PASS; roof-weather-run and moons_test pass. lut_test had 2 FAIL lines, both colour-sharing noise checks (strength 0 against none at 23:00, and the broken .cube against none): a slow -O1 sanitiser run draws a different frame. The same test in the optimised build passes in full (46 PASS, no FAIL).
+- TSan: 0 `ThreadSanitizer` warnings in every log. Same scenes PASS. In lut_test two 23:00 runs were killed by the 46 s backstop (TSan is slow), so its table comparison for that hour could not run.
+
 ## Known limits
 - Only one moon casts shadows at a time.
 - The phase changes at midnight, not smoothly.
