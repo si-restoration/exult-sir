@@ -68,6 +68,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "keyactions.h"
 #include "keys.h"
 #include "listfiles.h"
+#include "lut_look.h"
 #include "mouse.h"
 #include "npc_slot.h"
 #include "palette.h"
@@ -2127,9 +2128,58 @@ namespace {
 			const Sun_tint::Rgb& c   = Palette::get_sun_tint();
 			const std::string    got = c.neutral() ? "neutral" : c.r > c.b ? "warm" : "cool";
 			expect(got == rest, "sun tint " + rest, got);
+		} else if (cmd == "expect-moons") {
+			// expect-moons off|on|builds=0: a moon is lighting the paint (on), none is (off), or no ceilings were built for
+			// one (builds=0, the proof that nothing is computed while the option is off).
+			const Shaded_light& light = Shaded_light::get();
+			if (rest == "builds=0") {
+				expect(light.moon_ceiling_builds() == 0, "moon ceilings none", std::to_string(light.moon_ceiling_builds()));
+			} else {
+				const std::string got = light.moons_lit() ? "on" : "off";
+				expect(got == rest, "moons " + rest, got);
+			}
+		} else if (cmd == "expect-moon-phase") {
+			// expect-moon-phase NAME N: the phase index of the moon called NAME (-1 when there is none).
+			std::istringstream args(rest);
+			std::string        name;
+			int                want = -2;
+			args >> name >> want;
+			const int got = Shaded_light::get().moon_phase_of(name);
+			expect(got == want, "moon phase " + rest, std::to_string(got));
 		} else if (cmd == "env-dump") {
 			// env-dump LABEL: write the environment foundation's debug dump (config/video/environment/dump_dir).
 			std::cout << "MUI-TEST info " << Environment::get().dump(rest) << std::endl;
+		} else if (cmd == "expect-roof-weather") {
+			// expect-roof-weather tested|hidden|shown|builds=0 or >0: the drops the roof map weather option tested, hid
+			// and left shown in paints so far (effects.cc), and the roof map builds. With the options off all stay 0.
+			const Environment& env  = Environment::get();
+			const std::string  what = rest.substr(0, rest.find_first_of("=>"));
+			const long long    got  = what == "tested"   ? env.get_drops_tested()
+									  : what == "hidden" ? env.get_drops_hidden()
+									  : what == "builds" ? env.get_roof_builds()
+														 : env.get_drops_tested() - env.get_drops_hidden();
+			const bool         ok   = rest.find('>') != std::string::npos ? got > 0 : got == 0;
+			expect(ok, "roof weather " + rest, std::to_string(got));
+		} else if (cmd == "lut-look") {
+			// lut-look NAME [STRENGTH]: chooses a colour look (bundled or <PATCH>/luts), strength 0-100 (default 100); none turns
+			// it off.
+			std::istringstream args(rest);
+			std::string        look;
+			int                strength = 100;
+			args >> look >> strength;
+			Lut_look::get().set_look(look, strength);
+			std::cout << "MUI-TEST info lut-look " << Lut_look::get().get_name() << " " << Lut_look::get().get_strength()
+					  << std::endl;
+		} else if (cmd == "expect-lut-pixels") {
+			// expect-lut-pixels zero|nonzero|reset: the pixels the colour look has graded since the last reset (0 while no look is
+			// on).
+			const long got = Lut_look::get().pixels();
+			if (rest == "reset") {
+				Lut_look::get().reset_pixels();
+				expect(true, "lut pixels reset", std::to_string(got));
+			} else {
+				expect((rest == "zero") == (got == 0), "lut pixels " + rest, std::to_string(got));
+			}
 		} else if (cmd == "expect-env") {
 			// expect-env on|off: the environment foundation is running (option on and the grid up).
 			const std::string got = Environment::get().active() ? "on" : "off";

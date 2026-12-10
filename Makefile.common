@@ -33,6 +33,9 @@ MAIN_OBJS:=actions.o \
 	palette.o \
 	palette_rules.o \
 	sun_tint.o \
+	lut_core.o \
+	lut_look.o \
+	moons_core.o \
 	party.o \
 	perf.o \
 	paths.o \

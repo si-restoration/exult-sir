@@ -2198,3 +2198,25 @@
 0x1213:How far the sun tint's colours go, from a hint to the full ramp. Brightness stays the same.
 0x1214:Fade light changes
 0x1215:A torch, lamp or light spell brightens or darkens the view over about half a second instead of at once, while the sun tint is on. Invisibility and infravision still switch at once.
+0x1300:Weather stops at roofs
+0x1301:Rain and snow stay off tiles under a roof or inside a building and fade out near its edge. Needs the environment grid, which starts with the game if it was off. Off: the original weather.
+0x1310:Colour look
+0x1311:Grades the picture with a colour look (a .cube table): film, sepia, noir and more. Needs shaded light on. Your own looks go in the mod's luts folder. None: the original colours.
+0x1312:Look strength
+0x1313:How far the colour look goes, from the original colours (0%) to the full look (100%). The windows and menus are never graded.
+0x1314:None
+0x1315:Vivid
+0x1316:Warm film
+0x1317:Teal and orange
+0x1318:Storybook
+0x1319:Faded print
+0x131A:Cross process
+0x131B:Bleach bypass
+0x131C:Sepia
+0x131D:Noir
+0x131E:Posterize
+0x131F:EGA
+0x1320:Moons
+0x1321:Trammel and Felucca light the night with their phase and place in the sky, and cast shadows. Needs shaded light on. Black Gate only. Off: the original night.
+0x1322:Moon shadows
+0x1323:Moonlight casts shadows from walls and trees. Off: moonlight only lifts the night, which is cheaper.

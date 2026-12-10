@@ -47,10 +47,13 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "audiomix.h"
 #include "codexlog.h"
 #include "effects.h"
+#include "environment.h"
+#include "game.h"
 #include "gameclk.h"
 #include "gamewin.h"
 #include "ibuf8.h"
 #include "items.h"
+#include "lut_look.h"
 #include "shadedlight.h"
 #include "smoothzoom.h"
 #include "sound_categories.h"
@@ -382,6 +385,28 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		rows.push_back(on_off("sun_tint", 0x1210, 0x1211, "config/video/sun_tint/enabled", Apply::now, "no"));
 		rows.push_back(percent("sun_tint_strength", 0x1212, 0x1213, "config/video/sun_tint/strength", 10, 100, 10, "60"));
 		rows.push_back(on_off("sun_tint_fade", 0x1214, 0x1215, "config/video/sun_tint/fade", Apply::now, "yes"));
+		// Rain and snow kept off sheltered tiles (environment_core.h); off is stock.
+		rows.push_back(on_off("roof_weather", 0x1300, 0x1301, "config/video/roof_map/weather", Apply::now, "no"));
+		// A colour look (lut_look.h): one of the bundled .cube tables or one in <PATCH>/luts; none is stock.
+		{
+			std::vector<std::string> look_labels{msg(0x1314)};
+			std::vector<std::string> look_values{"none"};
+			int                      look_count = 0;
+			const char* const*       look_names = Lut_look::Bundled_names(look_count);
+			for (int i = 0; i < look_count; i++) {
+				look_labels.push_back(msg(0x1315 + unsigned(i)));
+				look_values.push_back(look_names[i]);
+			}
+			rows.push_back(config_row(
+					"lut_look", 0x1310, 0x1311, "config/video/lut/file", Apply::now, std::move(look_labels), std::move(look_values),
+					"none"));
+		}
+		rows.push_back(percent("lut_strength", 0x1312, 0x1313, "config/video/lut/strength", 0, 100, 10));
+		// The moons (moons_core.h) have their data in Black Gate only.
+		if (Game::get_game_type() == BLACK_GATE) {
+			rows.push_back(on_off("moons", 0x1320, 0x1321, "config/video/moons/enabled", Apply::now, "no"));
+			rows.push_back(on_off("moon_shadows", 0x1322, 0x1323, "config/video/moons/shadows", Apply::now, "yes"));
+		}
 		// The performance preset and its machine suggestion (options-reorg, Mui_settings_manifest.cc). The preset row shows
 		// the preset every preset row matches, or Custom; choosing one sets those rows.
 		rows.push_back(config_row(
@@ -1199,6 +1224,8 @@ void Mui_options_model::activate(const std::string& id) {
 bool Mui_options_model::apply_config_rows() {
 	bool shaded   = false;
 	bool sun_tint = false;
+	bool lut      = false;
+	bool roof_map = false;
 	for (const auto& r : table) {
 		const auto it = config_pending.find(r.id);
 		if (!is_config_row(r) || it == config_pending.end() || !row_changed(r)) {
@@ -1218,7 +1245,8 @@ bool Mui_options_model::apply_config_rows() {
 				Audio::set_category_volume(cat, std::atoi(r.config_values[size_t(it->second)].c_str()), false);
 			}
 		}
-		shaded |= r.keys.rfind("config/video/shaded_light/", 0) == 0 || r.keys.rfind("config/video/weather_drops/", 0) == 0;
+		shaded |= r.keys.rfind("config/video/shaded_light/", 0) == 0 || r.keys.rfind("config/video/weather_drops/", 0) == 0
+				  || r.keys.rfind("config/video/moons/", 0) == 0;
 		if (r.keys == "config/gameplay/codex/enabled") {
 			Codex_log::get_instance().load();    // Reads codex.txt now, or stops counting.
 		}
@@ -1230,6 +1258,8 @@ bool Mui_options_model::apply_config_rows() {
 			Smooth_zoom::refresh_config();
 		}
 		sun_tint |= r.keys.rfind("config/video/sun_tint/", 0) == 0;
+		lut |= r.keys.rfind("config/video/lut/", 0) == 0;
+		roof_map |= r.keys.rfind("config/video/roof_map/", 0) == 0;
 		if (r.keys == "config/gameplay/paperdoll/ring_slots") {
 			// Takes effect at once: extra ring tiles of an open paperdoll appear or go.
 			Actor::set_ring_slots(std::atoi(r.config_values[size_t(it->second)].c_str()));
@@ -1239,6 +1269,12 @@ bool Mui_options_model::apply_config_rows() {
 	config_pending.clear();
 	if (sun_tint) {
 		Game_window::get_instance()->get_clock()->reload_sun_tint(true);    // Takes effect at once.
+	}
+	if (lut) {
+		Lut_look::get().reload_config();    // Takes effect at once.
+	}
+	if (roof_map) {
+		Environment::refresh_config();    // The grid starts with the game if it was off; the drops follow at once.
 	}
 	return shaded;
 }

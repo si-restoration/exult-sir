@@ -33,10 +33,13 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "ShortcutBar_gump.h"
 #include "cheat.h"
 #include "combat_opts.h"
+#include "environment.h"
 #include "exult.h"
 #include "gameclk.h"
 #include "gamewin.h"
 #include "items.h"
+#include "lut_look.h"
+#include "shadedlight.h"
 #include "smoothzoom.h"
 
 #include <algorithm>
@@ -435,6 +438,12 @@ void Mui_config_editor::apply_now(const std::string& path, const std::string& va
 		Smooth_zoom::refresh_config();
 	} else if (key.rfind("video/sun_tint/", 0) == 0) {
 		gwin->get_clock()->reload_sun_tint(true);
+	} else if (key.rfind("video/lut/", 0) == 0) {
+		Lut_look::get().reload_config();
+	} else if (key.rfind("video/roof_map/", 0) == 0) {
+		Environment::refresh_config();
+	} else if (key.rfind("video/moons/", 0) == 0) {
+		Shaded_light::get().reload_sliders();
 	} else if (key == "gameplay/alternate_drop") {
 		gwin->set_alternate_drop(yes);
 	} else if (key == "gameplay/allow_autonotes") {

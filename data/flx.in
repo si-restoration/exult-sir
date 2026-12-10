@@ -43,3 +43,14 @@ shortcutbar.vga
 ./controller_map.txt
 ./tts_pronounce.txt
 ./sun_tint.txt
+./luts/vivid.cube
+./luts/warm_film.cube
+./luts/teal_orange.cube
+./luts/storybook.cube
+./luts/faded_print.cube
+./luts/cross_process.cube
+./luts/bleach_bypass.cube
+./luts/sepia.cube
+./luts/noir.cube
+./luts/posterize.cube
+./luts/ega.cube

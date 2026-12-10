@@ -40,7 +40,18 @@ EXULT_FLX_OBJECTS = \
 	fonts/ui_serif_bold.ttf \
 	controller_map.txt \
 	tts_pronounce.txt \
-	sun_tint.txt
+	sun_tint.txt \
+	luts/vivid.cube \
+	luts/warm_film.cube \
+	luts/teal_orange.cube \
+	luts/storybook.cube \
+	luts/faded_print.cube \
+	luts/cross_process.cube \
+	luts/bleach_bypass.cube \
+	luts/sepia.cube \
+	luts/noir.cube \
+	luts/posterize.cube \
+	luts/ega.cube
 
 EXULT_FONTS_ORIGINAL_VGA_OBJECTS = \
 	fonts/original.in \
@@ -125,7 +136,8 @@ EXULT_BG_FLX_OBJECTS = \
 	bg/shaded_light.txt \
 	bg/doctor_rules.txt \
 	bg/item_categories.txt \
-	bg/shortcut_items.txt
+	bg/shortcut_items.txt \
+	bg/moons.txt
 
 EXULT_BG_INTROSFX_MT32_OBJECTS = \
 	bg/introsfx_mt.in \

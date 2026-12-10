@@ -5399,7 +5399,7 @@ int Shaded_light::light_pass(
 					Lut_look::get().add_pixels(graded);
 				}
 			}
-        }
+		}
 	};
 	// Bands are taken as the workers come free: more bands than threads
 	// even out a machine's faster and slower cores.
