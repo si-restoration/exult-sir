@@ -1302,6 +1302,7 @@ public:
 	long long moon_ceiling_builds() const {
 		return moon_builds;
 	}
+
 	// Lighting is on and so is the sun (the grid then runs too).
 	bool sun_wanted() const {
 		return lighting_on && params.sun != 0;
@@ -1492,7 +1493,7 @@ private:
 	std::vector<unsigned char> displayed_pal;    // 768: B'.
 	std::vector<uint8_t>       remap;            // shaded_remap_size.
 	// The full-colour light overlay (see Shaded_cpu::build_colour_ramp).
-	unsigned                              lut_seen_key      = 0;        // Lut_look's key at the last paint.
+	unsigned              lut_seen_key      = 0;        // Lut_look's key at the last paint.
 	bool                  sun_colour_on     = false;    // The sun tint option is on and has a ramp.
 	int                   sun_gains[6]      = {256, 256, 256, 256, 256, 256};
 	bool                  colour_option     = true;     // config colour.
@@ -1524,10 +1525,10 @@ private:
 
 	// Fills the overlay for a band; null outside the colour pass.
 	struct Colour_target {
-		const unsigned char* frame;
-		int                  fog_rgb[3];
-		bool                 fog;
-		const int*           sun_gain = nullptr;    // The sun's colour gains, or null for none.
+		const unsigned char*   frame;
+		int                    fog_rgb[3];
+		bool                   fog;
+		const int*             sun_gain     = nullptr;    // The sun's colour gains, or null for none.
 		const Lut_core::Table* lut          = nullptr;    // The colour look, or null for none.
 		int                    lut_strength = 100;
 	};

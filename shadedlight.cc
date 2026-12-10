@@ -1905,7 +1905,7 @@ void Shaded_cpu::light_rows(
 	// The moons: only while one is up and the option is on (the weather set then carries their pass).
 	const Shaded_moon_pass* moon_pass  = weather ? weather->moon : nullptr;
 	const bool              moon_on    = moon_pass && moon_pass->on;
-	float      flash_l[3] = {params.flash_x, params.flash_y, params.flash_z * params.tiles_per_lift};
+	float                   flash_l[3] = {params.flash_x, params.flash_y, params.flash_z * params.tiles_per_lift};
 	if (const float len = std::sqrt(flash_l[0] * flash_l[0] + flash_l[1] * flash_l[1] + flash_l[2] * flash_l[2]); len > 0.0f) {
 		for (float& c : flash_l) {
 			c /= len;
@@ -2070,12 +2070,12 @@ void Shaded_cpu::light_rows(
 			if (weather) {
 				// Clouds take their share of the sky light where it is open.
 				const Shaded_point p{px, py, wz};
-				ref                         = Shaded_column_for(*weather, p, n);
-				o                           = Shaded_weather_open(*weather, p, ref);
-				const float c               = o > 0.0f ? Shaded_cloud_cover(*weather, p) : 0.0f;
-				const float s               = 1.0f - params.cloud_shadows * o * c;
-				ambient_p                   = ambient * s;
-				cloud_s                     = s;
+				ref           = Shaded_column_for(*weather, p, n);
+				o             = Shaded_weather_open(*weather, p, ref);
+				const float c = o > 0.0f ? Shaded_cloud_cover(*weather, p) : 0.0f;
+				const float s = 1.0f - params.cloud_shadows * o * c;
+				ambient_p     = ambient * s;
+				cloud_s       = s;
 				if (sun) {
 					// The sun's shade, as far as the clouds leave it.
 					const Shaded_sun_result sr = Shaded_sun_term(params, *weather, p, n, s, ref);
@@ -3939,7 +3939,7 @@ bool Shaded_light::prepare_paint() {
 	const bool weather_changed = prepare_weather();
 	// The lighting of a partial paint must match the frame around it, so
 	// any change of what it depends on paints the whole game area.
-	const std::array<float, 48> sliders                  = slider_values();
+	const std::array<float, 48> sliders = slider_values();
 	const bool lights_changed           = lit_active && (light_hash != lit_hash || sliders != lit_sliders || weather_changed);
 	// A change of the occlusion grid (a door opened) relights more than
 	// its own rectangle.
@@ -4197,10 +4197,10 @@ void Shaded_light::update_sun_clock() {
 			const int minute = clock->get_minute();
 			const int key    = hour * 60 + minute;
 			if (key != sun_minute) {
-				sun_minute           = key;
-				sun_hour             = static_cast<float>(key) / 60.0f;
-				const float a        = Sun_angle_at(sun_hour);
-				sun_up               = Sun_up_at(sun_hour);
+				sun_minute    = key;
+				sun_hour      = static_cast<float>(key) / 60.0f;
+				const float a = Sun_angle_at(sun_hour);
+				sun_up        = Sun_up_at(sun_hour);
 				if (sun_up > 0.0f) {
 					const float ux   = std::cos(a);
 					const float uy   = -std::sin(a);
@@ -4497,6 +4497,7 @@ void Shaded_light::prepare_moon_pass() {
 	}
 	set.moon = &m;
 }
+
 /*
  *  Before the light pass of a paint with weather terms: the grid and the
  *  sky map over it (rebuilt when the grid changed or moved).
@@ -4738,6 +4739,7 @@ void Shaded_light::flash_pass(const Shaded_rect& r) {
 bool Shaded_light::lut_wanted() const {
 	return lighting_on && (colour_env == 0 ? false : (colour_env > 0 || colour_option)) && Lut_look::get().active();
 }
+
 bool Shaded_light::lightable_palette(int n) {
 	if (n == PALETTE_DUSK || n == PALETTE_NIGHT || n == PALETTE_SPELL) {
 		return true;
@@ -5389,17 +5391,17 @@ int Shaded_light::light_pass(
             // border pixels): the overlay arrays are ov_w x ov_h, so keep to them.
             const Shaded_rect cr = Intersect(r, Shaded_rect{0, 0, ov_w, ov_h});
             if (cr.w > 0 && cr.h > 0 && std::max(y0, cr.y) < std::min(y1, cr.y + cr.h)) {
-				const long graded = Shaded_cpu::colour_rows(
-						buffers, cr, std::max(y0, cr.y), std::min(y1, cr.y + cr.h), levels, ct->frame, colour_mul_tab.data(),
-						colour_add_tab.data(), buffers.light_tint.data(), colour_amb_q, ref_pals[0].data(),
-						ct->fog && wout ? wout->fog : nullptr, ct->fog && wout ? wout->fog_amt : nullptr,
-						ct->fog && wout ? wout->fog_lit : nullptr, ct->fog_rgb, ov_w, ov_mul.data(), ov_add.data(), ov_world.data(),
-						wout ? wout->sun : nullptr, ct->sun_gain, ct->lut, ct->lut_strength);
-				if (graded > 0) {
-					Lut_look::get().add_pixels(graded);
-				}
-			}
-		}
+                const long graded = Shaded_cpu::colour_rows(
+                        buffers, cr, std::max(y0, cr.y), std::min(y1, cr.y + cr.h), levels, ct->frame, colour_mul_tab.data(),
+                        colour_add_tab.data(), buffers.light_tint.data(), colour_amb_q, ref_pals[0].data(),
+                        ct->fog && wout ? wout->fog : nullptr, ct->fog && wout ? wout->fog_amt : nullptr,
+                        ct->fog && wout ? wout->fog_lit : nullptr, ct->fog_rgb, ov_w, ov_mul.data(), ov_add.data(), ov_world.data(),
+                        wout ? wout->sun : nullptr, ct->sun_gain, ct->lut, ct->lut_strength);
+                if (graded > 0) {
+                    Lut_look::get().add_pixels(graded);
+                }
+            }
+        }
 	};
 	// Bands are taken as the workers come free: more bands than threads
 	// even out a machine's faster and slower cores.
@@ -6656,7 +6658,7 @@ void Shaded_light::verify_paint() {
 		if (moon_pass) {
 			moon_pass->set.sun_fast = moon_fast;
 		}
-		long differ           = 0;
+		long differ = 0;
 		for (int y = all.y; y < all.y + all.h; y++) {
 			const int idx = buffers.index(all.x, y);
 			for (int i = idx; i < idx + all.w; i++) {

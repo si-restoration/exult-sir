@@ -70,6 +70,7 @@ public:
 	long long get_roof_builds() const {
 		return roof_builds;
 	}
+
 	// On and the grid is running.
 	bool active() const;
 	// ---- Roof map (world tiles; a tile outside the grid is open)

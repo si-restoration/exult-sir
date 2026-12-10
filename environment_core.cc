@@ -268,6 +268,7 @@ namespace Environment_core {
 		tx = abs_px >= 0 ? abs_px / 8 : -((7 - abs_px) / 8);
 		ty = abs_py >= 0 ? abs_py / 8 : -((7 - abs_py) / 8);
 	}
+
 	void Fade_shelter(const std::vector<uint8_t>& columns, int sx, int sy, int radius, std::vector<uint8_t>& soft) {
 		const size_t n = static_cast<size_t>(std::max(sx, 0)) * static_cast<size_t>(std::max(sy, 0));
 		soft.assign(n, 0);

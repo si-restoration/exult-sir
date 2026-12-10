@@ -223,6 +223,7 @@ static void test_drops() {
 	Drop_tile(-1, -8, tx, ty);
 	CHECK(tx == -1 && ty == -1);
 }
+
 int main() {
 	test_parse();
 	test_drops();

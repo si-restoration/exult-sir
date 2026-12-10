@@ -175,6 +175,7 @@ struct Shaded_cloud_cells {
 };
 
 struct Shaded_moon_pass;
+
 /*
  *  Everything the weather terms of the light pass read.
  */

@@ -160,6 +160,7 @@ namespace Environment_core {
 	bool Drop_shown(uint8_t shelter, uint32_t drop_key);
 	// The world tile (lift 0, 8 pixels a tile) under an absolute pixel.
 	void Drop_tile(int abs_px, int abs_py, int& tx, int& ty);
+
 	// ---- Weather state
 	struct Weather_state {
 		float snow    = 0.0f;    // Snow cover 0 to 1.
