@@ -194,7 +194,7 @@ namespace Mui_manifest {
 		{"display/sun_tint_strength", "graphics/colour", Cost::free, {}},
 		{"display/sun_tint_fade", "graphics/colour", Cost::free, {"no", "yes", "yes", "yes"}},
 		{"display/lut_look", "graphics/colour", Cost::cpu, {}},
-		{"display/lut_strength", "graphics/colour", Cost::cpu, {}},
+		{"display/lut_strength", "graphics/colour", Cost::cpu, {"100", "100", "100", "100"}},
 		{"display/moons", "graphics/light", Cost::cpu, {}},
 		{"display/moon_shadows", "graphics/shadows", Cost::cpu, {}},
 		{"display/shaded_sun", "graphics/sun", Cost::cpu, {"no", "no", "yes", "yes"}},
