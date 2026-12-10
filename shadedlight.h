@@ -35,6 +35,7 @@
 #ifndef SHADEDLIGHT_H
 #define SHADEDLIGHT_H 1
 
+#include "lut_core.h"
 #include "shapeid.h"
 
 #include <algorithm>
@@ -1215,12 +1216,14 @@ namespace Shaded_cpu {
 	// sun (may be null) is each pixel's share of the sun's light, 0..255, and
 	// sun_gain six channel gains (sun r, g, b, then shade r, g, b; 256 = 1):
 	// the pixel's colour is multiplied by their mix, before the fog.
-	void colour_rows(
+	// lut (may be null): a colour look (lut_core.h) the pixel's shown colour goes through, after the fog, at
+	// lut_strength per cent; only the relit indices are graded.  Returns the number of pixels graded (0 without lut).
+	long colour_rows(
 			const Shaded_scene_buffers& buf, const Shaded_rect& r, int y0, int y1, const uint8_t* levels,
 			const unsigned char* frame, const uint32_t* mul_tab, const uint32_t* add_tab, const uint32_t* tint, int amb_q,
 			const uint8_t* day768, const uint8_t* fog_codes, const uint8_t* fog_amt, const uint8_t* fog_lit, const int* fog_rgb,
 			int gw, uint32_t* out_mul, uint32_t* out_add, uint8_t* world, const uint8_t* sun = nullptr,
-			const int* sun_gain = nullptr);
+			const int* sun_gain = nullptr, const Lut_core::Table* lut = nullptr, int lut_strength = 100);
 }    // namespace Shaded_cpu
 
 // Which parts of the shadows are traced (EXULT_SHADED_SHADOW_PARTS).
@@ -1282,6 +1285,9 @@ public:
 		return lighting_on && params.sun != 0 && sun_colour_on && (colour_env == 0 ? false : (colour_env > 0 || colour_option));
 	}
 
+	// A colour look is chosen and the overlay can show it: lighting is on, full colour is wanted and a look is active.
+	// By day too, so DAY and OVERCAST stay lit (at the identity ramp) to carry the grade.
+	bool lut_wanted() const;
 	// Lighting is on and so is the sun (the grid then runs too).
 	bool sun_wanted() const {
 		return lighting_on && params.sun != 0;
@@ -1472,6 +1478,7 @@ private:
 	std::vector<unsigned char> displayed_pal;    // 768: B'.
 	std::vector<uint8_t>       remap;            // shaded_remap_size.
 	// The full-colour light overlay (see Shaded_cpu::build_colour_ramp).
+	unsigned                              lut_seen_key      = 0;        // Lut_look's key at the last paint.
 	bool                  sun_colour_on     = false;    // The sun tint option is on and has a ramp.
 	int                   sun_gains[6]      = {256, 256, 256, 256, 256, 256};
 	bool                  colour_option     = true;     // config colour.
@@ -1507,6 +1514,8 @@ private:
 		int                  fog_rgb[3];
 		bool                 fog;
 		const int*           sun_gain = nullptr;    // The sun's colour gains, or null for none.
+		const Lut_core::Table* lut          = nullptr;    // The colour look, or null for none.
+		int                    lut_strength = 100;
 	};
 
 	const Colour_target*              colour_target = nullptr;

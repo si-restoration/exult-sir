@@ -41,6 +41,7 @@
 #include "ibuf8.h"
 #include "ignore_unused_variable_warning.h"
 #include "iwin8.h"
+#include "lut_look.h"
 #include "objiter.h"
 #include "palette.h"
 #include "ready.h"
@@ -2782,17 +2783,34 @@ void Shaded_cpu::build_colour_ramp(
 	}
 }
 
-void Shaded_cpu::colour_rows(
+long Shaded_cpu::colour_rows(
 		const Shaded_scene_buffers& buf, const Shaded_rect& r, int y0, int y1, const uint8_t* levels, const unsigned char* frame,
 		const uint32_t* mul_tab, const uint32_t* add_tab, const uint32_t* tint, int amb_q, const uint8_t* day768,
 		const uint8_t* fog_codes, const uint8_t* fog_amt, const uint8_t* fog_lit, const int* fog_rgb, int gw, uint32_t* out_mul,
-		uint32_t* out_add, uint8_t* world, const uint8_t* sun, const int* sun_gain) {
+		uint32_t* out_add, uint8_t* world, const uint8_t* sun, const int* sun_gain, const Lut_core::Table* lut, int lut_strength) {
 	// What a texel pair gives over DAY's colour c (0..255) of one channel.
 	auto shown = [](uint32_t m, uint32_t a, int sh, int c) {
 		return std::min(255, (2 * c * static_cast<int>((m >> sh) & 0xff) + 127) / 255 + static_cast<int>((a >> sh) & 0xff));
 	};
 	// Default lamp colour, per channel.
 	constexpr int def[3] = {0xff, 0xd6, 0xaa};
+
+	// The colour look's results by (texel pair, index): neighbouring pixels mostly repeat a few of them, so a small
+	// direct-mapped cache of this call's results saves most lookups.  Only used (and filled) with a look.
+	struct Graded {
+		uint32_t m, a, om, oa;
+		int      pix;
+	};
+
+	constexpr int             graded_slots = 2048;
+	std::unique_ptr<Graded[]> cache;
+	if (lut) {
+		cache = std::make_unique<Graded[]>(graded_slots);
+		for (int k = 0; k < graded_slots; k++) {
+			cache[k].pix = -1;
+		}
+	}
+	long graded = 0;
 	for (int y = y0; y < y1; y++) {
 		const int idx = buf.index(r.x, y);
 		const int out = y * gw + r.x;
@@ -2890,10 +2908,46 @@ void Shaded_cpu::colour_rows(
 				m = nm;
 				a = na;
 			}
+			if (lut && Shaded_relit_index(pix)) {
+				// The colour look: what the pixel shows (the texel pair over DAY's colour) goes through the table, and
+				// the result is encoded as a texel pair again, as for the lamp colour above.  Other indices are drawn
+				// from the displayed palette and stay as they are.
+				graded++;
+				const uint32_t h    = (m * 0x9e3779b1u) ^ (a * 0x85ebca77u) ^ (static_cast<uint32_t>(pix) * 0xc2b2ae3du);
+				Graded&        slot = cache[(h >> 16) & (graded_slots - 1)];
+				if (slot.pix != pix || slot.m != m || slot.a != a) {
+					int shown_rgb[3], graded_rgb[3], have[3];
+					for (int k = 0; k < 3; k++) {
+						have[k]      = day768[3 * pix + k] * 255 / 63;
+						shown_rgb[k] = shown(m, a, 16 - 8 * k, have[k]);
+					}
+					Lut_core::Grade(*lut, lut_strength, shown_rgb, graded_rgb);
+					uint32_t nm = 0xff000000u, na = 0xff000000u;
+					for (int k = 0; k < 3; k++) {
+						const float want = static_cast<float>(graded_rgb[k]);
+						int         mk, ak;
+						if (have[k] <= 0) {
+							mk = 0;
+							ak = graded_rgb[k];
+						} else {
+							const auto hv = static_cast<float>(have[k]);
+							mk            = std::clamp(static_cast<int>(std::lround(std::min(want / hv, 1.0f) * 128.0f)), 0, 128);
+							ak            = std::clamp(
+                                    static_cast<int>(std::lround(want - 2.0f * hv * static_cast<float>(mk) / 255.0f)), 0, 255);
+						}
+						nm |= static_cast<uint32_t>(mk) << (16 - 8 * k);
+						na |= static_cast<uint32_t>(ak) << (16 - 8 * k);
+					}
+					slot = Graded{m, a, nm, na, pix};
+				}
+				m = slot.om;
+				a = slot.oa;
+			}
 			out_mul[out + n] = m;
 			out_add[out + n] = a;
 		}
 	}
+	return graded;
 }
 
 void Shaded_cpu::resolve_view(
@@ -3811,6 +3865,18 @@ bool Shaded_light::prepare_paint() {
 		applied_palette = true;
 		pal->apply(false);
 	}
+	if (const unsigned lut_key = Lut_look::get().get_key(); lut_key != lut_seen_key) {
+		// A new look or strength: every texel is made again, and the clock's palette is chosen again, as by day
+		// the look alone decides whether the world is lit.
+		lut_seen_key = lut_key;
+		if (lit_active) {
+			need_full = true;
+			gwin->set_all_dirty();
+		}
+		if (lighting_on && pal && !pal->is_faded_out()) {
+			pal->apply(false);
+		}
+	}
 	update_colour_mode();
 	const bool weather_changed = prepare_weather();
 	// The lighting of a partial paint must match the frame around it, so
@@ -4344,12 +4410,15 @@ void Shaded_light::flash_pass(const Shaded_rect& r) {
 	flash_us += flash_pass_us;
 }
 
+bool Shaded_light::lut_wanted() const {
+	return lighting_on && (colour_env == 0 ? false : (colour_env > 0 || colour_option)) && Lut_look::get().active();
+}
 bool Shaded_light::lightable_palette(int n) {
 	if (n == PALETTE_DUSK || n == PALETTE_NIGHT || n == PALETTE_SPELL) {
 		return true;
 	}
 	const Shaded_light& sl = get();
-	if (sl.sun_lit && (n == PALETTE_DAY || n == PALETTE_OVERCAST)) {
+	if ((sl.sun_lit || sl.lut_wanted()) && (n == PALETTE_DAY || n == PALETTE_OVERCAST)) {
 		return true;
 	}
 	return sl.weather_wanted() && (n == PALETTE_OVERCAST || (n == PALETTE_DAY && sl.weather_present));
@@ -4543,7 +4612,7 @@ bool Shaded_light::filter_palette(const unsigned char* in768, int palnum, bool w
 		}
 	}
 	// The sun's shade and daylight light DAY and OVERCAST too.
-	const bool sun_day = sun_lit && (palnum == PALETTE_DAY || palnum == PALETTE_OVERCAST || transition);
+	const bool sun_day = (sun_lit || lut_wanted()) && (palnum == PALETTE_DAY || palnum == PALETTE_OVERCAST || transition);
 	if (params.ambient_level >= 0.999f && !weather_lit && !sun_day) {
 		set_lit(false);
 		return false;
@@ -4995,13 +5064,16 @@ int Shaded_light::light_pass(
             // border pixels): the overlay arrays are ov_w x ov_h, so keep to them.
             const Shaded_rect cr = Intersect(r, Shaded_rect{0, 0, ov_w, ov_h});
             if (cr.w > 0 && cr.h > 0 && std::max(y0, cr.y) < std::min(y1, cr.y + cr.h)) {
-                Shaded_cpu::colour_rows(
-                        buffers, cr, std::max(y0, cr.y), std::min(y1, cr.y + cr.h), levels, ct->frame, colour_mul_tab.data(),
-                        colour_add_tab.data(), buffers.light_tint.data(), colour_amb_q, ref_pals[0].data(),
-                        ct->fog && wout ? wout->fog : nullptr, ct->fog && wout ? wout->fog_amt : nullptr,
-                        ct->fog && wout ? wout->fog_lit : nullptr, ct->fog_rgb, ov_w, ov_mul.data(), ov_add.data(), ov_world.data(),
-                        wout ? wout->sun : nullptr, ct->sun_gain);
-            }
+				const long graded = Shaded_cpu::colour_rows(
+						buffers, cr, std::max(y0, cr.y), std::min(y1, cr.y + cr.h), levels, ct->frame, colour_mul_tab.data(),
+						colour_add_tab.data(), buffers.light_tint.data(), colour_amb_q, ref_pals[0].data(),
+						ct->fog && wout ? wout->fog : nullptr, ct->fog && wout ? wout->fog_amt : nullptr,
+						ct->fog && wout ? wout->fog_lit : nullptr, ct->fog_rgb, ov_w, ov_mul.data(), ov_add.data(), ov_world.data(),
+						wout ? wout->sun : nullptr, ct->sun_gain, ct->lut, ct->lut_strength);
+				if (graded > 0) {
+					Lut_look::get().add_pixels(graded);
+				}
+			}
         }
 	};
 	// Bands are taken as the workers come free: more bands than threads
@@ -5163,6 +5235,7 @@ uint64_t Shaded_light::levels_key() const {
 	}
 	Hash_add(key, shadow_set_on ? 1 : 0);
 	Hash_add(key, weather_set_on ? 1 : 0);
+	Hash_add(key, static_cast<int32_t>(Lut_look::get().get_key()));
 	Hash_add(key, Shaded_grid::active ? Shaded_grid::active->get_params().generation : -1);    // The fields.
 	return key;
 }
@@ -6262,7 +6335,8 @@ void Shaded_light::verify_paint() {
 				params.fog && fog_table.size() == shaded_fog_table_size && weather_set_on ? buffers.fog_light.data() : nullptr,
 				fog_rgb, ov_w, fresh_mul.data(), fresh_add.data(), fresh_world.data(),
 				sun_colour_on && sun_gains_active() && weather_set_on ? buffers.sun_levels.data() : nullptr,
-				sun_colour_on && sun_gains_active() ? sun_gains : nullptr);
+				sun_colour_on && sun_gains_active() ? sun_gains : nullptr, Lut_look::get().get_table(),
+				Lut_look::get().get_strength());
 		for (int y = all.y; y < all.y + all.h; y++) {
 			const int idx = buffers.index(all.x, y);
 			for (int x = 0; x < all.w; x++) {
@@ -6317,7 +6391,9 @@ void Shaded_light::finish_paint(Image_window8& win, bool full) {
 			frame,
 			{0, 0, 0},
 			params.fog && fog_table.size() == shaded_fog_table_size,
-			sun_colour_on && sun_gains_active() ? sun_gains : nullptr
+			sun_colour_on && sun_gains_active() ? sun_gains : nullptr,
+			Lut_look::get().get_table(),
+			Lut_look::get().get_strength()
     };
 	for (int k = 0; k < 3; k++) {
 		colour_info.fog_rgb[k] = static_cast<int>(std::lround(std::clamp(fog_colour[k], 0.0f, 63.0f) * 255.0f / 63.0f));

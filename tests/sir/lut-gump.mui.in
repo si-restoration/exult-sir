@@ -1,0 +1,27 @@
+# Colour look scenario (tests/sir/lut_test.sh, docs/lut_looks.md): needs EXULT_SHADED_LIGHT=1 EXULT_SHADED_COLOUR=force.
+# Off computes nothing; a look grades the world pixels; a gump drawn over the world is not graded.
+# timeout: 90
+display 960 600
+pause-world on
+wait 2000
+lut-look none
+expect-lut-pixels reset
+wait 800
+shot ${SHOTS}/strength0-gump.png
+expect-lut-pixels zero
+shot ${SHOTS}/off-world.png
+open classic-menu
+wait 800
+shot ${SHOTS}/off-gump.png
+expect-lut-pixels zero
+lut-look vivid 100
+wait 1500
+shot ${SHOTS}/on-gump.png
+expect-lut-pixels nonzero
+lut-look vivid 0
+expect-lut-pixels reset
+wait 800
+shot ${SHOTS}/strength0-gump.png
+expect-lut-pixels zero
+lut-look none
+close
