@@ -1156,6 +1156,14 @@ namespace Shaded_cpu {
 			const uint32_t* bin_offsets, const uint16_t* bin_lights, const Shaded_rect& r, int y0, int y1, uint8_t* levels,
 			const Shaded_shadow_set* shadows = nullptr, uint8_t* shadow_out = nullptr, const Shaded_weather_set* weather = nullptr,
 			const Shaded_weather_out* wout = nullptr, uint32_t* tint_out = nullptr);
+	// light_rows with the sun levels write compiled in (Write_sun) or out, so a pass without the sun colour runs the
+	// loop as it was before the sun colour existed.  light_rows picks one.
+	template <bool Write_sun>
+	void light_rows_t(
+			const Shaded_scene_buffers& buf, const Shaded_light_params& params, const Shaded_light_record* lights,
+			const uint32_t* bin_offsets, const uint16_t* bin_lights, const Shaded_rect& r, int y0, int y1, uint8_t* levels,
+			const Shaded_shadow_set* shadows, uint8_t* shadow_out, const Shaded_weather_set* weather,
+			const Shaded_weather_out* wout, uint32_t* tint_out);
 	// Relight rows [y0, y1) of r of an 8-bit frame (indexed like the
 	// buffers): frame[i] = remap[levels[i] * 256 + frame[i]].
 	void apply_light_rows(

@@ -1868,7 +1868,8 @@ float Shaded_cpu::shadow_grid_at(const Shaded_shadow_set& set, const Shaded_shad
 	return Shaded_solid_trilinear(corners, u - static_cast<float>(i0), v - static_cast<float>(j0), w - static_cast<float>(k0));
 }
 
-void Shaded_cpu::light_rows(
+template <bool Write_sun>
+void Shaded_cpu::light_rows_t(
 		const Shaded_scene_buffers& buf, const Shaded_light_params& params, const Shaded_light_record* lights,
 		const uint32_t* bin_offsets, const uint16_t* bin_lights, const Shaded_rect& r, int y0, int y1, uint8_t* levels,
 		const Shaded_shadow_set* shadows, uint8_t* shadow_out, const Shaded_weather_set* weather, const Shaded_weather_out* wout,
@@ -1888,7 +1889,7 @@ void Shaded_cpu::light_rows(
 	uint8_t*    fog_out   = weather && wout ? wout->fog : nullptr;      // Codes 0 without fog.
 	uint8_t*    fog_amt   = fog_out ? wout->fog_amt : nullptr;          // Amount 0..255, for the colour pass.
 	uint8_t*    fog_lit   = fog_out ? wout->fog_lit : nullptr;          // Light on it 0..255.
-	uint8_t*    sun_out   = weather && wout ? wout->sun : nullptr;      // Share of the sun's light 0..255.
+	uint8_t* const sun_out   = Write_sun && weather && wout ? wout->sun : nullptr;    // Share of the sun's light 0..255.
 	uint8_t*    flash_out = weather && wout ? wout->flash : nullptr;    // Levels 0 without a flash.
 	// A lightning flash: its shadow map and unit direction in tiles.
 	const Shaded_shadow_map* flash_map = weather && params.flash > 0.0f && weather->flash_map >= 0
@@ -2247,6 +2248,19 @@ void Shaded_cpu::light_rows(
 	}
 }
 
+void Shaded_cpu::light_rows(
+		const Shaded_scene_buffers& buf, const Shaded_light_params& params, const Shaded_light_record* lights,
+		const uint32_t* bin_offsets, const uint16_t* bin_lights, const Shaded_rect& r, int y0, int y1, uint8_t* levels,
+		const Shaded_shadow_set* shadows, uint8_t* shadow_out, const Shaded_weather_set* weather, const Shaded_weather_out* wout,
+		uint32_t* tint_out) {
+	if (weather && wout && wout->sun) {
+		light_rows_t<true>(
+				buf, params, lights, bin_offsets, bin_lights, r, y0, y1, levels, shadows, shadow_out, weather, wout, tint_out);
+	} else {
+		light_rows_t<false>(
+				buf, params, lights, bin_offsets, bin_lights, r, y0, y1, levels, shadows, shadow_out, weather, wout, tint_out);
+	}
+}
 void Shaded_cpu::apply_light_rows(
 		const Shaded_scene_buffers& buf, const Shaded_rect& r, int y0, int y1, const uint8_t* levels, const uint8_t* remap,
 		unsigned char* frame) {
