@@ -4465,7 +4465,7 @@ void Shaded_light::prepare_moon_pass() {
 			ms.open_tx             = set.open_tx;
 			ms.open_ty             = set.open_ty;
 			ms.sun_on              = true;
-			ms.sun_fast            = false;
+			ms.sun_fast            = fast_paths;    // The sun's exact open-sky shortcut (sun_near below).
 			const std::array<int, 9> built{
 					vol->origin_tx,
 					vol->origin_ty,
@@ -4483,6 +4483,7 @@ void Shaded_light::prepare_moon_pass() {
 				Shaded_cpu::build_sun_ceiling(
 						*vol, m.view.sun_x / len, m.view.sun_y / len, m.view.sun_slope, 40, ms.sun_ceiling, ms.sun_canopy,
 						ms.sun_canopy_op);
+				Shaded_cpu::build_sun_near(ms.open_w, ms.open_h, ms.sun_ceiling, ms.sun_canopy_op, ms.sun_near_max, ms.sun_near_op);
 				moon_built       = built;
 				moon_built_valid = true;
 				moon_builds++;
@@ -6642,12 +6643,19 @@ void Shaded_light::verify_paint() {
 		fast_paths                     = false;
 		weather_set->cloud_cells.valid = false;
 		weather_set->sun_fast          = false;
-		tint_target                    = tint_plain.data();
+		const bool moon_fast           = moon_pass && moon_pass->set.sun_fast;
+		if (moon_pass) {
+			moon_pass->set.sun_fast = false;    // The moon's trace takes the sun's shortcut too.
+		}
+		tint_target = tint_plain.data();
 		light_pass(all, plain.levels.data(), false, nullptr, shadowed ? &fresh : nullptr, nullptr, weather, &plain_out);
 		fast_paths  = true;
 		tint_target = nullptr;
 		Shaded_build_cloud_cells(*weather_set);
 		weather_set->sun_fast = true;
+		if (moon_pass) {
+			moon_pass->set.sun_fast = moon_fast;
+		}
 		long differ           = 0;
 		for (int y = all.y; y < all.y + all.h; y++) {
 			const int idx = buffers.index(all.x, y);
