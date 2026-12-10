@@ -1877,20 +1877,20 @@ void Shaded_cpu::light_rows_t(
 	if (params.bins_x <= 0 || params.bins_y <= 0) {
 		return;
 	}
-	const int   top_level = std::max(params.level_count - 1, 1);
-	const auto  tiles     = static_cast<float>(c_num_tiles);
-	const float ambient   = params.ambient_level;
-	const float inv_tile  = 1.0f / params.pixels_per_tile;
-	const float inv_units = 1.0f / params.height_units_per_lift;
-	const float lift_tile = params.pixels_per_lift * inv_tile;    // Tiles per lift of screen shift.
-	const float inv_soft  = 1.0f / std::max(params.softness, 0.01f);
-	const float facing    = params.facing_min;
-	uint8_t*    sky_out   = weather && wout ? wout->sky : nullptr;
-	uint8_t*    fog_out   = weather && wout ? wout->fog : nullptr;      // Codes 0 without fog.
-	uint8_t*    fog_amt   = fog_out ? wout->fog_amt : nullptr;          // Amount 0..255, for the colour pass.
-	uint8_t*    fog_lit   = fog_out ? wout->fog_lit : nullptr;          // Light on it 0..255.
+	const int      top_level = std::max(params.level_count - 1, 1);
+	const auto     tiles     = static_cast<float>(c_num_tiles);
+	const float    ambient   = params.ambient_level;
+	const float    inv_tile  = 1.0f / params.pixels_per_tile;
+	const float    inv_units = 1.0f / params.height_units_per_lift;
+	const float    lift_tile = params.pixels_per_lift * inv_tile;    // Tiles per lift of screen shift.
+	const float    inv_soft  = 1.0f / std::max(params.softness, 0.01f);
+	const float    facing    = params.facing_min;
+	uint8_t*       sky_out   = weather && wout ? wout->sky : nullptr;
+	uint8_t*       fog_out   = weather && wout ? wout->fog : nullptr;                 // Codes 0 without fog.
+	uint8_t*       fog_amt   = fog_out ? wout->fog_amt : nullptr;                     // Amount 0..255, for the colour pass.
+	uint8_t*       fog_lit   = fog_out ? wout->fog_lit : nullptr;                     // Light on it 0..255.
 	uint8_t* const sun_out   = Write_sun && weather && wout ? wout->sun : nullptr;    // Share of the sun's light 0..255.
-	uint8_t*    flash_out = weather && wout ? wout->flash : nullptr;    // Levels 0 without a flash.
+	uint8_t*       flash_out = weather && wout ? wout->flash : nullptr;               // Levels 0 without a flash.
 	// A lightning flash: its shadow map and unit direction in tiles.
 	const Shaded_shadow_map* flash_map = weather && params.flash > 0.0f && weather->flash_map >= 0
 														 && static_cast<size_t>(weather->flash_map) < weather->flash.maps.size()
@@ -2261,6 +2261,7 @@ void Shaded_cpu::light_rows(
 				buf, params, lights, bin_offsets, bin_lights, r, y0, y1, levels, shadows, shadow_out, weather, wout, tint_out);
 	}
 }
+
 void Shaded_cpu::apply_light_rows(
 		const Shaded_scene_buffers& buf, const Shaded_rect& r, int y0, int y1, const uint8_t* levels, const uint8_t* remap,
 		unsigned char* frame) {
