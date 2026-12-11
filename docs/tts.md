@@ -113,6 +113,29 @@ Diagnostics, for tests and bug reports only: `EXULT_TTS_LOG=1` prints one line p
 
 `audio/Speech.{h,cc}` (text clean-up, spoken forms, voice choice, queue, WAV reading and writing, backend interface; no engine includes), `audio/Tts.{h,cc}` (the one call the engine makes, config, mixer), `audio/speech_mac.mm`, `audio/speech_win.cc`, `audio/speech_speechd.cc`, `audio/speech_cmd.cc`, `audio/speech_fake.cc`, `audio/Speech_test.cc` (unit tests, `make check`), hooks in `gumps/Mui_dialogue.cc`, the rows in `gumps/Mui_options_model.cc`.
 
+## Design choices
+- **Off means absent.** Every hook tests `Tts::get().enabled()` first. With read-aloud off, `configure()` reads one key and returns: no backend, no library, no thread. The driver log of a conversation with it off equals the base build's log (card, stock-unchanged proof).
+- **One backend interface, the platform voice first.** `Speech_backend` (`audio/Speech.h`, no SDL and no engine includes) has a macOS, a Windows, a speech-dispatcher, a command and a fake implementation. zirize's patch (discussion #1074) works on POSIX only, through an external program, which was the objection raised there. The platform voices make it cross-platform, and the command backend keeps his approach for people who want Piper.
+- **Render to a buffer and play it through Exult's mixer** where the platform allows it, so speech follows Exult's speech volume and pause. Only speech-dispatcher plays on its own.
+- **Never block the game loop.** A backend renders on its own thread. The conversation wait loop calls `Tts::pump()` to hand finished audio to the mixer. Every line carries a generation number, so audio for a stopped line is dropped.
+- **Pace the line ourselves.** The macOS voice pauses 384 to 391 ms at a comma and 257 to 262 ms at a full stop (measured 4 Dec), so a long line stuttered. The renderer works a sentence at a time, trims the edges, cuts inner silences of 160 ms or more to 110 ms and joins sentences with 280 ms. It works on the audio, so it needs no SSML and no particular voice. `pacing=off` is the rollback.
+- **A pronunciation list in data, not code.** `data/tts_pronounce.txt` is bundled in `exult.flx`, and `<PATCH>/tts_pronounce.txt` overrides it per line. Each entry has a respelling that every voice can say, and an optional IPA form for voices that take SSML (macOS).
+- **Only story text.** Menus, help lines and the answer list are not read, and by default neither is the speaker's name.
+
+## Timings and cost
+Measured by `.agents/tasks/tts-polish/report.md` (4 Dec, headless, dummy video and audio drivers, the real macOS backend, voice Jamie, Premium en-GB):
+- A cold voice costs about 450 ms the first time (probe: 456 ms, then 52 and 60 ms). After that, about 55 ms per sentence.
+- First page of a conversation, a 20 s line of three sentences: 1113 ms from `say` to `start`. Later pages: 48 ms (`say` at t=3134, `start` at t=3182). The voice is warmed up when read-aloud is switched on, and the report still records the first line paying about 0.6 s.
+- Pauses longer than 100 ms in the first test line, in ms. Before pacing: 208, 255, 363, 272, 339, 260, 414, 369 (longest 414). After: 110, 280, 110, 110, 110, 280, 110, 110 (longest 280).
+- The NPC's reply after the Avatar's answer was rendered 56 ms after the answer was handed over, and started as the answer ended (280 ms pause).
+
+Budgets:
+- **Frame time and UI budget: not measured.** A conversation wait is not one of the four bench scenes, and the bench slot was taken during the original step (card, Performance). No budget run for read-aloud alone is recorded in the batch 12 or batch 14 results.
+- **Idle cost:** none when off. When on, work runs on events (a page shown, a key), and `pump()` returns at once when nothing is rendering. No per-frame polling outside a conversation wait.
+- **Sanitisers (batch 14, `.agents/tasks/integration/batch14/batch-results.md`):** ASan+UBSan 0 reports on the scenarios. TSan on the fake, auto and command backends, 3 runs each, music off: 0 reports, 21/0 each. With music on, TSan reports two races in upstream's MIDI driver (`shared_ptr<MidiDriver>`), which also appear with TTS off and contain no TTS frame. `leaks --atExit`: the TTS conversation run was identical on batch 14 and batch 13 (453 leaks, 1965152 bytes), so nothing new. Batch 14 found and fixed two TSan findings (a log written from a worker thread, and the macOS warm-up block reading a dead stack string, `acf15c54f`).
+- **Unit tests:** `make -C audio check`, `speech_test`. It had 86 checks at the 29 Nov build, and the pacing and renderer checks were added on 4 Dec.
+- CI for the batch head: green except ci-macos, which GitHub never gave a runner (capacity). The Windows and speech-dispatcher backends are compiled in CI and have not been run by a person.
+
 ## Known limits
 
 - The Classic conversation style (the original face-and-text view) is not read yet; the hook is the same `Tts::say` call in `Conversation::show_npc_message`.
@@ -122,3 +145,16 @@ Diagnostics, for tests and bug reports only: `EXULT_TTS_LOG=1` prints one line p
 - The "auto advance" option of the conversation panel counts reading time from the text length, not from the speech.
 - One narrator voice; per-character voices and `tts_names.txt` come later.
 - Inside one page of the themed view, a line break of the usecode text is already a space (the panel flattens it before paging), so only breaks between pages and ellipses become pauses there.
+- The Windows (SAPI) and speech-dispatcher backends were written from the API documents and have not been heard. The same goes for the command backend with a real neural voice.
+- With SAPI, speech-dispatcher or a command, a line is rendered whole, so those voices keep their own comma pauses. The pronunciation list reaches them only as respellings.
+- 105 of the roughly 440 pronunciation entries are marked `(guess)`: worked out from spelling and lore, not heard. The IPA stress mark can make the macOS voice slow (Iolo took 2193 ms against 1586 ms plain in a carrier sentence).
+- The first line of a session pays the voice's cold start (about 0.6 s after the warm-up).
+- A build or machine with no voice reports "Read-aloud unavailable" in the Options row and does nothing else.
+
+## What's next
+Re-phased on 6 Dec (James approved): TTS 1.1 and TTS for books take the free H2 slot in Phase 2a.
+- **Books and scrolls**, through `Mui_book_window::set_page_shown_callback` and `plain_text()` (readable-books, integrated in batch 12). The hook exists and nothing speaks yet.
+- **TTS 1.1:** a voice per character, read from the registry's generated `mod/npcs/tts_cast.txt` (153 rows). No engine code reads it yet, and reading it is TTS 1.1's one new piece. The paused `feature/tts-voices` branch (67c8c70fb) holds earlier work.
+- The Classic conversation path (`Conversation::show_npc_message`), signs (`Sign_gump`), the `TTS_STOP` and `TTS_REPEAT` keys and a music duck.
+- A person to run the Windows and Linux backends.
+- Listening checks of the guessed pronunciations: `tools/tts/speak-test.sh --guess`.
