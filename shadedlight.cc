@@ -2849,7 +2849,7 @@ long Shaded_cpu::colour_rows(
 		int      pix;
 	};
 
-	constexpr int graded_slots = 4096;
+	constexpr static int graded_slots = 4096;
 
 	struct Grade_keep {
 		std::unique_ptr<Graded[]> slots;

@@ -37,7 +37,7 @@ namespace Lut_core {
 		float              dmax[3]{1.0f, 1.0f, 1.0f};
 		bool               nearest = false;
 		uint64_t           serial  = 0;    // Nonzero for a table Parse made, new for each; callers may key caches on it.
-		std::vector<float> rgb;    // size^3 triples, red fastest, then green, then blue.
+		std::vector<float> rgb;            // size^3 triples, red fastest, then green, then blue.
 
 		bool valid() const {
 			return size >= 2 && rgb.size() == static_cast<size_t>(size) * size * size * 3;
