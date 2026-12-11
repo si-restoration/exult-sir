@@ -1140,3 +1140,5 @@
 0xB18:Lightning
 0xB19:Single light
 0xB1A:Many lights
+0x1360:Enemy health bars:
+0x1361:Show a small health bar over hurt foes and townsfolk.

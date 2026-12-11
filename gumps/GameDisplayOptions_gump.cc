@@ -230,7 +230,7 @@ public:
 	}
 
 	static auto EnemyHealthBars_() {
-		return "Enemy health bars:";
+		return get_text_msg(0x1360 - msg_file_start);
 	}
 };
 
