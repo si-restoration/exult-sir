@@ -51,7 +51,11 @@ EXULT_FLX_OBJECTS = \
 	luts/sepia.cube \
 	luts/noir.cube \
 	luts/posterize.cube \
-	luts/ega.cube
+	luts/ega.cube \
+	luts/season_spring.cube \
+	luts/season_summer.cube \
+	luts/season_autumn.cube \
+	luts/season_winter.cube
 
 EXULT_FONTS_ORIGINAL_VGA_OBJECTS = \
 	fonts/original.in \
@@ -198,7 +202,8 @@ EXULT_SI_FLX_OBJECTS = \
 	si/item_categories.txt \
 	si/shortcut_items.txt \
 	si/worldmap_si.txt \
-	si/worldmap_poi_si.txt
+	si/worldmap_poi_si.txt \
+	si/seasons.txt
 
 EXULT_BG_PAPERDOL_VGA_OBJECTS = \
 	bg/amulets.shp \

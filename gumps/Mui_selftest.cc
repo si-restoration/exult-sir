@@ -69,6 +69,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "keys.h"
 #include "listfiles.h"
 #include "lut_look.h"
+#include "seasons.h"
 #include "mouse.h"
 #include "npc_slot.h"
 #include "palette.h"
@@ -1575,6 +1576,9 @@ namespace {
 			if (key.rfind("config/video/sun_tint/", 0) == 0) {
 				Game_window::get_instance()->get_clock()->reload_sun_tint(true);
 			}
+			if (key.rfind("config/video/seasons/", 0) == 0) {
+				Season_system::refresh_config();
+			}
 		} else if (cmd == "teleport") {
 			// teleport X Y [LIFT]: move the party at once (no eggs) and paint.
 			int tx = 0;
@@ -2684,6 +2688,62 @@ namespace {
 				a->set_shape(old);
 				a->move(tile);
 			}
+		} else if (cmd == "season-update") {
+			// season-update: work the season state out now (the clock does it once a game minute); nothing while off.
+			if (Season_system::wanted()) {
+				Season_system::get().update();
+			}
+		} else if (cmd == "expect-season") {
+			// expect-season spring|summer|autumn|winter|none, expect-climate-season ... : the calendar's season and the season
+			// of the Avatar's place at the last update (none while the option is off or has no data).
+			const bool          on  = Season_system::wanted() && Season_system::get().active();
+			const Seasons::State st = on ? Season_system::get().state() : Seasons::State();
+			expect(on, "seasons on", on ? "on" : "off");
+			expect(Seasons::Season_name(st.season) == rest, "season " + rest, Seasons::Season_name(st.season));
+		} else if (cmd == "expect-climate-season") {
+			const bool          on  = Season_system::wanted() && Season_system::get().active();
+			const Seasons::State st = on ? Season_system::get().state() : Seasons::State();
+			expect(on, "seasons on", on ? "on" : "off");
+			expect(Seasons::Season_name(st.climate_season) == rest, "climate season " + rest, Seasons::Season_name(st.climate_season));
+		} else if (cmd == "expect-season-temp") {
+			// expect-season-temp LOW HIGH: the temperature (Celsius) at the last update is within LOW..HIGH.
+			float lo = 0, hi = 0;
+			args >> lo >> hi;
+			const float t = Season_system::wanted() ? Season_system::get().state().temperature : 0.0f;
+			expect(t >= lo && t <= hi, "season temperature " + rest, std::to_string(t));
+		} else if (cmd == "expect-season-day") {
+			// expect-season-day N: the day of the year at the last update.
+			int want = -1;
+			args >> want;
+			const int got = Season_system::wanted() ? Season_system::get().state().day_of_year : -1;
+			expect(got == want, "day of year " + rest, std::to_string(got));
+		} else if (cmd == "expect-season-grade") {
+			// expect-season-grade none | NAME STRENGTH: the colour look the seasons handed to Lut_look at the last update.
+			std::istringstream a(rest);
+			std::string        name;
+			int                strength = 0;
+			a >> name >> strength;
+			const Seasons::Look l = Season_system::wanted() ? Season_system::get().look() : Seasons::Look();
+			const bool          ok = name == "none" ? l.name.empty() : (l.name == name && l.strength == strength);
+			expect(ok, "season grade " + rest, l.name.empty() ? "none" : l.name + " " + std::to_string(l.strength));
+		} else if (cmd == "expect-lut-name") {
+			// expect-lut-name none | NAME STRENGTH: the colour look in force (the player's, else the season's).
+			std::istringstream a(rest);
+			std::string        name;
+			int                strength = 0;
+			a >> name >> strength;
+			const Lut_look& l  = Lut_look::get();
+			const bool      ok = name == "none" ? l.get_name() == "none" : (l.get_name() == name && l.get_strength() == strength);
+			expect(ok, "lut look " + rest, l.get_name() + " " + std::to_string(l.get_strength()));
+		} else if (cmd == "expect-weather-season") {
+			// expect-weather-season none | SEASON: the weather state's season (Environment::weather), the API weather marks read.
+			const auto& ws  = Environment::get().weather();
+			const std::string got = ws.season < 0 ? "none" : Seasons::Season_name(static_cast<Seasons::Season>(ws.season));
+			expect(got == rest, "weather season " + rest, got);
+		} else if (cmd == "expect-season-updates") {
+			// expect-season-updates zero|nonzero: the season states worked out since the game started (0 while off).
+			const long got = Season_system::wanted() ? Season_system::get().updates() : 0;
+			expect((rest == "zero") == (got == 0), "season updates " + rest, std::to_string(got));
 		} else if (cmd == "set-day") {
 			// set-day N: move the game clock to day N (a test helper).
 			int day = 0;

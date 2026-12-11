@@ -325,3 +325,5 @@ config/video/lut/file|enum|none|none,vivid,warm_film,teal_orange,storybook,faded
 config/video/lut/strength|int|100|0..100|now|How far the colour look goes, percent. 0 is the original colours.
 config/video/moons/enabled|bool|no||now|Moons (Black Gate): Trammel and Felucca light the night by phase and position, from moons.txt (bundled, or the mod's). Needs shaded light on. Off: the original night.
 config/video/moons/shadows|bool|yes||now|Moonlight casts shadows from walls and trees. Off: moonlight lifts the night without shadows.
+config/video/seasons/enabled|bool|no||now|Seasons (Serpent Isle): about 30 game days a season, from seasons.txt (bundled, or the mod's). Each season has a colour look for the fields and trees (needs shaded light on); the frozen north above the climate line stays wintry all year. Weather eggs are not changed. Off: the original game.
+config/video/seasons/strength|int|100|0..100|now|How far the season colour looks go, percent of the full look. 0 is the original colours (the season is still counted).

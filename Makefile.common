@@ -36,6 +36,8 @@ MAIN_OBJS:=actions.o \
 	lut_core.o \
 	lut_look.o \
 	moons_core.o \
+	seasons.o \
+	seasons_core.o \
 	party.o \
 	perf.o \
 	paths.o \

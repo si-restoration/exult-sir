@@ -54,6 +54,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "ibuf8.h"
 #include "items.h"
 #include "lut_look.h"
+#include "seasons.h"
 #include "shadedlight.h"
 #include "smoothzoom.h"
 #include "sound_categories.h"
@@ -406,6 +407,11 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		if (Game::get_game_type() == BLACK_GATE) {
 			rows.push_back(on_off("moons", 0x1320, 0x1321, "config/video/moons/enabled", Apply::now, "no"));
 			rows.push_back(on_off("moon_shadows", 0x1322, 0x1323, "config/video/moons/shadows", Apply::now, "yes"));
+		}
+		// The seasons (seasons_core.h) have their data in Serpent Isle only.
+		if (Game::get_game_type() == SERPENT_ISLE) {
+			rows.push_back(on_off("seasons", 0x1330, 0x1331, "config/video/seasons/enabled", Apply::now, "no"));
+			rows.push_back(percent("season_strength", 0x1332, 0x1333, "config/video/seasons/strength", 0, 100, 10));
 		}
 		// The performance preset and its machine suggestion (options-reorg, Mui_settings_manifest.cc). The preset row shows
 		// the preset every preset row matches, or Custom; choosing one sets those rows.
@@ -1226,6 +1232,7 @@ bool Mui_options_model::apply_config_rows() {
 	bool sun_tint = false;
 	bool lut      = false;
 	bool roof_map = false;
+	bool seasons  = false;
 	for (const auto& r : table) {
 		const auto it = config_pending.find(r.id);
 		if (!is_config_row(r) || it == config_pending.end() || !row_changed(r)) {
@@ -1260,6 +1267,7 @@ bool Mui_options_model::apply_config_rows() {
 		sun_tint |= r.keys.rfind("config/video/sun_tint/", 0) == 0;
 		lut |= r.keys.rfind("config/video/lut/", 0) == 0;
 		roof_map |= r.keys.rfind("config/video/roof_map/", 0) == 0;
+		seasons |= r.keys.rfind("config/video/seasons/", 0) == 0;
 		if (r.keys == "config/gameplay/paperdoll/ring_slots") {
 			// Takes effect at once: extra ring tiles of an open paperdoll appear or go.
 			Actor::set_ring_slots(std::atoi(r.config_values[size_t(it->second)].c_str()));
@@ -1275,6 +1283,9 @@ bool Mui_options_model::apply_config_rows() {
 	}
 	if (roof_map) {
 		Environment::refresh_config();    // The grid starts with the game if it was off; the drops follow at once.
+	}
+	if (seasons) {
+		Season_system::refresh_config();    // The season looks come or go at once.
 	}
 	return shaded;
 }

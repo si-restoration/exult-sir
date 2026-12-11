@@ -197,6 +197,8 @@ namespace Mui_manifest {
 		{"display/lut_strength", "graphics/colour", Cost::cpu, {"100", "100", "100", "100"}},
 		{"display/moons", "graphics/light", Cost::cpu, {}},
 		{"display/moon_shadows", "graphics/shadows", Cost::cpu, {}},
+		{"display/seasons", "graphics/colour", Cost::cpu, {"no", "no", "yes", "yes"}},
+		{"display/season_strength", "graphics/colour", Cost::cpu, {}},
 		{"display/shaded_sun", "graphics/sun", Cost::cpu, {"no", "no", "yes", "yes"}},
 		{"display/shaded_sun_shade", "graphics/sun", Cost::cpu, {}},
 		{"display/shaded_sun_indoor", "graphics/sun", Cost::cpu, {}},
@@ -267,7 +269,7 @@ namespace Mui_manifest {
 
 	bool is_optional_row(const std::string& ref) {
 		return ref == "audio/mod_sounds" || ref == "audio/crossfade" || ref == "audio/positional" || ref == "display/moons"
-			   || ref == "display/moon_shadows";
+			   || ref == "display/moon_shadows" || ref == "display/seasons" || ref == "display/season_strength";
 	}
 
 	const Entry* find(const std::string& ref) {

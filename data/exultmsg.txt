@@ -2220,3 +2220,7 @@
 0x1321:Trammel and Felucca light the night with their phase and place in the sky, and cast shadows. Needs shaded light on. Black Gate only. Off: the original night.
 0x1322:Moon shadows
 0x1323:Moonlight casts shadows from walls and trees. Off: moonlight only lifts the night, which is cheaper.
+0x1330:Seasons
+0x1331:Spring, summer, autumn and winter turn about every 30 game days and colour the fields and trees (a colour look for each season). The frozen north stays wintry all year, a little milder in summer. Needs shaded light on for the colours. Weather eggs are not changed. Serpent Isle only. Off: the original game.
+0x1332:Season colours
+0x1333:How far the season looks go, from the original colours (0%) to the full look (100%). A colour look you choose yourself is used instead of the season looks.
