@@ -48,6 +48,7 @@
 #include "game.h"
 #include "gamewin.h"
 #include "items.h"
+#include "party.h"
 
 #include <array>
 #include <cstring>
@@ -142,6 +143,14 @@ namespace {
 		static auto Enhancements_() {
 			return get_text_msg(0x634 - msg_file_start);
 		}
+
+		static auto Originalpartywalk_() {
+			return get_text_msg(0x1340 - msg_file_start);
+		}
+
+		static auto Partycommands_() {
+			return get_text_msg(0x1342 - msg_file_start);
+		}
 	};
 
 	std::array framerates{2, 4, 5, 6, 8, 10, 15, 20, -1};
@@ -201,6 +210,12 @@ void GameEngineOptions_gump::build_buttons() {
 			this, &GameEngineOptions_gump::toggle_alternate_drop, yesNo, alternate_drop,
 			get_button_pos_for_label(Strings::Alternativedraganddrop_()), yForRow(++y_index), small_size);
 
+	buttons[id_party_walk] = std::make_unique<GameEngineTextToggle>(
+			this, &GameEngineOptions_gump::toggle_party_walk, yesNo, party_walk,
+			get_button_pos_for_label(Strings::Originalpartywalk_()), yForRow(++y_index), small_size);
+	buttons[id_party_commands] = std::make_unique<GameEngineTextToggle>(
+			this, &GameEngineOptions_gump::toggle_party_commands, yesNo, party_commands,
+			get_button_pos_for_label(Strings::Partycommands_()), yForRow(++y_index), small_size);
 	buttons[id_frames] = std::make_unique<GameEngineTextToggle>(
 			this, &GameEngineOptions_gump::toggle_frames, frametext, frames, get_button_pos_for_label(Strings::Speed_()),
 			yForRow(++y_index), small_size);
@@ -274,6 +289,8 @@ void GameEngineOptions_gump::load_settings() {
 	}
 	charmDiff             = Combat::charmed_more_difficult;
 	alternate_drop        = gwin->get_alternate_drop();
+	party_walk            = Party_walk_setting();
+	party_commands        = Party_commands_on();
 	allow_autonotes       = gwin->get_allow_autonotes();
 	enhancements          = gwin->get_allow_enhancements();
 	gumps_pause           = !gumpman->gumps_dont_pause_game();
@@ -299,17 +316,17 @@ void GameEngineOptions_gump::load_settings() {
 }
 
 GameEngineOptions_gump::GameEngineOptions_gump() : Modal_gump(nullptr, -1) {
-	SetProceduralBackground(TileRect(0, 0, 100, yForRow(13)), -1);
+	SetProceduralBackground(TileRect(0, 0, 100, yForRow(15)), -1);
 
 	// Ok
 	buttons[id_ok]
-			= std::make_unique<GameEngineOptions_button>(this, &GameEngineOptions_gump::close, Strings::OK(), 25, yForRow(12), 50);
+			= std::make_unique<GameEngineOptions_button>(this, &GameEngineOptions_gump::close, Strings::OK(), 25, yForRow(14), 50);
 	// Help
 	buttons[id_help]
-			= std::make_unique<GameEngineOptions_button>(this, &GameEngineOptions_gump::help, Strings::HELP(), 50, yForRow(12), 50);
+			= std::make_unique<GameEngineOptions_button>(this, &GameEngineOptions_gump::help, Strings::HELP(), 50, yForRow(14), 50);
 	// Cancel
 	buttons[id_cancel] = std::make_unique<GameEngineOptions_button>(
-			this, &GameEngineOptions_gump::cancel, Strings::CANCEL(), 75, yForRow(12), 50);
+			this, &GameEngineOptions_gump::cancel, Strings::CANCEL(), 75, yForRow(14), 50);
 
 	load_settings();
 	build_buttons();
@@ -328,6 +345,9 @@ void GameEngineOptions_gump::save_settings() {
 	config->set("config/gameplay/combat/charmDifficulty", charmDiff ? "hard" : "normal", false);
 	gwin->set_alternate_drop(alternate_drop);
 	config->set("config/gameplay/alternate_drop", alternate_drop ? "yes" : "no", false);
+	config->set("config/gameplay/party_formation/walk", party_walk ? "yes" : "no", false);
+	config->set("config/gameplay/party_formation/commands", party_commands ? "yes" : "no", false);
+	Party_formation_refresh_config();
 	gwin->set_allow_autonotes(allow_autonotes);
 	config->set("config/gameplay/allow_autonotes", allow_autonotes ? "yes" : "no", false);
 	gwin->set_allow_enhancements(enhancements);
@@ -354,6 +374,8 @@ void GameEngineOptions_gump::paint() {
 	font->paint_text(iwin->get_ib8(), Strings::Takeautomaticnotes_(), x + label_margin, y + yForRow(y_index) + 1);
 	font->paint_text(iwin->get_ib8(), Strings::Gumpspausegame_(), x + label_margin, y + yForRow(++y_index) + 1);
 	font->paint_text(iwin->get_ib8(), Strings::Alternativedraganddrop_(), x + label_margin, y + yForRow(++y_index) + 1);
+	font->paint_text(iwin->get_ib8(), Strings::Originalpartywalk_(), x + label_margin, y + yForRow(++y_index) + 1);
+	font->paint_text(iwin->get_ib8(), Strings::Partycommands_(), x + label_margin, y + yForRow(++y_index) + 1);
 	font->paint_text(iwin->get_ib8(), Strings::Speed_(), x + label_margin, y + yForRow(++y_index) + 1);
 	font->paint_text(iwin->get_ib8(), Strings::CombatShowHits_(), x + label_margin, y + yForRow(++y_index) + 1);
 	font->paint_text(iwin->get_ib8(), Strings::CombatpausedwithSpace_(), x + label_margin, y + yForRow(++y_index) + 1);

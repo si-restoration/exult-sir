@@ -343,3 +343,4 @@ palette_rules_test
 sun_tint_test
 npcextra_test
 npc_slot_test
+/party_formation_test

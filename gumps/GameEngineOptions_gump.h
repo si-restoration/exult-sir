@@ -33,6 +33,8 @@ private:
 	bool                     allow_autonotes;
 	int                      gumps_pause;
 	bool                     alternate_drop;
+	bool                     party_walk;
+	bool                     party_commands;
 	int                      frames;
 	std::vector<std::string> frametext;
 	int                      difficulty;
@@ -52,6 +54,8 @@ private:
 		id_allow_autonotes = id_first_setting,
 		id_gumps_pause,
 		id_alternate_drop,
+		id_party_walk,
+		id_party_commands,
 		id_frames,
 		id_show_hits,
 		id_mode,
@@ -92,6 +96,14 @@ public:
 
 	void toggle_alternate_drop(int state) {
 		alternate_drop = state;
+	}
+
+	void toggle_party_walk(int state) {
+		party_walk = state;
+	}
+
+	void toggle_party_commands(int state) {
+		party_commands = state;
 	}
 
 	void toggle_frames(int state) {

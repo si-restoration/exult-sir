@@ -119,6 +119,8 @@ EXULTSOURCES =	\
 	seasons_core.h	\
 	party.cc	\
 	party.h		\
+	party_formation_core.cc	\
+	party_formation_core.h	\
 	perf.cc		\
 	perf.h		\
 	paths.cc	\
@@ -439,6 +441,13 @@ BUILT_SOURCES=gitinfo.h
 
 CLEANFILES = gitinfo.h *~
 
+
+# Party formation geometry and the sideways turn (no game state, no SDL).
+check_PROGRAMS += party_formation_test
+TESTS += party_formation_test
+party_formation_test_SOURCES = party_formation_core.cc party_formation_core.h \
+	party_formation_test.cc dir.cc dir.h
+party_formation_test_CPPFLAGS = $(AM_CPPFLAGS)
 
 if MACOSX
 include $(srcdir)/macosx/macosx.am

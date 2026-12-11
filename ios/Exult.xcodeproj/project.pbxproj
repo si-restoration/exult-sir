@@ -199,6 +199,7 @@
 		A1B2C3D4E5F600010000AF07 /* seasons.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600010000AE07 /* seasons.cc */; };
 		A1B2C3D4E5F600010000AF09 /* seasons_core.cc in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F600010000AE09 /* seasons_core.cc */; };
 		E700DCAA1A6E30A7006C8BE4 /* party.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC741A6E30A7006C8BE4 /* party.cc */; };
+		E7A9F0C01B2C4D5E00F10001 /* party_formation_core.cc in Sources */ = {isa = PBXBuildFile; fileRef = E7A9F0C01B2C4D5E00F10002 /* party_formation_core.cc */; };
 		E700DCAB1A6E30A7006C8BE4 /* paths.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC761A6E30A7006C8BE4 /* paths.cc */; };
 		E700DCAC1A6E30A7006C8BE4 /* readnpcs.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC781A6E30A7006C8BE4 /* readnpcs.cc */; };
 		E700DCAD1A6E30A7006C8BE4 /* schedule.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC7A1A6E30A7006C8BE4 /* schedule.cc */; };
@@ -790,6 +791,8 @@
 		A1B2C3D4E5F600010000AE0A /* seasons_core.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = seasons_core.h; path = ../seasons_core.h; sourceTree = "<group>"; };
 		E700DC741A6E30A7006C8BE4 /* party.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = party.cc; path = ../party.cc; sourceTree = "<group>"; };
 		E700DC751A6E30A7006C8BE4 /* party.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = party.h; path = ../party.h; sourceTree = "<group>"; };
+		E7A9F0C01B2C4D5E00F10002 /* party_formation_core.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = party_formation_core.cc; path = ../party_formation_core.cc; sourceTree = "<group>"; };
+		E7A9F0C01B2C4D5E00F10003 /* party_formation_core.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = party_formation_core.h; path = ../party_formation_core.h; sourceTree = "<group>"; };
 		E700DC761A6E30A7006C8BE4 /* paths.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = paths.cc; path = ../paths.cc; sourceTree = "<group>"; };
 		E700DC771A6E30A7006C8BE4 /* paths.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = paths.h; path = ../paths.h; sourceTree = "<group>"; };
 		E700DC781A6E30A7006C8BE4 /* readnpcs.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = readnpcs.cc; path = ../readnpcs.cc; sourceTree = "<group>"; };
@@ -1519,6 +1522,8 @@
 				A1B2C3D4E5F600010000AE0A /* seasons_core.h */,
 				E700DC741A6E30A7006C8BE4 /* party.cc */,
 				E700DC751A6E30A7006C8BE4 /* party.h */,
+				E7A9F0C01B2C4D5E00F10002 /* party_formation_core.cc */,
+				E7A9F0C01B2C4D5E00F10003 /* party_formation_core.h */,
 				E700DC761A6E30A7006C8BE4 /* paths.cc */,
 				E700DC771A6E30A7006C8BE4 /* paths.h */,
 				8A38EB752E2AA11300450868 /* playscene.h */,
@@ -2742,6 +2747,7 @@
 				E700DBE31A6E2CE7006C8BE4 /* LowLevelMidiDriver.cpp in Sources */,
 				E700DFBA1A6E372A006C8BE4 /* PathFinder.cc in Sources */,
 				E700DCAA1A6E30A7006C8BE4 /* party.cc in Sources */,
+				E7A9F0C01B2C4D5E00F10001 /* party_formation_core.cc in Sources */,
 				E700DD951A6E3161006C8BE4 /* U7fileman.cc in Sources */,
 				E700DE271A6E344D006C8BE4 /* imagewin.cc in Sources */,
 				E700DC991A6E30A7006C8BE4 /* exult.cc in Sources */,

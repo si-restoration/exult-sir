@@ -40,6 +40,11 @@ class Actor_pathfinder_client : public Pathfinder_client {
 	int    check_blocking(const Tile_coord& from, const Tile_coord& to) const;
 
 public:
+	// closed doors block, for followers catching
+	// up to the formation outdoors (their shortest way went in at one door
+	// of a house and out at another, opening them, and the rest followed).
+	// Set for the length of a call with No_closed_doors.
+	static bool avoid_closed_doors;
 	//	Actor_pathfinder_client(Actor *npc, int d = 0) : dist(d)
 	//		{ set_move_flags(mf); }
 	Actor_pathfinder_client(Actor* npc, int d = 0, bool ign = false);
@@ -160,6 +165,22 @@ public:
 	int get_max_cost(int cost_to_goal) const override;
 	// Figure cost for a single step.
 	int get_step_cost(const Tile_coord& from, Tile_coord& to) const override;
+};
+
+// closed doors block paths found while this lives.
+struct No_closed_doors {
+	bool was;
+
+	explicit No_closed_doors(bool on = true) : was(Actor_pathfinder_client::avoid_closed_doors) {
+		Actor_pathfinder_client::avoid_closed_doors = was || on;
+	}
+
+	~No_closed_doors() {
+		Actor_pathfinder_client::avoid_closed_doors = was;
+	}
+
+	No_closed_doors(const No_closed_doors&)            = delete;
+	No_closed_doors& operator=(const No_closed_doors&) = delete;
 };
 
 #endif /* INCL_PATHS */
