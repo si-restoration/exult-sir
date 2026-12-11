@@ -21,6 +21,7 @@
 #	include <config.h>
 #endif
 #include "seasons.h"
+
 #include "Configuration.h"
 #include "actors.h"
 #include "databuf.h"
@@ -30,14 +31,17 @@
 #include "gamewin.h"
 #include "lut_look.h"
 #include "utils.h"
+
 #include <algorithm>
 #include <cstdlib>
 #include <iostream>
+
 namespace {
-	constexpr const char* patch_seasons = "<PATCH>/seasons.txt";
-	bool option_read    = false;
-	bool option_enabled = false;
-	int  option_percent = 100;
+	constexpr const char* patch_seasons  = "<PATCH>/seasons.txt";
+	bool                  option_read    = false;
+	bool                  option_enabled = false;
+	int                   option_percent = 100;
+
 	void Read_option() {
 		if (option_read) {
 			return;
@@ -54,6 +58,7 @@ namespace {
 		}
 	}
 }    // namespace
+
 Season_system& Season_system::get() {
 	static Season_system instance;
 	if (!instance.loaded) {
@@ -61,14 +66,17 @@ Season_system& Season_system::get() {
 	}
 	return instance;
 }
+
 bool Season_system::wanted() {
 	Read_option();
 	return option_enabled;
 }
+
 void Season_system::refresh_config() {
 	option_read = false;
 	get().load();
 }
+
 void Season_system::load() {
 	loaded = true;
 	Read_option();
@@ -106,6 +114,7 @@ void Season_system::load() {
 	}
 	update();
 }
+
 void Season_system::update() {
 	if (!active()) {
 		return;
@@ -129,6 +138,7 @@ void Season_system::update() {
 		Lut_look::get().set_season_grade(pushed.name, pushed.strength);
 	}
 }
+
 void Season_system::fill(Environment_core::Weather_state& ws) const {
 	if (!active()) {
 		return;

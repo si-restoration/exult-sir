@@ -21,7 +21,9 @@
 #define SEASONS_H
 #include "environment_core.h"
 #include "seasons_core.h"
+
 #include <string>
+
 /*
  *  The game side of the seasons (docs/seasons.md). Off unless config/video/seasons/enabled is yes (or EXULT_SEASONS=1):
  *  then nothing is read, allocated or computed, no hook does more than test one flag, and the game is stock. On and
@@ -37,33 +39,42 @@ public:
 	static bool wanted();
 	// Reads the options again and loads or drops the data; the Options apply path calls this.
 	static void refresh_config();
+
 	// On, with data.
 	bool active() const {
 		return on && !data.empty();
 	}
+
 	// Work the state out now (the clock calls this once per game minute, the tests when they change the clock).
 	void update();
+
 	// The state at the last update (the stock state while not active).
 	const Seasons::State& state() const {
 		return current;
 	}
+
 	// Add the season, the day of the year and the temperature to a weather state (left alone while not active).
 	void fill(Environment_core::Weather_state& ws) const;
+
 	const Seasons::Data& get_data() const {
 		return data;
 	}
+
 	// The look handed to Lut_look at the last update (name empty: none).
 	const Seasons::Look& look() const {
 		return pushed;
 	}
+
 	// Updates since the game started: 0 while off (the proof that nothing is computed).
 	long updates() const {
 		return update_count;
 	}
+
 	// Strength of the season looks, per cent of the data's (config/video/seasons/strength).
 	int strength() const {
 		return strength_pct;
 	}
+
 private:
 	Season_system() = default;
 	void           load();

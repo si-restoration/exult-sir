@@ -21,18 +21,22 @@
 #	include <config.h>
 #endif
 #include "seasons_core.h"
+
 #include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <cstdlib>
 #include <sstream>
+
 namespace Seasons {
 	constexpr double pi = 3.14159265358979323846;
-	const char*      Season_name(Season s) {
-        static const char* const names[season_count] = {"spring", "summer", "autumn", "winter"};
-        const int                i                   = static_cast<int>(s);
-        return i >= 0 && i < season_count ? names[i] : "?";
+
+	const char* Season_name(Season s) {
+		static const char* const names[season_count] = {"spring", "summer", "autumn", "winter"};
+		const int                i                   = static_cast<int>(s);
+		return i >= 0 && i < season_count ? names[i] : "?";
 	}
+
 	bool Season_from_name(const std::string& name, Season& out) {
 		for (int i = 0; i < season_count; i++) {
 			if (name == Season_name(static_cast<Season>(i))) {
@@ -42,6 +46,7 @@ namespace Seasons {
 		}
 		return false;
 	}
+
 	static bool Number(std::istringstream& words, float& v) {
 		std::string word;
 		if (!(words >> word)) {
@@ -51,12 +56,14 @@ namespace Seasons {
 		v         = std::strtof(word.c_str(), &end);
 		return !word.empty() && *end == '\0' && std::isfinite(v);
 	}
+
 	// A look name is a plain word (it names a file in <PATCH>/luts).
 	static bool Plain_name(const std::string& s) {
 		return !s.empty() && s.size() <= 40 && std::all_of(s.begin(), s.end(), [](unsigned char c) {
 			return std::isalnum(c) || c == '_' || c == '-';
 		});
 	}
+
 	bool Parse(const std::string& text, Data& out, std::string* error) {
 		Data               data;
 		std::istringstream lines(text);
@@ -169,6 +176,7 @@ namespace Seasons {
 		out = data;
 		return true;
 	}
+
 	float Line_y(const Data& data, int x) {
 		const auto& l = data.line;
 		if (l.empty()) {
@@ -180,32 +188,36 @@ namespace Seasons {
 		if (x >= l.back().x) {
 			return static_cast<float>(l.back().y);
 		}
-		const auto hi = std::upper_bound(l.begin(), l.end(), x, [](int v, const Point& p) {
-			return v < p.x;
-		});
-		const auto lo = hi - 1;
-		const float f = static_cast<float>(x - lo->x) / static_cast<float>(hi->x - lo->x);
+		const auto  hi = std::upper_bound(l.begin(), l.end(), x, [](int v, const Point& p) {
+            return v < p.x;
+        });
+		const auto  lo = hi - 1;
+		const float f  = static_cast<float>(x - lo->x) / static_cast<float>(hi->x - lo->x);
 		return static_cast<float>(lo->y) + f * static_cast<float>(hi->y - lo->y);
 	}
+
 	bool Is_north(const Data& data, int map, int tx, int ty) {
 		return map == 0 && !data.line.empty() && static_cast<float>(ty) <= Line_y(data, tx);
 	}
+
 	int Day_of_year(const Data& data, int day) {
 		const int year = data.year_days();
 		return ((day + data.start_day) % year + year) % year;
 	}
+
 	Season Season_of(const Data& data, int day_of_year) {
 		return static_cast<Season>(std::clamp(day_of_year / data.season_days, 0, season_count - 1));
 	}
+
 	State At(const Data& data, int day, int hour, int minute, int map, int tx, int ty) {
 		State s;
-		s.day_of_year    = Day_of_year(data, day);
-		s.season         = Season_of(data, s.day_of_year);
-		s.season_day     = s.day_of_year % data.season_days;
-		s.year           = (day + data.start_day) / data.year_days();
-		s.north          = Is_north(data, map, tx, ty);
-		s.world          = map == 0;
-		s.climate_season = s.north ? Season::winter : s.season;
+		s.day_of_year      = Day_of_year(data, day);
+		s.season           = Season_of(data, s.day_of_year);
+		s.season_day       = s.day_of_year % data.season_days;
+		s.year             = (day + data.start_day) / data.year_days();
+		s.north            = Is_north(data, map, tx, ty);
+		s.world            = map == 0;
+		s.climate_season   = s.north ? Season::winter : s.season;
 		const float* table = s.north ? data.north : data.south;
 		// Between the middles of the seasons the temperature eases with a cosine, so it has no corners.
 		const float hours = static_cast<float>(hour) + static_cast<float>(minute) / 60.0f;
@@ -221,6 +233,7 @@ namespace Seasons {
 		s.temperature     = mean + daily;
 		return s;
 	}
+
 	Look Look_for(const Data& data, const State& state) {
 		Look out;
 		if (!state.world) {

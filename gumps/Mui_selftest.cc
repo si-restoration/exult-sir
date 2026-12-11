@@ -69,12 +69,12 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "keys.h"
 #include "listfiles.h"
 #include "lut_look.h"
-#include "seasons.h"
 #include "mouse.h"
 #include "npc_slot.h"
 #include "palette.h"
 #include "questlog.h"
 #include "schedule.h"
+#include "seasons.h"
 #include "shadedlight.h"
 #include "shadedweather.h"
 #include "smoothzoom.h"
@@ -2696,15 +2696,16 @@ namespace {
 		} else if (cmd == "expect-season") {
 			// expect-season spring|summer|autumn|winter|none, expect-climate-season ... : the calendar's season and the season
 			// of the Avatar's place at the last update (none while the option is off or has no data).
-			const bool          on  = Season_system::wanted() && Season_system::get().active();
+			const bool           on = Season_system::wanted() && Season_system::get().active();
 			const Seasons::State st = on ? Season_system::get().state() : Seasons::State();
 			expect(on, "seasons on", on ? "on" : "off");
 			expect(Seasons::Season_name(st.season) == rest, "season " + rest, Seasons::Season_name(st.season));
 		} else if (cmd == "expect-climate-season") {
-			const bool          on  = Season_system::wanted() && Season_system::get().active();
+			const bool           on = Season_system::wanted() && Season_system::get().active();
 			const Seasons::State st = on ? Season_system::get().state() : Seasons::State();
 			expect(on, "seasons on", on ? "on" : "off");
-			expect(Seasons::Season_name(st.climate_season) == rest, "climate season " + rest, Seasons::Season_name(st.climate_season));
+			expect(Seasons::Season_name(st.climate_season) == rest, "climate season " + rest,
+				   Seasons::Season_name(st.climate_season));
 		} else if (cmd == "expect-season-temp") {
 			// expect-season-temp LOW HIGH: the temperature (Celsius) at the last update is within LOW..HIGH.
 			float lo = 0, hi = 0;
@@ -2723,7 +2724,7 @@ namespace {
 			std::string        name;
 			int                strength = 0;
 			a >> name >> strength;
-			const Seasons::Look l = Season_system::wanted() ? Season_system::get().look() : Seasons::Look();
+			const Seasons::Look l  = Season_system::wanted() ? Season_system::get().look() : Seasons::Look();
 			const bool          ok = name == "none" ? l.name.empty() : (l.name == name && l.strength == strength);
 			expect(ok, "season grade " + rest, l.name.empty() ? "none" : l.name + " " + std::to_string(l.strength));
 		} else if (cmd == "expect-lut-name") {
@@ -2737,7 +2738,7 @@ namespace {
 			expect(ok, "lut look " + rest, l.get_name() + " " + std::to_string(l.get_strength()));
 		} else if (cmd == "expect-weather-season") {
 			// expect-weather-season none | SEASON: the weather state's season (Environment::weather), the API weather marks read.
-			const auto& ws  = Environment::get().weather();
+			const auto&       ws  = Environment::get().weather();
 			const std::string got = ws.season < 0 ? "none" : Seasons::Season_name(static_cast<Seasons::Season>(ws.season));
 			expect(got == rest, "weather season " + rest, got);
 		} else if (cmd == "expect-season-updates") {

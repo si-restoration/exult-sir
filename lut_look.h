@@ -41,6 +41,7 @@ public:
 	// The season's look (seasons.h): used while the player has chosen no look of their own (a look at strength 0 is none).
 	// An empty name or strength 0 takes it away. Never called while the seasons option is off.
 	void set_season_grade(const std::string& look, int strength);
+
 	// A look is chosen, its strength is above 0 and its table is loaded.
 	bool active() const {
 		return strength_pct > 0 && table.valid();
@@ -87,13 +88,13 @@ private:
 	void              apply(const std::string& new_name, int strength);
 	void              resolve();
 	bool              load(const std::string& look);
-	std::string       name         = "none";
-	int               strength_pct = 100;
-	std::string       user_name    = "none";    // What the player chose (config or set_look).
+	std::string       name          = "none";
+	int               strength_pct  = 100;
+	std::string       user_name     = "none";    // What the player chose (config or set_look).
 	int               user_strength = 100;
-	std::string       season_name;                // The seasons' look, empty for none.
+	std::string       season_name;    // The seasons' look, empty for none.
 	int               season_strength = 0;
-	unsigned          key          = 0;
+	unsigned          key             = 0;
 	Lut_core::Table   table;
 	std::atomic<long> pixels_graded{0};
 };
