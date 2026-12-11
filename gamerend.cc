@@ -37,6 +37,7 @@
 #include "gameclk.h"
 #include "gamemap.h"
 #include "gamewin.h"
+#include "health_bars_core.h"
 #include "ignore_unused_variable_warning.h"
 #include "objiter.h"
 #include "perf.h"
@@ -418,21 +419,17 @@ void Game_window::paint(
 }
 
 /*
- *  Paint whole window.
- */
-/*
  *  Health bars over hurt foes, in the style of Ultima Online (an option;
  *  U7 has none).  Shown over creatures and NPCs outside the party whose
  *  health is below full, so peaceful townsfolk stay clear.
  */
 
 void Game_window::paint_health_bars() {
-	constexpr int bar_w = 16;
 	Shape_manager* shapes = Shape_manager::get_instance();
-	const int     green  = shapes->get_special_pixel(POISON_PIXEL);
-	const int     red    = shapes->get_special_pixel(HIT_PIXEL);
-	const int     black  = shapes->get_special_pixel(BLACK_PIXEL);
-	Actor_vector  nearby;
+	const int      green  = shapes->get_special_pixel(POISON_PIXEL);
+	const int      red    = shapes->get_special_pixel(HIT_PIXEL);
+	const int      black  = shapes->get_special_pixel(BLACK_PIXEL);
+	Actor_vector   nearby;
 	get_nearby_npcs(nearby);
 	for (Actor* actor : nearby) {
 		if (!actor || actor->is_in_party() || actor->is_dead() || actor->get_flag(Obj_flags::invisible)
@@ -441,22 +438,22 @@ void Game_window::paint_health_bars() {
 		}
 		const int max_health = actor->get_property(static_cast<int>(Actor::strength));
 		const int health     = actor->get_property(static_cast<int>(Actor::health));
-		if (max_health <= 0 || health >= max_health) {
+		if (!Health_bar_wanted(health, max_health)) {
 			continue;    // Unhurt.
 		}
-		const TileRect shape = get_shape_rect(actor);
-		const int      bx    = shape.x + (shape.w - bar_w) / 2;
-		// Inside the 5 pixels Game_window::add_dirty repaints around it.
-		const int      by    = shape.y - 4;
-		const int      fill  = std::clamp(health * bar_w / max_health, 0, bar_w);
-		win->fill8(black, bar_w + 2, 4, bx - 1, by - 1);
-		win->fill8(red, bar_w, 2, bx, by);
-		if (fill > 0) {
-			win->fill8(green, fill, 2, bx, by);
+		const TileRect          shape = get_shape_rect(actor);
+		const Health_bar_layout bar   = Health_bar_place(health, max_health, shape.x, shape.y, shape.w);
+		win->fill8(black, bar.edge.w, bar.edge.h, bar.edge.x, bar.edge.y);
+		win->fill8(red, bar.lost.w, bar.lost.h, bar.lost.x, bar.lost.y);
+		if (bar.left.w > 0) {
+			win->fill8(green, bar.left.w, bar.left.h, bar.left.x, bar.left.y);
 		}
 	}
 }
 
+/*
+ *  Paint whole window.
+ */
 void Game_window::paint() {
 	if (main_actor != nullptr) {
 		map->read_map_data();    // Gather in all objs., etc.

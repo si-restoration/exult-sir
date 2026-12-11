@@ -72,6 +72,8 @@ EXULTSOURCES =	\
 	gamemap.h	\
 	gamerend.cc	\
 	gamerend.h	\
+	health_bars_core.cc	\
+	health_bars_core.h	\
 	gamewin.cc	\
 	gamewin.h	\
 	headers/gamma.h	\
@@ -357,6 +359,12 @@ $(srcdir)/.git/config:
 BUILT_SOURCES=gitinfo.h
 
 CLEANFILES = gitinfo.h *~
+
+# Enemy health bar geometry (no game state, no SDL).
+check_PROGRAMS = health_bars_test
+TESTS = health_bars_test
+health_bars_test_SOURCES = health_bars_core.cc health_bars_core.h health_bars_test.cc
+health_bars_test_CPPFLAGS = $(AM_CPPFLAGS)
 
 
 if MACOSX
