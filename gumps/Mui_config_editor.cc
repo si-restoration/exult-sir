@@ -39,6 +39,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "gamewin.h"
 #include "items.h"
 #include "lut_look.h"
+#include "party.h"
 #include "seasons.h"
 #include "shadedlight.h"
 #include "smoothzoom.h"
@@ -447,6 +448,8 @@ void Mui_config_editor::apply_now(const std::string& path, const std::string& va
 		Season_system::refresh_config();
 	} else if (key.rfind("video/moons/", 0) == 0) {
 		Shaded_light::get().reload_sliders();
+	} else if (key.rfind("gameplay/party_formation/", 0) == 0) {
+		Party_formation_refresh_config();
 	} else if (key == "gameplay/alternate_drop") {
 		gwin->set_alternate_drop(yes);
 	} else if (key == "gameplay/allow_autonotes") {

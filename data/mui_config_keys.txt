@@ -329,3 +329,5 @@ config/video/seasons/enabled|bool|no||now|Seasons (Serpent Isle): about 30 game 
 config/video/seasons/strength|int|100|0..100|now|How far the season colour looks go, percent of the full look. 0 is the original colours (the season is still counted).
 config/video/scaler_gpu|enum|auto|auto,no|restart|Run the big scalers (Hq2x, Hq3x, 2xBR, ScaleFX) on the GPU. auto uses the SDL GPU renderer when one is available and falls back to the CPU scalers; no (also off or 0) always uses the CPU. Overrides scalefx_gpu.
 config/video/scalefx_gpu|enum|auto|auto,no|restart|Older name of scaler_gpu, used when scaler_gpu is not set. Same values.
+config/gameplay/party_formation/walk|bool|no||now|The party walks in the original game's formations (they change with its size), in single file through doors and in two columns through passages, and walking into a door opens it. Needs the formation walk above. No: Exult's own walk.
+config/gameplay/party_formation/commands|bool|no||now|Shift+O puts the party in order and Y holds the party where it is or has it follow again (set the keys in the key bindings if you use your own). No: both keys do nothing.

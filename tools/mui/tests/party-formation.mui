@@ -1,0 +1,88 @@
+# Party formation (feature/party-formation, docs/party_formation.md): the original game's formations, doors,
+# Shift+O order and the Y hold, each off by default. Off is the stock party walk.
+# Run with party-formation-run.sh (sets the log files and runs party-formation-check.py on them).
+# timeout: 240
+display 960 600
+wait 1500
+# The new game's opening holds the Avatar still (dont_move) on the ship: let it go and walk on open ground.
+inv-gump free-avatar
+teleport 1100 2300 0
+wait 1500
+# ---- Off (the default): stock walk. Three followers close up behind the Avatar.
+party-add 1
+party-add 2
+party-add 3
+expect-party-order 1 2 3
+log-party ${PARTYLOG}.off
+player-walk 1 0
+wait 3000
+log-party ${PARTYLOG}.off
+expect-npc-near-avatar 1 8
+expect-npc-near-avatar 2 8
+expect-npc-near-avatar 3 8
+# Y does nothing with the commands option off (the key action returns at once).
+expect-config config/gameplay/party_formation/walk no
+expect-config config/gameplay/party_formation/commands no
+# ---- Walk on: the original formation for the size; nobody strays more than 8 tiles.
+set-config config/gameplay/party_formation/walk yes
+wait 500
+player-walk 0 1
+wait 3500
+log-party ${PARTYLOG}.walk
+expect-npc-near-avatar 1 8
+expect-npc-near-avatar 2 8
+expect-npc-near-avatar 3 8
+# Eight followers (the cap): the eighth takes its place in the line too.
+party-add 4
+party-add 5
+party-add 6
+party-add 7
+party-add 8
+expect-party-order 1 2 3 4 5 6 7 8
+player-walk 1 0
+wait 4500
+log-party ${PARTYLOG}.walk8
+expect-npc-near-avatar 8 10
+expect-npc-near-avatar 7 10
+# ---- Commands on: Y holds, Y again follows; Shift+O's reorder works through the party array.
+set-config config/gameplay/party_formation/commands yes
+wait 500
+note-npc-pos 1
+note-npc-pos 2
+party-hold on
+player-walk 0 -1
+wait 3000
+expect-npc-still 1
+expect-npc-still 2
+party-hold off
+player-walk 0 1
+wait 4000
+expect-npc-near-avatar 1 10
+expect-npc-near-avatar 2 10
+party-order 0 2
+expect-party-order 2 3 1 4 5 6 7 8
+party-order 2 0
+expect-party-order 1 2 3 4 5 6 7 8
+# ---- The ox: a member usecode parked on wait is never held or released, and a member taken out of
+# the party while held is not sent after the Avatar.
+set-npc-schedule 8 wait
+party-hold on
+expect-npc-schedule 8 wait
+party-hold off
+expect-npc-schedule 8 wait
+set-npc-schedule 8 follow_avatar
+party-hold on
+party-remove 7
+party-hold off
+expect-npc-in-party 7 no
+expect-npc-schedule 7 !follow_avatar
+expect-npc-schedule 6 follow_avatar
+# ---- Off again: the stock walk comes back at once.
+set-config config/gameplay/party_formation/walk no
+set-config config/gameplay/party_formation/commands no
+wait 300
+player-walk 1 0
+wait 3000
+expect-npc-near-avatar 1 10
+shot ${SHOTS}/after/party-formation.png
+quit
