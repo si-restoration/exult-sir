@@ -31,6 +31,7 @@
 #include "paths.h"
 
 #include "Face_stats.h"
+#include "Configuration.h"
 #include "Gump_manager.h"
 #include "ShortcutBar_gump.h"
 #include "actors.h"
@@ -41,8 +42,9 @@
 #include "gamemap.h"
 #include "gamewin.h"
 #include "ignore_unused_variable_warning.h"
-#include "schedule.h"
 #include "effects.h"
+#include "items.h"
+#include "schedule.h"
 #include "ucmachine.h"
 
 #include <SDL3/SDL.h>
@@ -281,13 +283,184 @@ void Party_manager::link_party() {
 	}
 }
 
-// QOTC_PARTY_LOG=<file>: why the party walks as it does, step by step.
+/*
+ *  Stock Exult's walking in formation, as it was: used unless the original
+ *  walk is on (Party_original_walk).
+ */
+/*
+ *  For each party member, this array has the party ID's (or -1) of the
+ *  two member's followers, arrayed as follows:
+ *          A
+ *             0 1
+ *            2 3 4
+ *           7 5 6 8
+ */
+static const int followers[EXULT_PARTY_MAX + 1][2] = {
+		{ 0,  1}, // These follow Avatar (ID = -1).
+		{ 2,  3}, // Follow 0.
+		{-1,  4}, // Follow 1.
+		{ 7, -1}, // Follow 2.
+		{ 5,  6}, // Follow 3.
+		{-1,  8}, // Follow 4.
+		{-1, -1},
+        {-1, -1},
+        {-1, -1}
+};
+
+/*
+ *  Offsets for the follower, depending on direction (0-3, with
+ *  0 = North, 1 = East, 2 = South, 3 = West).
+ */
+static const int left_offsets[4][2] = {
+		// Follower is behind and to left.
+		{-2,  2}, // North.
+		{-2, -2}, // East.
+		{ 2, -2}, // South.
+		{ 2,  2}
+};     // West.
+static const int right_offsets[4][2] = {
+		// Follower is behind and to right.
+		{ 2,  2}, // North.
+		{-2,  2}, // East.
+		{-2, -2}, // South.
+		{ 2, -2}
+};    // West.
+
+/*
+ *  This should be called each time the Avatar takes a step while under
+ *  control of the user.
+ */
+
+void Party_manager::get_followers_stock(int dir    // Direction (0-7) Avatar just stepped.
+) {
+	validcnt = 0;    // Get party members to control.
+	for (size_t i = 0; i < party_count; i++) {
+		Actor* npc = gwin->get_npc(party[i]);
+		if (!npc || npc->get_flag(Obj_flags::asleep) || npc->get_flag(Obj_flags::paralyzed) || npc->is_dead()) {
+			continue;    // Not available.
+		}
+		const int sched = npc->get_schedule_type();
+		// Skip if in combat or set to 'wait'.
+		if (sched != Schedule::combat && sched != Schedule::wait &&
+			// Loiter added for SI.
+			sched != Schedule::loiter && !npc->in_queue()) {    // Already walking?
+			valid[validcnt++] = npc;
+		}
+	}
+	if (validcnt) {
+		move_followers_stock(gwin->get_main_actor(), -1, dir);
+	}
+}
+
+/*
+ *  To walk in formation, each party member will have one or two other
+ *  party members who will follow him on each step.
+ */
+
+void Party_manager::move_followers_stock(
+		Actor* npc,       // Party member who just stepped.
+		int    vindex,    // Index within 'valid'.
+		int    dir        // Direction (0-7) he stepped in.
+) const {
+	ignore_unused_variable_warning(vindex);
+	const int        id   = npc->get_party_id();    // (-1 if Avatar).
+	const Tile_coord pos  = npc->get_tile();
+	const int        lnum = followers[1 + id][0];
+	const int        rnum = followers[1 + id][1];
+	if (lnum == -1 && rnum == -1) {
+		return;    // Nothing to do.
+	}
+	const int dir4 = dir / 2;    // 0-3 now.
+	Actor*    lnpc = (lnum == -1 || static_cast<unsigned>(lnum) >= validcnt) ? nullptr : valid[lnum];
+	Actor*    rnpc = (rnum == -1 || static_cast<unsigned>(rnum) >= validcnt) ? nullptr : valid[rnum];
+	int       ldir = -1;
+	int       rdir = -1;
+	// Have each take a step.
+	if (lnpc) {
+		ldir = step_stock(lnpc, npc, dir, pos + Tile_coord(left_offsets[dir4][0], left_offsets[dir4][1], 0));
+	}
+	if (rnpc) {
+		rdir = step_stock(rnpc, npc, dir, pos + Tile_coord(right_offsets[dir4][0], right_offsets[dir4][1], 0));
+	}
+	if (ldir >= 0 && !lnpc->is_dead()) {
+		move_followers_stock(lnpc, lnum, ldir);
+	}
+	if (rdir >= 0 && !rnpc->is_dead()) {
+		move_followers_stock(rnpc, rnum, rdir);
+	}
+}
+
+
+// EXULT_PARTY_LOG=<file>: why the party walks as it does, step by step.
 static std::FILE* Party_log() {
 	static std::FILE* log = [] {
-		const char* name = std::getenv("QOTC_PARTY_LOG");
+		const char* name = std::getenv("EXULT_PARTY_LOG");
 		return name ? std::fopen(name, "w") : nullptr;
 	}();
 	return log;
+}
+
+/*
+ *  The Edition's options: both off unless the config says yes.
+ */
+namespace {
+bool walk_flag     = false;
+bool commands_flag = false;
+
+// Texts (exultmsg.txt, registry block 28).
+struct Strings {
+	static auto HoldHere() {
+		return get_text_msg(0x1346 - msg_file_start);
+	}
+
+	static auto JourneyOnward() {
+		return get_text_msg(0x1347 - msg_file_start);
+	}
+
+	static auto Locked() {
+		return get_text_msg(0x1348 - msg_file_start);
+	}
+
+	static auto IdleLine(int i) {
+		return get_text_msg(0x1349 + i - msg_file_start);
+	}
+
+	static auto OrderChoose() {
+		return get_text_msg(0x134F - msg_file_start);
+	}
+
+	static auto OrderHeld() {
+		return get_text_msg(0x1350 - msg_file_start);
+	}
+
+	static auto FacesHidden() {
+		return get_text_msg(0x1351 - msg_file_start);
+	}
+};
+}    // namespace
+
+// Stops a hold and an order in progress (the commands option went off).
+static void Party_commands_off();
+
+bool Party_original_walk() {
+	return walk_flag && Game_window::get_instance()->walk_in_formation;
+}
+
+bool Party_commands_on() {
+	return commands_flag;
+}
+
+void Party_formation_refresh_config() {
+	std::string str;
+	config->value("config/gameplay/party_formation/walk", str, "no");
+	walk_flag = str == "yes";
+	config->set("config/gameplay/party_formation/walk", walk_flag ? "yes" : "no", false);
+	config->value("config/gameplay/party_formation/commands", str, "no");
+	commands_flag = str == "yes";
+	config->set("config/gameplay/party_formation/commands", commands_flag ? "yes" : "no", false);
+	if (!commands_flag) {
+		Party_commands_off();
+	}
 }
 
 /*
@@ -368,6 +541,10 @@ namespace {
 
 void Party_manager::get_followers(int dir    // Direction (0-7) Avatar just stepped.
 ) {
+	if (!Party_original_walk()) {
+		get_followers_stock(dir);
+		return;
+	}
 	Actor* leader = gwin->get_main_actor();
 	validcnt      = 0;    // Get party members to control.
 	for (size_t i = 0; i < party_count; i++) {
@@ -746,7 +923,7 @@ static bool Is_poison_ground(Game_map* map, int tx, int ty) {
  */
 
 static bool Poisons(Actor* npc, const Tile_coord& to) {
-	if (to.tz != 0) {
+	if (!Party_original_walk() || to.tz != 0) {    // (Stock Exult doesn't avoid swamps.)
 		return false;
 	}
 	const int  tx    = (to.tx + c_num_tiles) % c_num_tiles;
@@ -1369,6 +1546,48 @@ int Party_manager::step(
 	return Get_dir_from(npc, pos);
 }
 
+/*
+ *  Move one follower to its destination (if possible).
+ *
+ *  Output: Direction (0-7) moved (or given 'dir' if we don't move).
+ */
+
+int Party_manager::step_stock(
+		Actor*            npc,
+		Actor*            leader,    // Who NPC is following.
+		int               dir,       // Direction we're walking (0-7).
+		const Tile_coord& dest       // Destination tile.
+) const {
+	Tile_coord       pos = npc->get_tile();    // Current position.
+	const Tile_coord to  = Get_step_tile(pos, dest, dir);
+	if (to.tx == pos.tx && to.ty == pos.ty) {
+		return dir;    // Not moving.
+	}
+	// TEST:
+	if (npc->in_queue() || npc->is_moving()) {
+		cout << npc->get_name() << " shouldn't be stepping!" << endl;
+	}
+	Frames_sequence* frames     = npc->get_frames(dir);
+	int&             step_index = npc->get_step_index();
+	if (!step_index) {    // First time?  Init.
+		step_index = frames->find_unrotated(npc->get_framenum());
+	}
+	// Get next (updates step_index).
+	const int frame = frames->get_next(step_index);
+	// Want dz<=1, dx<=2, dy<=2.
+	if (Is_step_okay(npc, leader, to) && npc->step(to, frame))
+		;
+	// Could have died from stepping on
+	//   something.
+	else if (npc->is_dead() || !Take_best_step(npc, leader, pos, frame, npc->get_direction(dest))) {
+		// Failed to take a step.
+		cout << npc->get_name() << " failed to take a step" << endl;
+		frames->decrement(step_index);
+		return dir;
+	}
+	return Get_dir_from(npc, pos);
+}
+
 Actor* Party_manager::get_actor(int i) const {
 	if (i == -1) {
 		return gwin->get_main_actor();
@@ -1612,14 +1831,28 @@ void Unstick_followers() {
 }    // namespace
 
 void Party_doors_frame() {
+	// Idle (nothing to close, not walking in the original formation): at
+	// once.  Otherwise at most ten times a second.
+	const bool walking = Party_original_walk();
+	if (doors_closing.empty() && !walking) {
+		return;
+	}
+	static uint32 last = 0;
+	const uint32  now  = SDL_GetTicks();
+	if (now - last < 100) {
+		return;
+	}
+	last = now;
 	doors_closing.erase(std::remove_if(doors_closing.begin(), doors_closing.end(), Close_if_through),
 						doors_closing.end());
-	Unstick_followers();
+	if (walking) {
+		Unstick_followers();
+	}
 }
 
 bool Party_door_passed(Actor* walker, Game_object* door, const Tile_coord& from) {
 	Game_window* gwin = Game_window::get_instance();
-	if (!walker || !door || (walker != gwin->get_main_actor() && !walker->is_in_party())) {
+	if (!Party_original_walk() || !walker || !door || (walker != gwin->get_main_actor() && !walker->is_in_party())) {
 		return false;    // Not the party's: closed at once, as in Exult.
 	}
 	Close_later(walker, door, from);
@@ -1627,6 +1860,9 @@ bool Party_door_passed(Actor* walker, Game_object* door, const Tile_coord& from)
 }
 
 bool Party_open_door_ahead(Actor* actor, const Tile_coord& tile) {
+	if (!Party_original_walk()) {
+		return false;    // Stock Exult: the walker slides or stops.
+	}
 	Game_window* gwin = Game_window::get_instance();
 	Game_object* door = Game_object::find_door(tile);
 	if (!door || !door->is_closed_door()) {
@@ -1642,7 +1878,7 @@ bool Party_open_door_ahead(Actor* actor, const Tile_coord& tile) {
 	last_door = weak_from_obj(door);
 	last_time = now;
 	if (door->get_framenum() % 4 >= 2) {
-		gwin->get_effects()->add_text("Locked", door);
+		gwin->get_effects()->add_text(Strings::Locked(), door);
 		return true;
 	}
 	// Remember it, to close it once the party is through.
@@ -1675,7 +1911,7 @@ struct Hold_idle {
 std::map<int, Hold_idle> hold_idle;    // By NPC number.
 uint32                   hold_line_at = 0;    // Ticks: the next idle line, by anyone.
 
-// QOTC_HOLD_LOG=<file>: a line per idle action and settle.
+// EXULT_HOLD_LOG=<file>: a line per idle action and settle.
 void Hold_log(const char* fmt, ...)
 #ifdef __GNUC__
 		__attribute__((format(printf, 1, 2)))
@@ -1687,7 +1923,7 @@ void Hold_log(const char* fmt, ...) {
 	static bool  opened = false;
 	if (!opened) {
 		opened = true;
-		if (const char* path = std::getenv("QOTC_HOLD_LOG")) {
+		if (const char* path = std::getenv("EXULT_HOLD_LOG")) {
 			file = std::fopen(path, "a");
 		}
 	}
@@ -1834,9 +2070,9 @@ void Hold_idle_frame(uint32 now) {
 		}
 		// Now and then, one of them says something (one at a time, half a
 		// minute or so apart).
-		static constexpr const char* lines[] = {"*yawn*", "Ho hum...", "*sigh*", "Hmm...", "*stretches*", "*whistles*"};
+		constexpr int idle_lines = 6;
 		if (now >= hold_line_at && std::rand() % 5 == 0) {
-			const char* line = lines[std::rand() % (sizeof(lines) / sizeof(lines[0]))];
+			const char* line = Strings::IdleLine(std::rand() % idle_lines);
 			gwin->get_effects()->remove_text_effect(npc);
 			npc->say(line);
 			Hold_log("%d says %s", num, line);
@@ -1874,7 +2110,7 @@ void Party_set_hold(bool hold) {
 			Hold_one(gwin->get_npc(party->get_member(i)));
 		}
 		hold_map = gwin->get_main_actor()->get_map_num();
-		Avatar_calls("Hold here!");
+		Avatar_calls(Strings::HoldHere());
 		hold_line_at = static_cast<uint32>(SDL_GetTicks()) + 20000 + std::rand() % 20000;
 		return;
 	}
@@ -1885,7 +2121,7 @@ void Party_set_hold(bool hold) {
 	held.clear();
 	hold_idle.clear();
 	holding = false;
-	Avatar_calls("Journey Onward!");
+	Avatar_calls(Strings::JourneyOnward());
 	gwin->get_main_actor()->get_followers();
 }
 
@@ -1893,15 +2129,24 @@ void Party_hold_frame() {
 	if (!holding) {
 		return;
 	}
+	static uint32 last = 0;
+	const uint32  now  = SDL_GetTicks();
+	if (now - last < 100) {
+		return;    // Ten times a second is plenty for idling.
+	}
+	last              = now;
 	Game_window* gwin = Game_window::get_instance();
 	if (gwin->get_main_actor()->get_map_num() != hold_map) {
 		Party_set_hold(false);    // Another map: nobody is left behind.
 		return;
 	}
-	Hold_idle_frame(SDL_GetTicks());
+	Hold_idle_frame(now);
 }
 
 void Party_hold_saving(bool before) {
+	if (held.empty()) {
+		return;
+	}
 	Game_window* gwin = Game_window::get_instance();
 	for (const int num : held) {
 		Actor* npc = gwin->get_npc(num);
@@ -1938,9 +2183,7 @@ void Party_top_text(const char* msg) {
 }
 
 void Party_order_hint() {
-	Party_top_text(
-			Face_stats::order_held ? "Party order: arrows move, Space puts down, Escape puts back"
-								   : "Party order: arrows choose, Space picks up, Escape finishes");
+	Party_top_text(Face_stats::order_held ? Strings::OrderHeld() : Strings::OrderChoose());
 }
 
 void Party_order_stop() {
@@ -1953,12 +2196,13 @@ void Party_order_stop() {
 
 void Party_order_start() {
 	Game_window* gwin = Game_window::get_instance();
-	if (gwin->get_party_man()->get_count() < 2) {
-		Party_top_text("Too few companions to put in order");
+	if (!Party_commands_on() || gwin->get_party_man()->get_count() < 2) {
 		return;
 	}
+	// The ring is drawn on the faces bar: with it hidden, say so.
 	if (!Face_stats::Visible()) {
-		Face_stats::CreateGump();
+		Party_top_text(Strings::FacesHidden());
+		return;
 	}
 	ordering   = true;
 	order_from = -1;
@@ -2030,4 +2274,13 @@ bool Party_order_key(SDL_Keycode key, bool down) {
 		Party_order_hint();
 	}
 	return true;
+}
+
+static void Party_commands_off() {
+	if (holding) {
+		Party_set_hold(false);
+	}
+	if (ordering) {
+		Party_order_stop();
+	}
 }

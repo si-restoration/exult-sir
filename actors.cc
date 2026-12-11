@@ -1421,7 +1421,7 @@ void Actor::follow(const Actor* leader) {
 	const Tile_coord leaderpos = leader->get_tile();
 	const Tile_coord pos       = get_tile();
 	Tile_coord       goal;
-	const bool       in_line = party_id >= 0;    // In the formation.
+	const bool       in_line = party_id >= 0 && Party_original_walk();    // In the formation.
 	// Walking in formation, the leader's steps move the party
 	// (Party_manager), and one that walked back to its spot steps with them
 	// again.  Its schedule was asked what next when that walk ended, and it

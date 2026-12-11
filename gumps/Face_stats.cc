@@ -416,6 +416,9 @@ int  Face_stats::order_place = -1;
 bool Face_stats::order_held  = false;
 
 void Face_stats::set_order_highlight(int place, bool held) {
+	if (place == order_place && held == order_held) {
+		return;    // No change, nothing to repaint.
+	}
 	order_place = place;
 	order_held  = held;
 	if (self) {

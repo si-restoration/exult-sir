@@ -56,7 +56,12 @@ class Party_manager : public Game_singletons {
 	std::array<Actor*, EXULT_PARTY_MAX> valid;
 	// # of valid NPC's in party.
 	size_t validcnt;
-	// Formation-walking:
+	// Formation-walking (stock Exult's one triangle, kept as it was; used
+	// unless the original walk is on, see Party_original_walk):
+	void get_followers_stock(int dir);
+	void move_followers_stock(Actor* npc, int vindex, int dir) const;
+	int  step_stock(Actor* npc, Actor* leader, int dir, const Tile_coord& dest) const;
+	// Formation-walking, the original game's (XCAST3D's):
 	void move_followers(Actor* npc, int vindex, int dir) const;
 	// near a door or swamp, or in a narrow passage, one
 	// behind another (false otherwise).
@@ -212,6 +217,19 @@ public:
 	// where a follower's spot in the formation is now.
 	bool formation_spot(const Actor* npc, Tile_coord& spot) const;
 };
+
+// The Edition's options (config/gameplay/party_formation/...), both off by
+// default.  'walk': the original game's formations, door and passage walking
+// and the party's doors.  'commands': Shift+O party order and Y hold.  Off
+// is stock Exult.  Party_original_walk also needs the stock
+// config/gameplay/formation.
+bool Party_original_walk();
+bool Party_commands_on();
+void Party_formation_refresh_config();    // Read both from the config.
+
+// A member was taken out of the party (make room, dismissed, dead):
+// forget it in the hold and door lists and the order ring.
+void Party_member_left(Actor* npc);
 
 // is a tile under a roof (inside a building)?
 bool Under_roof(const Tile_coord& t);

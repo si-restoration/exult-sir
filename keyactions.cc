@@ -955,12 +955,18 @@ void ActionSkinColour(const int* params) {
 // Put the party in order (its formation): Shift+O.
 void ActionPartyOrder(const int* params) {
 	ignore_unused_variable_warning(params);
+	if (!Party_commands_on()) {
+		return;
+	}
 	Party_order_start();
 }
 
 // The party holds where it is, or follows again: Y.
 void ActionPartyHold(const int* params) {
 	ignore_unused_variable_warning(params);
+	if (!Party_commands_on()) {
+		return;
+	}
 	Game_window* gwin = Game_window::get_instance();
 	if (gwin->get_party_man()->get_count() == 0) {
 		return;    // Nobody to hold.

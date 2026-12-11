@@ -384,6 +384,7 @@ Game_window::Game_window(
 	// Assume "yes" on anything but "no".
 	walk_in_formation = str != "no";
 	config->set("config/gameplay/formation", walk_in_formation ? "yes" : "no", false);
+	Party_formation_refresh_config();    // The Edition's party options (both off).
 
 	config->value("config/gameplay/smooth_scrolling", lerping_enabled, 0);
 	config->set("config/gameplay/smooth_scrolling", lerping_enabled, false);
