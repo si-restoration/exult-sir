@@ -72,7 +72,7 @@ class Party_manager : public Game_singletons {
 	// (the Avatar).
 	int formation_slot(const Actor* npc) const;
 	// 'aside': out of the way of one it follows walking toward it.
-	int  step(Actor* npc, Actor* leader, int dir, const Tile_coord& dest, bool aside = false) const;
+	int step(Actor* npc, Actor* leader, int dir, const Tile_coord& dest, bool aside = false) const;
 	// the leader's last direction, and steps left after it
 	// turned (90 degrees or more), when followers don't trade places.
 	mutable int        last_dir        = -1;
@@ -80,8 +80,8 @@ class Party_manager : public Game_singletons {
 	mutable Tile_coord last_lead_pos{-1, -1, -1};
 	// While followers step: the leader, and which way it really went (0-7;
 	// the direction it is given is only one of four).
-	mutable Actor* lead     = nullptr;
-	mutable int    lead_dir = 0;
+	mutable Actor* lead      = nullptr;
+	mutable int    lead_dir  = 0;
 	mutable int    lead_face = 0;    // And which way it faces (one of four).
 	// The formation mirrored (left and right exchanged), and choosing that
 	// on a turn.
@@ -235,7 +235,6 @@ void Party_member_left(Actor* npc);
 // is a tile under a roof (inside a building)?
 bool Under_roof(const Tile_coord& t);
 
-
 // The party's doors (party.cc): a door a party member's walk opened stays
 // open until the last of the party is through.  True if 'door' was taken
 // on (closed later); false to close it at once, as for anyone else.
@@ -255,7 +254,7 @@ void Party_doors_frame();
 bool Party_holding();
 void Party_set_hold(bool hold);
 bool Party_is_held(const Actor* actor);
-void Party_hold_frame();             // Every frame.
+void Party_hold_frame();                // Every frame.
 void Party_hold_saving(bool before);    // Around a save: held members are written as following.
 
 // The party's order (Shift+O): ring a face on the faces bar and move it.
