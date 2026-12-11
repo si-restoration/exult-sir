@@ -1432,6 +1432,12 @@ static void Handle_events() {
 			gwin->start_actor(joy_aim_x, joy_aim_y, speed);
 		}
 
+		// The party: doors closed once it is through, and a hold's idling.
+		if (gwin->get_main_actor()) {
+			Party_doors_frame();
+			Party_hold_frame();
+		}
+
 		// Lerping stuff...
 		const int lerp    = gwin->is_lerping_enabled();
 		bool      didlerp = false;
@@ -2104,6 +2110,11 @@ static void Handle_event(SDL_Event& event) {
 		break;
 	case SDL_EVENT_KEY_DOWN:    // Keystroke.
 	case SDL_EVENT_KEY_UP:
+		// Putting the party in order (Shift+O) takes the arrows, Space and
+		// Escape.
+		if (!dragging && Party_order_key(event.key.key, event.type == SDL_EVENT_KEY_DOWN)) {
+			break;
+		}
 		if (!dragging &&    // ESC while dragging causes crashes.
 			!gwin->get_gump_man()->handle_kbd_event(&event)) {
 			keybinder->HandleEvent(event);

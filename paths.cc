@@ -38,6 +38,8 @@
  *  Create for given NPC.
  */
 
+bool Actor_pathfinder_client::avoid_closed_doors = false;
+
 Actor_pathfinder_client::Actor_pathfinder_client(Actor* n, int d, bool ign)
 		: Pathfinder_client(n->get_type_flags()), dist(d), npc(n), ignore_npcs(ign) {}
 
@@ -74,7 +76,7 @@ int Actor_pathfinder_client::check_blocking(const Tile_coord& from, const Tile_c
 	}
 
 	Game_object* block = Game_object::find_door(to);
-	if (!block) {
+	if (!block || avoid_closed_doors) {
 		return -1;
 	}
 	if (!block->is_closed_door() ||

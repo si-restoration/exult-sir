@@ -62,6 +62,7 @@
 #include "objiter.h"
 #include "palette.h"
 #include "party.h"
+#include "paths.h"
 #include "ready.h"
 #include "spellbook.h"
 #include "ucmachine.h"
@@ -1420,6 +1421,15 @@ void Actor::follow(const Actor* leader) {
 	const Tile_coord leaderpos = leader->get_tile();
 	const Tile_coord pos       = get_tile();
 	Tile_coord       goal;
+	const bool       in_line = party_id >= 0;    // In the formation.
+	// Walking in formation, the leader's steps move the party
+	// (Party_manager), and one that walked back to its spot steps with them
+	// again.  Its schedule was asked what next when that walk ended, and it
+	// set off on its own for the leader's destination, out of the formation
+	// until the leader stopped.
+	if (gwin->walk_in_formation && in_line && leader->is_moving() && distance(leader) <= 12) {
+		return;
+	}
 	if (leader->is_moving()) {    // Figure where to aim.
 		// Aim for leader's dest.
 		dist    = 2 + party_id / 3;
@@ -1435,8 +1445,16 @@ void Actor::follow(const Actor* leader) {
 		// +++++For formation, why not get correct positions?
 		static const int xoffs[10] = {-1, 1, -2, 2, -3, 3, -4, 4, -5, 5};
 		static const int yoffs[10] = {1, -1, 2, -2, 3, -3, 4, -4, 5, -5};
-		goal.tx += xoffs[party_id] + 1 - rand() % 3;
-		goal.ty += yoffs[party_id] + 1 - rand() % 3;
+		// One walking in formation goes to its spot in it, not near the
+		// leader somewhere at random (it came back to the wrong place, then
+		// stepped across to its own).
+		Tile_coord spot;
+		if (gwin->walk_in_formation && in_line && partyman->formation_spot(this, spot)) {
+			goal = spot;
+		} else {
+			goal.tx += xoffs[party_id] + 1 - rand() % 3;
+			goal.ty += yoffs[party_id] + 1 - rand() % 3;
+		}
 		dist = 1;
 	}
 	// Already aiming along a path?
@@ -1494,6 +1512,10 @@ void Actor::follow(const Actor* leader) {
 	// NOTE:  Avoid delay when moving,
 	//  as it creates jerkiness.  AND,
 	//  0 retries if blocked.
+	// A party member following a leader who is outdoors doesn't cut through
+	// a house, opening its doors (unless it is in one itself: then out by
+	// the door).
+	const No_closed_doors outdoors(in_line && !Under_roof(leaderpos) && !Under_roof(get_tile()));
 	walk_to_tile(goal, speed, delay, 0);
 }
 

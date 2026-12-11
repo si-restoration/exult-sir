@@ -2,6 +2,9 @@
  ** Party.h - Manage the party.
  **
  ** Written: 4/8/02 - JSF
+ **
+ ** Portions adapted from XCAST3D (Quest of the Companions), GPL-2.0 or later,
+ ** github.com/xcast3d/exult-co-op-mode (standalone/formation, 552e30f98).
  **/
 /*  Copyright (C) 2002-2022  The Exult Team
  *
@@ -26,10 +29,14 @@
 #include "singles.h"
 #include "tiles.h"
 
+#include <SDL3/SDL_keycode.h>
+
 #include <array>
 #include <cstddef>
+#include <vector>
 
 class Actor;
+class Game_object;
 
 #define EXULT_PARTY_MAX 8
 
@@ -51,7 +58,37 @@ class Party_manager : public Game_singletons {
 	size_t validcnt;
 	// Formation-walking:
 	void move_followers(Actor* npc, int vindex, int dir) const;
-	int  step(Actor* npc, Actor* leader, int dir, const Tile_coord& dest) const;
+	// near a door or swamp, or in a narrow passage, one
+	// behind another (false otherwise).
+	bool single_file(Actor* leader, int dir) const;
+	// Steps left in single file after the last reason for it.
+	mutable int single_file_left = 0;
+	// Place in the formation: the party number, with -1 for the leader
+	// (the Avatar).
+	int formation_slot(const Actor* npc) const;
+	// 'aside': out of the way of one it follows walking toward it.
+	int  step(Actor* npc, Actor* leader, int dir, const Tile_coord& dest, bool aside = false) const;
+	// the leader's last direction, and steps left after it
+	// turned (90 degrees or more), when followers don't trade places.
+	mutable int        last_dir        = -1;
+	mutable int        turn_steps_left = 0;
+	mutable Tile_coord last_lead_pos{-1, -1, -1};
+	// While followers step: the leader, and which way it really went (0-7;
+	// the direction it is given is only one of four).
+	mutable Actor* lead     = nullptr;
+	mutable int    lead_dir = 0;
+	mutable int    lead_face = 0;    // And which way it faces (one of four).
+	// The formation mirrored (left and right exchanged), and choosing that
+	// on a turn.
+	mutable bool mirrored = false;
+	void         choose_mirror(Actor* leader, int face) const;
+	// Which way the formation faces (0-3: N, E, S, W; -1 not yet).
+	int formation_face = -1;
+	// A turn waiting (see get_followers): which way, and steps that way.
+	int pending_face  = -1;
+	int pending_steps = 0;
+	// The followers walking in formation, in its order.
+	std::vector<Actor*> formation_members(const Actor* leader) const;
 
 public:
 	Party_manager();
@@ -71,6 +108,11 @@ public:
 	int get_member(int i) const {    // Get npc# of i'th party member.
 		return party[i];
 	}
+
+	// move the member at place 'from' to place 'to' (from 0),
+	// the ones between shifting over one.  The places are the formation's
+	// and the faces bar's order.  False if nothing moved.
+	bool move_member(int from, int to);
 
 	int get_dead_count() const {    // Same for dead party members.
 		return dead_party_count;
@@ -167,6 +209,39 @@ public:
 	void link_party();    // Set party's id's.
 	// Formation-walking:
 	void get_followers(int dir);
+	// where a follower's spot in the formation is now.
+	bool formation_spot(const Actor* npc, Tile_coord& spot) const;
 };
+
+// is a tile under a roof (inside a building)?
+bool Under_roof(const Tile_coord& t);
+
+
+// The party's doors (party.cc): a door a party member's walk opened stays
+// open until the last of the party is through.  True if 'door' was taken
+// on (closed later); false to close it at once, as for anyone else.
+bool Party_door_passed(Actor* walker, Game_object* door, const Tile_coord& from);
+// Walking into a closed door opens it, from standing as well as on the
+// move (Exult opened doors only when a walk under way met one, so from in
+// front of a door the walker slid sideways or stopped).  It closes once
+// the party is through.  True if 'tile' has a closed door (opened now, or
+// locked).
+bool Party_open_door_ahead(Actor* actor, const Tile_coord& tile);
+// Every frame: close the party's doors once it is through, and open one
+// for a follower shut in behind it.
+void Party_doors_frame();
+
+// Hold and follow (the Y key): the party waits where it is, or follows
+// again.
+bool Party_holding();
+void Party_set_hold(bool hold);
+bool Party_is_held(const Actor* actor);
+void Party_hold_frame();             // Every frame.
+void Party_hold_saving(bool before);    // Around a save: held members are written as following.
+
+// The party's order (Shift+O): ring a face on the faces bar and move it.
+void Party_order_start();
+// A key while ordering; true if used.
+bool Party_order_key(SDL_Keycode key, bool down);
 
 #endif

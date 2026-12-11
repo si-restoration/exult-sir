@@ -952,6 +952,22 @@ void ActionSkinColour(const int* params) {
 	cheat.change_skin();
 }
 
+// Put the party in order (its formation): Shift+O.
+void ActionPartyOrder(const int* params) {
+	ignore_unused_variable_warning(params);
+	Party_order_start();
+}
+
+// The party holds where it is, or follows again: Y.
+void ActionPartyHold(const int* params) {
+	ignore_unused_variable_warning(params);
+	Game_window* gwin = Game_window::get_instance();
+	if (gwin->get_party_man()->get_count() == 0) {
+		return;    // Nobody to hold.
+	}
+	Party_set_hold(!Party_holding());
+}
+
 //   { ActionNotebook, 0, "Show notebook", normal_keys, NONE, false },
 void ActionNotebook(const int* params) {
 	ignore_unused_variable_warning(params);
