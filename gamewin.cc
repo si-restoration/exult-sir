@@ -81,6 +81,7 @@
 #include "questlog.h"
 #include "scene_layer.h"
 #include "schedule.h"
+#include "seasons.h"
 #include "shadedgrid.h"
 #include "shadedlight.h"
 #include "spellbook.h"
@@ -3201,6 +3202,7 @@ void Game_window::setup_game(bool map_editing) {
 	World_map::get().load();             // After the quests: markers need their state.
 	Codex_log::get_instance().load();    // Only with config/gameplay/codex/enabled and a codex.txt.
 	Item_tip::refresh_config();          // config/gameplay/tooltips/enabled.
+	Season_system::refresh_config();     // Each game start: this game's option, climate line and <PATCH>/seasons.txt.
 	Mui_world_map_window::prepare();     // The map's picture and fog now, so its first opening only draws.
 	Custom_bar::load_slots();            // Quick slots; none without a shortcutbar.dat.
 	Actor::read_ring_sidecar();          // Extra ring slots; none without a paperdoll.dat.
