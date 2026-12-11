@@ -1140,3 +1140,21 @@
 0xB18:Lightning
 0xB19:Single light
 0xB1A:Many lights
+0x1340:Original party walk:
+0x1341:The party walks in the original game's formations, in single file through doors and in two columns through passages, and opens doors as it goes. Off is Exult's own walk.
+0x1342:Party commands:
+0x1343:Shift+O puts the party in order and Y holds the party where it is or has it follow again. Off: both keys do nothing.
+0x1344:Put the party in order
+0x1345:Party holds or follows
+0x1346:Hold here!
+0x1347:Journey Onward!
+0x1348:Locked
+0x1349:*yawn*
+0x134A:Ho hum...
+0x134B:*sigh*
+0x134C:Hmm...
+0x134D:*stretches*
+0x134E:*whistles*
+0x134F:Party order: arrows choose, Space picks up, Escape finishes
+0x1350:Party order: arrows move, Space puts down, Escape puts back
+0x1351:Turn on the party faces to put the party in order

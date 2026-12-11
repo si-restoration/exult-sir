@@ -224,6 +224,7 @@ public:
 // is stock Exult.  Party_original_walk also needs the stock
 // config/gameplay/formation.
 bool Party_original_walk();
+bool Party_walk_setting();    // The option itself, whatever config/gameplay/formation says.
 bool Party_commands_on();
 void Party_formation_refresh_config();    // Read both from the config.
 

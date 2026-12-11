@@ -448,6 +448,10 @@ bool Party_original_walk() {
 	return walk_flag && Game_window::get_instance()->walk_in_formation;
 }
 
+bool Party_walk_setting() {
+	return walk_flag;
+}
+
 bool Party_commands_on() {
 	return commands_flag;
 }
