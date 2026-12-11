@@ -30,6 +30,7 @@ MAIN_OBJS:=actions.o \
 	npctime.o \
 	palette.o \
 	party.o \
+	party_formation_core.o \
 	perf.o \
 	paths.o \
 	playscene.o \

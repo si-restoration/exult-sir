@@ -28,6 +28,7 @@
 #endif
 
 #include "party.h"
+#include "party_formation_core.h"
 #include "paths.h"
 
 #include "Face_stats.h"
@@ -465,76 +466,16 @@ void Party_formation_refresh_config() {
 }
 
 /*
- *  (2026-11-25) the formation as the original game has it
- *  (checked in DOSBox), one shape for each number of followers, rather
- *  than Exult's tree (each member two tiles behind and to one side of
- *  another, so a big party fanned out into a wide triangle).  Spots are
- *  tiles from the leader with it facing north: x to its right, y behind
- *  it.  The first followers are nearest the leader; the order is the
- *  party's (Shift+O).  Eight followers at most, as in Exult's party.
+ *  The formation's spots and offsets are in party_formation_core.cc.
  */
 namespace {
-	struct Formation_spot {
-		int x, y;
-	};
-
-	constexpr int formation_max = EXULT_PARTY_MAX;
 	// Straight steps the new way before the formation turns.
 	constexpr int formation_turn_steps = 2;
 
-	const Formation_spot formation_spots[formation_max][formation_max] = {
-			{{2, 2}},
-			{{-2, 2}, {2, 2}},
-			{{-2, 2}, {2, 2}, {0, 4}},
-			{{-2, 2}, {2, 2}, {-1, 4}, {1, 4}},
-			{{-2, 2}, {2, 2}, {-2, 4}, {2, 4}, {0, 6}},
-			{{-2, 2}, {2, 2}, {-1, 4}, {1, 4}, {-2, 6}, {2, 6}},
-			{{-2, 2}, {2, 2}, {-3, 4}, {0, 4}, {3, 4}, {-2, 6}, {2, 6}},
-			// Eight followers (the original game had seven): a third row of
-			// three, below the row of three.
-			{{-2, 2}, {2, 2}, {-3, 4}, {0, 4}, {3, 4}, {-3, 6}, {0, 6}, {3, 6}},
-	};
-
-	/*
-	 *  A spot as tiles from the leader, for the way the formation faces
-	 *  (0-3: north, east, south, west), mirrored (left and right
-	 *  exchanged) or not.
-	 */
-	Tile_coord Formation_offset(const Formation_spot& spot, int face, bool mirror) {
-		const int x = mirror ? -spot.x : spot.x;
-		const int y = spot.y;
-		switch (face) {
-		case 1:    // East: its right is south, behind it west.
-			return Tile_coord(-y, x, 0);
-		case 2:    // South.
-			return Tile_coord(-x, -y, 0);
-		case 3:    // West: its right is north, behind it east.
-			return Tile_coord(y, -x, 0);
-		default:    // North.
-			return Tile_coord(x, y, 0);
-		}
-	}
-
-	/*
-	 *  Who a spot's follower keeps near, stepping: the nearest spot in a
-	 *  row ahead of it, or the leader (-1).
-	 */
-	int Formation_guide(int count, int k) {
-		const Formation_spot& me   = formation_spots[count - 1][k];
-		int                   best = -1;
-		int                   dist = me.x * me.x + me.y * me.y;
-		for (int i = 0; i < count; ++i) {
-			const Formation_spot& o = formation_spots[count - 1][i];
-			if (o.y >= me.y) {
-				continue;
-			}
-			const int d = (o.x - me.x) * (o.x - me.x) + (o.y - me.y) * (o.y - me.y);
-			if (d < dist) {
-				dist = d;
-				best = i;
-			}
-		}
-		return best;
+	// A follower's spot, as tiles from the leader.
+	Tile_coord Spot_offset(int count, int k, int face, bool mirror) {
+		const Formation_xy xy = Formation_offset(Formation_spot_at(count, k), face, mirror);
+		return Tile_coord(xy.x, xy.y, 0);
 	}
 }    // namespace
 
@@ -678,16 +619,14 @@ void Party_manager::choose_mirror(Actor* leader, int face) const {
 	}
 	const int        count = static_cast<int>(line.size());
 	const Tile_coord lpos  = leader->get_tile();
-	auto             cost  = [&](bool mirror) {
-        int total = 0;
-        for (int k = 0; k < count; ++k) {
-            const Tile_coord at = lpos + Formation_offset(formation_spots[count - 1][k], face, mirror);
-            const Tile_coord t  = line[k]->get_tile();
-            const int        dx = Tile_coord::delta(t.tx, at.tx);
-            const int        dy = Tile_coord::delta(t.ty, at.ty);
-            total += dx * dx + dy * dy;
-        }
-        return total;
+	// Where each follower is, as tiles from the leader.
+	Formation_xy at[formation_max];
+	for (int k = 0; k < count; ++k) {
+		const Tile_coord t = line[k]->get_tile();
+		at[k]              = {Tile_coord::delta(lpos.tx, t.tx), Tile_coord::delta(lpos.ty, t.ty)};
+	}
+	auto cost = [&](bool mirror) {
+		return Formation_mirror_cost(count, face, mirror, at);
 	};
 	if (cost(!mirrored) < cost(mirrored)) {
 		mirrored = !mirrored;
@@ -807,7 +746,7 @@ void Party_manager::move_followers(
 		if (each->is_dead() || each->in_queue()) {
 			continue;    // (Walking a path back to its spot.)
 		}
-		Tile_coord spot = pos + Formation_offset(formation_spots[count - 1][k], face, mirrored);
+		Tile_coord spot = pos + Spot_offset(count, k, face, mirrored);
 		spot.tz         = pos.tz;
 		if (const Tile_coord kept = Spot_on_leaders_side(each, npc, spot); kept != spot) {
 			if (std::FILE* log = Party_log()) {
@@ -900,7 +839,7 @@ bool Party_manager::formation_spot(const Actor* npc, Tile_coord& spot) const {
 	}
 	const int count = static_cast<int>(line.size());
 	spot            = leader->get_tile()
-			+ Formation_offset(formation_spots[count - 1][it - line.begin()], formation_face, mirrored);
+			+ Spot_offset(count, static_cast<int>(it - line.begin()), formation_face, mirrored);
 	spot.tz = leader->get_lift();
 	spot    = Spot_on_leaders_side(const_cast<Actor*>(npc), leader, spot);
 	return true;
