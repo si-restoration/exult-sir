@@ -89,6 +89,8 @@ namespace Mui_manifest {
 		{"engine/autonotes", "game/pace", Cost::free, {}},
 		{"engine/gumps_pause", "game/pace", Cost::free, {}},
 		{"engine/alternate_drop", "game/pace", Cost::free, {}},
+		{"engine/party_walk", "game/pace", Cost::free, {}},
+		{"engine/party_commands", "game/pace", Cost::free, {}},
 		{"engine/show_hits", "game/combat", Cost::free, {}},
 		{"engine/combat_mode", "game/combat", Cost::free, {}},
 		{"engine/charmed", "game/combat", Cost::free, {}},

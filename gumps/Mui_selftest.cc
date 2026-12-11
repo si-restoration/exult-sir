@@ -52,6 +52,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "audiomix.h"
 #include "cheat.h"
 #include "cheat_weather.h"
+#include "chunks.h"
 #include "codexlog.h"
 #include "conversation.h"
 #include "databuf.h"
@@ -72,6 +73,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "mouse.h"
 #include "npc_slot.h"
 #include "palette.h"
+#include "party.h"
 #include "questlog.h"
 #include "schedule.h"
 #include "seasons.h"
@@ -1280,6 +1282,119 @@ namespace {
 			if (!npc || !npc->walk_path_to_tile(npc->get_tile() + Tile_coord(dx, dy, 0), gwin->get_std_delay(), 0, 1)) {
 				expect(false, "npc-walk " + rest, npc ? "no path" : "<missing>");
 			}
+		} else if (cmd == "player-walk") {
+			// player-walk DX DY: the player's walk (as with the right mouse button held), one go, toward
+			// DX, DY (each -1, 0 or 1) from the Avatar; it walks the step distance and the party follows
+			// through Party_manager. "player-stop" stops it. (npc-walk is a script's walk, which the party
+			// does not follow.)
+			int dx = 0;
+			int dy = 0;
+			args >> dx >> dy;
+			int ax = 0;
+			int ay = 0;
+			gwin->get_shape_location(gwin->get_main_actor(), ax, ay);
+			gwin->start_actor(ax + dx * 64, ay + dy * 64, Mouse::mouse()->avatar_speed);
+		} else if (cmd == "player-stop") {
+			gwin->stop_actor();
+		} else if (cmd == "party-add" || cmd == "party-remove") {
+			// party-add N: put NPC N in the party, following, beside the Avatar. party-remove N: take it out
+			// (a test helper for the party formation scenario).
+			int num = -1;
+			args >> num;
+			Actor* npc = gwin->get_npc(num);
+			Actor* av  = gwin->get_main_actor();
+			if (!npc || !av) {
+				expect(false, cmd + " " + rest, "<missing>");
+			} else if (cmd == "party-add") {
+				const Tile_coord spot = Map_chunk::find_spot(av->get_tile(), 3, npc);
+				if (spot.tx >= 0) {
+					npc->move(spot);
+				}
+				npc->set_schedule_type(Schedule::follow_avatar);
+				expect(gwin->get_party_man()->add_to_party(npc) || npc->is_in_party(), cmd + " " + rest, "party full?");
+			} else {
+				expect(gwin->get_party_man()->remove_from_party(npc), cmd + " " + rest, "not in party");
+			}
+		} else if (cmd == "party-order") {
+			// party-order FROM TO: move the member at place FROM to place TO (0 is the first follower).
+			int from = -1;
+			int to   = -1;
+			args >> from >> to;
+			expect(gwin->get_party_man()->move_member(from, to), "party-order " + rest, "nothing moved");
+		} else if (cmd == "party-hold") {
+			// party-hold on|off: the Y key's hold and follow, through the same code.
+			Party_set_hold(rest == "on");
+		} else if (cmd == "expect-party-order") {
+			// expect-party-order N...: the party's members, first follower first, are exactly these NPCs.
+			std::vector<int> want;
+			int              n = 0;
+			while (args >> n) {
+				want.push_back(n);
+			}
+			std::string got;
+			bool        same = int(want.size()) == gwin->get_party_man()->get_count();
+			for (int i = 0; i < gwin->get_party_man()->get_count(); ++i) {
+				got += std::to_string(gwin->get_party_man()->get_member(i)) + " ";
+				same = same && i < int(want.size()) && gwin->get_party_man()->get_member(i) == want[i];
+			}
+			expect(same, "party order " + rest, got);
+		} else if (cmd == "expect-npc-in-party") {
+			// expect-npc-in-party N yes|no
+			int         num = -1;
+			std::string want;
+			args >> num >> want;
+			const Actor* npc = gwin->get_npc(num);
+			expect(npc && npc->is_in_party() == (want == "yes"), cmd + " " + rest, npc ? "other" : "<missing>");
+		} else if (cmd == "set-npc-schedule" || cmd == "expect-npc-schedule") {
+			// set-npc-schedule N NAME / expect-npc-schedule N NAME (NAME may start with ! to mean "not"):
+			// NAME is wait, follow_avatar, combat, loiter or stand.
+			int         num = -1;
+			std::string name;
+			args >> num >> name;
+			const bool negate = !name.empty() && name[0] == '!';
+			if (negate) {
+				name.erase(0, 1);
+			}
+			int sched = -1;
+			if (name == "wait") {
+				sched = Schedule::wait;
+			} else if (name == "follow_avatar") {
+				sched = Schedule::follow_avatar;
+			} else if (name == "combat") {
+				sched = Schedule::combat;
+			} else if (name == "loiter") {
+				sched = Schedule::loiter;
+			} else if (name == "stand") {
+				sched = Schedule::stand;
+			}
+			Actor* npc = gwin->get_npc(num);
+			if (!npc || sched < 0) {
+				expect(false, cmd + " " + rest, npc ? "unknown schedule" : "<missing>");
+			} else if (cmd == "set-npc-schedule") {
+				npc->set_schedule_type(sched);
+			} else {
+				expect((npc->get_schedule_type() == sched) != negate, cmd + " " + rest, std::to_string(npc->get_schedule_type()));
+			}
+		} else if (cmd == "log-party") {
+			// log-party FILE: append one line with the tiles of the Avatar and each party member (in party
+			// order), for comparing two binaries' party walks.
+			std::ofstream out(rest, std::ios::app);
+			const Actor*  av = gwin->get_main_actor();
+			if (!out || !av) {
+				expect(false, "log-party " + rest, "cannot write");
+			} else {
+				out << "0:" << av->get_tile().tx << ',' << av->get_tile().ty;
+				for (int i = 0; i < gwin->get_party_man()->get_count(); ++i) {
+					const Actor* npc = gwin->get_npc(gwin->get_party_man()->get_member(i));
+					out << ' ' << gwin->get_party_man()->get_member(i) << ':';
+					if (npc) {
+						out << npc->get_tile().tx << ',' << npc->get_tile().ty;
+					} else {
+						out << '?';
+					}
+				}
+				out << '\n';
+			}
 		} else if (cmd == "game-click" || cmd == "game-press" || cmd == "game-release") {
 			// game-click|game-press|game-release X Y [right]: click, press or release a mouse button on the
 			// game picture at a game coordinate (a live window there takes it first, as in play). A press
@@ -1569,6 +1684,9 @@ namespace {
 			}
 			if (key == "config/gameplay/smooth_walking") {
 				gwin->set_smooth_walk(value == "yes");
+			}
+			if (key.rfind("config/gameplay/party_formation/", 0) == 0) {
+				Party_formation_refresh_config();
 			}
 			if (key == "config/video/smooth_zoom") {
 				Smooth_zoom::refresh_config();
