@@ -36,6 +36,7 @@
 #include "databuf.h"
 #include "dir.h"
 #include "egg.h"
+#include "environment.h"
 #include "game.h"
 #include "gameclk.h"
 #include "gamemap.h"
@@ -1766,7 +1767,53 @@ public:
 		dirty_field(set, ax, ay);
 	}
 
-	void paint_field(const Weather_drops::Settings& set, int scrolltx, int scrollty, int w, int h) {
+	// The roof map over the visible tiles, read once per paint, for config/video/roof_map/weather. Empty (and shown()
+	// true for every drop) when the option is off or the roof map is not running, so the stock paint loops do no extra
+	// work but one test.
+	struct Roof_view {
+		std::vector<uint8_t> cover;
+		int                  tx0 = 0, ty0 = 0, tw = 0, th = 0;
+		long long            tested = 0, hidden = 0;
+
+		void build(int scrolltx, int scrollty, int w, int h) {
+			Environment& env = Environment::get();
+			if (!Environment::weather_wanted() || !env.active()) {
+				return;
+			}
+			tx0 = scrolltx;
+			ty0 = scrollty;
+			tw  = w / c_tilesize + 2;
+			th  = h / c_tilesize + 2;
+			cover.resize(static_cast<size_t>(tw) * th);
+			env.roof_rect(tx0, ty0, tw, th, cover.data());
+		}
+
+		// The drop with this key at the absolute pixel is painted.
+		bool shown(int abs_px, int abs_py, uint32_t key) {
+			if (cover.empty()) {
+				return true;
+			}
+			int tx, ty;
+			Environment_core::Drop_tile(abs_px, abs_py, tx, ty);
+			const int i = tx - tx0;
+			const int j = ty - ty0;
+			if (i < 0 || j < 0 || i >= tw || j >= th) {
+				return true;
+			}
+			tested++;
+			const bool show = Environment_core::Drop_shown(cover[static_cast<size_t>(j) * tw + i], key);
+			hidden += show ? 0 : 1;
+			return show;
+		}
+
+		void finish() const {
+			if (tested) {
+				Environment::get().count_drops(tested, hidden);
+			}
+		}
+	};
+
+	void paint_field(const Weather_drops::Settings& set, int scrolltx, int scrollty, int w, int h, Roof_view& roof) {
 		const int   reach = Weather_drops::Field::reach(drop_kind, set);
 		const int   ax    = scrolltx * c_tilesize;
 		const int   ay    = scrollty * c_tilesize;
@@ -1788,6 +1835,10 @@ public:
 			const int x = all[i].x16 / 16 - ax;
 			const int y = all[i].y16 / 16 - ay;
 			if (x + reach < 0 || y + reach < 0 || x - reach >= w || y - reach >= h) {
+				continue;
+			}
+			// Over a sheltered tile the drop and its splash are not painted.
+			if (!roof.shown(all[i].x16 / 16, all[i].y16 / 16, static_cast<uint32_t>(i))) {
 				continue;
 			}
 			Weather_drops::Stamp        own[Weather_drops::max_stamps];
@@ -1852,13 +1903,24 @@ public:
 		const int      h        = win->get_game_height();
 		Shaded_light&  shaded   = Shaded_light::get();
 		shaded.begin_particles(lamp_lit);
+		Roof_view roof;
+		if constexpr (lamp_lit) {
+			// Rain and snow only; the sparkles (weatherType 3) are never masked.
+			if (weatherType != 3 && Environment::weather_wanted()) {
+				roof.build(scrolltx, scrollty, w, h);
+			}
+		}
 		if (const Weather_drops::Settings* larger = larger_drops()) {
-			paint_field(*larger, scrolltx, scrollty, w, h);
+			paint_field(*larger, scrolltx, scrollty, w, h, roof);
 		} else {
 			for (int i = 0; i < num_drops; i++) {
+				if (!roof.shown(drops[i].get_ax(), drops[i].get_ay(), static_cast<uint32_t>(i))) {
+					continue;
+				}
 				do_drop.paint(drops[i], scrolltx, scrollty, w, h);
 			}
 		}
+		roof.finish();
 		shaded.end_particles();
 		gwin->set_painted();
 	}

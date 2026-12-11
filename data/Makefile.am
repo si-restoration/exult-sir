@@ -40,7 +40,22 @@ EXULT_FLX_OBJECTS = \
 	fonts/ui_serif_bold.ttf \
 	controller_map.txt \
 	tts_pronounce.txt \
-	sun_tint.txt
+	sun_tint.txt \
+	luts/vivid.cube \
+	luts/warm_film.cube \
+	luts/teal_orange.cube \
+	luts/storybook.cube \
+	luts/faded_print.cube \
+	luts/cross_process.cube \
+	luts/bleach_bypass.cube \
+	luts/sepia.cube \
+	luts/noir.cube \
+	luts/posterize.cube \
+	luts/ega.cube \
+	luts/season_spring.cube \
+	luts/season_summer.cube \
+	luts/season_autumn.cube \
+	luts/season_winter.cube
 
 EXULT_FONTS_ORIGINAL_VGA_OBJECTS = \
 	fonts/original.in \
@@ -125,7 +140,8 @@ EXULT_BG_FLX_OBJECTS = \
 	bg/shaded_light.txt \
 	bg/doctor_rules.txt \
 	bg/item_categories.txt \
-	bg/shortcut_items.txt
+	bg/shortcut_items.txt \
+	bg/moons.txt
 
 EXULT_BG_INTROSFX_MT32_OBJECTS = \
 	bg/introsfx_mt.in \
@@ -186,7 +202,8 @@ EXULT_SI_FLX_OBJECTS = \
 	si/item_categories.txt \
 	si/shortcut_items.txt \
 	si/worldmap_si.txt \
-	si/worldmap_poi_si.txt
+	si/worldmap_poi_si.txt \
+	si/seasons.txt
 
 EXULT_BG_PAPERDOL_VGA_OBJECTS = \
 	bg/amulets.shp \

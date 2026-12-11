@@ -186,8 +186,47 @@ static void test_weather() {
 	CHECK(s.wind == 200);
 }
 
+static void test_drops() {
+	CHECK(Drop_shown(0, 0) && Drop_shown(0, 12345));
+	for (uint32_t k = 0; k < 1000; k++) {
+		CHECK(Drop_shown(0, k));
+		CHECK(!Drop_shown(255, k));
+	}
+	int shown = 0;
+	for (uint32_t k = 0; k < 10000; k++) {
+		shown += Drop_shown(128, k) ? 1 : 0;
+	}
+	CHECK(shown >= 4500 && shown <= 5500);
+	// More shelter never shows more drops.
+	int prev = 10001;
+	for (int s = 0; s <= 255; s += 15) {
+		int n = 0;
+		for (uint32_t k = 0; k < 2000; k++) {
+			n += Drop_shown(static_cast<uint8_t>(s), k) ? 1 : 0;
+		}
+		CHECK(n <= prev);
+		prev = n;
+	}
+	// The same key gives the same answer.
+	bool same = true;
+	for (uint32_t k = 0; k < 500; k++) {
+		same = same && Drop_shown(100, k) == Drop_shown(100, k);
+	}
+	CHECK(same);
+	int tx = 0, ty = 0;
+	Drop_tile(0, 0, tx, ty);
+	CHECK(tx == 0 && ty == 0);
+	Drop_tile(7, 8, tx, ty);
+	CHECK(tx == 0 && ty == 1);
+	Drop_tile(803, 1599, tx, ty);
+	CHECK(tx == 100 && ty == 199);
+	Drop_tile(-1, -8, tx, ty);
+	CHECK(tx == -1 && ty == -1);
+}
+
 int main() {
 	test_parse();
+	test_drops();
 	test_lookups();
 	test_roof();
 	test_weather();

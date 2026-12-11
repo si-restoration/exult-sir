@@ -589,6 +589,11 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClCompile Include="..\..\palette.cc" />
     <ClCompile Include="..\..\palette_rules.cc" />
     <ClCompile Include="..\..\sun_tint.cc" />
+    <ClCompile Include="..\..\lut_core.cc" />
+    <ClCompile Include="..\..\lut_look.cc" />
+    <ClCompile Include="..\..\moons_core.cc" />
+    <ClCompile Include="..\..\seasons.cc" />
+    <ClCompile Include="..\..\seasons_core.cc" />
     <ClCompile Include="..\..\party.cc" />
     <ClCompile Include="..\..\pathfinder\Astar.cc" />
     <ClCompile Include="..\..\pathfinder\path.cc" />
@@ -920,6 +925,11 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClInclude Include="..\..\npc_slot.h" />
     <ClInclude Include="..\..\palette_rules.h" />
     <ClInclude Include="..\..\sun_tint.h" />
+    <ClInclude Include="..\..\lut_core.h" />
+    <ClInclude Include="..\..\lut_look.h" />
+    <ClInclude Include="..\..\moons_core.h" />
+    <ClInclude Include="..\..\seasons.h" />
+    <ClInclude Include="..\..\seasons_core.h" />
     <ClInclude Include="..\..\party.h" />
     <ClInclude Include="..\..\pathfinder\Astar.h" />
     <ClInclude Include="..\..\pathfinder\path.h" />

@@ -92,6 +92,8 @@ elif [ $# -eq 0 ]; then
 		*/book-shots.mui) ;;
 		# the environment scripts need the option on or off and their own config: environment-run.sh
 		*/environment.mui | */environment-checks.mui) ;;
+		# the roof map weather script needs the option on or off and its own config: roof-weather-run.sh
+		*/roof-weather.mui) ;;
 		# the controller scripts need a virtual pad and their own config: run-pad.sh (docs/controller.md)
 		*/controller*.mui) ;;
 		*) set -- "$@" "$f" ;;

@@ -108,6 +108,7 @@ Planned: no feature has claimed an intrinsic yet. When one does, take the first 
 | Prefix or key | Feature | Default | Notes |
 |---|---|---|---|
 | `config/video/sun_tint/{enabled,strength,fade}` | sun-tint | no, 60, yes | `enabled` yes or no (off: identical to stock). `strength` 0-100, how far the ramp's colours go. `fade` yes or no, the 0.6 s lamp and spell light fade, only while `enabled`. |
+| `config/video/roof_map/weather`, `config/video/lut/{file,strength}`, `config/video/moons/{enabled,shadows}` | relit-session-a | no; none, 100; no, yes | `roof_map/weather` keeps rain and snow off sheltered tiles. `lut/file` names a look (`<PATCH>/luts/NAME.cube` or bundled), `strength` 0-100. `moons/enabled` turns on the Black Gate moons, `shadows` lets roofs block moonlight. Each in `data/mui_config_keys.txt`. |
 | `config/video/palette_rules/{enabled,dim/max}` | mod-palettes | yes, 100 | `enabled` yes or no; with no `palette_rules.txt` nothing changes whatever it says. `dim/max` is the player's limit on how much darker than stock the rules may make a palette, percent 0-100 (100 = no limit). Upstream has no themed Options window: config only upstream (a stock Options gump row was judged not small, see the card); the Edition Options row is a later wiring item. |
 | `config/video/shaded_light/dim/{enabled,max}` | mod-palettes (Part B) | yes, 100 | Reserved for the Edition's local dimming; `max` is meant to be the same limit as `palette_rules/dim/max`. |
 | `config/video/shaded_light/*` (39 rows in `mui_config_keys.txt`, including `sun/*` and `weather/*`) | shaded-light | `enabled` per bundled table | Also `config/video/shaded_light_grid`. |
@@ -248,6 +249,7 @@ void-fill | feature/void-fill | 0x11F0-0x11FF |
 environment-foundation | feature/environment-foundation | | shaded-light
 audio-mix | feature/audio-mix | 0x12F0-0x12FF | sound-map,sound-categories,options-reorg
 sun-tint | feature/sun-tint | 0x1210-0x121F | shaded-light,options-reorg
+relit-session-a | feature/relit-session-a | 0x1300-0x132F | shaded-light,environment-foundation,options-reorg,sun-tint
 ```
 ---
 ## 10. tts block (29 Nov 2026, Text stream)
@@ -428,3 +430,22 @@ Branch `feature/sun-tint`, cut from `sir-integration` 84a5ed8c3 (batch 19; trans
 | Patch-folder data files | `sun_tint.txt` | Replaces the bundled ramp (`data/sun_tint.txt` in `exult.flx`); read only when the option is on. |
 | `flx.in` entries | `exult.flx` `sun_tint.txt` | Index 43. |
 | Key actions, usecode intrinsics, save files | none | The tint is a function of the clock. |
+## 26. relit-session-a block (9 Dec 2026, Graphics stream)
+Branch `feature/relit-session-a`, cut from `sir-integration` f7ffd5370 (batch 20; transitional exception: needs shaded light, the environment foundation, the options-reorg manifest and sun tint). Cards: `.agents/tasks/pm/cards/relit-{roof-map,lut-looks,moons}.md`. Docs: `docs/roof_map.md`, `docs/lut_looks.md`, `docs/moons.md`.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x1300-0x132F | 0x1300-0x130F roof map, 0x1310-0x131F LUT looks (label, help, strength label, strength help, then 12 look names: none and 11), 0x1320-0x132F moons. |
+| Config keys | `config/video/roof_map/weather` (no), `config/video/lut/{file,strength}` (none, 100), `config/video/moons/{enabled,shadows}` (no, yes) | Each in `data/mui_config_keys.txt`. |
+| Patch-folder data files | `luts/*.cube`, `moons.txt` | `.cube` files are read only when a look is chosen; `moons.txt` only when moons are on (Black Gate). |
+| `flx.in` entries | `exult.flx`: 11 LUT tables after `sun_tint.txt` (index 43, so 44-54); `data/bg/flx.in`: `moons.txt` after `shortcut_items.txt` | |
+| Key actions, usecode intrinsics, save files | none | |
+## 27. seasons block (Graphics stream)
+Branch `feature/seasons`, cut from `feature/relit-session-a` 49c286748 (declared dependency: LUT looks). Card: `.agents/tasks/pm/cards/relit-climate.md` (section "Moved up and approved"). Doc: `docs/seasons.md`.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x1330-0x133F | 0x1330 "Seasons", 0x1331 its help, 0x1332 "Season colours", 0x1333 its help. 0x1334-0x133F free. |
+| Config keys | `config/video/seasons/{enabled,strength}` | `enabled` no, `strength` 100. In `data/mui_config_keys.txt`. Manifest rows `display/seasons` (no, no, yes, yes) and `display/season_strength`. |
+| Patch-folder data files | `seasons.txt`, `luts/season_*.cube` | `seasons.txt` is read only while the option is on; bundled for Serpent Isle. |
+| `flx.in` entries | `exult.flx`: `season_spring/summer/autumn/winter.cube` after `ega.cube` (55-58); `data/si/flx.in`: `seasons.txt` last | |
+| Environment | `EXULT_SEASONS` (1 or 0) | Test hook. |
+| Key actions, usecode intrinsics, save files | none | Everything is worked out from the clock and the Avatar's tile. |

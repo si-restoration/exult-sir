@@ -1,0 +1,35 @@
+# mod: uicq
+# Roof map weather (feature/relit-session-a, config/video/roof_map/weather): rain and snow are not painted over sheltered
+# tiles. roof-weather-run.sh runs this with the option off (the twin of the stock run) and on, and compares the pictures.
+# Environment: RW_LABEL names the run, RW_EXPECT is "off" or "on" (the roof map), RW_COUNT and RW_COUNT2 are the
+# expect-roof-weather checks (tested=0 hidden=0 when off; hidden>0 shown>0 when on).
+# timeout: 240
+display 960 600
+pause-world on
+wait 1500
+inv-gump free-avatar
+env-weather clear
+expect-env ${RW_EXPECT}
+# Fawn: a roofed block (1004,1773) with the open courtyard beside it.
+teleport 1040 1790 0
+wait 1200
+env-weather clear
+wait 250
+# The still picture for the twin comparison, before the world runs (rain needs the clock: its drops start gradually).
+shot ${SHOTS}/after/roof-${RW_LABEL}-clear.png
+env-dump fawn-${RW_LABEL}
+# Rain over the whole view, the world running so the drops fall.
+pause-world off
+env-weather rain
+wait 4000
+shot ${SHOTS}/after/roof-${RW_LABEL}-rain.png
+expect-roof-weather ${RW_COUNT}
+expect-roof-weather ${RW_COUNT2}
+# Snow takes the same path.
+env-weather snow
+wait 4000
+shot ${SHOTS}/after/roof-${RW_LABEL}-snow.png
+expect-roof-weather ${RW_COUNT}
+expect-roof-weather ${RW_COUNT2}
+env-dump rain-${RW_LABEL}
+env-weather clear

@@ -30,6 +30,7 @@
 #include "data/exult_bg_flx.h"
 #include "data/exult_si_flx.h"
 #include "data_utils.h"
+#include "databuf.h"
 #include "effects.h"
 #include "exceptions.h"
 #include "exult.h"
@@ -41,6 +42,8 @@
 #include "ibuf8.h"
 #include "ignore_unused_variable_warning.h"
 #include "iwin8.h"
+#include "lut_look.h"
+#include "moons_core.h"
 #include "objiter.h"
 #include "palette.h"
 #include "ready.h"
@@ -1899,8 +1902,11 @@ void Shaded_cpu::light_rows_t(
 	// Rain and snow painted over the frame (1 per marked pixel).
 	const uint8_t* particles = weather && params.precipitation ? weather->particles : nullptr;
 	// The sun and the daylight let into covered places.
-	const bool sun        = weather && params.sun_active && weather->sun_on;
-	float      flash_l[3] = {params.flash_x, params.flash_y, params.flash_z * params.tiles_per_lift};
+	const bool sun = weather && params.sun_active && weather->sun_on;
+	// The moons: only while one is up and the option is on (the weather set then carries their pass).
+	const Shaded_moon_pass* moon_pass  = weather ? weather->moon : nullptr;
+	const bool              moon_on    = moon_pass && moon_pass->on;
+	float                   flash_l[3] = {params.flash_x, params.flash_y, params.flash_z * params.tiles_per_lift};
 	if (const float len = std::sqrt(flash_l[0] * flash_l[0] + flash_l[1] * flash_l[1] + flash_l[2] * flash_l[2]); len > 0.0f) {
 		for (float& c : flash_l) {
 			c /= len;
@@ -2058,15 +2064,19 @@ void Shaded_cpu::light_rows_t(
 			}
 			float ambient_p = ambient;    // The sky term, after the weather.
 			float o         = 1.0f;       // Open to the sky.
+			float cloud_s   = 1.0f;       // The sky light's cloud term, for the moons.
 			float lamp_k    = 1.0f;       // Lamps' share: off by day in the open.
+			// The pixel's grid column; the moons' set shares the weather set's grid, so it is theirs too.
+			Shaded_column_ref ref;
 			if (weather) {
 				// Clouds take their share of the sky light where it is open.
-				const Shaded_point      p{px, py, wz};
-				const Shaded_column_ref ref = Shaded_column_for(*weather, p, n);
-				o                           = Shaded_weather_open(*weather, p, ref);
-				const float c               = o > 0.0f ? Shaded_cloud_cover(*weather, p) : 0.0f;
-				const float s               = 1.0f - params.cloud_shadows * o * c;
-				ambient_p                   = ambient * s;
+				const Shaded_point p{px, py, wz};
+				ref           = Shaded_column_for(*weather, p, n);
+				o             = Shaded_weather_open(*weather, p, ref);
+				const float c = o > 0.0f ? Shaded_cloud_cover(*weather, p) : 0.0f;
+				const float s = 1.0f - params.cloud_shadows * o * c;
+				ambient_p     = ambient * s;
+				cloud_s       = s;
 				if (sun) {
 					// The sun's shade, as far as the clouds leave it.
 					const Shaded_sun_result sr = Shaded_sun_term(params, *weather, p, n, s, ref);
@@ -2165,7 +2175,42 @@ void Shaded_cpu::light_rows_t(
 				sum += l.intensity * f * Shaded_falloff(d2 / r2) * (facing + (1.0f - facing) * ndotl);
 				add_tint(l, l.intensity * f * Shaded_falloff(d2 / r2) * (facing + (1.0f - facing) * ndotl));
 			}
-			const float lit_sum = sum * lamp_k;
+			float moon_sum = 0.0f;    // Moonlight: lamp-like, but not turned off by day.
+			if (moon_on) {
+				const Shaded_moon_pass& m = *moon_pass;
+				// The brighter moon: traced like the sun (1 where it reaches the pixel, 0 in shadow or under a roof).
+				float bright = 0.0f;
+				if (m.k_bright > 0.0f) {
+					if (m.trace) {
+						const Shaded_point p{px, py, wz};
+						bright = Shaded_sun_term(m.view, m.set, p, n, 1.0f, ref).level;
+					} else {
+						const Shaded_normalf l  = Shaded_sun_direction(m.view);
+						const float          nl = std::clamp((n.x * l.x + n.y * l.y + n.z * l.z) / std::max(l.z, 0.2f), 0.0f, 1.0f);
+						bright                  = o > 0.0f ? 1.0f - m.view.sun_face * (1.0f - nl) : 0.0f;
+					}
+				}
+				// The dimmer moon: its face and the open sky, no trace.
+				float fill = 0.0f;
+				if (m.k_fill > 0.0f && o > 0.0f) {
+					const float nl
+							= std::clamp((n.x * m.fill_x + n.y * m.fill_y + n.z * m.fill_z) / std::max(m.fill_z, 0.2f), 0.0f, 1.0f);
+					fill = o * (1.0f - m.view.sun_face * (1.0f - nl));
+				}
+				const float wb = m.k_bright * bright * cloud_s;
+				const float wf = m.k_fill * fill * cloud_s;
+				if (wb > 0.0f || wf > 0.0f) {
+					moon_sum = wb + wf;
+					sum += moon_sum;
+					full += moon_sum;
+					if (tint_out) {
+						for (int c = 0; c < 3; c++) {
+							tint[c] += wb * m.bright_rgb[c] + wf * m.fill_rgb[c];
+						}
+					}
+				}
+			}
+			const float lit_sum = moon_on ? (sum - moon_sum) * lamp_k + moon_sum : sum * lamp_k;
 			// With no light on it the lamps' term is exactly 0 (exp(-0) is 1): the level is the sky's.
 			float level = lit_sum == 0.0f
 								  ? ambient_p
@@ -2805,17 +2850,69 @@ void Shaded_cpu::build_colour_ramp(
 	}
 }
 
-void Shaded_cpu::colour_rows(
+long Shaded_cpu::colour_rows(
 		const Shaded_scene_buffers& buf, const Shaded_rect& r, int y0, int y1, const uint8_t* levels, const unsigned char* frame,
 		const uint32_t* mul_tab, const uint32_t* add_tab, const uint32_t* tint, int amb_q, const uint8_t* day768,
 		const uint8_t* fog_codes, const uint8_t* fog_amt, const uint8_t* fog_lit, const int* fog_rgb, int gw, uint32_t* out_mul,
-		uint32_t* out_add, uint8_t* world, const uint8_t* sun, const int* sun_gain) {
+		uint32_t* out_add, uint8_t* world, const uint8_t* sun, const int* sun_gain, const Lut_core::Table* lut, int lut_strength) {
 	// What a texel pair gives over DAY's colour c (0..255) of one channel.
 	auto shown = [](uint32_t m, uint32_t a, int sh, int c) {
 		return std::min(255, (2 * c * static_cast<int>((m >> sh) & 0xff) + 127) / 255 + static_cast<int>((a >> sh) & 0xff));
 	};
 	// Default lamp colour, per channel.
 	constexpr int def[3] = {0xff, 0xd6, 0xaa};
+
+	// The colour look's results by (texel pair, index): neighbouring pixels mostly repeat a few of them, so a
+	// direct-mapped cache of results saves most lookups.  Only used (and filled) with a look.  A result depends on
+	// nothing but the texel pair, the index, the table, the strength and DAY's colours, so for a loaded table
+	// (nonzero serial) each thread keeps its cache from call to call and from frame to frame, and starts it again
+	// when one of those changes.  A hand-made table (serial 0) gets a cache of this call only.
+	struct Graded {
+		uint32_t m, a, om, oa;
+		int      pix;
+	};
+
+	constexpr static int graded_slots = 4096;
+
+	struct Grade_keep {
+		std::unique_ptr<Graded[]> slots;
+		uint64_t                  serial   = 0;
+		int                       strength = -1;
+		uint64_t                  palette  = 0;
+	};
+
+	static thread_local Grade_keep kept;
+	std::unique_ptr<Graded[]>      local;
+	Graded*                        cache = nullptr;
+	if (lut) {
+		auto clear = [](Graded* g) {
+			for (int k = 0; k < graded_slots; k++) {
+				g[k].pix = -1;
+			}
+		};
+		if (lut->serial != 0) {
+			uint64_t pal = 1469598103934665603ull;    // FNV-1a over DAY's colours.
+			for (int k = 0; k < 768; k++) {
+				pal = (pal ^ day768[k]) * 1099511628211ull;
+			}
+			if (!kept.slots) {
+				kept.slots  = std::make_unique<Graded[]>(graded_slots);
+				kept.serial = 0;
+			}
+			if (kept.serial != lut->serial || kept.strength != lut_strength || kept.palette != pal) {
+				clear(kept.slots.get());
+				kept.serial   = lut->serial;
+				kept.strength = lut_strength;
+				kept.palette  = pal;
+			}
+			cache = kept.slots.get();
+		} else {
+			local = std::make_unique<Graded[]>(graded_slots);
+			clear(local.get());
+			cache = local.get();
+		}
+	}
+	long graded = 0;
 	for (int y = y0; y < y1; y++) {
 		const int idx = buf.index(r.x, y);
 		const int out = y * gw + r.x;
@@ -2913,10 +3010,46 @@ void Shaded_cpu::colour_rows(
 				m = nm;
 				a = na;
 			}
+			if (lut && Shaded_relit_index(pix)) {
+				// The colour look: what the pixel shows (the texel pair over DAY's colour) goes through the table, and
+				// the result is encoded as a texel pair again, as for the lamp colour above.  Other indices are drawn
+				// from the displayed palette and stay as they are.
+				graded++;
+				const uint32_t h    = (m * 0x9e3779b1u) ^ (a * 0x85ebca77u) ^ (static_cast<uint32_t>(pix) * 0xc2b2ae3du);
+				Graded&        slot = cache[(h >> 16) & (graded_slots - 1)];
+				if (slot.pix != pix || slot.m != m || slot.a != a) {
+					int shown_rgb[3], graded_rgb[3], have[3];
+					for (int k = 0; k < 3; k++) {
+						have[k]      = day768[3 * pix + k] * 255 / 63;
+						shown_rgb[k] = shown(m, a, 16 - 8 * k, have[k]);
+					}
+					Lut_core::Grade(*lut, lut_strength, shown_rgb, graded_rgb);
+					uint32_t nm = 0xff000000u, na = 0xff000000u;
+					for (int k = 0; k < 3; k++) {
+						const float want = static_cast<float>(graded_rgb[k]);
+						int         mk, ak;
+						if (have[k] <= 0) {
+							mk = 0;
+							ak = graded_rgb[k];
+						} else {
+							const auto hv = static_cast<float>(have[k]);
+							mk            = std::clamp(static_cast<int>(std::lround(std::min(want / hv, 1.0f) * 128.0f)), 0, 128);
+							ak            = std::clamp(
+                                    static_cast<int>(std::lround(want - 2.0f * hv * static_cast<float>(mk) / 255.0f)), 0, 255);
+						}
+						nm |= static_cast<uint32_t>(mk) << (16 - 8 * k);
+						na |= static_cast<uint32_t>(ak) << (16 - 8 * k);
+					}
+					slot = Graded{m, a, nm, na, pix};
+				}
+				m = slot.om;
+				a = slot.oa;
+			}
 			out_mul[out + n] = m;
 			out_add[out + n] = a;
 		}
 	}
+	return graded;
 }
 
 void Shaded_cpu::resolve_view(
@@ -2942,6 +3075,9 @@ Shaded_light::Shaded_light()
 	read_config();
 	if (const char* hour = std::getenv("EXULT_SHADED_HOUR"); hour && *hour) {
 		pending_hour = std::clamp(std::atoi(hour), 0, 23);
+	}
+	if (const char* day = std::getenv("EXULT_SHADED_DAY"); day && *day) {
+		pending_day = std::max(std::atoi(day), 0);
 	}
 	if (const char* minute = std::getenv("EXULT_SHADED_MINUTE"); minute && *minute) {
 		pending_minute = std::clamp(std::atoi(minute), 0, 59);
@@ -3292,6 +3428,7 @@ void Shaded_light::read_sliders() {
 }
 
 void Shaded_light::reload_sliders() {
+	moons_loaded           = false;    // The moon options are read again at the next paint.
 	const int   old_cover  = params.roof_cover;
 	const bool  old_colour = colour_option;
 	const float old_warm   = colour_warmth;
@@ -3325,6 +3462,10 @@ void Shaded_light::run_debug_hooks() {
 		const int hour    = pending_hour;
 		pending_hour      = -1;
 		Game_clock* clock = gwin->get_clock();
+		if (pending_day >= 0) {
+			clock->set_day(pending_day);    // Test only: the moons' phases follow the day.
+			pending_day = -1;
+		}
 		clock->set_hour(hour);
 		clock->set_minute(pending_minute);
 		clock->set_ticks(0);
@@ -3839,7 +3980,7 @@ void Shaded_light::gather_lights() {
  *  The sliders a lit frame depends on, stage 3's first, then the weather's.
  */
 
-std::array<float, 43> Shaded_light::slider_values() const {
+std::array<float, 48> Shaded_light::slider_values() const {
 	return {params.ambient,
 			params.brightness,
 			params.radius_scale,
@@ -3882,7 +4023,12 @@ std::array<float, 43> Shaded_light::slider_values() const {
 			params.fog_depth,
 			params.fog_halo,
 			params.fog_near,
-			params.night_cap};
+			params.night_cap,
+			moon_k_bright,
+			moon_k_fill,
+			moon_k_bright > 0.0f ? moon_dir[0] : 0.0f,
+			moon_k_bright > 0.0f ? moon_dir[1] : 0.0f,
+			static_cast<float>(moon_bright)};
 }
 
 bool Shaded_light::prepare_paint() {
@@ -3906,6 +4052,7 @@ bool Shaded_light::prepare_paint() {
 	run_debug_hooks();
 	load_table();
 	update_sun_clock();
+	update_moons();
 	gather_lights();
 	Game_window* gwin = Game_window::get_instance();
 	// A game loaded at night set its palette before there was a main actor,
@@ -3915,11 +4062,23 @@ bool Shaded_light::prepare_paint() {
 		applied_palette = true;
 		pal->apply(false);
 	}
+	if (const unsigned lut_key = Lut_look::get().get_key(); lut_key != lut_seen_key) {
+		// A new look or strength: every texel is made again, and the clock's palette is chosen again, as by day
+		// the look alone decides whether the world is lit.
+		lut_seen_key = lut_key;
+		if (lit_active) {
+			need_full = true;
+			gwin->set_all_dirty();
+		}
+		if (lighting_on && pal && !pal->is_faded_out()) {
+			pal->apply(false);
+		}
+	}
 	update_colour_mode();
 	const bool weather_changed = prepare_weather();
 	// The lighting of a partial paint must match the frame around it, so
 	// any change of what it depends on paints the whole game area.
-	const std::array<float, 43> sliders = slider_values();
+	const std::array<float, 48> sliders = slider_values();
 	const bool lights_changed           = lit_active && (light_hash != lit_hash || sliders != lit_sliders || weather_changed);
 	// A change of the occlusion grid (a door opened) relights more than
 	// its own rectangle.
@@ -4132,9 +4291,29 @@ bool Shaded_light::prepare_weather() {
 	const bool particles = params.precipitation && (in.rain || in.snow);
 	const bool terms     = !set.clouds.empty() || params.overcast > 0.0f || params.fog || flash || particles;
 	finish_sun_params();
-	params.weather_active = (weather_wanted() && terms) || params.sun_active ? 1 : 0;
+	finish_moon_params();
+	params.weather_active = (weather_wanted() && terms) || params.sun_active || moon_active ? 1 : 0;
+	// With only the moons in it the pass's terms are fixed for a game minute (the key below has them), so its levels can be
+	// kept where nothing changed, as without weather.
+	moon_only = params.weather_active && !(weather_wanted() && terms) && !params.sun_active;
 	return changed || fog_moved || (lit_active && cloud_hash != lit_cloud_hash);
 }
+
+namespace {
+	// The sun's height 0..1 at a clock hour (fractional): a sine from 06:00 to 20:00, 0 outside.  The sun's own clock
+	// and the moons' hand-over both read it, so dusk and dawn cannot drift apart.
+	constexpr float sun_rise_hour = 6.0f;
+	constexpr float sun_set_hour  = 20.0f;
+	constexpr float sun_pi        = 3.14159265358979f;
+
+	float Sun_angle_at(float hours) {
+		return sun_pi * (hours - sun_rise_hour) / (sun_set_hour - sun_rise_hour);
+	}
+
+	float Sun_up_at(float hours) {
+		return hours >= sun_rise_hour && hours <= sun_set_hour ? std::sin(Sun_angle_at(hours)) : 0.0f;
+	}
+}    // namespace
 
 /*
  *  The sun for this paint, from the clock: up between 06:00 and 20:00 (the
@@ -4157,13 +4336,10 @@ void Shaded_light::update_sun_clock() {
 			const int minute = clock->get_minute();
 			const int key    = hour * 60 + minute;
 			if (key != sun_minute) {
-				sun_minute           = key;
-				sun_hour             = static_cast<float>(key) / 60.0f;
-				constexpr float rise = 6.0f;
-				constexpr float set  = 20.0f;
-				constexpr float pi   = 3.14159265358979f;
-				const float     a    = pi * (sun_hour - rise) / (set - rise);
-				sun_up               = sun_hour >= rise && sun_hour <= set ? std::sin(a) : 0.0f;
+				sun_minute    = key;
+				sun_hour      = static_cast<float>(key) / 60.0f;
+				const float a = Sun_angle_at(sun_hour);
+				sun_up        = Sun_up_at(sun_hour);
 				if (sun_up > 0.0f) {
 					const float ux   = std::cos(a);
 					const float uy   = -std::sin(a);
@@ -4213,6 +4389,255 @@ void Shaded_light::finish_sun_params() {
 }
 
 /*
+ *  Moonlight (Black Gate, config/video/moons/{enabled,shadows}).  Phase and position come from the game's day, hour
+ *  and minute (moons_core.h), so nothing is saved.  Nothing is read, computed or allocated while the option is off or
+ *  the game has no moons.txt (Serpent Isle).  The idea of moons as a second sky light is Britannia Relit's; the
+ *  maths here is written afresh from the notes in docs/moons.md, and the trace is the sun's.
+ */
+namespace {
+	// Light of a full moon high up (strength 100) in lamp units, and the share of a moon's light the untraced fill gives.
+	constexpr float moon_gain       = 0.30f;
+	constexpr float moon_fill_share = 0.5f;
+}    // namespace
+
+int Shaded_light::moon_phase_of(const std::string& name) const {
+	for (size_t i = 0; i < moon_data.moons.size() && i < moon_states.size(); i++) {
+		if (moon_data.moons[i].name == name) {
+			return moon_states[i].phase;
+		}
+	}
+	return -1;
+}
+
+void Shaded_light::update_moons() {
+	moon_active     = false;
+	moon_raw_bright = 0.0f;
+	moon_raw_fill   = 0.0f;
+	if (!lighting_on) {
+		return;
+	}
+	if (!moons_loaded || moon_game != Game_key()) {
+		moons_loaded = true;
+		moon_game    = Game_key();
+		moon_data    = Moons::Data();
+		moon_states.clear();
+		moon_light.clear();
+		moon_key    = -1;
+		moon_bright = -1;
+		moon_dim    = -1;
+		bool on     = false;
+		config->value("config/video/moons/enabled", on, false);
+		config->value("config/video/moons/shadows", moon_shadows, true);
+		if (const char* env = std::getenv("EXULT_MOONS"); env && *env) {
+			on = *env != '0';
+		}
+		if (const char* env = std::getenv("EXULT_MOONS_SHADOWS"); env && *env) {
+			moon_shadows = *env != '0';
+		}
+		moon_test_weather.clear();
+		if (const char* env = std::getenv("EXULT_MOONS_WEATHER"); env && *env) {
+			moon_test_weather = env;
+		}
+		moon_enabled = on && Game::get_game_type() == BLACK_GATE;
+		if (moon_enabled) {
+			// <PATCH>/moons.txt first, then the table bundled with the game.
+			std::string text;
+			if (is_system_path_defined("<PATCH>") && U7exists(PATCH_MOONS)) {
+				IFileDataSource in(PATCH_MOONS, true);
+				if (in.good()) {
+					in.read(text, in.getAvail());
+				}
+			}
+			if (text.empty() && game) {
+				const str_int_pair& resource = game->get_resource("files/moons");
+				if (resource.str && *resource.str) {
+					IExultDataSource in(resource.str, resource.num);
+					if (in.good()) {
+						in.read(text, in.getAvail());
+					}
+				}
+			}
+			std::string error;
+			if (!Moons::Parse(text, moon_data, &error) && !error.empty()) {
+				std::cout << error << std::endl;
+			}
+		}
+	}
+	if (moon_data.empty()) {
+		return;
+	}
+	Game_window*      gwin  = Game_window::get_instance();
+	const Game_clock* clock = gwin->get_clock();
+	if (!clock || !gwin->get_main_actor() || gwin->is_in_exult_menu() || gwin->is_in_dungeon()) {
+		return;
+	}
+	const int key = (clock->get_day() * 24 + clock->get_hour()) * 60 + clock->get_minute();
+	if (key != moon_key) {
+		// Once per game minute: where each moon is, and how much light it gives.  The sun's fade is the sun's own (up
+		// between 06:00 and 20:00), so dusk and dawn hand over with no jump.
+		moon_key           = key;
+		moon_states        = Moons::States(moon_data, clock->get_day(), clock->get_hour(), clock->get_minute());
+		const float hours  = static_cast<float>(clock->get_hour()) + static_cast<float>(clock->get_minute()) / 60.0f;
+		const float sun_up = Sun_up_at(hours);
+		const float night  = 1.0f - std::min(1.0f, sun_up * 4.0f);
+		moon_light.assign(moon_states.size(), 0.0f);
+		int best = -1;
+		for (size_t i = 0; i < moon_states.size(); i++) {
+			const Moons::Moon_state& s = moon_states[i];
+			moon_light[i]              = moon_data.moons[i].strength / 100.0f * s.illum * s.up * night * moon_gain;
+			if (moon_light[i] > 0.0f && (best < 0 || moon_light[i] > moon_light[static_cast<size_t>(best)])) {
+				best = static_cast<int>(i);
+			}
+		}
+		// The brighter moon is traced; it changes only when another is 10% brighter.
+		if (best < 0) {
+			moon_bright = -1;
+		} else if (
+				moon_bright < 0 || static_cast<size_t>(moon_bright) >= moon_light.size()
+				|| moon_light[static_cast<size_t>(moon_bright)] * 1.1f < moon_light[static_cast<size_t>(best)]) {
+			moon_bright = best;
+		}
+		moon_dim = -1;
+		for (size_t i = 0; i < moon_light.size(); i++) {
+			if (static_cast<int>(i) != moon_bright && moon_light[i] > 0.0f
+				&& (moon_dim < 0 || moon_light[i] > moon_light[static_cast<size_t>(moon_dim)])) {
+				moon_dim = static_cast<int>(i);
+			}
+		}
+	}
+	if (moon_bright >= 0) {
+		moon_raw_bright = moon_light[static_cast<size_t>(moon_bright)];
+	}
+	if (moon_dim >= 0) {
+		moon_raw_fill = moon_light[static_cast<size_t>(moon_dim)] * moon_fill_share;
+	}
+}
+
+/*
+ *  The weather's share of the moonlight: the overcast palette hides the moons, rain leaves 30% and fog 15%.  The cloud
+ *  term of the sky light takes its share per pixel in the light pass.
+ */
+void Shaded_light::finish_moon_params() {
+	moon_k_bright = 0.0f;
+	moon_k_fill   = 0.0f;
+	moon_dir[0] = moon_dir[1] = 0.0f;
+	moon_active               = false;
+	if (moon_raw_bright <= 0.0f && moon_raw_fill <= 0.0f) {
+		return;
+	}
+	float scale = 1.0f - (moon_test_weather == "overcast" ? 1.0f : overcast_target);
+	if (weather_input->rain || moon_test_weather == "rain") {
+		scale *= 0.3f;
+	}
+	if (params.fog || moon_test_weather == "fog") {
+		scale *= 0.15f;
+	}
+	moon_k_bright = moon_raw_bright * scale;
+	moon_k_fill   = moon_raw_fill * scale;
+	moon_active   = moon_k_bright + moon_k_fill > 0.005f;
+	if (!moon_active) {
+		moon_k_bright = moon_k_fill = 0.0f;
+		return;
+	}
+	if (moon_bright >= 0 && moon_k_bright > 0.0f) {
+		moon_dir[0] = moon_states[static_cast<size_t>(moon_bright)].dir_x;
+		moon_dir[1] = moon_states[static_cast<size_t>(moon_bright)].dir_y;
+	}
+}
+
+/*
+ *  Before the light pass of a paint with a moon up: the pass the light pass reads (weather_set->moon).  The brighter moon
+ *  gets the sun's parameters made 1 everywhere (so Shaded_sun_term gives 1 where it reaches and 0 in shadow or under
+ *  a roof) and its own ceilings, rebuilt when the grid or its direction changed (once per game minute at most).
+ */
+void Shaded_light::prepare_moon_pass() {
+	Shaded_weather_set& set = *weather_set;
+	if (!moon_active) {
+		return;
+	}
+	if (!moon_pass) {
+		moon_pass = std::make_unique<Shaded_moon_pass>();
+	}
+	Shaded_moon_pass& m = *moon_pass;
+	m.on                = true;
+	m.k_bright          = moon_k_bright;
+	m.k_fill            = moon_k_fill;
+	auto rgb            = [&](int index, float out[3]) {
+        const Moons::Moon_def& def = moon_data.moons[static_cast<size_t>(index)];
+        out[0]                     = static_cast<float>(def.r) / 255.0f;
+        out[1]                     = static_cast<float>(def.g) / 255.0f;
+        out[2]                     = static_cast<float>(def.b) / 255.0f;
+	};
+	if (moon_bright >= 0) {
+		rgb(moon_bright, m.bright_rgb);
+	}
+	if (moon_dim >= 0) {
+		rgb(moon_dim, m.fill_rgb);
+		const Moons::Moon_state& d = moon_states[static_cast<size_t>(moon_dim)];
+		m.fill_x                   = std::cos(d.elevation) * d.dir_x;
+		m.fill_y                   = std::cos(d.elevation) * d.dir_y;
+		m.fill_z                   = std::sin(d.elevation);
+	}
+	m.trace = false;
+	if (moon_bright >= 0 && moon_k_bright > 0.0f) {
+		const Moons::Moon_state& b     = moon_states[static_cast<size_t>(moon_bright)];
+		m.view                         = params;
+		m.view.sun_active              = 1;
+		m.view.sun_shade               = 1.0f;
+		m.view.sun_k                   = 1.0f;
+		m.view.sun_fade                = 1.0f;
+		m.view.sun_indoor              = 1.0f;
+		m.view.sun_beams               = 0.0f;
+		m.view.sun_x                   = std::cos(b.elevation) * b.dir_x;
+		m.view.sun_y                   = std::cos(b.elevation) * b.dir_y;
+		m.view.sun_z                   = std::sin(b.elevation) / params.tiles_per_lift;
+		m.view.sun_slope               = std::tan(b.elevation) / params.tiles_per_lift;
+		m.view.sun_soft                = sun_soft_config;
+		Shaded_grid*              grid = Shaded_grid::active;
+		const Shaded_grid_volume* vol  = set.grid;
+		if (moon_shadows && grid && vol && set.open_w > 0) {
+			m.trace                = true;
+			Shaded_weather_set& ms = m.set;
+			ms.grid                = vol;
+			ms.open_w              = set.open_w;
+			ms.open_h              = set.open_h;
+			ms.open_tx             = set.open_tx;
+			ms.open_ty             = set.open_ty;
+			ms.sun_on              = true;
+			ms.sun_fast            = fast_paths;    // The sun's exact open-sky shortcut (sun_near below).
+			const std::array<int, 9> built{
+					vol->origin_tx,
+					vol->origin_ty,
+					vol->size_x,
+					vol->size_y,
+					grid->get_params().generation,
+					static_cast<int>(std::lround(m.view.sun_x * 1000.0f)),
+					static_cast<int>(std::lround(m.view.sun_y * 1000.0f)),
+					static_cast<int>(std::lround(m.view.sun_slope * 1000.0f)),
+					0};
+			const size_t columns = static_cast<size_t>(vol->size_x) * static_cast<size_t>(vol->size_y);
+			if (!moon_built_valid || built != moon_built || ms.sun_ceiling.size() != columns) {
+				const Clock::time_point start = Clock::now();
+				const float             len   = std::max(std::hypot(m.view.sun_x, m.view.sun_y), 1e-4f);
+				Shaded_cpu::build_sun_ceiling(
+						*vol, m.view.sun_x / len, m.view.sun_y / len, m.view.sun_slope, 40, ms.sun_ceiling, ms.sun_canopy,
+						ms.sun_canopy_op);
+				Shaded_cpu::build_sun_near(ms.open_w, ms.open_h, ms.sun_ceiling, ms.sun_canopy_op, ms.sun_near_max, ms.sun_near_op);
+				moon_built       = built;
+				moon_built_valid = true;
+				moon_builds++;
+				moon_prep_us += std::chrono::duration<double, std::micro>(Clock::now() - start).count();
+			}
+		}
+	}
+	if (!m.trace && moon_built_valid) {
+		m.set            = Shaded_weather_set();    // Not traced now: give the ceilings back.
+		moon_built_valid = false;
+	}
+	set.moon = &m;
+}
+
+/*
  *  Before the light pass of a paint with weather terms: the grid and the
  *  sky map over it (rebuilt when the grid changed or moved).
  */
@@ -4220,6 +4645,7 @@ void Shaded_light::finish_sun_params() {
 void Shaded_light::prepare_weather_pass() {
 	Shaded_weather_set& set = *weather_set;
 	weather_set_on          = false;
+	set.moon                = nullptr;
 	if (!params.weather_active) {
 		return;
 	}
@@ -4288,6 +4714,7 @@ void Shaded_light::prepare_weather_pass() {
 	} else {
 		sun_built_valid = false;
 	}
+	prepare_moon_pass();
 	// The drops and flakes painted this paint.
 	set.particles  = params.precipitation ? buffers.particle_mask.data() : nullptr;
 	weather_set_on = true;
@@ -4448,12 +4875,16 @@ void Shaded_light::flash_pass(const Shaded_rect& r) {
 	flash_us += flash_pass_us;
 }
 
+bool Shaded_light::lut_wanted() const {
+	return lighting_on && (colour_env == 0 ? false : (colour_env > 0 || colour_option)) && Lut_look::get().active();
+}
+
 bool Shaded_light::lightable_palette(int n) {
 	if (n == PALETTE_DUSK || n == PALETTE_NIGHT || n == PALETTE_SPELL) {
 		return true;
 	}
 	const Shaded_light& sl = get();
-	if (sl.sun_lit && (n == PALETTE_DAY || n == PALETTE_OVERCAST)) {
+	if ((sl.sun_lit || sl.lut_wanted()) && (n == PALETTE_DAY || n == PALETTE_OVERCAST)) {
 		return true;
 	}
 	return sl.weather_wanted() && (n == PALETTE_OVERCAST || (n == PALETTE_DAY && sl.weather_present));
@@ -4647,7 +5078,7 @@ bool Shaded_light::filter_palette(const unsigned char* in768, int palnum, bool w
 		}
 	}
 	// The sun's shade and daylight light DAY and OVERCAST too.
-	const bool sun_day = sun_lit && (palnum == PALETTE_DAY || palnum == PALETTE_OVERCAST || transition);
+	const bool sun_day = (sun_lit || lut_wanted()) && (palnum == PALETTE_DAY || palnum == PALETTE_OVERCAST || transition);
 	if (params.ambient_level >= 0.999f && !weather_lit && !sun_day) {
 		set_lit(false);
 		return false;
@@ -5114,12 +5545,15 @@ int Shaded_light::light_pass(
             // border pixels): the overlay arrays are ov_w x ov_h, so keep to them.
             const Shaded_rect cr = Intersect(r, Shaded_rect{0, 0, ov_w, ov_h});
             if (cr.w > 0 && cr.h > 0 && std::max(y0, cr.y) < std::min(y1, cr.y + cr.h)) {
-                Shaded_cpu::colour_rows(
+                const long graded = Shaded_cpu::colour_rows(
                         buffers, cr, std::max(y0, cr.y), std::min(y1, cr.y + cr.h), levels, ct->frame, colour_mul_tab.data(),
                         colour_add_tab.data(), buffers.light_tint.data(), colour_amb_q, ref_pals[0].data(),
                         ct->fog && wout ? wout->fog : nullptr, ct->fog && wout ? wout->fog_amt : nullptr,
                         ct->fog && wout ? wout->fog_lit : nullptr, ct->fog_rgb, ov_w, ov_mul.data(), ov_add.data(), ov_world.data(),
-                        wout ? wout->sun : nullptr, ct->sun_gain);
+                        wout ? wout->sun : nullptr, ct->sun_gain, ct->lut, ct->lut_strength);
+                if (graded > 0) {
+                    Lut_look::get().add_pixels(graded);
+                }
             }
         }
 	};
@@ -5282,6 +5716,21 @@ uint64_t Shaded_light::levels_key() const {
 	}
 	Hash_add(key, shadow_set_on ? 1 : 0);
 	Hash_add(key, weather_set_on ? 1 : 0);
+	if (weather_set_on && moon_active) {
+		// The moons' terms: where they are and their phases (the game minute), how strong after the weather, which casts.
+		auto bits = [](float v) {
+			int32_t b;
+			std::memcpy(&b, &v, sizeof(b));
+			return b;
+		};
+		Hash_add(key, moon_key);
+		Hash_add(key, bits(moon_k_bright));
+		Hash_add(key, bits(moon_k_fill));
+		Hash_add(key, moon_bright);
+		Hash_add(key, moon_dim);
+		Hash_add(key, moon_shadows ? 1 : 0);
+	}
+	Hash_add(key, static_cast<int32_t>(Lut_look::get().get_key()));
 	Hash_add(key, Shaded_grid::active ? Shaded_grid::active->get_params().generation : -1);    // The fields.
 	Hash_add(key, static_cast<int32_t>(covers_hash & 0xffffffffu));
 	Hash_add(key, static_cast<int32_t>(covers_hash >> 32));
@@ -6154,6 +6603,17 @@ void Shaded_light::check_weather(const Shaded_rect& r) {
 			: in.snow ? "snow"
 					  : "none")
 		<< " (" << (params.precipitation ? "on" : "off") << ") particle px " << particles << " relit " << relit << "\n";
+	if (moon_active) {
+		out << "moons on";
+		for (size_t i = 0; i < moon_states.size() && i < moon_data.moons.size(); i++) {
+			out << (i ? ", " : " ") << moon_data.moons[i].name << " phase " << moon_states[i].phase << " illum "
+				<< moon_states[i].illum << " up " << moon_states[i].up << (static_cast<int>(i) == moon_bright ? " (traced)" : "");
+		}
+		out << " k " << moon_k_bright << " fill " << moon_k_fill << " shadows " << (moon_shadows ? "yes" : "no")
+			<< " ceiling builds " << moon_builds << " build_us " << moon_prep_us << "\n";
+	} else {
+		out << "moons off (" << (moon_data.empty() ? (moon_enabled ? "no moons.txt" : "disabled") : "none up") << ")\n";
+	}
 	if (params.sun_active) {
 		out << "sun on hour " << sun_hour << " up " << sun_up << " dir " << params.sun_x << "," << params.sun_y << ","
 			<< params.sun_z << " slope " << params.sun_slope << " fade " << params.sun_fade << " k " << params.sun_k << " shade "
@@ -6341,13 +6801,20 @@ void Shaded_light::verify_paint() {
 		fast_paths                     = false;
 		weather_set->cloud_cells.valid = false;
 		weather_set->sun_fast          = false;
-		tint_target                    = tint_plain.data();
+		const bool moon_fast           = moon_pass && moon_pass->set.sun_fast;
+		if (moon_pass) {
+			moon_pass->set.sun_fast = false;    // The moon's trace takes the sun's shortcut too.
+		}
+		tint_target = tint_plain.data();
 		light_pass(all, plain.levels.data(), false, nullptr, shadowed ? &fresh : nullptr, nullptr, weather, &plain_out);
 		fast_paths  = true;
 		tint_target = nullptr;
 		Shaded_build_cloud_cells(*weather_set);
 		weather_set->sun_fast = true;
-		long differ           = 0;
+		if (moon_pass) {
+			moon_pass->set.sun_fast = moon_fast;
+		}
+		long differ = 0;
 		for (int y = all.y; y < all.y + all.h; y++) {
 			const int idx = buffers.index(all.x, y);
 			for (int i = idx; i < idx + all.w; i++) {
@@ -6383,7 +6850,8 @@ void Shaded_light::verify_paint() {
 				params.fog && fog_table.size() == shaded_fog_table_size && weather_set_on ? buffers.fog_light.data() : nullptr,
 				fog_rgb, ov_w, fresh_mul.data(), fresh_add.data(), fresh_world.data(),
 				sun_colour_on && sun_gains_active() && weather_set_on ? buffers.sun_levels.data() : nullptr,
-				sun_colour_on && sun_gains_active() ? sun_gains : nullptr);
+				sun_colour_on && sun_gains_active() ? sun_gains : nullptr, Lut_look::get().get_table(),
+				Lut_look::get().get_strength());
 		for (int y = all.y; y < all.y + all.h; y++) {
 			const int idx = buffers.index(all.x, y);
 			for (int x = 0; x < all.w; x++) {
@@ -6438,7 +6906,9 @@ void Shaded_light::finish_paint(Image_window8& win, bool full) {
 			frame,
 			{0, 0, 0},
 			params.fog && fog_table.size() == shaded_fog_table_size,
-			sun_colour_on && sun_gains_active() ? sun_gains : nullptr
+			sun_colour_on && sun_gains_active() ? sun_gains : nullptr,
+			Lut_look::get().get_table(),
+			Lut_look::get().get_strength()
     };
 	for (int k = 0; k < 3; k++) {
 		colour_info.fog_rgb[k] = static_cast<int>(std::lround(std::clamp(fog_colour[k], 0.0f, 63.0f) * 255.0f / 63.0f));
@@ -6505,8 +6975,8 @@ void Shaded_light::finish_paint(Image_window8& win, bool full) {
 			const bool painted = clip.w > 0 && clip.h > 0;    // Else nothing is lit, and nothing changes.
 			const bool keep    = painted
 							  && plan_relight(
-									  apply && view == Shaded_view::normal && !weather_set_on && !checks, gw->get_width(),
-									  gw->get_height());
+									  apply && view == Shaded_view::normal && (!weather_set_on || moon_only) && !checks,
+									  gw->get_width(), gw->get_height());
 			colour_target = colour_pass ? &colour_info : nullptr;
 			tint_target   = colour_pass ? buffers.light_tint.data() : nullptr;
 			colour_amb_q  = std::clamp(
@@ -6538,7 +7008,8 @@ void Shaded_light::finish_paint(Image_window8& win, bool full) {
 				}
 			}
 			if (painted) {
-				remember_lit(apply && view == Shaded_view::normal && !weather_set_on, gw->get_width(), gw->get_height());
+				remember_lit(
+						apply && view == Shaded_view::normal && (!weather_set_on || moon_only), gw->get_width(), gw->get_height());
 			}
 			break;
 		}

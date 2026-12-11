@@ -884,6 +884,55 @@ int Shaded_weather_selftest(const uint8_t* day768, const uint8_t* fog768, const 
 		sp.sun_k = 0.0f;
 		report(term(10.5f, 5.5f, 0.0f) == 1.0f, "sun-term-fog-off", "level " + Fmt(term(10.5f, 5.5f, 0.0f)));
 	}
+	// The moon's term: the sun's trace with the moon's parameters (sun_shade, sun_k, sun_fade and sun_indoor 1, no beams): 1
+	// on open ground, 0 in a wall's shadow and under a roof.
+	{
+		Shaded_grid_volume mv;
+		mv.origin_tx = 1000;
+		mv.origin_ty = 2000;
+		mv.resize(24, 24, shaded_grid_lifts);
+		for (int y = 12; y < 24; y++) {
+			mv.stamp_box(12, y, 0, 12, y, 3, 255, wall);    // A wall along x = 12 for y >= 12.
+		}
+		for (int i = 2; i <= 9; i++) {
+			mv.stamp_box(i, 2, 0, i, 2, 4, 255, wall);
+			mv.stamp_box(i, 9, 0, i, 9, 4, 255, wall);
+			mv.stamp_box(2, i, 0, 2, i, 4, 255, wall);
+			mv.stamp_box(9, i, 0, 9, i, 4, 255, wall);
+		}
+		mv.stamp_box(3, 3, 5, 8, 8, 5, 255, wall | shaded_cell_roof);
+		mv.rebuild_sky(0, 0, mv.size_x, mv.size_y, shaded_grid_sky_threshold);
+		Shaded_weather_set ms;
+		ms.grid     = &mv;
+		ms.open_w   = 24;
+		ms.open_h   = 24;
+		ms.open_tx  = 1000;
+		ms.open_ty  = 2000;
+		ms.sun_on   = true;
+		ms.sun_fast = false;
+		Shaded_cpu::build_sun_ceiling(mv, 1.0f, 0.0f, 1.0f, 40, ms.sun_ceiling, ms.sun_canopy, ms.sun_canopy_op);
+		Shaded_light_params mp;
+		mp.sun_active = 1;
+		mp.sun_shade  = 1.0f;
+		mp.sun_k      = 1.0f;
+		mp.sun_fade   = 1.0f;
+		mp.sun_indoor = 1.0f;
+		mp.sun_beams  = 0.0f;
+		mp.sun_x      = 0.6f;
+		mp.sun_y      = 0.0f;
+		mp.sun_z      = 0.8f / mp.tiles_per_lift;
+		mp.sun_slope  = 1.0f;
+		const Shaded_normalf up2{0.0f, 0.0f, 1.0f};
+		auto                 term = [&](float x, float y, float z) {
+            return Shaded_sun_term(mp, ms, Shaded_point{1000.0f + x, 2000.0f + y, z}, up2, 1.0f).level;
+		};
+		const float open   = term(18.5f, 16.5f, 0.0f);    // Moonward of the wall.
+		const float shadow = term(10.5f, 16.5f, 0.0f);    // In the wall's shadow.
+		const float roofed = term(5.5f, 5.5f, 0.0f);      // Inside the roofed room.
+		report(open > 0.999f, "moon-term-open", "level " + Fmt(open));
+		report(shadow < 0.05f, "moon-term-wall-shadow", "level " + Fmt(shadow));
+		report(roofed < 0.001f, "moon-term-under-roof", "level " + Fmt(roofed));
+	}
 	// The daylight map: a room with a doorway, and one with a window.
 	{
 		Shaded_grid_volume dv;

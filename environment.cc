@@ -35,7 +35,9 @@
 #include "items.h"
 #include "objiter.h"
 #include "objs.h"
+#include "seasons.h"
 #include "shadedgrid.h"
+#include "shadedlight.h"
 #include "shadedweather.h"
 #include "shapeinf.h"
 #include "utils.h"
@@ -63,6 +65,7 @@ namespace {
 	constexpr int refresh_ms  = 100;
 
 	bool enabled_option = false;
+	bool weather_option = false;
 	bool option_read    = false;
 
 	void Read_option() {
@@ -71,10 +74,13 @@ namespace {
 		}
 		option_read = true;
 		std::string value;
+		std::string weather_value;
 		if (config) {
 			config->value("config/video/environment/enabled", value, "no");
+			config->value("config/video/roof_map/weather", weather_value, "no");
 		}
 		enabled_option = value == "yes";
+		weather_option = weather_value == "yes";
 	}
 
 	inline int Wrap(int v, int m) {
@@ -93,7 +99,12 @@ Environment& Environment::get() {
 
 bool Environment::wanted() {
 	Read_option();
-	return enabled_option;
+	return enabled_option || weather_option;
+}
+
+bool Environment::weather_wanted() {
+	Read_option();
+	return weather_option;
 }
 
 void Environment::refresh_config() {
@@ -106,11 +117,12 @@ void Environment::refresh_config() {
 void Environment::load() {
 	loaded = true;
 	Read_option();
-	on    = enabled_option;
+	on    = enabled_option || weather_option;
 	table = Data();
 	fade  = default_fade_tiles;
 	dump_dir.clear();
 	roof_generation = -1;
+	drops_tested = drops_hidden = 0;
 	cols.clear();
 	soft.clear();
 	weather_started = false;
@@ -353,11 +365,25 @@ Material Environment::material_at(int tx, int ty) {
 /*
  *  Weather state.
  */
+// The season, day of the year and temperature (seasons.h) go into the weather state while the seasons are on, and leave it
+// again when they are turned off. Nothing is computed here: the seasons work these out once per game minute.
+static void Add_seasons(Weather_state& state) {
+	if (Season_system::wanted()) {
+		Season_system::get().fill(state);
+	} else if (state.season >= 0) {
+		state.season = state.climate_season = state.day_of_year = -1;
+		state.temperature                                       = 0.0f;
+		state.frozen_north                                      = false;
+	}
+}
+
 const Weather_state& Environment::weather() {
 	Game_window* gwin = Game_window::get_instance();
 	if (!on || !gwin || !gwin->get_effects()) {
+		Add_seasons(state);    // The seasons do not need the environment grid.
 		return state;
 	}
+	Add_seasons(state);
 	const unsigned now = SDL_GetTicks();
 	if (weather_started && now - weather_ticks < static_cast<unsigned>(refresh_ms)) {
 		return state;
@@ -462,6 +488,10 @@ std::string Environment::dump(const std::string& label) {
 			"roof map: %s, fade %d tiles, grid generation %d, %lld builds, last build %.3f ms (%dx%d columns)\n",
 			have_roof ? "built" : "NO GRID", fade, roof_generation, roof_builds, last_roof_ms, size_x, size_y);
 	text += line;
+	snprintf(
+			line, sizeof(line), "weather drops: roof_map/weather %s, %lld tested, %lld hidden\n", weather_option ? "on" : "off",
+			drops_tested, drops_hidden);
+	text += line;
 	text += "roof map (# roof/floor, = ceiling, t canopy only, . open, @ avatar):\n" + roof_map;
 	text += "shelter with fade (# sheltered, 3 2 1 fade strong to weak, . none):\n" + soft_map;
 	text += "materials (S stone M mud W wood N snow ~ water g grass R roof L leaves G glass P person D sand I ice X metal . "
@@ -504,6 +534,33 @@ std::string Environment::dump(const std::string& label) {
 	if (!dump_dir.empty()) {
 		std::ofstream out(dump_dir + "/env-" + label + ".txt");
 		out << text;
+		// The roof picture: one pixel a tile around the Avatar, scaled 4 times. Sheltered tiles are green, open ones red, and
+		// the fade is a blend of the two by its shelter.
+		constexpr int              scale = 4;
+		const int                  pw    = (2 * half_w + 1) * scale;
+		const int                  ph    = (2 * half_h + 1) * scale;
+		std::vector<unsigned char> rgb(static_cast<size_t>(pw) * ph * 3, 0);
+		for (int j = 0; j < 2 * half_h + 1; j++) {
+			for (int i = 0; i < 2 * half_w + 1; i++) {
+				const int tx = x0 + i;
+				const int ty = y0 + j;
+				int       sh = 0;
+				if (tx >= 0 && ty >= 0 && tx < c_num_tiles && ty < c_num_tiles) {
+					sh = (columns(tx, ty) & col_shelter) ? 255 : shelter(tx, ty);
+				}
+				const unsigned char red   = static_cast<unsigned char>(255 - sh);
+				const unsigned char green = static_cast<unsigned char>(sh);
+				for (int dy = 0; dy < scale; dy++) {
+					for (int dx = 0; dx < scale; dx++) {
+						unsigned char* px = &rgb[(static_cast<size_t>(j * scale + dy) * pw + i * scale + dx) * 3];
+						px[0]             = red;
+						px[1]             = green;
+						px[2]             = (i == half_w && j == half_h) ? 255 : 0;    // The Avatar's tile shows blue.
+					}
+				}
+			}
+		}
+		Shaded_write_png(dump_dir + "/env-roof-" + label + ".png", pw, ph, false, rgb);
 	}
 	return summary;
 }

@@ -193,6 +193,12 @@ namespace Mui_manifest {
 		{"display/sun_tint", "graphics/colour", Cost::free, {"no", "yes", "yes", "yes"}},
 		{"display/sun_tint_strength", "graphics/colour", Cost::free, {}},
 		{"display/sun_tint_fade", "graphics/colour", Cost::free, {"no", "yes", "yes", "yes"}},
+		{"display/lut_look", "graphics/colour", Cost::cpu, {}},
+		{"display/lut_strength", "graphics/colour", Cost::cpu, {"100", "100", "100", "100"}},
+		{"display/moons", "graphics/light", Cost::cpu, {}},
+		{"display/moon_shadows", "graphics/shadows", Cost::cpu, {}},
+		{"display/seasons", "graphics/colour", Cost::cpu, {"no", "no", "yes", "yes"}},
+		{"display/season_strength", "graphics/colour", Cost::cpu, {}},
 		{"display/shaded_sun", "graphics/sun", Cost::cpu, {"no", "no", "yes", "yes"}},
 		{"display/shaded_sun_shade", "graphics/sun", Cost::cpu, {}},
 		{"display/shaded_sun_indoor", "graphics/sun", Cost::cpu, {}},
@@ -207,6 +213,7 @@ namespace Mui_manifest {
 		{"display/shaded_fog_scatter", "graphics/weather", Cost::cpu, {}},
 		{"display/shaded_lightning_shadows", "graphics/weather", Cost::cpu, {"no", "no", "yes", "yes"}},
 		{"display/shaded_precipitation", "graphics/weather", Cost::cpu, {"no", "yes", "yes", "yes"}},
+		{"display/roof_weather", "graphics/weather", Cost::cpu, {"no", "no", "yes", "yes"}},
 		{"display/weather_drop_size", "graphics/drops", Cost::cpu, {"classic", "classic", "larger", "large"}},
 		{"display/weather_drop_density", "graphics/drops", Cost::cpu, {}},
 		{"display/weather_drop_speed", "graphics/drops", Cost::cpu, {}},
@@ -261,7 +268,8 @@ namespace Mui_manifest {
 	// clang-format on
 
 	bool is_optional_row(const std::string& ref) {
-		return ref == "audio/mod_sounds" || ref == "audio/crossfade" || ref == "audio/positional";
+		return ref == "audio/mod_sounds" || ref == "audio/crossfade" || ref == "audio/positional" || ref == "display/moons"
+			   || ref == "display/moon_shadows" || ref == "display/seasons" || ref == "display/season_strength";
 	}
 
 	const Entry* find(const std::string& ref) {

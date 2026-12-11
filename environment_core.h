@@ -153,12 +153,26 @@ namespace Environment_core {
 	// so weather fades in over a few tiles at the walls. Tiles outside the grid are open. radius 0 gives 255 or 0.
 	void Fade_shelter(const std::vector<uint8_t>& columns, int sx, int sy, int radius, std::vector<uint8_t>& soft);
 
+	// ---- Weather drops over sheltered tiles
+	// A drop is shown when the low 8 bits of a hash of its key are at least the shelter (0 to 255): shelter 0 shows every
+	// drop, 255 hides every drop, and in between the share shown falls evenly. The same key always gives the same answer,
+	// so a drop does not flicker while the shelter stays the same.
+	bool Drop_shown(uint8_t shelter, uint32_t drop_key);
+	// The world tile (lift 0, 8 pixels a tile) under an absolute pixel.
+	void Drop_tile(int abs_px, int abs_py, int& tx, int& ty);
+
 	// ---- Weather state
 	struct Weather_state {
 		float snow    = 0.0f;    // Snow cover 0 to 1.
 		float wet     = 0.0f;    // Wetness 0 to 1.
 		int   wind    = 100;     // Wind scalar in percent (the weather drops' wind setting).
 		bool  raining = false, snowing = false, fog = false;
+		// The seasons (seasons.h) fill these once per game minute while the option is on; otherwise they keep these values.
+		int   season         = -1;       // The calendar's season: 0 spring, 1 summer, 2 autumn, 3 winter; -1 none.
+		int   climate_season = -1;       // The season of the place: winter all year in the frozen north.
+		int   day_of_year    = -1;       // 0-based day of the year; -1 none.
+		float temperature    = 0.0f;     // Celsius, valid while season >= 0.
+		bool  frozen_north   = false;    // The Avatar is above the climate line.
 	};
 
 	struct Weather_input {

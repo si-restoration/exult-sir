@@ -35,6 +35,8 @@
 #ifndef SHADEDLIGHT_H
 #define SHADEDLIGHT_H 1
 
+#include "lut_core.h"
+#include "moons_core.h"
 #include "shapeid.h"
 
 #include <algorithm>
@@ -60,6 +62,7 @@ class Image_window8;
 class Shape_frame;
 struct Shaded_weather_input;
 struct Shaded_weather_set;
+struct Shaded_moon_pass;
 struct Shaded_cloud_map;
 struct Shaded_weather_out;
 
@@ -1226,12 +1229,14 @@ namespace Shaded_cpu {
 	// sun (may be null) is each pixel's share of the sun's light, 0..255, and
 	// sun_gain six channel gains (sun r, g, b, then shade r, g, b; 256 = 1):
 	// the pixel's colour is multiplied by their mix, before the fog.
-	void colour_rows(
+	// lut (may be null): a colour look (lut_core.h) the pixel's shown colour goes through, after the fog, at
+	// lut_strength per cent; only the relit indices are graded.  Returns the number of pixels graded (0 without lut).
+	long colour_rows(
 			const Shaded_scene_buffers& buf, const Shaded_rect& r, int y0, int y1, const uint8_t* levels,
 			const unsigned char* frame, const uint32_t* mul_tab, const uint32_t* add_tab, const uint32_t* tint, int amb_q,
 			const uint8_t* day768, const uint8_t* fog_codes, const uint8_t* fog_amt, const uint8_t* fog_lit, const int* fog_rgb,
 			int gw, uint32_t* out_mul, uint32_t* out_add, uint8_t* world, const uint8_t* sun = nullptr,
-			const int* sun_gain = nullptr);
+			const int* sun_gain = nullptr, const Lut_core::Table* lut = nullptr, int lut_strength = 100);
 }    // namespace Shaded_cpu
 
 // Which parts of the shadows are traced (EXULT_SHADED_SHADOW_PARTS).
@@ -1291,6 +1296,22 @@ public:
 	// sun are on with lighting), so the clock leaves the palette untinted.
 	bool sun_colour_wanted() const {
 		return lighting_on && params.sun != 0 && sun_colour_on && (colour_env == 0 ? false : (colour_env > 0 || colour_option));
+	}
+
+	// A colour look is chosen and the overlay can show it: lighting is on, full colour is wanted and a look is active.
+	// By day too, so DAY and OVERCAST stay lit (at the identity ramp) to carry the grade.
+	bool lut_wanted() const;
+
+	// The moons (Black Gate, config/video/moons/enabled): one is up and lighting this paint; the phase index of the moon
+	// called name (-1 if there is none); the sets of ceilings built for the brighter moon, which is 0 with the option off.
+	bool moons_lit() const {
+		return moon_active;
+	}
+
+	int moon_phase_of(const std::string& name) const;
+
+	long long moon_ceiling_builds() const {
+		return moon_builds;
 	}
 
 	// Lighting is on and so is the sun (the grid then runs too).
@@ -1487,6 +1508,7 @@ private:
 	std::vector<unsigned char> displayed_pal;    // 768: B'.
 	std::vector<uint8_t>       remap;            // shaded_remap_size.
 	// The full-colour light overlay (see Shaded_cpu::build_colour_ramp).
+	unsigned              lut_seen_key      = 0;        // Lut_look's key at the last paint.
 	bool                  sun_colour_on     = false;    // The sun tint option is on and has a ramp.
 	int                   sun_gains[6]      = {256, 256, 256, 256, 256, 256};
 	bool                  colour_option     = true;     // config colour.
@@ -1518,10 +1540,12 @@ private:
 
 	// Fills the overlay for a band; null outside the colour pass.
 	struct Colour_target {
-		const unsigned char* frame;
-		int                  fog_rgb[3];
-		bool                 fog;
-		const int*           sun_gain = nullptr;    // The sun's colour gains, or null for none.
+		const unsigned char*   frame;
+		int                    fog_rgb[3];
+		bool                   fog;
+		const int*             sun_gain     = nullptr;    // The sun's colour gains, or null for none.
+		const Lut_core::Table* lut          = nullptr;    // The colour look, or null for none.
+		int                    lut_strength = 100;
 	};
 
 	const Colour_target*              colour_target = nullptr;
@@ -1531,7 +1555,7 @@ private:
 	std::vector<std::vector<uint8_t>> ref_pals;         // shaded_ref_palettes, 768 each.
 	std::string                       refs_game;        // Game the refs were read for.
 	uint64_t                          lit_hash = 0;     // Light hash of the last lit paint.
-	std::array<float, 43>             lit_sliders{};    // Sliders of the last lit paint.
+	std::array<float, 48>             lit_sliders{};    // Sliders of the last lit paint.
 	int                               lit_grid = -1;    // Grid generation of the last lit paint.
 	std::vector<unsigned char>        unlit_frame;      // Frame before the pass, for dumps.
 	long                              relit_pixels   = 0;
@@ -1733,8 +1757,35 @@ private:
 	bool               sun_built_valid = false;
 	long long          sun_builds      = 0;    // Ceilings built, all paints.
 	double             sun_prep_us     = 0;
+	// Moons (Black Gate; config/video/moons/...): the data, loaded once while the option is on, and the lighting they
+	// give.  Nothing is computed or allocated while moon_data is empty.  The states are worked out once per game minute;
+	// the weather (cloud, rain, fog) scales the light after that.  moon_pass is made only while a moon is up.
+	Moons::Data                       moon_data;
+	std::string                       moon_game;    // Game the data was loaded for.
+	bool                              moons_loaded = false;
+	bool                              moon_enabled = false;    // config/video/moons/enabled (and Black Gate).
+	bool                              moon_shadows = true;     // config/video/moons/shadows.
+	std::string                       moon_test_weather;       // EXULT_MOONS_WEATHER=rain|overcast|fog (test only).
+	int                               moon_key    = -1;        // Game minute the states were worked out for.
+	bool                              moon_active = false;     // A moon lights this paint.
+	bool                              moon_only   = false;     // The weather pass runs for the moons alone.
+	int                               moon_bright = -1;        // Index of the brighter moon (kept with 10% hysteresis).
+	std::vector<Moons::Moon_state>    moon_states;
+	std::vector<float>                moon_light;                // Per moon: strength x illumination x altitude x night.
+	float                             moon_raw_bright = 0.0f;    // Before the weather.
+	float                             moon_raw_fill   = 0.0f;
+	float                             moon_k_bright   = 0.0f;     // After the weather.
+	float                             moon_dir[2]{0.0f, 0.0f};    // The brighter moon's direction on the ground (unit).
+	float                             moon_k_fill = 0.0f;
+	int                               moon_dim    = -1;    // Index of the dimmer moon with the most light, or -1.
+	std::array<int, 9>                moon_built{};        // Grid generation, origin, size, direction, slope.
+	bool                              moon_built_valid = false;
+	long long                         moon_builds      = 0;    // Ceilings built, all paints (moon_traces in the dump).
+	double                            moon_prep_us     = 0;
+	std::unique_ptr<Shaded_moon_pass> moon_pass;
 	// Headless debug hooks (EXULT_SHADED_HOUR, EXULT_SHADED_TELEPORT).
 	int  pending_hour     = -1;
+	int  pending_day      = -1;
 	int  pending_minute   = 0;
 	bool pending_teleport = false;
 	int  teleport_to[3]   = {0, 0, 0};
@@ -1827,11 +1878,14 @@ private:
 			const Game_object& source, const Game_object& owner, const Shaded_light_entry& entry, Shaded_light_row row,
 			bool carried);
 	void                  shift(int dx, int dy);
-	std::array<float, 43> slider_values() const;
+	std::array<float, 48> slider_values() const;
 	bool                  load_weather_refs();
 	bool                  prepare_weather();
 	void                  prepare_weather_pass();
 	void                  update_sun_clock();
+	void                  update_moons();
+	void                  finish_moon_params();
+	void                  prepare_moon_pass();
 	void                  finish_sun_params();
 	void                  flash_pass(const Shaded_rect& r);
 	void                  end_flash();

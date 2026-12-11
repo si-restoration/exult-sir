@@ -50,6 +50,27 @@ public:
 	static Environment& get();
 	// config/video/environment/enabled (read once; the occlusion grid asks this when it is created).
 	static bool wanted();
+	// config/video/roof_map/weather (read once): rain and snow are kept off sheltered tiles. It also turns the grid on.
+	static bool weather_wanted();
+
+	// Drops tested and hidden by the weather consumer (effects.cc), for the dump and the headless counters.
+	void count_drops(long long tested, long long hidden) {
+		drops_tested += tested;
+		drops_hidden += hidden;
+	}
+
+	long long get_drops_tested() const {
+		return drops_tested;
+	}
+
+	long long get_drops_hidden() const {
+		return drops_hidden;
+	}
+
+	long long get_roof_builds() const {
+		return roof_builds;
+	}
+
 	// On and the grid is running.
 	bool active() const;
 	// ---- Roof map (world tiles; a tile outside the grid is open)
@@ -104,6 +125,7 @@ private:
 	std::vector<uint8_t> cols, soft;
 	double               last_roof_ms = 0.0;
 	long long            roof_builds  = 0;
+	long long            drops_tested = 0, drops_hidden = 0;
 	// Weather.
 	Environment_core::Weather_state state;
 	unsigned                        weather_ticks   = 0;
