@@ -439,3 +439,13 @@ Branch `feature/relit-session-a`, cut from `sir-integration` f7ffd5370 (batch 20
 | Patch-folder data files | `luts/*.cube`, `moons.txt` | `.cube` files are read only when a look is chosen; `moons.txt` only when moons are on (Black Gate). |
 | `flx.in` entries | `exult.flx`: 11 LUT tables after `sun_tint.txt` (index 43, so 44-54); `data/bg/flx.in`: `moons.txt` after `shortcut_items.txt` | |
 | Key actions, usecode intrinsics, save files | none | |
+## 27. seasons block (Graphics stream)
+Branch `feature/seasons`, cut from `feature/relit-session-a` 49c286748 (declared dependency: LUT looks). Card: `.agents/tasks/pm/cards/relit-climate.md` (section "Moved up and approved"). Doc: `docs/seasons.md`.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x1330-0x133F | 0x1330 "Seasons", 0x1331 its help, 0x1332 "Season colours", 0x1333 its help. 0x1334-0x133F free. |
+| Config keys | `config/video/seasons/{enabled,strength}` | `enabled` no, `strength` 100. In `data/mui_config_keys.txt`. Manifest rows `display/seasons` (no, no, yes, yes) and `display/season_strength`. |
+| Patch-folder data files | `seasons.txt`, `luts/season_*.cube` | `seasons.txt` is read only while the option is on; bundled for Serpent Isle. |
+| `flx.in` entries | `exult.flx`: `season_spring/summer/autumn/winter.cube` after `ega.cube` (55-58); `data/si/flx.in`: `seasons.txt` last | |
+| Environment | `EXULT_SEASONS` (1 or 0) | Test hook. |
+| Key actions, usecode intrinsics, save files | none | Everything is worked out from the clock and the Avatar's tile. |
