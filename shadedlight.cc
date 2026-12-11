@@ -1868,7 +1868,8 @@ float Shaded_cpu::shadow_grid_at(const Shaded_shadow_set& set, const Shaded_shad
 	return Shaded_solid_trilinear(corners, u - static_cast<float>(i0), v - static_cast<float>(j0), w - static_cast<float>(k0));
 }
 
-void Shaded_cpu::light_rows(
+template <bool Write_sun>
+void Shaded_cpu::light_rows_t(
 		const Shaded_scene_buffers& buf, const Shaded_light_params& params, const Shaded_light_record* lights,
 		const uint32_t* bin_offsets, const uint16_t* bin_lights, const Shaded_rect& r, int y0, int y1, uint8_t* levels,
 		const Shaded_shadow_set* shadows, uint8_t* shadow_out, const Shaded_weather_set* weather, const Shaded_weather_out* wout,
@@ -1876,20 +1877,20 @@ void Shaded_cpu::light_rows(
 	if (params.bins_x <= 0 || params.bins_y <= 0) {
 		return;
 	}
-	const int   top_level = std::max(params.level_count - 1, 1);
-	const auto  tiles     = static_cast<float>(c_num_tiles);
-	const float ambient   = params.ambient_level;
-	const float inv_tile  = 1.0f / params.pixels_per_tile;
-	const float inv_units = 1.0f / params.height_units_per_lift;
-	const float lift_tile = params.pixels_per_lift * inv_tile;    // Tiles per lift of screen shift.
-	const float inv_soft  = 1.0f / std::max(params.softness, 0.01f);
-	const float facing    = params.facing_min;
-	uint8_t*    sky_out   = weather && wout ? wout->sky : nullptr;
-	uint8_t*    fog_out   = weather && wout ? wout->fog : nullptr;      // Codes 0 without fog.
-	uint8_t*    fog_amt   = fog_out ? wout->fog_amt : nullptr;          // Amount 0..255, for the colour pass.
-	uint8_t*    fog_lit   = fog_out ? wout->fog_lit : nullptr;          // Light on it 0..255.
-	uint8_t*    sun_out   = weather && wout ? wout->sun : nullptr;      // Share of the sun's light 0..255.
-	uint8_t*    flash_out = weather && wout ? wout->flash : nullptr;    // Levels 0 without a flash.
+	const int      top_level = std::max(params.level_count - 1, 1);
+	const auto     tiles     = static_cast<float>(c_num_tiles);
+	const float    ambient   = params.ambient_level;
+	const float    inv_tile  = 1.0f / params.pixels_per_tile;
+	const float    inv_units = 1.0f / params.height_units_per_lift;
+	const float    lift_tile = params.pixels_per_lift * inv_tile;    // Tiles per lift of screen shift.
+	const float    inv_soft  = 1.0f / std::max(params.softness, 0.01f);
+	const float    facing    = params.facing_min;
+	uint8_t*       sky_out   = weather && wout ? wout->sky : nullptr;
+	uint8_t*       fog_out   = weather && wout ? wout->fog : nullptr;                 // Codes 0 without fog.
+	uint8_t*       fog_amt   = fog_out ? wout->fog_amt : nullptr;                     // Amount 0..255, for the colour pass.
+	uint8_t*       fog_lit   = fog_out ? wout->fog_lit : nullptr;                     // Light on it 0..255.
+	uint8_t* const sun_out   = Write_sun && weather && wout ? wout->sun : nullptr;    // Share of the sun's light 0..255.
+	uint8_t*       flash_out = weather && wout ? wout->flash : nullptr;               // Levels 0 without a flash.
 	// A lightning flash: its shadow map and unit direction in tiles.
 	const Shaded_shadow_map* flash_map = weather && params.flash > 0.0f && weather->flash_map >= 0
 														 && static_cast<size_t>(weather->flash_map) < weather->flash.maps.size()
@@ -2244,6 +2245,20 @@ void Shaded_cpu::light_rows(
 						= full > 0.0f ? static_cast<uint8_t>(std::lround(std::clamp(sum / full, 0.0f, 1.0f) * 255.0f)) : 255;
 			}
 		}
+	}
+}
+
+void Shaded_cpu::light_rows(
+		const Shaded_scene_buffers& buf, const Shaded_light_params& params, const Shaded_light_record* lights,
+		const uint32_t* bin_offsets, const uint16_t* bin_lights, const Shaded_rect& r, int y0, int y1, uint8_t* levels,
+		const Shaded_shadow_set* shadows, uint8_t* shadow_out, const Shaded_weather_set* weather, const Shaded_weather_out* wout,
+		uint32_t* tint_out) {
+	if (weather && wout && wout->sun) {
+		light_rows_t<true>(
+				buf, params, lights, bin_offsets, bin_lights, r, y0, y1, levels, shadows, shadow_out, weather, wout, tint_out);
+	} else {
+		light_rows_t<false>(
+				buf, params, lights, bin_offsets, bin_lights, r, y0, y1, levels, shadows, shadow_out, weather, wout, tint_out);
 	}
 }
 
@@ -4588,7 +4603,6 @@ bool Shaded_light::setup_buffers(Image_window8& win) {
 		buffers.fog_codes.assign(count, 0);
 		buffers.fog_amount.assign(count, 0);
 		buffers.fog_light.assign(count, 0);
-		buffers.sun_levels.assign(count, 255);
 		buffers.flash_levels.assign(count, 0);
 		buffers.particle_mask.assign(count, 0);
 		buffers.normal_map.assign(count, 0);
@@ -4610,6 +4624,15 @@ bool Shaded_light::setup_buffers(Image_window8& win) {
 		params.buffer_height = buffers.height;
 		params.buffer_stride = buffers.stride;
 		params.buffer_origin = buffers.origin;
+		buffers.sun_levels.clear();    // Sized below, only while the sun colour reads it.
+	}
+	// The sun levels exist only while the sun colour is on: with it off the buffer costs no fill and no scroll.
+	if (sun_colour_on) {
+		if (buffers.sun_levels.size() != buffers.height_map.size()) {
+			buffers.sun_levels.assign(buffers.height_map.size(), 255);
+		}
+	} else if (!buffers.sun_levels.empty()) {
+		std::vector<uint8_t>().swap(buffers.sun_levels);
 	}
 	return true;
 }
@@ -4748,10 +4771,14 @@ void Shaded_light::shift(int dx, int dy) {
 	const int dst_x = area.x + std::max(-dx, 0);
 	// The weather outputs and the drop mask move like the light levels.
 	// clang-format off
-	std::vector<uint8_t>* const weather_buffers[7]
+	std::vector<uint8_t>* weather_buffers[7]
 			= {&buffers.sky_levels,    &buffers.fog_codes,  &buffers.flash_levels, &buffers.particle_mask,
-			   &buffers.fog_amount, &buffers.fog_light, &buffers.sun_levels};
+			   &buffers.fog_amount, &buffers.fog_light, nullptr};
 	// clang-format on
+	size_t weather_count = 6;
+	if (!buffers.sun_levels.empty()) {    // Only while the sun colour is on.
+		weather_buffers[weather_count++] = &buffers.sun_levels;
+	}
 	auto move_row = [&](int src_y, int dst_y) {
 		const int from = buffers.index(src_x, src_y);
 		const int to   = buffers.index(dst_x, dst_y);
@@ -4762,7 +4789,8 @@ void Shaded_light::shift(int dx, int dy) {
 		std::copy_n(buffers.shadow_levels.begin() + from, w, buffers.shadow_levels.begin() + to);
 		std::copy_n(buffers.normal_map.begin() + from, w, buffers.normal_map.begin() + to);
 		std::copy_n(buffers.light_tint.begin() + from, w, buffers.light_tint.begin() + to);
-		for (std::vector<uint8_t>* b : weather_buffers) {
+		for (size_t wi = 0; wi < weather_count; wi++) {
+			std::vector<uint8_t>* b = weather_buffers[wi];
 			std::copy_n(b->begin() + from, w, b->begin() + to);
 		}
 	};
@@ -4800,7 +4828,8 @@ void Shaded_light::shift(int dx, int dy) {
 			std::copy(n16.begin(), n16.end(), buffers.normal_map.begin() + to);
 			std::copy_n(buffers.light_tint.begin() + from, w, t32.begin());
 			std::copy(t32.begin(), t32.end(), buffers.light_tint.begin() + to);
-			for (std::vector<uint8_t>* b : weather_buffers) {
+			for (size_t wi = 0; wi < weather_count; wi++) {
+				std::vector<uint8_t>* b = weather_buffers[wi];
 				std::copy_n(b->begin() + from, w, s8.begin());
 				std::copy(s8.begin(), s8.end(), b->begin() + to);
 			}
