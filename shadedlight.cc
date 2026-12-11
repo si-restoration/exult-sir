@@ -1873,7 +1873,7 @@ void Shaded_cpu::light_rows_t(
 		const Shaded_scene_buffers& buf, const Shaded_light_params& params, const Shaded_light_record* lights,
 		const uint32_t* bin_offsets, const uint16_t* bin_lights, const Shaded_rect& r, int y0, int y1, uint8_t* levels,
 		const Shaded_shadow_set* shadows, uint8_t* shadow_out, const Shaded_weather_set* weather, const Shaded_weather_out* wout,
-		uint32_t* tint_out) {
+		uint32_t* tint_out, const uint16_t* covers) {
 	if (params.bins_x <= 0 || params.bins_y <= 0) {
 		return;
 	}
@@ -2117,6 +2117,12 @@ void Shaded_cpu::light_rows_t(
 				if (roof_px && (l.flags & shaded_light_covered)) {
 					continue;    // Under this roof: it stays dark from outside.
 				}
+				if (covers && id != shaded_id_none) {
+					const uint16_t* c = covers + static_cast<size_t>(bin_lights[k]) * shaded_light_covers;
+					if (std::find(c, c + shaded_light_covers, id) != c + shaded_light_covers) {
+						continue;    // Drawn over the bearer: its face is turned away.
+					}
+				}
 				const float radius = l.radius * params.radius_scale;
 				const float r2     = radius * radius;
 				const float dx     = wrap(l.x - px);
@@ -2252,13 +2258,15 @@ void Shaded_cpu::light_rows(
 		const Shaded_scene_buffers& buf, const Shaded_light_params& params, const Shaded_light_record* lights,
 		const uint32_t* bin_offsets, const uint16_t* bin_lights, const Shaded_rect& r, int y0, int y1, uint8_t* levels,
 		const Shaded_shadow_set* shadows, uint8_t* shadow_out, const Shaded_weather_set* weather, const Shaded_weather_out* wout,
-		uint32_t* tint_out) {
+		uint32_t* tint_out, const uint16_t* covers) {
 	if (weather && wout && wout->sun) {
 		light_rows_t<true>(
-				buf, params, lights, bin_offsets, bin_lights, r, y0, y1, levels, shadows, shadow_out, weather, wout, tint_out);
+				buf, params, lights, bin_offsets, bin_lights, r, y0, y1, levels, shadows, shadow_out, weather, wout, tint_out,
+				covers);
 	} else {
 		light_rows_t<false>(
-				buf, params, lights, bin_offsets, bin_lights, r, y0, y1, levels, shadows, shadow_out, weather, wout, tint_out);
+				buf, params, lights, bin_offsets, bin_lights, r, y0, y1, levels, shadows, shadow_out, weather, wout, tint_out,
+				covers);
 	}
 }
 
@@ -3533,6 +3541,87 @@ void Shaded_light::add_light(
 	light_objects.push_back(&owner);
 	light_sources.push_back(&source);
 	light_rows.push_back(row);
+}
+
+/*
+ *  The objects drawn over each carried light's bearer, which that light
+ *  does not light (light_covers).  Where a mountain's art is drawn over a
+ *  figure at its foot, the art's pixels are recorded on the mountain's 3D
+ *  box, whose faces turn towards the bearer: the bearer's light lit the art
+ *  in front of it as if from in front, a pale wedge with the box's edges.
+ *  What is drawn over the bearer is between it and the viewer, so the face
+ *  shown is turned away from its light.  An object counts when its pixels
+ *  are recorded over the bearer's figure (it was painted after the bearer:
+ *  Game_object::lt can say otherwise for a mountain, whose box is not its
+ *  art) and its top is above the light; a bush or a fence in front, lower
+ *  than the light, still takes it on its top.  The ground and objects
+ *  beside the bearer are lit as before.  Fixed lights, and people drawn over
+ *  the bearer, are left alone.
+ */
+void Shaded_light::find_covers() {
+	light_covers.assign(lights.size() * shaded_light_covers, shaded_id_none);
+	uint64_t     hash  = 14695981039346656037ull;
+	Game_window* gwin  = Game_window::get_instance();
+	Game_map*    map   = gwin->get_map();
+	const auto   count = static_cast<int>(std::min(buffers.objects.size(), object_owners.size()));
+	// The object an id was recorded for, if it is still in its chunk (an id
+	// read from the record can be from an earlier paint).
+	auto object_of = [&](int id) -> Game_object* {
+		const Shaded_object_record& rec   = buffers.objects[static_cast<size_t>(id) - 1];
+		const Game_object*          owner = object_owners[static_cast<size_t>(id) - 1];
+		Map_chunk*                  chunk = map->get_chunk_unsafe(rec.tx / c_tiles_per_chunk, rec.ty / c_tiles_per_chunk);
+		if (!chunk || !owner) {
+			return nullptr;
+		}
+		Object_iterator next(chunk->get_objects());
+		while (Game_object* obj = next.get_next()) {
+			if (obj == owner) {
+				return obj;
+			}
+		}
+		return nullptr;
+	};
+	const Shaded_rect bounds = buffers.bounds();
+	for (size_t i = 0; i < lights.size(); i++) {
+		const Shaded_light_record& l = lights[i];
+		if (!(l.flags & shaded_light_carried) || !light_objects[i]) {
+			continue;
+		}
+		auto*              bearer = const_cast<Game_object*>(light_objects[i]);
+		const Shape_frame* frame  = bearer->get_shape();
+		if (!frame) {
+			continue;
+		}
+		int ox, oy;
+		gwin->get_shape_location(bearer, ox, oy);
+		const Shaded_rect art = Intersect(
+				Shaded_rect{ox - frame->get_xleft(), oy - frame->get_yabove(), frame->get_width(), frame->get_height()}, bounds);
+		uint16_t*        out = light_covers.data() + i * shaded_light_covers;
+		int              n   = 0;
+		std::vector<int> seen;
+		for (int y = art.y; y < art.y + art.h && n < shaded_light_covers; y++) {
+			for (int x = art.x; x < art.x + art.w && n < shaded_light_covers; x++) {
+				if (!frame->has_point(x - ox, y - oy)) {
+					continue;    // Not the bearer's figure.
+				}
+				const int id = buffers.object_ids[buffers.index(x, y)];
+				if (id == shaded_id_none || id == shaded_id_overflow || id > count || id == l.object_id
+					|| std::find(seen.begin(), seen.end(), id) != seen.end()) {
+					continue;
+				}
+				seen.push_back(id);
+				Game_object* obj = object_of(id);
+				// Taller than the light: what it shows of itself faces away.
+				const Shaded_object_record& rec = buffers.objects[static_cast<size_t>(id) - 1];
+				if (obj && obj != bearer && !obj->as_actor() && static_cast<float>(rec.tz + rec.ztiles) > l.z) {
+					out[n++] = static_cast<uint16_t>(id);
+					Hash_add(hash, static_cast<int32_t>(i));
+					Hash_add(hash, id);
+				}
+			}
+		}
+	}
+	covers_hash = hash;
 }
 
 /*
@@ -4983,7 +5072,7 @@ int Shaded_light::light_pass(
         if (!fresh) {
             Shaded_cpu::light_rows(
                     buffers, params, lights.data(), buffers.bin_offsets.data(), buffers.bin_lights.data(), r, y0, y1, levels,
-                    shadows, shadow_out, weather, wout, tint_target);
+                    shadows, shadow_out, weather, wout, tint_target, light_covers.empty() ? nullptr : light_covers.data());
         }
         // With fresh, only its blocks are lit; the others keep their levels.
         for (int y = y0; fresh && y < y1;) {
@@ -5004,7 +5093,8 @@ int Shaded_light::light_pass(
                 const int x1 = std::min(r.x + r.w, (end + 1) * shaded_record_block);
                 Shaded_cpu::light_rows(
                         buffers, params, lights.data(), buffers.bin_offsets.data(), buffers.bin_lights.data(),
-                        Shaded_rect{x0, r.y, x1 - x0, r.h}, y, yend, levels, shadows, shadow_out, weather, wout, tint_target);
+                        Shaded_rect{x0, r.y, x1 - x0, r.h}, y, yend, levels, shadows, shadow_out, weather, wout, tint_target,
+                        light_covers.empty() ? nullptr : light_covers.data());
                 bx = end + 1;
             }
             y = yend;
@@ -5193,6 +5283,8 @@ uint64_t Shaded_light::levels_key() const {
 	Hash_add(key, shadow_set_on ? 1 : 0);
 	Hash_add(key, weather_set_on ? 1 : 0);
 	Hash_add(key, Shaded_grid::active ? Shaded_grid::active->get_params().generation : -1);    // The fields.
+	Hash_add(key, static_cast<int32_t>(covers_hash & 0xffffffffu));
+	Hash_add(key, static_cast<int32_t>(covers_hash >> 32));
 	return key;
 }
 
@@ -6370,6 +6462,7 @@ void Shaded_light::finish_paint(Image_window8& win, bool full) {
 			const int  id       = it != object_index.end() ? it->second : shaded_id_none;
 			lights[i].object_id = id == shaded_id_overflow ? shaded_id_none : id;
 		}
+		find_covers();
 		Game_window* gwin  = Game_window::get_instance();
 		params.light_count = static_cast<int32_t>(lights.size());
 		params.bins_x      = (gwin->get_width() + params.bin_size - 1) / params.bin_size;
@@ -7429,6 +7522,16 @@ void Shaded_light::dump(Image_window8& win, int number, bool view, bool full) {
 			 << " world " << rec.x << "," << rec.y << "," << rec.z << " radius " << rec.radius << " intensity " << rec.intensity
 			 << " flags " << rec.flags << " source " << ((rec.flags & shaded_light_carried) ? "carried " : "")
 			 << Row_name(light_rows[i]) << " id " << id << " pixels " << px;
+		if (light_covers.size() >= (i + 1) * shaded_light_covers) {
+			// The objects drawn over its bearer, which it does not light (find_covers).
+			info << " covers";
+			for (int c = 0; c < shaded_light_covers; c++) {
+				if (const uint16_t cid = light_covers[i * shaded_light_covers + c]; cid != shaded_id_none) {
+					const Shaded_object_record& o = buffers.objects[cid - 1];
+					info << " " << cid << ":" << o.shape << "/" << o.frame;
+				}
+			}
+		}
 		// The grid opacity (0..255) of the light's own cell and of its N, E, S, W neighbours at its lift.
 		if (Shaded_grid* dump_grid = Shaded_grid::active;
 			dump_grid && dump_grid->get_volume().size_x > 0 && !(rec.flags & shaded_light_carried)) {
