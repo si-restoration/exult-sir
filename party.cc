@@ -157,6 +157,7 @@ bool Party_manager::remove_from_party(Actor* npc) {
 	party_count--;
 	party[party_count] = 0;
 	npc->set_party_id(-1);
+	Party_member_left(npc);
 	if (g_shortcutBar) {
 		g_shortcutBar->set_changed();
 	}
@@ -470,14 +471,14 @@ void Party_formation_refresh_config() {
  *  another, so a big party fanned out into a wide triangle).  Spots are
  *  tiles from the leader with it facing north: x to its right, y behind
  *  it.  The first followers are nearest the leader; the order is the
- *  party's (Shift+O).  Seven followers at most (eight with the Avatar).
+ *  party's (Shift+O).  Eight followers at most, as in Exult's party.
  */
 namespace {
 	struct Formation_spot {
 		int x, y;
 	};
 
-	constexpr int formation_max = 7;
+	constexpr int formation_max = EXULT_PARTY_MAX;
 	// Straight steps the new way before the formation turns.
 	constexpr int formation_turn_steps = 2;
 
@@ -489,6 +490,9 @@ namespace {
 			{{-2, 2}, {2, 2}, {-2, 4}, {2, 4}, {0, 6}},
 			{{-2, 2}, {2, 2}, {-1, 4}, {1, 4}, {-2, 6}, {2, 6}},
 			{{-2, 2}, {2, 2}, {-3, 4}, {0, 4}, {3, 4}, {-2, 6}, {2, 6}},
+			// Eight followers (the original game had seven): a third row of
+			// three, below the row of three.
+			{{-2, 2}, {2, 2}, {-3, 4}, {0, 4}, {3, 4}, {-3, 6}, {0, 6}, {3, 6}},
 	};
 
 	/*
@@ -639,7 +643,7 @@ void Party_manager::get_followers(int dir    // Direction (0-7) Avatar just step
 
 /*
  *  the followers walking in formation, in its order (nearest
- *  the leader first), seven at most.
+ *  the leader first), eight at most.
  */
 
 std::vector<Actor*> Party_manager::formation_members(const Actor* leader) const {
@@ -1957,6 +1961,14 @@ void Hold_one(Actor* npc) {
 		|| std::find(held.begin(), held.end(), npc->get_npc_num()) != held.end()) {
 		return;
 	}
+	// Only members walking with the party (or fighting beside it) are held.
+	// One usecode has parked (a companion told to wait, the ox outside a
+	// cave or at a boat, a loiterer) stays as it is: Y again must not send it
+	// after the Avatar.
+	const int sched = npc->get_schedule_type();
+	if (sched != Schedule::follow_avatar && sched != Schedule::combat) {
+		return;
+	}
 	held.push_back(npc->get_npc_num());
 	// Walking with the party (in a step, or between the short walks the
 	// party gives followers)?  Then it walks on a few steps the way it was
@@ -1986,10 +1998,16 @@ void Hold_one(Actor* npc) {
 
 void Release_one(int num) {
 	Game_window* gwin = Game_window::get_instance();
-	held.erase(std::remove(held.begin(), held.end(), num), held.end());
+	const auto   at   = std::find(held.begin(), held.end(), num);
+	if (at == held.end()) {
+		return;    // Not one the hold took.
+	}
+	held.erase(at);
 	hold_idle.erase(num);
 	Actor* npc = gwin->get_npc(num);
-	if (!npc || npc->is_dead() || npc == gwin->get_main_actor() || npc->get_schedule_type() != Schedule::wait) {
+	// Not a member any more (dismissed, or waiting at home): left as it is.
+	if (!npc || npc->is_dead() || npc == gwin->get_main_actor() || !npc->is_in_party()
+		|| npc->get_schedule_type() != Schedule::wait) {
 		return;
 	}
 	npc->set_schedule_type(gwin->in_combat() ? Schedule::combat : Schedule::follow_avatar);
@@ -2274,6 +2292,19 @@ bool Party_order_key(SDL_Keycode key, bool down) {
 		Party_order_hint();
 	}
 	return true;
+}
+
+void Party_member_left(Actor* npc) {
+	if (!npc) {
+		return;
+	}
+	const int num = npc->get_npc_num();
+	held.erase(std::remove(held.begin(), held.end(), num), held.end());
+	hold_idle.erase(num);
+	if (ordering) {
+		Party_order_stop();    // The places the ring knows have changed.
+	}
+	// (A door it opened is closed later or given up on as usual.)
 }
 
 static void Party_commands_off() {
