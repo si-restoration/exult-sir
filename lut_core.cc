@@ -23,6 +23,7 @@
 #include "lut_core.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdlib>
 #include <sstream>
@@ -131,7 +132,9 @@ namespace Lut_core {
 				return fail("DOMAIN_MAX must exceed DOMAIN_MIN");
 			}
 		}
-		out = std::move(t);
+		static std::atomic<uint64_t> next_serial{0};
+		t.serial = ++next_serial;
+		out      = std::move(t);
 		return true;
 	}
 

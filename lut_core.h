@@ -19,6 +19,7 @@
  */
 #ifndef LUT_CORE_H
 #define LUT_CORE_H
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -35,6 +36,7 @@ namespace Lut_core {
 		float              dmin[3]{0.0f, 0.0f, 0.0f};
 		float              dmax[3]{1.0f, 1.0f, 1.0f};
 		bool               nearest = false;
+		uint64_t           serial  = 0;    // Nonzero for a table Parse made, new for each; callers may key caches on it.
 		std::vector<float> rgb;    // size^3 triples, red fastest, then green, then blue.
 
 		bool valid() const {

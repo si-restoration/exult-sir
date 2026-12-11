@@ -2839,19 +2839,54 @@ long Shaded_cpu::colour_rows(
 	// Default lamp colour, per channel.
 	constexpr int def[3] = {0xff, 0xd6, 0xaa};
 
-	// The colour look's results by (texel pair, index): neighbouring pixels mostly repeat a few of them, so a small
-	// direct-mapped cache of this call's results saves most lookups.  Only used (and filled) with a look.
+	// The colour look's results by (texel pair, index): neighbouring pixels mostly repeat a few of them, so a
+	// direct-mapped cache of results saves most lookups.  Only used (and filled) with a look.  A result depends on
+	// nothing but the texel pair, the index, the table, the strength and DAY's colours, so for a loaded table
+	// (nonzero serial) each thread keeps its cache from call to call and from frame to frame, and starts it again
+	// when one of those changes.  A hand-made table (serial 0) gets a cache of this call only.
 	struct Graded {
 		uint32_t m, a, om, oa;
 		int      pix;
 	};
 
-	constexpr int             graded_slots = 2048;
-	std::unique_ptr<Graded[]> cache;
+	constexpr int graded_slots = 4096;
+
+	struct Grade_keep {
+		std::unique_ptr<Graded[]> slots;
+		uint64_t                  serial   = 0;
+		int                       strength = -1;
+		uint64_t                  palette  = 0;
+	};
+
+	static thread_local Grade_keep kept;
+	std::unique_ptr<Graded[]>      local;
+	Graded*                        cache = nullptr;
 	if (lut) {
-		cache = std::make_unique<Graded[]>(graded_slots);
-		for (int k = 0; k < graded_slots; k++) {
-			cache[k].pix = -1;
+		auto clear = [](Graded* g) {
+			for (int k = 0; k < graded_slots; k++) {
+				g[k].pix = -1;
+			}
+		};
+		if (lut->serial != 0) {
+			uint64_t pal = 1469598103934665603ull;    // FNV-1a over DAY's colours.
+			for (int k = 0; k < 768; k++) {
+				pal = (pal ^ day768[k]) * 1099511628211ull;
+			}
+			if (!kept.slots) {
+				kept.slots  = std::make_unique<Graded[]>(graded_slots);
+				kept.serial = 0;
+			}
+			if (kept.serial != lut->serial || kept.strength != lut_strength || kept.palette != pal) {
+				clear(kept.slots.get());
+				kept.serial   = lut->serial;
+				kept.strength = lut_strength;
+				kept.palette  = pal;
+			}
+			cache = kept.slots.get();
+		} else {
+			local = std::make_unique<Graded[]>(graded_slots);
+			clear(local.get());
+			cache = local.get();
 		}
 	}
 	long graded = 0;
