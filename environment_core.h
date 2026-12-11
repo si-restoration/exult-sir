@@ -167,6 +167,12 @@ namespace Environment_core {
 		float wet     = 0.0f;    // Wetness 0 to 1.
 		int   wind    = 100;     // Wind scalar in percent (the weather drops' wind setting).
 		bool  raining = false, snowing = false, fog = false;
+		// The seasons (seasons.h) fill these once per game minute while the option is on; otherwise they keep these values.
+		int   season         = -1;      // The calendar's season: 0 spring, 1 summer, 2 autumn, 3 winter; -1 none.
+		int   climate_season = -1;      // The season of the place: winter all year in the frozen north.
+		int   day_of_year    = -1;      // 0-based day of the year; -1 none.
+		float temperature    = 0.0f;    // Celsius, valid while season >= 0.
+		bool  frozen_north   = false;   // The Avatar is above the climate line.
 	};
 
 	struct Weather_input {

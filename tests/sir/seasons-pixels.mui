@@ -1,0 +1,42 @@
+# Seasons grading scenario (tests/sir/seasons_test.sh, docs/seasons.md): needs EXULT_SHADED_LIGHT=1 EXULT_SHADED_COLOUR=force.
+# Off grades nothing; each season grades the world's pixels with its own look; off again grades nothing.
+# timeout: 90
+display 960 600
+pause-world on
+wait 2000
+expect-lut-pixels reset
+wait 800
+expect-lut-pixels zero
+shot ${SHOTS}/off.png
+set-config config/video/seasons/enabled yes
+teleport 1100 2300
+set-day 15
+season-update
+wait 1500
+shot ${SHOTS}/spring.png
+expect-lut-pixels nonzero
+set-day 45
+season-update
+wait 1500
+shot ${SHOTS}/summer.png
+set-day 75
+season-update
+wait 1500
+shot ${SHOTS}/autumn.png
+set-day 105
+season-update
+wait 1500
+shot ${SHOTS}/winter.png
+teleport 1100 800
+season-update
+wait 1500
+shot ${SHOTS}/north-winter.png
+set-day 45
+season-update
+wait 1500
+shot ${SHOTS}/north-summer.png
+set-config config/video/seasons/enabled no
+expect-lut-pixels reset
+wait 1000
+expect-lut-pixels zero
+set-config config/video/seasons/enabled none

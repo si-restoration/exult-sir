@@ -35,6 +35,7 @@
 #include "items.h"
 #include "objiter.h"
 #include "objs.h"
+#include "seasons.h"
 #include "shadedgrid.h"
 #include "shadedlight.h"
 #include "shadedweather.h"
@@ -364,11 +365,25 @@ Material Environment::material_at(int tx, int ty) {
 /*
  *  Weather state.
  */
+// The season, day of the year and temperature (seasons.h) go into the weather state while the seasons are on, and leave it
+// again when they are turned off. Nothing is computed here: the seasons work these out once per game minute.
+static void Add_seasons(Weather_state& state) {
+	if (Season_system::wanted()) {
+		Season_system::get().fill(state);
+	} else if (state.season >= 0) {
+		state.season = state.climate_season = state.day_of_year = -1;
+		state.temperature                                       = 0.0f;
+		state.frozen_north                                      = false;
+	}
+}
+
 const Weather_state& Environment::weather() {
 	Game_window* gwin = Game_window::get_instance();
 	if (!on || !gwin || !gwin->get_effects()) {
+		Add_seasons(state);    // The seasons do not need the environment grid.
 		return state;
 	}
+	Add_seasons(state);
 	const unsigned now = SDL_GetTicks();
 	if (weather_started && now - weather_ticks < static_cast<unsigned>(refresh_ms)) {
 		return state;

@@ -1,0 +1,48 @@
+# Seasons for Serpent Isle (docs/seasons.md). Read only while the Seasons option is on; a mod replaces it with <PATCH>/seasons.txt.
+# About 30 game days a season (a 120 day year). Game day 0 is the first day of spring.
+season_days 30
+start_day 0
+# Warmest hour minus coldest hour, in degrees Celsius.
+swing 8
+# Mean temperature (Celsius) in the middle of spring, summer, autumn, winter.
+temp south 11 21 10 1
+temp north -8 -2 -9 -16
+# The frozen north keeps the winter look all year. Its share of the winter look in spring, summer, autumn, winter:
+north_strength 85 45 85 100
+# One colour look per season (the bundled season_* tables, or your own .cube in <PATCH>/luts).
+grade spring season_spring 100
+grade summer season_summer 100
+grade autumn season_autumn 100
+grade winter season_winter 100
+# The climate line, from the 8 Dec marked map (registered at one pixel per tile; simplified to within 8 tiles).
+# Tiles on it or above it (smaller y) are the frozen north; everything below cycles with the seasons.
+line 0 1213
+line 1 1213
+line 2 1169
+line 4 1169
+line 5 1149
+line 44 1133
+line 45 1296
+line 48 1296
+line 49 1339
+line 51 1339
+line 52 1362
+line 54 1362
+line 55 1379
+line 58 1379
+line 59 1396
+line 61 1396
+line 62 1409
+line 68 1419
+line 75 1449
+line 122 1529
+line 205 1592
+line 332 1629
+line 477 1632
+line 757 1582
+line 1153 1446
+line 1426 1326
+line 1755 1163
+line 2394 807
+line 3057 394
+line 3071 394

@@ -1,0 +1,97 @@
+# Seasons (feature/seasons, docs/seasons.md), Serpent Isle: off is stock and computes nothing; on gives the calendar's season, the
+# day of the year and a temperature, hands the season's colour look to Lut_look, keeps the frozen north wintry all year (milder in
+# summer), exposes the season through the weather state, and a look the player chose wins. Uses the bundled seasons.txt
+# (30 day seasons, game day 0 is the first day of spring, the climate line at y 1489 where x is 1024). Run with run.sh.
+# timeout: 90
+display 960 600
+pause-world on
+wait 1500
+# ---- Off (the default): nothing computed, nothing graded, no season in the weather state.
+expect-config config/video/seasons/enabled <absent>
+expect-season-updates zero
+expect-weather-season none
+expect-lut-name none
+# ---- The Options rows (Serpent Isle): present, with their defaults.
+style modern
+open options graphics/colour
+wait 500
+expect-has opt.display.seasons
+expect-widget opt.display.seasons 0
+expect-has opt.display.season_strength
+close
+wait 300
+# ---- On, in the south in summer (day 45 is day 45 of the year: summer).
+set-config config/video/seasons/enabled yes
+teleport 1100 2300
+set-day 45
+season-update
+expect-season summer
+expect-climate-season summer
+expect-season-day 45
+expect-season-temp 12 30
+expect-season-grade season_summer 100
+expect-lut-name season_summer 100
+expect-weather-season summer
+# ---- The cycle: winter in the south, autumn, then spring a year on.
+set-day 105
+season-update
+expect-season winter
+expect-climate-season winter
+expect-season-temp -6 8
+expect-lut-name season_winter 100
+set-day 75
+season-update
+expect-season autumn
+expect-lut-name season_autumn 100
+set-day 125
+season-update
+expect-season spring
+expect-season-day 5
+expect-lut-name season_spring 100
+# ---- The frozen north above the climate line: winter all year, milder in summer.
+teleport 1100 800
+set-day 45
+season-update
+expect-season summer
+expect-climate-season winter
+expect-season-temp -12 4
+expect-season-grade season_winter 45
+expect-lut-name season_winter 45
+set-day 105
+season-update
+expect-climate-season winter
+expect-season-temp -26 -12
+expect-lut-name season_winter 100
+set-day 5
+season-update
+expect-season spring
+expect-climate-season winter
+expect-lut-name season_winter 85
+# ---- The strength option scales every season look; 0 takes the look away but keeps counting.
+teleport 1100 2300
+set-day 45
+set-config config/video/seasons/strength 50
+season-update
+expect-season-grade season_summer 50
+expect-lut-name season_summer 50
+set-config config/video/seasons/strength 0
+season-update
+expect-season summer
+expect-season-grade none
+expect-lut-name none
+set-config config/video/seasons/strength 100
+season-update
+# ---- A look the player chose wins over the season's, and the season's comes back when it is none.
+lut-look sepia 100
+expect-lut-name sepia 100
+season-update
+expect-lut-name sepia 100
+lut-look none
+expect-lut-name season_summer 100
+# ---- Off again: stock at once.
+set-config config/video/seasons/enabled no
+expect-lut-name none
+expect-weather-season none
+expect-season-updates zero
+set-config config/video/seasons/enabled none
+set-config config/video/seasons/strength none

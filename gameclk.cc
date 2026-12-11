@@ -34,6 +34,7 @@
 #include "gamemap.h"
 #include "gamewin.h"
 #include "questlog.h"
+#include "seasons.h"
 #include "shadedlight.h"
 #include "ucmachine.h"
 #include "utils.h"
@@ -768,6 +769,9 @@ void Game_clock::handle_event(
 			check_palette_rules();
 			update_sun_colour();
 			tint_target = wanted_tint();
+			if (Season_system::wanted()) {
+				Season_system::get().update();    // Once per game minute; nothing at all while the option is off.
+			}
 		}
 	}
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes data/luts/<name>.cube, the 11 starter colour looks (size 17), for the light overlay's grade.
+"""Writes data/luts/<name>.cube, the 11 starter colour looks and the 4 season looks (size 17), for the light overlay's grade.
 
 Original work, inspired by Britannia Relit; no data copied from it. Each look is a function of one colour
 (r, g, b in 0..1) built from plain colour maths: lift/gamma/gain curves, channel mixing, saturation, hue shifts
@@ -125,6 +125,34 @@ def ega(c):
     return min(EGA, key=lambda e: sum((e[k] - c[k]) ** 2 for k in range(3)))
 
 
+def _greenness(c):
+    """How much a colour is foliage or field green: 0 for greys, reds and blues, up to 1 for a strong green."""
+    return clamp((c[1] - max(c[0], c[2])) * 4.0)
+def season_spring(c):
+    f = _greenness(c)
+    c = saturate(c, 1.06)
+    c = tuple(c[k] + ((0.12 * c[1] if k == 0 else 0.1 * c[1] if k == 1 else -0.05 * c[1]) * f) for k in range(3))
+    return lgg(tuple(clamp(v) for v in c), lift=(0.0, 0.01, 0.015), gain=(0.99, 1.03, 1.0))
+def season_summer(c):
+    f = _greenness(c)
+    c = saturate(c, 1.12)
+    c = (c[0] + 0.06 * c[1] * f, c[1] - 0.02 * c[1] * f, c[2])
+    c = lgg(tuple(clamp(v) for v in c), gain=(1.05, 1.02, 0.92))
+    return tuple(clamp(s_curve(v, 0.15)) for v in c)
+def season_autumn(c):
+    # Greens turn to gold and rust: red rises with the green, green falls, blue sinks.
+    f = _greenness(c)
+    c = (c[0] + 0.42 * c[1] * f, c[1] - 0.16 * c[1] * f, c[2] - 0.12 * c[1] * f)
+    c = lgg(tuple(clamp(v) for v in c), gain=(1.05, 0.98, 0.88))
+    return saturate(c, 1.04)
+def season_winter(c):
+    # Greens go grey-brown, everything cools and loses colour, shadows lift toward blue.
+    f = _greenness(c)
+    y = luma(c)
+    c = mix(c, (y * 1.05, y * 0.98, y * 0.92), 0.55 * f)
+    c = saturate(c, 0.62)
+    c = lgg(tuple(clamp(v) for v in c), lift=(0.0, 0.01, 0.035), gain=(0.93, 0.98, 1.08))
+    return tuple(clamp(0.02 + 0.97 * v) for v in c)
 LOOKS = {
     "vivid": (vivid, False, "saturation 1.45, a gentle S curve"),
     "warm_film": (warm_film, False, "warm lift and gain, blue pulled down, softened blacks"),
@@ -137,6 +165,10 @@ LOOKS = {
     "noir": (noir, False, "black and white with a hard S curve"),
     "posterize": (posterize, True, "4 levels per channel, nearest"),
     "ega": (ega, True, "the 16 EGA colours, nearest"),
+    "season_spring": (season_spring, False, "fresh spring: greens lifted toward yellow-green, slightly brighter"),
+    "season_summer": (season_summer, False, "high summer: warm, saturated, deep greens"),
+    "season_autumn": (season_autumn, False, "autumn: greens turn to gold and rust, warm cast"),
+    "season_winter": (season_winter, False, "winter: low saturation, cool cast, greens go grey-brown"),
 }
 
 

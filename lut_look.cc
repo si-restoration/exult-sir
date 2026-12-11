@@ -53,6 +53,10 @@ namespace {
 			{         "noir",          EXULT_FLX_NOIR_CUBE},
 			{    "posterize",     EXULT_FLX_POSTERIZE_CUBE},
 			{          "ega",           EXULT_FLX_EGA_CUBE},
+			{ "season_spring",  EXULT_FLX_SEASON_SPRING_CUBE},
+			{ "season_summer",  EXULT_FLX_SEASON_SUMMER_CUBE},
+			{ "season_autumn",  EXULT_FLX_SEASON_AUTUMN_CUBE},
+			{ "season_winter",  EXULT_FLX_SEASON_WINTER_CUBE},
 	};
 	constexpr const char* const bundled_names[]
 			= {"vivid",         "warm_film", "teal_orange", "storybook", "faded_print", "cross_process",
@@ -89,11 +93,33 @@ void Lut_look::reload_config() {
 			strength = std::atoi(v.c_str() + comma + 1);
 		}
 	}
-	apply(file, std::clamp(strength, 0, 100));
+	user_name     = file;
+	user_strength = std::clamp(strength, 0, 100);
+	resolve();
 }
 
 void Lut_look::set_look(const std::string& look, int strength) {
-	apply(look, std::clamp(strength, 0, 100));
+	user_name     = look;
+	user_strength = std::clamp(strength, 0, 100);
+	resolve();
+}
+void Lut_look::set_season_grade(const std::string& look, int strength) {
+	const int s = std::clamp(strength, 0, 100);
+	if (look == season_name && s == season_strength) {
+		return;
+	}
+	season_name     = look;
+	season_strength = s;
+	resolve();
+}
+// The player's look wins; without one the season's look shows; without either there is none.
+void Lut_look::resolve() {
+	const bool user_look = !user_name.empty() && user_name != "none" && user_strength > 0;
+	if (!user_look && !season_name.empty() && season_strength > 0) {
+		apply(season_name, season_strength);
+	} else {
+		apply(user_name, user_strength);
+	}
 }
 
 // Loads only on a change of the name; a change of strength alone keeps the table.
