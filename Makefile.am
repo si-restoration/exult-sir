@@ -113,6 +113,8 @@ EXULTSOURCES =	\
 	shapeid.cc	\
 	shapeid.h	\
 	singles.h	\
+	sleep_time_core.cc	\
+	sleep_time_core.h	\
 	headers/span.h	\
 	touchui.cc	\
 	touchui.h	\
@@ -358,6 +360,17 @@ BUILT_SOURCES=gitinfo.h
 
 CLEANFILES = gitinfo.h *~
 
+
+# Unit tests (make check).
+AUTOMAKE_OPTIONS = serial-tests
+check_PROGRAMS =
+TESTS =
+
+# Sleep with time passing: the time-lapse maths (no game state, no SDL).
+check_PROGRAMS += sleep_time_test
+TESTS += sleep_time_test
+sleep_time_test_SOURCES = sleep_time_core.cc sleep_time_core.h sleep_time_test.cc
+sleep_time_test_CPPFLAGS = $(AM_CPPFLAGS)
 
 if MACOSX
 include $(srcdir)/macosx/macosx.am
