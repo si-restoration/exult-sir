@@ -42,6 +42,7 @@ private:
 	int                      paperdolls;
 	int                      language;
 	int                      fonts;
+	int                      health_bars;    // Bars over hurt foes.
 
 	enum button_ids {
 		id_first = 0,
@@ -62,6 +63,7 @@ private:
 		id_android_autolaunch,
 		id_language,
 		id_fonts,
+		id_health_bars,
 
 		id_count
 	};
@@ -128,6 +130,10 @@ public:
 
 	void toggle_paperdolls(int state) {
 		paperdolls = state;
+	}
+
+	void toggle_health_bars(int state) {
+		health_bars = state;
 	}
 
 private:
