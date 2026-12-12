@@ -25,6 +25,7 @@
 #ifndef GPUWORLD_CORE_H
 #define GPUWORLD_CORE_H
 #include "environment_core.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -53,20 +54,21 @@ namespace Gpu_world_core {
 
 	// Material codes of the surface plane's A channel (the low 4 bits; frame.glsl MAT_*).
 	enum Material : uint8_t {
-		Solid    = 0,
-		Organic  = 1,
-		Roof     = 2,
-		Person   = 3,
-		Water    = 4,
-		Forest   = 6,
-		Grass    = 7,
-		Sand     = 8,
+		Solid            = 0,
+		Organic          = 1,
+		Roof             = 2,
+		Person           = 3,
+		Water            = 4,
+		Forest           = 6,
+		Grass            = 7,
+		Sand             = 8,
 		Material_default = 0xff    // Not classified: the recorder's face decides.
 	};
+
 	// Bit 16 of the material byte: a thin thing held up off the ground (frame.glsl raised_of).
 	constexpr uint8_t material_raised = 16;
 	// The Relit code of an environment.txt material class (Material_default for unknown), the one table that says so.
-	uint8_t Relit_material(Environment_core::Material cls);
+	uint8_t       Relit_material(Environment_core::Material cls);
 	constexpr int max_lights      = 64;
 	constexpr int max_occ_passes  = 4;
 	constexpr int lights_per_pass = 4;    // Pass k traces lights first_light[k] up to the next.
@@ -79,6 +81,7 @@ namespace Gpu_world_core {
 		uint8_t  material = Material_default;
 		bool     raised   = false;
 	};
+
 	// One pixel's recorder values as the surface plane (Z front, Z entry, flags, material, each a byte) and the
 	// normal plane (x, y, 0, 0).  Our height map is 1/16 lift and a lift is 4 pixels, so z in world units = height / 4.
 	// info may be null (entry 0, material from the face).  Ground pixels always enter at 0.
@@ -91,8 +94,9 @@ namespace Gpu_world_core {
 			const Pixel_info* info = nullptr);
 	// The test of frame.glsl's solid_in: is the world point at height z inside the solid the surface texel
 	// (4 bytes, Make_pixel's) describes?  The CPU twin of the shader's rule, so the overhang can be tested.
-	bool Solid_in(const uint8_t* surface, float z);
+	bool          Solid_in(const uint8_t* surface, float z);
 	constexpr int light_glow = 32;    // shaded_light_glow: a glow casts no shadow (checked in shadedlight.cc).
+
 	struct Light {
 		float x = 0, y = 0, z = 0;    // Pixel position and height (pixel units).
 		float radius = 0;             // Pixels.
@@ -125,40 +129,44 @@ namespace Gpu_world_core {
 		// By night (compute_sky's night grade); the frame mixes night and day grades by how much like day it is.
 		float grade_dark_night[4]  = {0.90f, 0.95f, 1.10f, 0.92f};
 		float grade_light_night[4] = {1.00f, 0.98f, 0.96f, 1.04f};
-		float fog[3]          = {0.62f, 0.66f, 0.72f};
-		float moon_gain       = 1.0f;
-		float tilt_shift      = 2.5f;    // Blur towards the top and bottom (pixels at 768 high); 0 off.
-		float vignette        = 0.3f;    // Darkening towards the corners; 0 off.
+		float fog[3]               = {0.62f, 0.66f, 0.72f};
+		float moon_gain            = 1.0f;
+		float tilt_shift           = 2.5f;    // Blur towards the top and bottom (pixels at 768 high); 0 off.
+		float vignette             = 0.3f;    // Darkening towards the corners; 0 off.
 	};
+
 	// Reads the file's text into look (starting from the defaults).  False, look back at the defaults and
 	// "relit_look.txt: line N: why" in *error (may be null) on a bad line.  Empty text is fine (defaults).
 	bool Parse_look(const std::string& text, Look& look, std::string* error);
+
 	// A moon as the sky light at night (the CPU path's moon_dir and light made into a unit direction and colour).
 	struct Moon_in {
-		bool  up = false;
+		bool  up     = false;
 		float dir[3] = {0, 0, 1};    // Unit vector towards it.
 		float k      = 0;            // Strength 0-1, weather and phase included.
 		float rgb[3] = {1, 1, 1};
 	};
+
 	// The sun and the frame, in the recorder's units.
 	struct Frame_params {
-		int   width = 0, height = 0;
-		float sun[3]      = {0, 0, 1};    // Our sun vector: x, y tiles, z lifts per tile.
-		float sun_k       = 1;            // The sun's strength now (time of day, fog, overcast), 0-1.
-		float sun_fade    = 1;            // 0 at night, 1 in full day: below 1 the sun is low and warm.
-		float overcast    = 0;            // 1 while the palette is the overcast one.
-		float overcast_soften = 0.5f;     // How much overcast softens shadows (Shaded_light_params).
-		float fog         = 0;            // The fog's amount 0-1 (0 = none).
-		float flash       = 0;            // Lightning, 0-1.
-		float lift_ratio  = 0.5f;         // Pixels per lift over pixels per tile.
-		bool  sun_active  = false;
-		int   light_count = 0;
-		int   view_mode   = 0;    // Debug view of the shaders (0 = normal).
-		float lut_mix     = 0;    // How much of the look's colour table shows (0 = none), and its size on an axis.
-		int   lut_size    = 1;
-		Moon_in moon[2];          // Brighter (traced), dimmer; only at night.
-		Look  look;
+		int     width = 0, height = 0;
+		float   sun[3]          = {0, 0, 1};    // Our sun vector: x, y tiles, z lifts per tile.
+		float   sun_k           = 1;            // The sun's strength now (time of day, fog, overcast), 0-1.
+		float   sun_fade        = 1;            // 0 at night, 1 in full day: below 1 the sun is low and warm.
+		float   overcast        = 0;            // 1 while the palette is the overcast one.
+		float   overcast_soften = 0.5f;         // How much overcast softens shadows (Shaded_light_params).
+		float   fog             = 0;            // The fog's amount 0-1 (0 = none).
+		float   flash           = 0;            // Lightning, 0-1.
+		float   lift_ratio      = 0.5f;         // Pixels per lift over pixels per tile.
+		bool    sun_active      = false;
+		int     light_count     = 0;
+		int     view_mode       = 0;    // Debug view of the shaders (0 = normal).
+		float   lut_mix         = 0;    // How much of the look's colour table shows (0 = none), and its size on an axis.
+		int     lut_size        = 1;
+		Moon_in moon[2];    // Brighter (traced), dimmer; only at night.
+		Look    look;
 	};
+
 	// The uniform blocks of frame.glsl (vec4 counts from gpuworld_layout.h).
 	struct Frame_blocks {
 		Frame_blocks();

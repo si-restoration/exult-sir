@@ -25,8 +25,8 @@
 #include "gpuworld_layout.h"
 
 #include <algorithm>
-#include <cmath>
 #include <cctype>
+#include <cmath>
 #include <cstdlib>
 #include <sstream>
 
@@ -60,6 +60,7 @@ namespace Gpu_world_core {
 		}
 		return Material_default;
 	}
+
 	void Make_pixel(
 			uint8_t facing, uint16_t height, uint8_t nx, uint8_t ny, uint8_t* surface, uint8_t* normals, const Pixel_info* info) {
 		const int z     = std::clamp<int>(static_cast<int>(std::lround(height / 4.0)), 0, 255);
@@ -105,6 +106,7 @@ namespace Gpu_world_core {
 		normals[2] = 0;
 		normals[3] = 0;
 	}
+
 	void Make_row(
 			int count, const uint8_t* facing, const uint16_t* height, const uint8_t* normal_xy, uint8_t* surface, uint8_t* normals,
 			const Pixel_info* info) {
@@ -114,6 +116,7 @@ namespace Gpu_world_core {
 					info ? info + i : nullptr);
 		}
 	}
+
 	bool Solid_in(const uint8_t* surface, float z) {
 		const int flags = surface[2];
 		if (flags & Unlit) {
@@ -127,6 +130,7 @@ namespace Gpu_world_core {
 		}
 		return z > static_cast<float>(surface[1]) - 2.0f;
 	}
+
 	void Select_lights(std::vector<Light>& lights, size_t max) {
 		auto power = [](const Light& l) {
 			return l.intensity * l.radius * l.radius;
@@ -157,9 +161,11 @@ namespace Gpu_world_core {
 		float Clamp01(float v) {
 			return std::clamp(v, 0.0f, 1.0f);
 		}
+
 		float Mix(float a, float b, float t) {
 			return a + (b - a) * t;
 		}
+
 		// Unit vector and shadow ray length of a direction (a flat or zero one gets a default).
 		void Direction(float x, float y, float z, float out[3], float& shadow_len) {
 			float len = std::sqrt(x * x + y * y + z * z);
@@ -172,6 +178,7 @@ namespace Gpu_world_core {
 			shadow_len     = std::clamp(std::max(64.0f / std::tan(std::asin(sz)), 90.0f / sz), 24.0f, 600.0f);
 		}
 	}    // namespace
+
 	void Fill_frame(const Frame_params& p, Frame_blocks& b) {
 		using namespace Layout_Frame;
 		const Look& lk  = p.look;
@@ -185,13 +192,13 @@ namespace Gpu_world_core {
 		float dir[3];
 		float shadow_len;
 		Direction(p.sun[0], p.sun[1], p.sun[2] * p.lift_ratio, dir, shadow_len);
-		const bool  day      = p.sun_active && p.sun_k > 0.0f;
-		const float strength = Clamp01(p.sun_k);
-		const float fade     = Clamp01(p.sun_fade);
-		const float over     = Clamp01(p.overcast);
-		const float flash    = Clamp01(p.flash);
-		float       sun_rgb[3] = {0, 0, 0};
-		float       sun_w      = 0.0f;
+		const bool  day          = p.sun_active && p.sun_k > 0.0f;
+		const float strength     = Clamp01(p.sun_k);
+		const float fade         = Clamp01(p.sun_fade);
+		const float over         = Clamp01(p.overcast);
+		const float flash        = Clamp01(p.flash);
+		float       sun_rgb[3]   = {0, 0, 0};
+		float       sun_w        = 0.0f;
 		float       light_dir[3] = {dir[0], dir[1], dir[2]};
 		float       light_len    = shadow_len;
 		if (day) {
@@ -232,7 +239,7 @@ namespace Gpu_world_core {
 		}
 		set(sky, sky_rgb[0], sky_rgb[1], sky_rgb[2], 1.0f);
 		set(bounce, bounce_rgb[0], bounce_rgb[1], bounce_rgb[2], static_cast<float>(std::clamp(p.light_count, 0, max_lights)));
-		const float fog = Clamp01(p.fog);
+		const float fog       = Clamp01(p.fog);
 		const float fog_light = Mix(0.25f, 1.0f, daylight);
 		set(haze, lk.fog[0] * fog_light, lk.fog[1] * fog_light, lk.fog[2] * fog_light, fog);
 		set(pass, 0.0f, 1.0f, 0.0f, 0.0f);    // x: first light, y: contact shadow strength.
@@ -251,10 +258,10 @@ namespace Gpu_world_core {
 		set(winter, 0.0f, 0.0f, 0.0f, over);       // Cloud cover.
 		set(day_info, daylight, day ? strength : 0.0f, light_dir[2], 0);
 		// By night a second moon is Felucca's light.
-		float       moon2_rgb[3] = {0, 0, 0};
-		float       moon2_dir_v[3] = {0, 0, 1};
-		float       moon2_len = 24;
-		float       moon2_w   = 0;
+		float moon2_rgb[3]   = {0, 0, 0};
+		float moon2_dir_v[3] = {0, 0, 1};
+		float moon2_len      = 24;
+		float moon2_w        = 0;
 		if (!day && p.moon[1].up && p.moon[1].k > 0.0f) {
 			Direction(p.moon[1].dir[0], p.moon[1].dir[1], p.moon[1].dir[2], moon2_dir_v, moon2_len);
 			for (int c = 0; c < 3; c++) {
@@ -269,13 +276,14 @@ namespace Gpu_world_core {
 		set(crt4, 0, 0, 1, 1);
 		set(depth_cue, 0, 0, 0, 0);
 	}
+
 	namespace {
 		bool Read_floats(std::istringstream& in, float* out, int need, int most) {
-			int n = 0;
+			int         n = 0;
 			std::string word;
 			while (n < most && (in >> word)) {
-				char* end = nullptr;
-				const float v = std::strtof(word.c_str(), &end);
+				char*       end = nullptr;
+				const float v   = std::strtof(word.c_str(), &end);
 				if (end == word.c_str() || *end != '\0' || !std::isfinite(v) || v < 0.0f || v > 16.0f) {
 					return false;
 				}
@@ -285,12 +293,13 @@ namespace Gpu_world_core {
 			return n >= need && !(in >> extra);
 		}
 	}    // namespace
+
 	bool Parse_look(const std::string& text, Look& look, std::string* error) {
-		Look                  result;
-		std::istringstream    lines(text);
-		std::string           line;
-		int                   number = 0;
-		auto                  bad    = [&](const std::string& why) {
+		Look               result;
+		std::istringstream lines(text);
+		std::string        line;
+		int                number = 0;
+		auto               bad    = [&](const std::string& why) {
             look = Look();
             if (error) {
                 *error = "relit_look.txt: line " + std::to_string(number) + ": " + why;
@@ -313,25 +322,32 @@ namespace Gpu_world_core {
 				if (!Read_floats(in, v, 3, 3)) {
 					return bad(key + " needs 3 numbers from 0 to 16");
 				}
-				float* dst = key == "sky" ? result.sky : key == "sky_night" ? result.sky_night : key == "bounce" ? result.bounce
-							 : key == "bounce_night" ? result.bounce_night : key == "sun" ? result.sun : key == "sun_low" ? result.sun_low
-																													   : result.fog;
+				float* dst = key == "sky"            ? result.sky
+							 : key == "sky_night"    ? result.sky_night
+							 : key == "bounce"       ? result.bounce
+							 : key == "bounce_night" ? result.bounce_night
+							 : key == "sun"          ? result.sun
+							 : key == "sun_low"      ? result.sun_low
+													 : result.fog;
 				std::copy(v, v + 3, dst);
 			} else if (key == "grade_dark" || key == "grade_light" || key == "grade_dark_night" || key == "grade_light_night") {
 				if (!Read_floats(in, v, 4, 4)) {
 					return bad(key + " needs 4 numbers from 0 to 16");
 				}
-				std::copy(v, v + 4,
-						  key == "grade_dark"         ? result.grade_dark
-						  : key == "grade_light"      ? result.grade_light
-						  : key == "grade_dark_night" ? result.grade_dark_night
-													  : result.grade_light_night);
+				std::copy(
+						v, v + 4,
+						key == "grade_dark"         ? result.grade_dark
+						: key == "grade_light"      ? result.grade_light
+						: key == "grade_dark_night" ? result.grade_dark_night
+													: result.grade_light_night);
 			} else if (key == "sun_gain" || key == "moon_gain" || key == "tilt_shift" || key == "vignette") {
 				if (!Read_floats(in, v, 1, 1)) {
 					return bad(key + " needs 1 number from 0 to 16");
 				}
-				(key == "sun_gain" ? result.sun_gain : key == "moon_gain" ? result.moon_gain : key == "tilt_shift" ? result.tilt_shift
-																												  : result.vignette)
+				(key == "sun_gain"     ? result.sun_gain
+				 : key == "moon_gain"  ? result.moon_gain
+				 : key == "tilt_shift" ? result.tilt_shift
+									   : result.vignette)
 						= v[0];
 			} else {
 				return bad("unknown key '" + key + "'");
@@ -340,6 +356,7 @@ namespace Gpu_world_core {
 		look = result;
 		return true;
 	}
+
 	void Fill_lights(const std::vector<Light>& lights, Frame_blocks& b) {
 		std::fill(b.lights.begin(), b.lights.end(), 0.0f);
 		int n = 0;

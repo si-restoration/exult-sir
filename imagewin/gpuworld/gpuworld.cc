@@ -34,8 +34,8 @@ using namespace Gpu_world_core;
 
 struct Gpu_world::Resources {
 	using Tex                                       = SDL_GPUTexture*;
-	SDL_GPUSampler*                         sampler = nullptr, *lut_sampler = nullptr;    // Nearest; linear for the look.
-	SDL_GPUShader*                          vertex  = nullptr;
+	SDL_GPUSampler *                        sampler = nullptr, *lut_sampler = nullptr;    // Nearest; linear for the look.
+	SDL_GPUShader*                          vertex = nullptr;
 	std::array<SDL_GPUGraphicsPipeline*, 4> pipelines{};    // Gpu_world_shaders::Program order.
 	Tex                                     index = nullptr, surface = nullptr, normal = nullptr, palette = nullptr;
 	Tex                                     fx = nullptr, glass = nullptr, zero = nullptr, zero_r8 = nullptr, lut = nullptr;
@@ -48,9 +48,9 @@ struct Gpu_world::Resources {
 	int                                     lut_size     = 0;
 	// The uniform blocks of the last frame drawn: a frame with the same blocks, no new rows, palette or table
 	// leaves the output texture as it is (the tier renders on events, not on a timer).
-	std::vector<float>                      last_frame, last_lights, last_scene, last_prints;
-	bool                                    drawn = false;
-	Gpu_world_shaders::Set                  shaders;
+	std::vector<float>     last_frame, last_lights, last_scene, last_prints;
+	bool                   drawn = false;
+	Gpu_world_shaders::Set shaders;
 };
 
 namespace {
@@ -375,18 +375,18 @@ bool Gpu_world::resize(int w, int h) {
 
 // Makes the 3D texture of a look table (RGBA8, red fastest as the .cube order has it) and records its upload in cp.
 bool Gpu_world::upload_lut(SDL_GPUCopyPass* cp, const Lut_core::Table& lut) {
-	Resources& r    = *res_;
-	const int  n    = lut.size;
+	Resources&      r   = *res_;
+	const int       n   = lut.size;
 	SDL_GPUTexture* tex = Make_texture(device_, rgba8, n, n, false, n, SDL_GPU_TEXTURETYPE_3D);
 	if (!tex) {
 		return false;
 	}
-	const size_t row_bytes = tight_rows_ ? size_t(n) * 4 : Align(size_t(n) * 4);
+	const size_t                    row_bytes = tight_rows_ ? size_t(n) * 4 : Align(size_t(n) * 4);
 	SDL_GPUTransferBufferCreateInfo ti{};
-	ti.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
-	ti.size  = static_cast<Uint32>(row_bytes * size_t(n) * size_t(n));
+	ti.usage                  = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
+	ti.size                   = static_cast<Uint32>(row_bytes * size_t(n) * size_t(n));
 	SDL_GPUTransferBuffer* tb = SDL_CreateGPUTransferBuffer(device_, &ti);
-	auto* p = tb ? static_cast<uint8_t*>(SDL_MapGPUTransferBuffer(device_, tb, false)) : nullptr;
+	auto*                  p  = tb ? static_cast<uint8_t*>(SDL_MapGPUTransferBuffer(device_, tb, false)) : nullptr;
 	if (!p) {
 		if (tb) {
 			SDL_ReleaseGPUTransferBuffer(device_, tb);
@@ -425,6 +425,7 @@ bool Gpu_world::upload_lut(SDL_GPUCopyPass* cp, const Lut_core::Table& lut) {
 	r.lut_size   = n;
 	return true;
 }
+
 bool Gpu_world::render(const Input& in) {
 	if (!ready() || !in.index || !in.surface || !in.normals || in.width <= 0 || in.height <= 0) {
 		return false;
@@ -445,9 +446,9 @@ bool Gpu_world::render(const Input& in) {
 	const size_t row1b     = tight_rows_ ? size_t(w) : Align(size_t(w));
 	const size_t row4b     = tight_rows_ ? size_t(w) * 4 : Align(size_t(w) * 4);
 	const size_t off_index = 0, off_surface = Align(row1b * size_t(h)), off_normal = off_surface + Align(row4b * size_t(h)),
-				 off_pal = off_normal + Align(row4b * size_t(h));
-	const Lut_core::Table* lut = in.lut;
-	const bool lut_usable = lut && lut->valid() && in.lut_strength > 0 && lut->dmin[0] == 0.0f && lut->dmin[1] == 0.0f
+				 off_pal              = off_normal + Align(row4b * size_t(h));
+	const Lut_core::Table* lut        = in.lut;
+	const bool             lut_usable = lut && lut->valid() && in.lut_strength > 0 && lut->dmin[0] == 0.0f && lut->dmin[1] == 0.0f
 							&& lut->dmin[2] == 0.0f && lut->dmax[0] == 1.0f && lut->dmax[1] == 1.0f && lut->dmax[2] == 1.0f;
 	// The uniform blocks, and whether anything changed since the last frame drawn.
 	Frame_params fp           = in.frame;
@@ -461,8 +462,8 @@ bool Gpu_world::render(const Input& in) {
 	Fill_frame(fp, blocks_);
 	Fill_lights(lights, blocks_);
 	const bool lut_upload = lut_usable && (lut->serial == 0 || lut->serial != r.lut_serial || lut->size != r.lut_size);
-	if (!first && r.drawn && rows == 0 && !in.palette && !lut_upload && blocks_.frame == r.last_frame && blocks_.lights == r.last_lights
-		&& blocks_.scene == r.last_scene && blocks_.prints == r.last_prints) {
+	if (!first && r.drawn && rows == 0 && !in.palette && !lut_upload && blocks_.frame == r.last_frame
+		&& blocks_.lights == r.last_lights && blocks_.scene == r.last_scene && blocks_.prints == r.last_prints) {
 		cached_++;
 		return true;
 	}
@@ -537,7 +538,7 @@ bool Gpu_world::render(const Input& in) {
 		}
 	}
 	SDL_EndGPUCopyPass(cp);
-	r.planes_valid = true;
+	r.planes_valid       = true;
 	const int occ_passes = Occlusion_passes(fp.light_count);
 	auto      draw = [&](Gpu_world_shaders::Program program, SDL_GPUTexture* target, std::initializer_list<SDL_GPUTexture*> inputs,
                     float first_light, int linear_slot = -1) {
@@ -553,7 +554,7 @@ bool Gpu_world::render(const Input& in) {
         SDL_GPUTextureSamplerBinding bind[16]{};
         size_t                       k = 0;
         for (SDL_GPUTexture* t : inputs) {
-            bind[k]   = {t, static_cast<int>(k) == linear_slot ? r.lut_sampler : r.sampler};
+            bind[k] = {t, static_cast<int>(k) == linear_slot ? r.lut_sampler : r.sampler};
             k++;
         }
         SDL_BindGPUFragmentSamplers(rp, 0, bind, static_cast<Uint32>(k));

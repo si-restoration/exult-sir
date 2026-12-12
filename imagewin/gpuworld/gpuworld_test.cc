@@ -79,7 +79,8 @@ namespace {
 		roof.entry  = 80;
 		roof.raised = true;
 		Make_pixel(Rec_top, 160, 128, 128, s, n, &roof);
-		Check((s[3] & material_raised) != 0 && !Solid_in(s, 10.0f) && Solid_in(s, 39.0f), "raised top: open under, solid at the top");
+		Check((s[3] & material_raised) != 0 && !Solid_in(s, 10.0f) && Solid_in(s, 39.0f),
+			  "raised top: open under, solid at the top");
 		Make_pixel(Rec_top, 160, 128, 128, s, n);
 		Check(Solid_in(s, 10.0f), "a plain top is solid all the way down");
 		// A ray from the ground at the lamp's side to a light beyond: walk it under the eave and over a plain wall.
@@ -97,6 +98,7 @@ namespace {
 		Make_pixel(Rec_south, 40, 128, 128, s, n, &high);
 		Check(s[1] <= s[0], "entry stays under the front");
 	}
+
 	void Materials() {
 		using M = Environment_core::Material;
 		Check(Relit_material(M::unknown) == Material_default, "unknown: from the face");
@@ -128,6 +130,7 @@ namespace {
 		Make_row(2, facing, height, nxy, so, no, info);
 		Check(so[1] == 20 && so[5] == 0, "row with info");
 	}
+
 	void Look_file() {
 		Look        look;
 		std::string error;
@@ -137,11 +140,13 @@ namespace {
 					  "# a comment\nsky 0.1 0.2 0.3  # trailing\nsun_gain 3\ngrade_dark 1 1 1 1\nsky 0.4 0.5 0.6\n", look, &error),
 			  "good file parses");
 		Check(look.sky[0] == 0.4f && look.sky[2] == 0.6f, "later rows win");
-		Check(look.sun_gain == 3.0f && look.grade_dark[3] == 1.0f && look.sky_night[0] == defaults.sky_night[0], "others keep defaults");
-		const char* bad[] = {"sky 1 2\n", "sky 1 2 3 4\n", "sky a b c\n", "wobble 1 2 3\n", "sun_gain\n", "sun_gain -1\n",
-							 "grade_light 1 1 1\n", "sky 1 2 3\nsky 99 0 0\n", "sky nan 1 1\n", "sky 1e400 1 1\n"};
+		Check(look.sun_gain == 3.0f && look.grade_dark[3] == 1.0f && look.sky_night[0] == defaults.sky_night[0],
+			  "others keep defaults");
+		const char* bad[] = {"sky 1 2\n",     "sky 1 2 3 4\n",  "sky a b c\n",         "wobble 1 2 3\n",
+							 "sun_gain\n",    "sun_gain -1\n",  "grade_light 1 1 1\n", "sky 1 2 3\nsky 99 0 0\n",
+							 "sky nan 1 1\n", "sky 1e400 1 1\n"};
 		for (const char* text : bad) {
-			look = Look();
+			look        = Look();
 			look.sky[0] = 0.9f;
 			error.clear();
 			const bool ok = Parse_look(text, look, &error);
@@ -153,6 +158,7 @@ namespace {
 		Check(!Parse_look(junk, look, nullptr), "junk rejected");
 		Check(Parse_look("fog 0.5 0.5 0.5", look, nullptr) && look.fog[0] == 0.5f, "no final newline");
 	}
+
 	void Lights() {
 		std::vector<Light> v;
 		for (int i = 0; i < 70; i++) {
@@ -233,6 +239,7 @@ namespace {
 		Check(b.at(sun_dir)[3] >= 24 && b.at(sun_dir)[3] <= 600, "overhead sun: shadow length bounded");
 		Check(b.frame.size() == static_cast<size_t>(vec4_count) * 4, "frame block size");
 	}
+
 	// The sky, sun and weather through the day.
 	void Day() {
 		using namespace Layout_Frame;
@@ -265,7 +272,7 @@ namespace {
 		// A moon up at night is the traced light; a dim moon too is the second.
 		p.moon[0].up = true, p.moon[0].k = 1.0f, p.moon[0].dir[0] = 0.0f, p.moon[0].dir[1] = 0.6f, p.moon[0].dir[2] = 0.8f;
 		p.moon[0].rgb[0] = 0.8f, p.moon[0].rgb[1] = 0.9f, p.moon[0].rgb[2] = 1.0f;
-		p.moon[1] = p.moon[0];
+		p.moon[1]   = p.moon[0];
 		p.moon[1].k = 0.5f;
 		Frame_blocks moonlit;
 		Fill_frame(p, moonlit);
@@ -308,7 +315,8 @@ namespace {
 		Check(lit.frame[sun_color * 4] == 1.0f && lit.frame[sun_color * 4 + 1] == 0.0f, "look: sun colour and gain");
 		p.lut_mix = 0.5f, p.lut_size = 33;
 		Fill_frame(p, lit);
-		Check(lit.frame[Layout_Frame::look * 4] == 0.5f && lit.frame[Layout_Frame::look * 4 + 1] == 33.0f, "the look table's mix and size");
+		Check(lit.frame[Layout_Frame::look * 4] == 0.5f && lit.frame[Layout_Frame::look * 4 + 1] == 33.0f,
+			  "the look table's mix and size");
 		p.lut_mix = 0;
 		Fill_frame(p, lit);
 		Check(lit.frame[sky * 4 + 1] == 1.0f && lit.frame[grade_light * 4 + 3] == 4.0f, "look: sky and grade");

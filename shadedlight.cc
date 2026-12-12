@@ -32,11 +32,11 @@
 #include "data_utils.h"
 #include "databuf.h"
 #include "effects.h"
+#include "environment.h"
 #include "exceptions.h"
 #include "exult.h"
 #include "fnames.h"
 #include "game.h"
-#include "environment.h"
 #include "gameclk.h"
 #include "gamemap.h"
 #include "gamewin.h"
@@ -7362,6 +7362,7 @@ void Shaded_light::after_show() {
  *  The Relit tier's part of the log: a line when the state changes (RELIT: ...).
  */
 static_assert(Gpu_world_core::light_glow == shaded_light_glow, "the tier's glow flag is the recorder's");
+
 void Shaded_light::relit_log(int state, const std::string& text) {
 	if (state == relit_logged) {
 		return;
@@ -7418,8 +7419,8 @@ void Shaded_light::relit_convert_rows(int y0, int y1, int x0, int x1) {
 	for (size_t i = 0; i < buffers.objects.size(); i++) {
 		const Shaded_object_record& rec  = buffers.objects[i];
 		Gpu_world_core::Pixel_info& info = relit_objects[i + 1];
-		info.entry    = static_cast<uint16_t>(std::clamp(rec.tz * shaded_height_units_per_lift, 0, 0xffff));
-		info.raised   = rec.tz >= 2 && i < buffers.object_flags.size() && (buffers.object_flags[i] & shaded_object_roof) != 0;
+		info.entry                       = static_cast<uint16_t>(std::clamp(rec.tz * shaded_height_units_per_lift, 0, 0xffff));
+		info.raised = rec.tz >= 2 && i < buffers.object_flags.size() && (buffers.object_flags[i] & shaded_object_roof) != 0;
 		if (materials && !materials->materials.empty()) {
 			info.material = Gpu_world_core::Relit_material(Environment_core::Material_for(*materials, rec.shape, rec.frame));
 		}
@@ -7448,6 +7449,7 @@ void Shaded_light::relit_convert_rows(int y0, int y1, int x0, int x1) {
 				relit_normals.data() + at, relit_row_info.data());
 	}
 }
+
 /*
  *  The material class table of the tier: the environment foundation's when that is on, else environment.txt read
  *  here (only the <PATCH> file; nothing is changed or kept by the environment code).  Null when there is none.
@@ -7477,6 +7479,7 @@ const Environment_core::Data* Shaded_light::relit_materials() {
 	}
 	return &relit_env;
 }
+
 /*
  *  relit_look.txt: the bundled copy of the game, then <PATCH>/relit_look.txt in its place.  A bad file is named in
  *  the log and left out; with neither the built-in values stay.
@@ -7522,6 +7525,7 @@ void Shaded_light::relit_load_look() {
 		}
 	}
 }
+
 /*
  *  The moons of the CPU path's night, as the sky light of the GPU's: the brighter one is traced, the dimmer is the second.
  */
@@ -7551,6 +7555,7 @@ void Shaded_light::relit_fill_moons(Gpu_world_core::Frame_params& fp) {
 	fill(0, moon_bright, moon_k_bright);
 	fill(1, moon_dim, moon_k_fill / moon_fill_share);
 }
+
 /*
  *  At the end of a paint, for the GPU: the painted rectangle's unlit pixels and recorded planes are kept.
  */
@@ -7650,16 +7655,16 @@ bool Shaded_light::relit_show(Image_window8& win) {
 	if (relit_full || relit_palette != pal) {
 		in.palette = pal.data();
 	}
-	in.frame.sun[0]     = params.sun_x;
-	in.frame.sun[1]     = params.sun_y;
-	in.frame.sun[2]     = params.sun_z;
-	in.frame.sun_k      = params.sun_k;
-	in.frame.sun_active = params.sun_active != 0;
-	in.frame.sun_fade   = params.sun_fade;
-	in.frame.overcast   = params.overcast;
+	in.frame.sun[0]          = params.sun_x;
+	in.frame.sun[1]          = params.sun_y;
+	in.frame.sun[2]          = params.sun_z;
+	in.frame.sun_k           = params.sun_k;
+	in.frame.sun_active      = params.sun_active != 0;
+	in.frame.sun_fade        = params.sun_fade;
+	in.frame.overcast        = params.overcast;
 	in.frame.overcast_soften = params.overcast_soften;
-	in.frame.fog        = params.fog ? std::clamp(params.fog_density * 0.5f, 0.0f, 0.9f) : 0.0f;
-	in.frame.flash      = params.flash;
+	in.frame.fog             = params.fog ? std::clamp(params.fog_density * 0.5f, 0.0f, 0.9f) : 0.0f;
+	in.frame.flash           = params.flash;
 	relit_load_look();
 	in.frame.look = relit_look;
 	relit_fill_moons(in.frame);

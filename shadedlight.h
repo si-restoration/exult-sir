@@ -1547,11 +1547,12 @@ private:
 	std::vector<uint8_t>  relit_palette;                       // 768, the last one sent.
 	// The tier's inputs beyond the recorder: material classes (environment.txt read for the tier alone when the
 	// environment option is off), the look file's colours, and the per-object table of one conversion.
-	Environment_core::Data                   relit_env;
-	bool                                     relit_env_loaded  = false;
-	Gpu_world_core::Look                     relit_look;
-	std::string                              relit_look_game;    // The game the look was read for (empty: not yet).
-	std::vector<Gpu_world_core::Pixel_info>  relit_objects, relit_row_info;
+	Environment_core::Data                  relit_env;
+	bool                                    relit_env_loaded = false;
+	Gpu_world_core::Look                    relit_look;
+	std::string                             relit_look_game;    // The game the look was read for (empty: not yet).
+	std::vector<Gpu_world_core::Pixel_info> relit_objects, relit_row_info;
+
 public:
 	// True while the GPU lights the world.
 	bool relit_active() const {
