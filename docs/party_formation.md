@@ -54,7 +54,10 @@ Near a door, along swamp ground, or between walls on both sides, the party goes 
 two columns along the leader's trail (swamps, passages), for a few steps after. Followers keep out of
 swamps and out of houses the leader is not in. Walking into a closed door opens it (a locked one says
 "Locked"); the door stays open until the last party member is through, then closes. A follower shut in
-behind a door for 2.5 seconds gets it opened.
+behind a door for 2.5 seconds gets it opened. One that has come no nearer for 2.5 seconds and is more than
+12 tiles from the leader anywhere else walks to the leader by path, or with no way there is put beside them.
+A member who is asleep, paralysed or knocked out (no health left) is not walked with the party: it stays
+where it is, as in stock Exult's `Actor::follow`.
 
 ## Party order (Shift+O) and hold (Y)
 
@@ -113,6 +116,16 @@ and each member's tile is logged by `log-party` after each wait.
   included, lie in one animated box (x 393..534, y 204..357). Outside the box 0 pixels differ between the
   base and the feature runs. The start-of-game still is not deterministic and is not used.
 - `get_followers_stock`, `move_followers_stock` and `step_stock` are byte-equal to the base functions.
+- The shared helper `Clear_to_leader` returns at once when asked from the leader's own tile. Before, its
+  `while (--dist)` loop never ended there, and the game hung (seen with the party turning round in single
+  file at a door). No run that did not hang changes.
+
+## Tests
+- `make check`: `party_formation_test` (the formation table and mirroring).
+- Headless, on the integration wiring: `tools/mui/tests/party-formation-run.sh` (walk, eight followers,
+  hold and order) and `tools/mui/tests/party-doors.mui`. The second has eight followers walk in through a
+  house door and out again, then two. Every follower must be within 12 tiles of the Avatar 5 seconds after
+  it stops, which means it is through the door. A knocked-out member must stay where it lay.
 
 ## Known limits
 
