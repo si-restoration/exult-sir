@@ -1579,6 +1579,9 @@ namespace {
 			if (key.rfind("config/video/seasons/", 0) == 0) {
 				Season_system::refresh_config();
 			}
+			if (key.rfind("config/video/relit/", 0) == 0) {
+				Shaded_light::get().reload_sliders();    // As the Options row: applies at once.
+			}
 		} else if (cmd == "teleport") {
 			// teleport X Y [LIFT]: move the party at once (no eggs) and paint.
 			int tx = 0;

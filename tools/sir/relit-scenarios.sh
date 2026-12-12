@@ -10,6 +10,7 @@
 #   pipeline   option on, EXULT_RELIT_FAIL=pipeline: "RELIT: fallback cpu", and the CPU picture.
 #   threads1   option on, EXULT_SHADED_THREADS=1: the tier still draws ("route gpu") or falls back; no crash.
 #   badlook    option on, a corrupt <PATCH>/relit_look.txt: "relit_look.txt: line N" is logged and the tier still draws.
+#   toggle     the option flipped off and on 15 times a few frames apart (a Mui self-test script): no crash, a clean end.
 # "The CPU picture" is the screen of the same paint with the option off: mean abs difference per channel <= 2.0 (townsfolk
 # and speech move a little between runs). The windowed cases need the GPU renderer, so they open a window; the nogpu
 # case is headless. Each run has its own throwaway folder, config, gamedat and saves; no user config or save is read or
@@ -79,7 +80,8 @@ EOF
 		local watch=$!
 		wait $pid
 		kill $watch 2>/dev/null
-		[[ -f $dir/dump/shaded-0-unlit.png ]] && break
+		# A loaded machine sometimes quits before the screen dump; try again (the headless case dumps no screen).
+		[[ -f $dir/dump/shaded-0-screen.png || ( -n ${SDL_VIDEODRIVER:-} && -f $dir/dump/shaded-0-unlit.png ) ]] && break
 	done
 }
 # Mean abs difference per channel of two screens; prints the largest of the three.
@@ -140,6 +142,26 @@ if grep -q "relit_look.txt: line" $DIR/log.txt && grep -q "RELIT: route gpu" $DI
 	pass "badlook: file ignored, tier draws"
 else
 	fail "badlook: expected 'relit_look.txt: line' and 'route gpu' ($(grep -m2 RELIT: $DIR/log.txt | tr '\n' ' '))"
+fi
+# toggle: the option flipped on and off every few frames, so the pipelines are destroyed while the worker may still be
+# building them (run under ASan or TSan to check the worker's shutdown).
+{
+	print -r -- "# timeout: 30"
+	print -r -- "wait 2500"
+	for i in {1..15}; do
+		print -r -- "set-config config/video/relit/enabled no"
+		print -r -- "wait $(( (i % 4) * 7 + 1 ))"
+		print -r -- "set-config config/video/relit/enabled yes"
+		print -r -- "wait $(( (i % 3) * 11 + 1 ))"
+	done
+	print -r -- "wait 1500"
+	print -r -- "quit"
+} > $RUN/toggle.mui
+EXULT_MUI_TEST=$RUN/toggle.mui EXULT_MUI_TEST_TIMEOUT=40 run_case toggle $EXULT yes yes
+if grep -q "MUI-TEST DONE .* 0 fail" $DIR/log.txt && grep -q "RELIT: \(ready\|route gpu\)" $DIR/log.txt; then
+	pass "toggle: $(grep -c 'RELIT:' $DIR/log.txt) RELIT lines, no crash"
+else
+	fail "toggle: no clean finish ($(grep -m1 'MUI-TEST DONE' $DIR/log.txt))"
 fi
 echo "relit-scenarios: result $( (( FAILED )) && echo FAIL || echo PASS )"
 if (( KEEP )); then echo "relit-scenarios: kept $RUN"; else rm -rf "$RUN"; fi
