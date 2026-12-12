@@ -32,6 +32,9 @@ private:
 	bool                     allow_autonotes;
 	int                      gumps_pause;
 	bool                     alternate_drop;
+	bool                     sleep_time;
+	int                      sleep_length;
+	std::vector<std::string> sleep_length_text;
 	int                      frames;
 	std::vector<std::string> frametext;
 	int                      difficulty;
@@ -51,6 +54,8 @@ private:
 		id_allow_autonotes = id_first_setting,
 		id_gumps_pause,
 		id_alternate_drop,
+		id_sleep_time,
+		id_sleep_length,
 		id_frames,
 		id_show_hits,
 		id_mode,
@@ -91,6 +96,14 @@ public:
 
 	void toggle_alternate_drop(int state) {
 		alternate_drop = state;
+	}
+
+	void toggle_sleep_time(int state) {
+		sleep_time = state;
+	}
+
+	void toggle_sleep_length(int state) {
+		sleep_length = state;
 	}
 
 	void toggle_frames(int state) {

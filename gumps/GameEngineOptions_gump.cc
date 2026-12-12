@@ -142,11 +142,21 @@ namespace {
 		static auto Enhancements_() {
 			return get_text_msg(0x634 - msg_file_start);
 		}
+
+		static auto Sleeppassestime_() {
+			return get_text_msg(0x1370 - msg_file_start);
+		}
+
+		static auto Sleeplength_() {
+			return get_text_msg(0x1372 - msg_file_start);
+		}
 	};
 
 	std::array framerates{2, 4, 5, 6, 8, 10, 15, 20, -1};
 	// -1 is placeholder for custom framerate
 	constexpr const size_t num_default_rates = framerates.size() - 1;
+	// Night lengths offered for sleep with time passing (config/gameplay/sleep_time/seconds).
+	std::array sleep_lengths{3, 5, 10, 15, 20, 30, 60};
 
 	string framestring(int fr) {
 		char buf[100];
@@ -200,6 +210,12 @@ void GameEngineOptions_gump::build_buttons() {
 	buttons[id_alternate_drop] = std::make_unique<GameEngineTextToggle>(
 			this, &GameEngineOptions_gump::toggle_alternate_drop, yesNo, alternate_drop,
 			get_button_pos_for_label(Strings::Alternativedraganddrop_()), yForRow(++y_index), small_size);
+	buttons[id_sleep_time] = std::make_unique<GameEngineTextToggle>(
+			this, &GameEngineOptions_gump::toggle_sleep_time, yesNo, sleep_time,
+			get_button_pos_for_label(Strings::Sleeppassestime_()), yForRow(++y_index), small_size);
+	buttons[id_sleep_length] = std::make_unique<GameEngineTextToggle>(
+			this, &GameEngineOptions_gump::toggle_sleep_length, sleep_length_text, sleep_length,
+			get_button_pos_for_label(Strings::Sleeplength_()), yForRow(++y_index), small_size);
 
 	buttons[id_frames] = std::make_unique<GameEngineTextToggle>(
 			this, &GameEngineOptions_gump::toggle_frames, frametext, frames, get_button_pos_for_label(Strings::Speed_()),
@@ -274,6 +290,22 @@ void GameEngineOptions_gump::load_settings() {
 	}
 	charmDiff             = Combat::charmed_more_difficult;
 	alternate_drop        = gwin->get_alternate_drop();
+	std::string sleep_on;
+	config->value("config/gameplay/sleep_time/enabled", sleep_on, "no");
+	sleep_time = sleep_on == "yes";
+	int sleep_seconds;
+	config->value("config/gameplay/sleep_time/seconds", sleep_seconds, 10);
+	sleep_length = 0;
+	sleep_length_text.clear();
+	for (size_t i = 0; i < sleep_lengths.size(); i++) {
+		char buf[16];
+		snprintf(buf, sizeof(buf), "%i s", sleep_lengths[i]);
+		sleep_length_text.emplace_back(buf);
+		// The nearest offered length at or below the configured one.
+		if (sleep_lengths[i] <= sleep_seconds) {
+			sleep_length = static_cast<int>(i);
+		}
+	}
 	allow_autonotes       = gwin->get_allow_autonotes();
 	enhancements          = gwin->get_allow_enhancements();
 	gumps_pause           = !gumpman->gumps_dont_pause_game();
@@ -299,17 +331,17 @@ void GameEngineOptions_gump::load_settings() {
 }
 
 GameEngineOptions_gump::GameEngineOptions_gump() : Modal_gump(nullptr, -1) {
-	SetProceduralBackground(TileRect(0, 0, 100, yForRow(13)), -1);
+	SetProceduralBackground(TileRect(0, 0, 100, yForRow(15)), -1);
 
 	// Ok
 	buttons[id_ok]
-			= std::make_unique<GameEngineOptions_button>(this, &GameEngineOptions_gump::close, Strings::OK(), 25, yForRow(12), 50);
+			= std::make_unique<GameEngineOptions_button>(this, &GameEngineOptions_gump::close, Strings::OK(), 25, yForRow(14), 50);
 	// Help
 	buttons[id_help]
-			= std::make_unique<GameEngineOptions_button>(this, &GameEngineOptions_gump::help, Strings::HELP(), 50, yForRow(12), 50);
+			= std::make_unique<GameEngineOptions_button>(this, &GameEngineOptions_gump::help, Strings::HELP(), 50, yForRow(14), 50);
 	// Cancel
 	buttons[id_cancel] = std::make_unique<GameEngineOptions_button>(
-			this, &GameEngineOptions_gump::cancel, Strings::CANCEL(), 75, yForRow(12), 50);
+			this, &GameEngineOptions_gump::cancel, Strings::CANCEL(), 75, yForRow(14), 50);
 
 	load_settings();
 	build_buttons();
@@ -328,6 +360,8 @@ void GameEngineOptions_gump::save_settings() {
 	config->set("config/gameplay/combat/charmDifficulty", charmDiff ? "hard" : "normal", false);
 	gwin->set_alternate_drop(alternate_drop);
 	config->set("config/gameplay/alternate_drop", alternate_drop ? "yes" : "no", false);
+	config->set("config/gameplay/sleep_time/enabled", sleep_time ? "yes" : "no", false);
+	config->set("config/gameplay/sleep_time/seconds", sleep_lengths[sleep_length], false);
 	gwin->set_allow_autonotes(allow_autonotes);
 	config->set("config/gameplay/allow_autonotes", allow_autonotes ? "yes" : "no", false);
 	gwin->set_allow_enhancements(enhancements);
@@ -354,6 +388,8 @@ void GameEngineOptions_gump::paint() {
 	font->paint_text(iwin->get_ib8(), Strings::Takeautomaticnotes_(), x + label_margin, y + yForRow(y_index) + 1);
 	font->paint_text(iwin->get_ib8(), Strings::Gumpspausegame_(), x + label_margin, y + yForRow(++y_index) + 1);
 	font->paint_text(iwin->get_ib8(), Strings::Alternativedraganddrop_(), x + label_margin, y + yForRow(++y_index) + 1);
+	font->paint_text(iwin->get_ib8(), Strings::Sleeppassestime_(), x + label_margin, y + yForRow(++y_index) + 1);
+	font->paint_text(iwin->get_ib8(), Strings::Sleeplength_(), x + label_margin, y + yForRow(++y_index) + 1);
 	font->paint_text(iwin->get_ib8(), Strings::Speed_(), x + label_margin, y + yForRow(++y_index) + 1);
 	font->paint_text(iwin->get_ib8(), Strings::CombatShowHits_(), x + label_margin, y + yForRow(++y_index) + 1);
 	font->paint_text(iwin->get_ib8(), Strings::CombatpausedwithSpace_(), x + label_margin, y + yForRow(++y_index) + 1);
