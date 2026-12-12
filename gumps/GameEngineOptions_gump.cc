@@ -151,6 +151,7 @@ namespace {
 		static auto Partycommands_() {
 			return get_text_msg(0x1342 - msg_file_start);
 		}
+
 		static auto Sleeppassestime_() {
 			return get_text_msg(0x1370 - msg_file_start);
 		}

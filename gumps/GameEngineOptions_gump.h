@@ -110,6 +110,7 @@ public:
 	void toggle_party_commands(int state) {
 		party_commands = state;
 	}
+
 	void toggle_sleep_time(int state) {
 		sleep_time = state;
 	}

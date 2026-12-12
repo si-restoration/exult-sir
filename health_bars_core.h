@@ -21,7 +21,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #ifndef INCL_HEALTH_BARS_CORE_H
-#	define INCL_HEALTH_BARS_CORE_H 1
+#define INCL_HEALTH_BARS_CORE_H 1
 
 // Pure geometry: no game state, no SDL.  Every input and output is explicit,
 // so it can be tested alone and run on any thread.

@@ -370,17 +370,17 @@ void Mui_cheat_window::build_footer(Mui_box& footer) {
  */
 
 void Mui_cheat_window::build(Mui_box& body) {
-	npc_list     = nullptr;
-	npc_details  = nullptr;
-	npc_location = nullptr;
-	npc_teleport = nullptr;
-	npc_tools    = nullptr;
+	npc_list        = nullptr;
+	npc_details     = nullptr;
+	npc_location    = nullptr;
+	npc_teleport    = nullptr;
+	npc_tools       = nullptr;
 	npc_revive      = nullptr;
 	npc_revive_home = nullptr;
-	flag_list    = nullptr;
-	flag_name    = nullptr;
-	flag_toggle  = nullptr;
-	flag_count   = nullptr;
+	flag_list       = nullptr;
+	flag_name       = nullptr;
+	flag_toggle     = nullptr;
+	flag_count      = nullptr;
 	clear_doctor_widgets();
 	building = true;
 	body.gap = 8;

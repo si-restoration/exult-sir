@@ -60,19 +60,19 @@ class Game_clock : public Time_sensitive {
 	int                                 dim_max;          // Player's darkness limit, percent.
 	// The sun's colour (sun_tint.h): the palette tint of Classic and Enhanced, and the light fade.
 	class Light_fade;
-	Sun_tint::Ramp                      sun_ramp;                // From sun_tint.txt; empty: the option is off or has no data.
-	bool                                sun_enabled  = false;    // config/video/sun_tint/enabled
-	bool                                sun_fade     = false;    // ... fade: lamp and spell palette switches fade.
-	bool                                sun_log      = false;    // EXULT_SUN_TINT_LOG: say what the tint and fades do.
-	float                               sun_strength = 0.6f;     // ... strength, 0..1.
-	bool                                tint_ok      = false;    // The palette in force takes the tint.
-	Sun_tint::Rgb                       tint_target;             // What the tint should be now.
-	Sun_tint::Rgb                       tint_now;                // What is applied (eases to tint_target).
-	std::unique_ptr<Light_fade>         light_fade;
-	Sun_tint::Rgb                       wanted_tint() const;
-	void                                update_sun_colour();
-	void                                ease_tint(bool immediate, bool show = true);
-	void                                end_light_fade(int palette);
+	Sun_tint::Ramp              sun_ramp;                // From sun_tint.txt; empty: the option is off or has no data.
+	bool                        sun_enabled  = false;    // config/video/sun_tint/enabled
+	bool                        sun_fade     = false;    // ... fade: lamp and spell palette switches fade.
+	bool                        sun_log      = false;    // EXULT_SUN_TINT_LOG: say what the tint and fades do.
+	float                       sun_strength = 0.6f;     // ... strength, 0..1.
+	bool                        tint_ok      = false;    // The palette in force takes the tint.
+	Sun_tint::Rgb               tint_target;             // What the tint should be now.
+	Sun_tint::Rgb               tint_now;                // What is applied (eases to tint_target).
+	std::unique_ptr<Light_fade> light_fade;
+	Sun_tint::Rgb               wanted_tint() const;
+	void                        update_sun_colour();
+	void                        ease_tint(bool immediate, bool show = true);
+	void                        end_light_fade(int palette);
 	// Sleep with time passing: a palette shown for a time the clock does not have.
 	std::unique_ptr<Palette_transition> preview;
 	int                                 preview_hour    = -1;

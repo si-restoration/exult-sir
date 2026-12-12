@@ -248,6 +248,7 @@ public:
 	static auto ModernView() {
 		return get_text_msg(0xE7C - msg_file_start);
 	}
+
 	static auto EnemyHealthBars_() {
 		return get_text_msg(0x1360 - msg_file_start);
 	}
