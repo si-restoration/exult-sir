@@ -7398,6 +7398,7 @@ void Shaded_light::after_show() {
  *  The Relit tier's part of the log: a line when the state changes (RELIT: ...).
  */
 static_assert(Gpu_world_core::light_glow == shaded_light_glow, "the tier's glow flag is the recorder's");
+static_assert(Gpu_world_core::light_soft == shaded_light_soft, "the tier's soft flag is the recorder's");
 
 void Shaded_light::relit_log(int state, const std::string& text) {
 	if (state == relit_logged) {

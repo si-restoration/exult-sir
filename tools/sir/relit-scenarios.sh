@@ -103,7 +103,9 @@ same_picture() {    # CASE: its screen against the option-off control
 		return
 	fi
 	local d=$(diff_screens $ctrl $mine)
-	if (( d <= 2.0 )); then pass "$1: CPU picture (mean abs diff $d)"; else fail "$1: picture differs from the CPU picture (mean abs diff $d)"; fi
+	if [[ -z $d ]]; then
+		fail "$1: picture compare did not run (python3 with numpy and Pillow needed)"
+	elif (( d <= 2.0 )); then pass "$1: CPU picture (mean abs diff $d)"; else fail "$1: picture differs from the CPU picture (mean abs diff $d)"; fi
 }
 # off
 run_case off $EXULT no yes

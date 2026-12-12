@@ -21,6 +21,11 @@ what you get with the option off, with no GPU renderer, or if anything in the GP
 - **Unchanged frames cost no GPU work.** `Gpu_world::render` keeps the uniform blocks of the last frame drawn. If the blocks
   are identical and no plane row, palette or look table changed, it returns at once and the output texture stays as it
   was (`cached_frames()` counts these). Nothing runs on a timer.
+- **Lamp posts match the CPU path** (fix/lamppost-falloff). Lights whose `shaded_light.txt` row sets the soft flag (16;
+  SI's lit lamp 526 at radius 12) reach the shader with radius x1.275 and gain x0.829, which brings Britannia Relit's
+  falloff curve closest to the CPU path's soft curve (least squares, RMS 0.03 of the peak; `Gpu_world_core::soft_radius`,
+  `soft_gain`). The shaders are unchanged. Rows with the hidden flag (8; SI's lamp disc 440) are not drawn while shaded
+  light is lit, which covers the Relit route as well (`Shaded_light::hides`).
 ## Why this design
 Rule 13: it builds on #1066's GPU device and shader chain, the recorder, `environment.txt` materials, `Lut_look` tables and
 the `<PATCH>` override convention. The only new data file is `relit_look.txt`, because the sky, sun and grade constants

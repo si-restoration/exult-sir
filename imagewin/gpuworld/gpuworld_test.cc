@@ -218,6 +218,14 @@ namespace {
 			Fill_lights({g}, gb);
 			Check(gb.lights[7] == -1.0f, "glow: no shadow");
 		}
+		// A soft lamp: the wider radius and lower gain that fit the soft falloff.
+		{
+			Light s;
+			s.radius = 100, s.r = s.g = s.b = 1, s.intensity = 1, s.flags = light_soft;
+			Frame_blocks sb;
+			Fill_lights({s}, sb);
+			Check(sb.lights[3] == 100 * soft_radius && sb.lights[4] == soft_gain, "soft: radius and gain");
+		}
 		// Night: no sun colour, a darker sky.
 		p.sun_active = false;
 		Fill_frame(p, b);

@@ -369,10 +369,12 @@ namespace Gpu_world_core {
 			v[0]     = l.x + l.z;
 			v[1]     = l.y + l.z;
 			v[2]     = l.z;
-			v[3]     = l.radius;
-			v[4]     = l.r * l.intensity;
-			v[5]     = l.g * l.intensity;
-			v[6]     = l.b * l.intensity;
+			const bool  soft = (l.flags & light_soft) != 0;
+			const float gain = soft ? l.intensity * soft_gain : l.intensity;
+			v[3]             = soft ? l.radius * soft_radius : l.radius;
+			v[4]             = l.r * gain;
+			v[5]             = l.g * gain;
+			v[6]             = l.b * gain;
 			v[7]     = (l.flags & light_glow) != 0 ? -1.0f : 0.0f;    // Steady; -1 - flicker: casts no shadow.
 			n++;
 		}
