@@ -120,13 +120,13 @@ private:
 	int                                 finding_selected = -1;    // Index in findings.
 	std::string                         report_path;
 	// Game doctor widgets of the current build (null otherwise).
-	Mui_list*   doctor_flag_list      = nullptr;
-	Mui_label*  doctor_flag_name      = nullptr;
+	Mui_list*   doctor_flag_list     = nullptr;
+	Mui_label*  doctor_flag_name     = nullptr;
 	Mui_label*  doctor_flag_desc     = nullptr;
-	Mui_toggle* doctor_flag_toggle    = nullptr;
-	Mui_list*   doctor_npc_list       = nullptr;
-	Mui_label*  doctor_npc_details    = nullptr;
-	Mui_label*  doctor_npc_location   = nullptr;
+	Mui_toggle* doctor_flag_toggle   = nullptr;
+	Mui_list*   doctor_npc_list      = nullptr;
+	Mui_label*  doctor_npc_details   = nullptr;
+	Mui_label*  doctor_npc_location  = nullptr;
 	Mui_label*  doctor_npc_inventory = nullptr;
 	Mui_button* doctor_npc_bring     = nullptr;
 	Mui_button* doctor_npc_goto      = nullptr;
