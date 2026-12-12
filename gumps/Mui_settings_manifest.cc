@@ -251,6 +251,7 @@ namespace Mui_manifest {
 		{"ui/books_pages", "text/text", Cost::free, {}},
 		{"audio/read_aloud", "text/readaloud", Cost::free, {}},
 		{"audio/narrator_voice", "text/readaloud", Cost::free, {}},
+		{"audio/speak_barks", "text/readaloud", Cost::free, {}},
 		{"input/doubleclick", "controls/mouse", Cost::free, {}},
 		{"input/rightclick_close", "controls/mouse", Cost::free, {}},
 		{"input/right_pathfind", "controls/mouse", Cost::free, {}},

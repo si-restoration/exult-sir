@@ -488,6 +488,9 @@
     <ClCompile Include="..\..\audio\audiomix_core.cc">
       <Filter>audio</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\audio\Bark_filter.cc">
+      <Filter>audio</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\audio\Speech.cc">
       <Filter>audio</Filter>
     </ClCompile>
@@ -1364,6 +1367,9 @@
       <Filter>audio</Filter>
     </ClInclude>
     <ClInclude Include="..\..\audio\audiomix_core.h">
+      <Filter>audio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\audio\Bark_filter.h">
       <Filter>audio</Filter>
     </ClInclude>
     <ClInclude Include="..\..\audio\Speech.h">
