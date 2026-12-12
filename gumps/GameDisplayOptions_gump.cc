@@ -442,7 +442,7 @@ void GameDisplayOptions_gump::load_settings() {
 		fonts = 0;    // original
 	}
 	container_view = gumpman->get_container_view();
-	health_bars = Combat::health_bars ? 1 : 0;
+	health_bars    = Combat::health_bars ? 1 : 0;
 }
 GameDisplayOptions_gump::GameDisplayOptions_gump() : Modal_gump(nullptr, -1) {
 	SetProceduralBackground(TileRect(0, 0, 100, yForRow(16)), -1);
