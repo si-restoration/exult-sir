@@ -7208,9 +7208,9 @@ bool Shaded_light::update_colour_mode() {
 	const int gw = gwin->get_width();
 	const int gh = gwin->get_height();
 	if (want && (ov_w != gw || ov_h != gh)) {
+		ov_w          = gw;
+		ov_h          = gh;
 		relit_rebuild = relit_full = true;
-		ov_w = gw;
-		ov_h = gh;
 		ov_mul.assign(static_cast<size_t>(gw) * gh, 0xff808080u);
 		ov_add.assign(static_cast<size_t>(gw) * gh, 0xff000000u);
 		ov_world.assign(static_cast<size_t>(gw) * gh, 0);
@@ -7561,6 +7561,7 @@ bool Shaded_light::relit_show(Image_window8& win) {
 	ov_send_y1 = 0;
 	return true;
 }
+
 void Shaded_light::drop_overlay(Image_window8& win) {
 	if (colour_mode) {
 		colour_painted = false;
