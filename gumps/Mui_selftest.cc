@@ -55,6 +55,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "cheat_weather.h"
 #include "chunks.h"
 #include "codexlog.h"
+#include "combat_opts.h"
 #include "conversation.h"
 #include "databuf.h"
 #include "effects.h"
@@ -66,6 +67,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "gamedoctor.h"
 #include "gamemap.h"
 #include "gamewin.h"
+#include "health_bars_core.h"
 #include "ibuf8.h"
 #include "keyactions.h"
 #include "keys.h"
@@ -1702,6 +1704,9 @@ namespace {
 			if (key.rfind("config/video/seasons/", 0) == 0) {
 				Season_system::refresh_config();
 			}
+			if (key == "config/gameplay/combat/health_bars") {
+				Combat::health_bars = value == "yes";
+			}
 		} else if (cmd == "teleport") {
 			// teleport X Y [LIFT]: move the party at once (no eggs) and paint.
 			int tx = 0;
@@ -2724,6 +2729,73 @@ namespace {
 				}
 			}
 			expect(bad == 0, "every NPC listed under its stored name, free slots tagged", std::to_string(bad) + " bad " + first);
+		} else if (cmd == "npc-to-avatar") {
+			// npc-to-avatar NPC DX DY: put NPC N DX, DY tiles from the Avatar (a test helper).
+			int num = -1;
+			int dx  = 0;
+			int dy  = 0;
+			args >> num >> dx >> dy;
+			Actor*       npc = gwin->get_npc(num);
+			const Actor* av  = gwin->get_main_actor();
+			if (!npc || !av) {
+				expect(false, cmd + " " + rest, "<missing>");
+			} else {
+				npc->move(av->get_tile() + Tile_coord(dx, dy, 0));
+			}
+		} else if (cmd == "expect-health-bar") {
+			// expect-health-bar NPC yes|no: paint the whole window as the option stands and again with the bars
+			// forced off (the option is put back) and compare the pixels of the bar's place over NPC N. yes: they
+			// differ and the left part of the bar is the green pixel; no: they are identical. The NPC must be on screen.
+			int         num = -1;
+			std::string want;
+			args >> num >> want;
+			Actor* npc = gwin->get_npc(num);
+			if (!npc || !npc->get_chunk()) {
+				expect(false, cmd + " " + rest, "<missing>");
+			} else {
+				const bool     saved      = Combat::health_bars;
+				Shape_manager* sman       = Shape_manager::get_instance();
+				const int      green      = sman->get_special_pixel(POISON_PIXEL);
+				const int      max_health = npc->get_property(static_cast<int>(Actor::strength));
+				const int      health     = npc->get_property(static_cast<int>(Actor::health));
+				const TileRect shape      = gwin->get_shape_rect(npc);
+				const auto     bar        = Health_bar_place(health, max_health, shape.x, shape.y, shape.w);
+				const auto     snap       = [&](std::vector<int>& out) {
+                    Image_buffer8* ib = gwin->get_win()->get_ib8();
+                    out.clear();
+                    for (int y = bar.edge.y; y < bar.edge.y + bar.edge.h; y++) {
+                        for (int x = bar.edge.x; x < bar.edge.x + bar.edge.w; x++) {
+                            out.push_back(ib->get_pixel8(x, y));
+                        }
+                    }
+                    const bool seen = bar.left.w > 0;
+                    out.push_back(seen ? ib->get_pixel8(bar.left.x, bar.left.y) : -1);
+				};
+				std::vector<int> off;
+				std::vector<int> on;
+				gwin->set_all_dirty();
+				gwin->paint();
+				snap(on);    // As the option stands.
+				Combat::health_bars = false;
+				gwin->set_all_dirty();
+				gwin->paint();
+				snap(off);
+				Combat::health_bars = saved;
+				gwin->set_all_dirty();
+				gwin->paint();
+				const bool on_screen = bar.edge.x >= 0 && bar.edge.y >= 0 && bar.edge.x + bar.edge.w <= gwin->get_width()
+									   && bar.edge.y + bar.edge.h <= gwin->get_height();
+				const bool differs = off != on;
+				if (want == "yes") {
+					const bool shown = on_screen && Health_bar_wanted(health, max_health) && differs
+									   && (bar.left.w == 0 || on.back() == green);
+					expect(shown, "health bar over npc " + rest,
+						   std::string(on_screen ? "" : "off screen, ") + (differs ? "drawn" : "nothing drawn"));
+				} else {
+					expect(on_screen && !differs, "no health bar over npc " + rest,
+						   std::string(on_screen ? "" : "off screen, ") + (differs ? "a bar was drawn" : "none"));
+				}
+			}
 		} else if (cmd == "expect-npc-near-avatar") {
 			// On the Avatar's map and at most TILES tiles away.
 			int num   = -1;

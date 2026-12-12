@@ -483,6 +483,8 @@ void Mui_config_editor::apply_now(const std::string& path, const std::string& va
 		Combat::mode = v == "keypause" ? Combat::keypause : Combat::original;
 	} else if (key == "gameplay/combat/show_hits") {
 		Combat::show_hits = yes;
+	} else if (key == "gameplay/combat/health_bars") {
+		Combat::health_bars = yes;
 	} else if (key.compare(0, 12, "shortcutbar/") == 0 && key != "shortcutbar/hide_missing_items") {
 		Custom_bar::sync();
 	} else if (key == "shortcutbar/hide_missing_items") {

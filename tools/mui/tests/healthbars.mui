@@ -1,0 +1,43 @@
+# Enemy health bars (feature/health-bars, docs/health_bars.md): a small green and red bar over a hurt creature or
+# person outside the party. Off by default; with the option off nothing is drawn (the stock game).
+# timeout: 120
+display 960 600
+wait 1500
+# The new game's opening holds the Avatar still (dont_move) on the ship: let it go and walk on open ground.
+inv-gump free-avatar
+teleport 1100 2300 0
+wait 1500
+# A foe near the Avatar, wounded: 10 of 20 health.
+npc-to-avatar 30 3 0
+set-npc-stat 30 strength 20
+set-npc-stat 30 health 10
+wait 500
+# ---- Off (the default, key absent from the config): nothing is drawn.
+expect-config config/gameplay/combat/health_bars no
+expect-health-bar 30 no
+shot ${SHOTS}/after/healthbars-off.png
+# ---- On: a bar over the hurt actor.
+set-config config/gameplay/combat/health_bars yes
+wait 300
+expect-health-bar 30 yes
+shot ${SHOTS}/after/healthbars-on.png
+# Hurt more, then healed: the bar follows the health, and a full-health actor shows none.
+set-npc-stat 30 health 3
+expect-health-bar 30 yes
+set-npc-stat 30 health 20
+expect-health-bar 30 no
+# The dead (flag 4) and the invisible (flag 0) show none.
+set-npc-stat 30 health 10
+set-npc-flag 30 4 on
+expect-health-bar 30 no
+set-npc-flag 30 4 off
+set-npc-flag 30 0 on
+expect-health-bar 30 no
+set-npc-flag 30 0 off
+expect-health-bar 30 yes
+# ---- Off again: the bar goes away at once.
+set-config config/gameplay/combat/health_bars no
+wait 300
+expect-health-bar 30 no
+shot ${SHOTS}/after/healthbars-off-again.png
+quit

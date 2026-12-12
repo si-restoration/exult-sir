@@ -145,6 +145,7 @@ namespace Mui_manifest {
 		{"display/ring_slots", "look/windows", Cost::free, {}},
 		{"ui/item_tooltips", "look/windows", Cost::memory, {}},
 		{"display/container_view", "look/windows", Cost::free, {}},
+		{"display/health_bars", "look/hud", Cost::cpu, {}},
 		{"ui/inventory_group_by", "look/windows", Cost::free, {}},
 		{"ui/size", "look/picture", Cost::free, {}},
 		{"ui/scale_method", "look/picture", Cost::gpu, {}},
