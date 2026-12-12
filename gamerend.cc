@@ -652,6 +652,9 @@ void Game_render::paint_object(Game_object* obj) {
 				bbox_x, bbox_y, obj->get_framenum(), Game_window::get_instance()->get_win()->get_ib8(), bbox_palindex, 2);
 	}
 	Shaded_light* const shaded = Shaded_light::recording();
+	if (shaded && shaded->hides(*obj)) {
+		return;    // A sprite that stood in for a light pool the lighting now draws.
+	}
 	if (shaded) {
 		shaded->begin_object(*obj, bbox_x, bbox_y);
 	}

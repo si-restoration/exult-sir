@@ -26,7 +26,12 @@
 #				horizontal distance only, lighting surfaces from its
 #				lift to 6 lifts above), 2 = off (the shape gives no
 #				shaded light), 4 = glow (no shadow blocks it; see the
-#				glows section).
+#				glows section), 8 = hidden (the object's art is not
+#				drawn while shaded light relights the world, for a
+#				sprite that stood in for a light pool), 16 = soft
+#				falloff (a bright core that eases off like inverse
+#				square, then fades out at the radius, instead of
+#				the default (1 - d^2/R^2)^2).
 #
 #	Every light starts from the formula, where b is the shape's
 #	light_data brightness for that frame (candle 1, torch 5, lamp 7):
@@ -65,8 +70,9 @@
 :338/-1
 #	Lit sconce.
 :435/-1
-#	Lit lamp.
-:526/-1
+#	Lit lamp (the street lamps): a wider, soft pool instead of the light
+#	sprite the lamp usecode puts beside it (shape 440, hidden below).
+:526/-1/12//////16
 #	Lightning whip.
 :549/-1
 #	Fire sword.
@@ -112,10 +118,13 @@
 :864/-1/7/150/255/100/90/3/4
 #	Hidden light circles: none confirmed yet.  An area row (flags 1, e.g.
 #	radius 8, brightness 35) belongs only to a light whose object paints no
-#	pixels.  Shape 336 ("light source") is the unlit candle, not a light;
-#	shape 440 ("light") has the light flag but paints a visible 62x63 frame,
-#	so it keeps the formula default (b = 1) until a dump shows otherwise:
-#:440/-1/8/35/255/240/210/0/1
+#	pixels.  Shape 336 ("light source") is the unlit candle, not a light.
+#	Shape 440 ("light") is the pale disc the street lamp usecode places at
+#	a lit lamp's foot (retail 0x379 and 0x20E), the game's own light pool.
+#	With shaded light its hard rim sits on the lamp's pool, so it is not
+#	drawn (hidden) and gives no light of its own (off); the lamp row above
+#	lights the street.  Without shaded light it is drawn as before.
+:440/-1///////10
 %%endsection
 %%section magic
 #	Light spells.  With shaded light on, Light and Great Light do not turn

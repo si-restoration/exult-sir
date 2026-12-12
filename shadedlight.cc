@@ -104,6 +104,10 @@ static_assert(Shaded_default_light(7).radius == 10 && Shaded_default_light(7).br
 static_assert(Shaded_falloff(0.0f) == 1.0f);
 static_assert(Shaded_falloff(0.5f) == 0.25f);
 static_assert(Shaded_falloff(1.0f) == 0.0f && Shaded_falloff(2.0f) == 0.0f);
+// Soft falloff: full at the light, 1/32 half way out (in d^2), none past R.
+static_assert(Shaded_soft_falloff(0.0f) == 1.0f);
+static_assert(Shaded_soft_falloff(0.5f) == 0.03125f);
+static_assert(Shaded_soft_falloff(1.0f) == 0.0f && Shaded_soft_falloff(2.0f) == 0.0f);
 // Dither thresholds: inside (0, 1), repeating every 4 pixels.
 static_assert(Shaded_bayer4(0, 0) == 0.5f / 16.0f && Shaded_bayer4(3, 3) == 5.5f / 16.0f);
 static_assert(Shaded_bayer4(0, 3) == 15.5f / 16.0f && Shaded_bayer4(4, -4) == Shaded_bayer4(0, 0));
@@ -464,7 +468,7 @@ namespace {
 			entry.height     = field(5);
 			entry.flags      = field(6);
 			if (entry.flags != shaded_light_inherit) {
-				entry.flags &= shaded_light_area | shaded_light_off | shaded_row_glow;
+				entry.flags &= shaded_light_area | shaded_light_off | shaded_row_glow | shaded_row_hidden | shaded_row_soft;
 			}
 			if (glows) {
 				entry.flags = entry.flags == shaded_light_inherit ? shaded_row_glow : (entry.flags | shaded_row_glow);
@@ -1359,7 +1363,7 @@ namespace {
 			return 0.0f;
 		}
 		if (l.flags & shaded_light_area) {
-			return p.z >= l.z - 1.0f && p.z <= l.z + params.area_height ? l.intensity * Shaded_falloff(h2 / r2) : 0.0f;
+			return p.z >= l.z - 1.0f && p.z <= l.z + params.area_height ? l.intensity * Shaded_light_falloff(l, h2 / r2) : 0.0f;
 		}
 		const float dz = (l.z - p.z) * params.tiles_per_lift;
 		const float d2 = h2 + dz * dz;
@@ -1371,7 +1375,7 @@ namespace {
 		if (ndotl <= 0.0f) {
 			return 0.0f;
 		}
-		return l.intensity * Shaded_falloff(d2 / r2) * (params.facing_min + (1.0f - params.facing_min) * ndotl);
+		return l.intensity * Shaded_light_falloff(l, d2 / r2) * (params.facing_min + (1.0f - params.facing_min) * ndotl);
 	}
 
 	/*
@@ -1987,14 +1991,14 @@ void Shaded_cpu::light_rows_t(
 			}
 			if (l.flags & shaded_light_area) {
 				if (wz >= l.z - 1.0f && wz <= l.z + params.area_height) {
-					s += l.intensity * Shaded_falloff(h2 / r2);
+					s += l.intensity * Shaded_light_falloff(l, h2 / r2);
 				}
 				continue;
 			}
 			const float dz = (l.z - wz) * params.tiles_per_lift;
 			const float d2 = h2 + dz * dz;
 			if (d2 < r2) {
-				s += l.intensity * Shaded_falloff(d2 / r2);
+				s += l.intensity * Shaded_light_falloff(l, d2 / r2);
 			}
 		}
 		return s;
@@ -2148,14 +2152,14 @@ void Shaded_cpu::light_rows_t(
 				if (l.flags & shaded_light_area) {
 					if (wz >= l.z - 1.0f && wz <= l.z + params.area_height) {
 						if (!shadows) {
-							sum += l.intensity * Shaded_falloff(h2 / r2);
-							add_tint(l, l.intensity * Shaded_falloff(h2 / r2));
+							sum += l.intensity * Shaded_light_falloff(l, h2 / r2);
+							add_tint(l, l.intensity * Shaded_light_falloff(l, h2 / r2));
 							continue;
 						}
 						const float f = shadow_factor(bin_lights[k]);
-						full += l.intensity * Shaded_falloff(h2 / r2);
-						sum += l.intensity * f * Shaded_falloff(h2 / r2);
-						add_tint(l, l.intensity * f * Shaded_falloff(h2 / r2));
+						full += l.intensity * Shaded_light_falloff(l, h2 / r2);
+						sum += l.intensity * f * Shaded_light_falloff(l, h2 / r2);
+						add_tint(l, l.intensity * f * Shaded_light_falloff(l, h2 / r2));
 					}
 					continue;
 				}
@@ -2170,14 +2174,14 @@ void Shaded_cpu::light_rows_t(
 					continue;
 				}
 				if (!shadows) {
-					sum += l.intensity * Shaded_falloff(d2 / r2) * (facing + (1.0f - facing) * ndotl);
-					add_tint(l, l.intensity * Shaded_falloff(d2 / r2) * (facing + (1.0f - facing) * ndotl));
+					sum += l.intensity * Shaded_light_falloff(l, d2 / r2) * (facing + (1.0f - facing) * ndotl);
+					add_tint(l, l.intensity * Shaded_light_falloff(l, d2 / r2) * (facing + (1.0f - facing) * ndotl));
 					continue;
 				}
 				const float f = shadow_factor(bin_lights[k]);
-				full += l.intensity * Shaded_falloff(d2 / r2) * (facing + (1.0f - facing) * ndotl);
-				sum += l.intensity * f * Shaded_falloff(d2 / r2) * (facing + (1.0f - facing) * ndotl);
-				add_tint(l, l.intensity * f * Shaded_falloff(d2 / r2) * (facing + (1.0f - facing) * ndotl));
+				full += l.intensity * Shaded_light_falloff(l, d2 / r2) * (facing + (1.0f - facing) * ndotl);
+				sum += l.intensity * f * Shaded_light_falloff(l, d2 / r2) * (facing + (1.0f - facing) * ndotl);
+				add_tint(l, l.intensity * f * Shaded_light_falloff(l, d2 / r2) * (facing + (1.0f - facing) * ndotl));
 			}
 			float moon_sum = 0.0f;    // Moonlight: lamp-like, but not turned off by day.
 			if (moon_on) {
@@ -3517,6 +3521,7 @@ void Shaded_light::load_table() {
 	light_table.clear();
 	glow_table.clear();
 	glow_shapes.clear();
+	hidden_shapes.clear();
 	volume_table.clear();
 	for (int kind = 0; kind < shaded_magic_kinds; kind++) {
 		magic_table[kind] = Shaded_default_magic(kind);    // As without a magic section.
@@ -3549,6 +3554,14 @@ void Shaded_light::load_table() {
 		if (id.first >= 0) {
 			glow_shapes.resize(std::max(glow_shapes.size(), static_cast<size_t>(id.first) + 1), 0);
 			glow_shapes[static_cast<size_t>(id.first)] = 1;
+		}
+	}
+	for (const auto* rows : {&light_table, &glow_table}) {
+		for (const auto& [id, entry] : *rows) {
+			if (id.first >= 0 && entry.flags != shaded_light_inherit && (entry.flags & shaded_row_hidden)) {
+				hidden_shapes.resize(std::max(hidden_shapes.size(), static_cast<size_t>(id.first) + 1), 0);
+				hidden_shapes[static_cast<size_t>(id.first)] = 1;
+			}
 		}
 	}
 	std::cout << "SHADED: light table has " << light_table.size() << " rows" << std::endl;
@@ -3630,6 +3643,29 @@ Shaded_light_entry Shaded_light::find_row(int shape, int frame, int brightness, 
 }
 
 /*
+ *  A lights or glows row for the shape and frame (exact, then frame -1)
+ *  sets shaded_row_hidden.
+ */
+bool Shaded_light::hidden_row(int shape, int frame) const {
+	for (const auto* rows : {&light_table, &glow_table}) {
+		auto it = rows->find(std::make_pair(shape, frame & 31));
+		if (it == rows->end()) {
+			it = rows->find(std::make_pair(shape, -1));
+		}
+		if (it != rows->end()) {
+			return it->second.flags != shaded_light_inherit && (it->second.flags & shaded_row_hidden) != 0;
+		}
+	}
+	return false;
+}
+
+bool Shaded_light::hides(const Game_object& obj) const {
+	const int shape = obj.get_shapenum();
+	return lit_active && shape >= 0 && static_cast<size_t>(shape) < hidden_shapes.size()
+		   && hidden_shapes[static_cast<size_t>(shape)] && hidden_row(shape, obj.get_framenum());
+}
+
+/*
  *  The glow row of an object that is not a light source: exact (shape,
  *  frame & 31), then (shape, -1); blank fields from Shaded_default_glow.
  */
@@ -3694,7 +3730,7 @@ void Shaded_light::add_light(
 	rec.blue      = static_cast<float>(entry.blue) / 255.0f;
 	rec.intensity = static_cast<float>(entry.brightness) / 100.0f;
 	rec.flags = (entry.flags & (shaded_light_area | shaded_light_off)) | ((entry.flags & shaded_row_glow) ? shaded_light_glow : 0)
-				| (carried ? shaded_light_carried : 0);
+				| ((entry.flags & shaded_row_soft) ? shaded_light_soft : 0) | (carried ? shaded_light_carried : 0);
 	rec.object_id = shaded_id_none;    // Resolved once the paint has recorded it.
 	rec.shape     = source.get_shapenum();
 	rec.frame     = source.get_framenum();
