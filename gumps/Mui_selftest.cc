@@ -1354,7 +1354,7 @@ namespace {
 			args >> num >> want;
 			const Actor* npc = gwin->get_npc(num);
 			expect(npc && npc->is_in_party() == (want == "yes"), cmd + " " + rest, npc ? "other" : "<missing>");
-		} else if (cmd == "set-npc-schedule" || cmd == "expect-npc-schedule") {
+		} else if (cmd == "set-npc-schedule" || (cmd == "expect-npc-schedule" && rest.find("current") == std::string::npos)) {
 			// set-npc-schedule N NAME / expect-npc-schedule N NAME (NAME may start with ! to mean "not"):
 			// NAME is wait, follow_avatar, combat, loiter or stand.
 			int         num = -1;
