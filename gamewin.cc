@@ -395,6 +395,7 @@ Game_window::Game_window(
 	// Assume "yes" on anything but "no".
 	walk_in_formation = str != "no";
 	config->set("config/gameplay/formation", walk_in_formation ? "yes" : "no", false);
+	Party_formation_refresh_config();    // The Edition's party options (both off).
 
 	config->value("config/gameplay/smooth_scrolling", lerping_enabled, 0);
 	config->set("config/gameplay/smooth_scrolling", lerping_enabled, false);
@@ -1676,12 +1677,14 @@ void Game_window::write(bool nopaint) {
 		shape_man->paint_text(0, Strings::SavingGame(), centre_x - text_width / 2, centre_y - text_height);
 		show(true);
 	}
+	Party_hold_saving(true);    // Held members are written as following.
 	for (auto* map : maps) {
 		if (map) {
 			map->write_ireg();    // Write ireg files.
 		}
 	}
 	write_npcs();              // Write out npc.dat.
+	Party_hold_saving(false);
 	usecode->write();          // Usecode.dat (party, global flags).
 	Notebook_gump::write();    // Write out journal.
 	Quest_log::get_instance().write();    // Quest journal state (if the game has quests).
@@ -2048,6 +2051,10 @@ void Game_window::start_actor_alt(
 
 	dir = Get_direction_NoWrap(ay - winy, winx - ax);
 
+	// Walking into a closed door opens it, even from standing.
+	if (blocked[dir] && !cheat.in_map_editor() && Party_open_door_ahead(main_actor, start.get_neighbor(dir))) {
+		return;    // Walks through once it is open.
+	}
 	if (blocked[dir] && !blocked[(dir + 1) % 8]) {
 		dir = (dir + 1) % 8;
 	} else if (blocked[dir] && !blocked[(dir + 7) % 8]) {
@@ -2274,7 +2281,8 @@ void Game_window::teleport_party(
 	for (i = 0; i < cnt; i++) {
 		const int party_member = party_man->get_member(i);
 		Actor*    person       = get_npc(party_member);
-		if (person && !person->is_dead() && person->get_schedule_type() != Schedule::wait
+		// A member held by the party's Hold (Y) travels too.
+		if (person && !person->is_dead() && (person->get_schedule_type() != Schedule::wait || Party_is_held(person))
 			&& (person->can_act() || no_status_check)) {
 			person->set_action(nullptr);
 			const Tile_coord t1 = Map_chunk::find_spot(t, 8, person->get_shapenum(), person->get_framenum(), 1);

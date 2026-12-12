@@ -1702,6 +1702,11 @@ static void Handle_events() {
 		const bool    didglide    = view_glides && gwin->paint_camera_glide();
 		// Smooth zoom: a look at the Avatar's region now and then, and the crop while easing.
 		Smooth_zoom::get().tick(ticks);
+		// The party: doors closed once it is through, and a hold's idling.
+		if (gwin->get_main_actor()) {
+			Party_doors_frame();
+			Party_hold_frame();
+		}
 
 		// Lerping stuff...
 		const int lerp    = view_glides ? 0 : gwin->is_lerping_enabled();
@@ -2427,6 +2432,11 @@ static void Handle_event(SDL_Event& event) {
 		break;
 	case SDL_EVENT_KEY_DOWN:    // Keystroke.
 	case SDL_EVENT_KEY_UP:
+		// Putting the party in order (Shift+O) takes the arrows, Space and
+		// Escape.
+		if (!dragging && Party_order_key(event.key.key, event.type == SDL_EVENT_KEY_DOWN)) {
+			break;
+		}
 		if (!dragging &&    // ESC while dragging causes crashes.
 			!gwin->get_gump_man()->handle_kbd_event(&event)) {
 			keybinder->HandleEvent(event);
