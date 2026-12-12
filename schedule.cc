@@ -52,6 +52,7 @@
 #include "path.h"
 #include "paths.h"
 #include "schedule.h"
+#include "sleep_time.h"
 #include "span.h"
 #include "ucmachine.h"
 #include "ucsched.h"
@@ -2497,7 +2498,9 @@ void Sleep_schedule::now_what() {
 		state = 2;
 		if (for_nap_time) {    // Usecode 622 handles sleeping.
 			// Calling it may delete us, though.
+			Sleep_time::begin();
 			ucmachine->call_usecode(SleepUsecode, bed_obj.get(), Usecode_machine::double_click);
+			Sleep_time::end(bed_obj.get());
 			return;    // So leave nothing to chance.
 		}
 		break;

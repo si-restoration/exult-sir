@@ -205,6 +205,8 @@
 		E700DCAC1A6E30A7006C8BE4 /* readnpcs.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC781A6E30A7006C8BE4 /* readnpcs.cc */; };
 		E700DCAD1A6E30A7006C8BE4 /* schedule.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC7A1A6E30A7006C8BE4 /* schedule.cc */; };
 		E700DCAE1A6E30A7006C8BE4 /* shapeid.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC7D1A6E30A7006C8BE4 /* shapeid.cc */; };
+		E7A9F0C01B2C4D5E51020001 /* sleep_time.cc in Sources */ = {isa = PBXBuildFile; fileRef = E7A9F0C01B2C4D5E51020002 /* sleep_time.cc */; };
+		E7A9F0C01B2C4D5E51010001 /* sleep_time_core.cc in Sources */ = {isa = PBXBuildFile; fileRef = E7A9F0C01B2C4D5E51010002 /* sleep_time_core.cc */; };
 		E700DCB01A6E30A7006C8BE4 /* tqueue.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC831A6E30A7006C8BE4 /* tqueue.cc */; };
 		E700DCB11A6E30A7006C8BE4 /* txtscroll.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC851A6E30A7006C8BE4 /* txtscroll.cc */; };
 		E700DCB21A6E30A7006C8BE4 /* version.cc in Sources */ = {isa = PBXBuildFile; fileRef = E700DC871A6E30A7006C8BE4 /* version.cc */; };
@@ -804,6 +806,10 @@
 		E700DC7B1A6E30A7006C8BE4 /* schedule.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = schedule.h; path = ../schedule.h; sourceTree = "<group>"; };
 		E700DC7D1A6E30A7006C8BE4 /* shapeid.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = shapeid.cc; path = ../shapeid.cc; sourceTree = "<group>"; };
 		E700DC7E1A6E30A7006C8BE4 /* shapeid.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = shapeid.h; path = ../shapeid.h; sourceTree = "<group>"; };
+		E7A9F0C01B2C4D5E51020002 /* sleep_time.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = sleep_time.cc; path = ../sleep_time.cc; sourceTree = "<group>"; };
+		E7A9F0C01B2C4D5E51020003 /* sleep_time.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = sleep_time.h; path = ../sleep_time.h; sourceTree = "<group>"; };
+		E7A9F0C01B2C4D5E51010002 /* sleep_time_core.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = sleep_time_core.cc; path = ../sleep_time_core.cc; sourceTree = "<group>"; };
+		E7A9F0C01B2C4D5E51010003 /* sleep_time_core.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = sleep_time_core.h; path = ../sleep_time_core.h; sourceTree = "<group>"; };
 		E700DC7F1A6E30A7006C8BE4 /* singles.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = singles.h; path = ../singles.h; sourceTree = "<group>"; };
 		E700DC801A6E30A7006C8BE4 /* tiles.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = tiles.h; path = ../tiles.h; sourceTree = "<group>"; };
 		E700DC831A6E30A7006C8BE4 /* tqueue.cc */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = tqueue.cc; path = ../tqueue.cc; sourceTree = "<group>"; };
@@ -1560,6 +1566,10 @@
 				E700DC7B1A6E30A7006C8BE4 /* schedule.h */,
 				E700DC7D1A6E30A7006C8BE4 /* shapeid.cc */,
 				E700DC7E1A6E30A7006C8BE4 /* shapeid.h */,
+				E7A9F0C01B2C4D5E51020002 /* sleep_time.cc */,
+				E7A9F0C01B2C4D5E51020003 /* sleep_time.h */,
+				E7A9F0C01B2C4D5E51010002 /* sleep_time_core.cc */,
+				E7A9F0C01B2C4D5E51010003 /* sleep_time_core.h */,
 				E700DC7F1A6E30A7006C8BE4 /* singles.h */,
 				E700DC801A6E30A7006C8BE4 /* tiles.h */,
 				E738C85F1A71DEA1003A950D /* touchui.cc */,
@@ -2479,6 +2489,8 @@
 				E700DF751A6E34C6006C8BE4 /* useval.cc in Sources */,
 				E700DD5E1A6E3121006C8BE4 /* sfxinf.cc in Sources */,
 				E700DCAE1A6E30A7006C8BE4 /* shapeid.cc in Sources */,
+				E7A9F0C01B2C4D5E51020001 /* sleep_time.cc in Sources */,
+				E7A9F0C01B2C4D5E51010001 /* sleep_time_core.cc in Sources */,
 				8A33B5EF2C2051B800075AF4 /* AdvancedOptions_gump.cc in Sources */,
 				53752C3E4B2573A7976788FF /* Mui_cheats.cc in Sources */,
 				D0C70A3E5B1E4C2F9A6B0001 /* Mui_cheats_doctor.cc in Sources */,

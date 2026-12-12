@@ -73,6 +73,14 @@ class Game_clock : public Time_sensitive {
 	void                                update_sun_colour();
 	void                                ease_tint(bool immediate, bool show = true);
 	void                                end_light_fade(int palette);
+	// Sleep with time passing: a palette shown for a time the clock does not have.
+	std::unique_ptr<Palette_transition> preview;
+	int                                 preview_hour    = -1;
+	int                                 preview_from    = -1;
+	int                                 preview_to      = -1;
+	bool                                previewing      = false;
+	bool                                preview_applied = false;    // Preview palette is on screen.
+	bool                                apply_direct    = false;    // Next palette update applies at once.
 	void                                set_time_palette(bool force);
 	int                                 apply_palette_rules(int slot, int hour, int weather, bool bypass, int* fade) const;
 	void                                set_light_source_level(int lev);
@@ -121,6 +129,11 @@ public:
 		return get_total_hours() * 60 + minute;
 	}
 
+	// Show the palette of a time that is not the clock's, leaving the clock and
+	// every palette field untouched.  The palette updates the clock would do
+	// meanwhile are held back until end_preview().  See sleep_time.h.
+	void preview_time(int hour, int minute, int ticks);
+	void end_preview();
 	void set_palette();    // Set palette for current hour.
 	void reset_palette();
 

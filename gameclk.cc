@@ -501,6 +501,9 @@ void Game_clock::check_palette_rules() {
  */
 
 void Game_clock::set_time_palette(bool force) {
+	if (previewing) {
+		return;    // The preview owns the palette; end_preview() hands it back.
+	}
 	const Game_window* gwin       = Game_window::get_instance();
 	const Actor*       main_actor = gwin->get_main_actor();
 
@@ -571,7 +574,8 @@ void Game_clock::set_time_palette(bool force) {
 			pal->apply(false);
 		}
 	};
-	if (invis_change || infra_change || gwin->get_pal()->is_faded_out()) {
+	if (invis_change || infra_change || apply_direct || gwin->get_pal()->is_faded_out()) {
+		apply_direct = false;
 		transition.reset();
 		ease_tint(true, false);
 		apply_palette(new_palette);
@@ -660,6 +664,68 @@ void Game_clock::set_palette() {
 void Game_clock::reset_palette() {
 	// Forcibly update palette to new time.
 	set_time_palette(true);
+}
+
+/*
+ *  Show the palette for a time the clock does not have (sleep with time
+ *  passing).  Mirrors set_time_palette(), but keeps its own transition and
+ *  changes none of the clock's state.
+ */
+
+void Game_clock::preview_time(int h, int m, int t) {
+	const Game_window* gwin = Game_window::get_instance();
+	Palette*           pal  = gwin->get_pal();
+	if (pal->is_faded_out()) {
+		return;
+	}
+	if (!previewing) {
+		previewing      = true;
+		preview_hour    = -1;
+		preview_applied = false;
+		transition.reset();    // A faded-out stock jump drops it too; it would redraw the old time.
+	}
+	const Actor* main_actor = gwin->get_main_actor();
+	if ((main_actor && main_actor->get_flag(Obj_flags::invisible)) || gwin->in_infravision()) {
+		return;    // Those palettes do not depend on the time.
+	}
+	const bool dun = gwin->is_in_dungeon() != 0;
+	if (h != preview_hour) {
+		const bool cloudy = overcast > 0;
+		const bool foggy  = fog > 0;
+		const int  light  = light_source_level;
+		const bool spec   = gwin->is_special_light();
+		preview_hour      = h;
+		preview_to        = get_final_palette(get_time_palette(h + 1, dun), cloudy, foggy, light, spec, false, false);
+		preview_from      = get_final_palette(get_time_palette(h, dun), cloudy, foggy, light, spec, false, false);
+		preview.reset();
+		if (preview_from != preview_to) {
+			preview = std::make_unique<Palette_transition>(preview_from, preview_to, h, 0, 0, ticks_per_minute, 60, h, 0, 0);
+		}
+		preview_applied = false;
+	}
+	if (preview) {
+		preview->set_step(h, m, t);
+		preview_applied = true;
+	} else if (!preview_applied) {
+		pal->set(preview_from);
+		pal->apply(false);
+		preview_applied = true;
+	}
+}
+
+/*
+ *  Hand the palette back to the clock.  The next palette update applies at
+ *  once, which is what it does under a faded-out screen in the stock jump.
+ */
+
+void Game_clock::end_preview() {
+	if (!previewing) {
+		return;
+	}
+	previewing      = false;
+	preview_applied = false;
+	preview.reset();
+	apply_direct = true;
 }
 
 /*

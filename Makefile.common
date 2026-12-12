@@ -61,6 +61,8 @@ MAIN_OBJS:=actions.o \
 	cheat_weather.o \
 	weatherdrops.o \
 	shapeid.o \
+	sleep_time.o \
+	sleep_time_core.o \
 	touchui.o \
 	tqueue.o \
 	txtscroll.o \

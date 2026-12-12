@@ -2259,3 +2259,7 @@
 0x1397:Resurrect at home
 0x1398:Cheats are off
 0x1399:Not an NPC
+0x1370:Sleep passes time:
+0x1371:When you sleep, the night goes by in view instead of a black screen; a key or click hurries it. The game afterwards is the same as with a black screen.
+0x1372:Sleep length:
+0x1373:How many seconds a night of 8 hours takes to go by when Sleep passes time is on.

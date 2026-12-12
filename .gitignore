@@ -346,3 +346,4 @@ npc_slot_test
 /party_formation_test
 /health_bars_test
 /test-driver
+/sleep_time_test

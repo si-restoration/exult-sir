@@ -66,6 +66,7 @@
 #include "ready.h"
 #include "rect.h"
 #include "schedule.h"
+#include "sleep_time.h"
 #include "spellbook.h"
 #include "stackframe.h"
 #include "tiles.h"
@@ -3426,9 +3427,15 @@ USECODE_INTRINSIC(fade_palette_sleep) {
 	if (inout == 0) {
 		show_pending_text();    // Make sure prev. text was seen.
 		Audio::get_ptr()->start_music(Audio::game_music(33));
+		if (Sleep_time::take_fade(cycles, inout)) {
+			return no_ret;    // Sleep with time passing: no black screen.
+		}
 	} else {
 		Audio::get_ptr()->start_music(Audio::game_music(31));
 		gclock->reset_palette();
+		if (Sleep_time::take_fade(cycles, inout)) {
+			return no_ret;    // Sleep with time passing: the screen was never black.
+		}
 	}
 	gwin->get_pal()->fade(cycles, inout);
 	return no_ret;
