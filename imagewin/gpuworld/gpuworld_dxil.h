@@ -1,3 +1,4 @@
+// clang-format off
 /* Placeholder: compile_gpuworld.py --format dxil (needs dxc) replaces this, made by CI. Shaders from Britannia Relit (GPL-2.0-or-later), see shaders/README.md. */
 #pragma once
 #include <cstdint>
