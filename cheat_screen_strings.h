@@ -200,6 +200,7 @@ struct Strings : public StringsBase {
 		static inline const String<0x9F9> WalktoAvatar;
 		static inline const String<0x9FA> ChangeNPC;
 		static inline const String<0x9FB> ScrollNPCs;
+		static inline const String<0x1390> Resurrect;
 		static inline const String<0x9FC> NPC_;
 		static inline const String<0x9FD> Loc_;
 		static inline const String<0x9FE> Shape_;

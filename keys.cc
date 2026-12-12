@@ -163,6 +163,7 @@ const struct Action {
 		{    "NEXT_TIME_PERIOD",               ActionTime,           nullptr, 0x83A,   Action::cheat_keys,         NONE, false,  true,  true, false},
 		{  "TOGGLE_WIZARD_MODE",             ActionWizard,           nullptr, 0x83B,   Action::cheat_keys,         NONE, false,  true,  true, false},
 		{          "PARTY_HEAL",               ActionHeal,           nullptr, 0x83C,   Action::cheat_keys,         NONE, false,  true,  true, false},
+		{    "RESURRECT_TARGET",     ActionResurrectTarget,           nullptr, 0x1395,   Action::cheat_keys,         NONE, false,  true,  true, false},
 		{"PARTY_INCREASE_LEVEL",            ActionLevelup,           nullptr, 0x83D,   Action::cheat_keys,         NONE, false,  true,  true, false},
 		{        "CHEAT_SCREEN",        ActionCheatScreen,           nullptr, 0x83E,   Action::cheat_keys,         NONE,  true,  true,  true, false},
 		{         "PICK_POCKET",         ActionPickPocket,           nullptr, 0x83F,   Action::cheat_keys,         NONE, false,  true,  true, false},

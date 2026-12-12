@@ -22,6 +22,7 @@
 #include "singles.h"
 
 #include <memory>
+#include <string>
 #include <vector>
 
 class Game_window;
@@ -29,6 +30,7 @@ class ShapeBrowser;
 class SoundTester;
 class CheatScreen;
 class Actor;
+class Dead_body;
 class Game_object;
 class Tile_coord;
 class Effects_manager;
@@ -195,6 +197,27 @@ public:
 
 	void levelup_party() const;
 	void heal_party() const;
+	// Resurrect a dead NPC (cheat). The body is raised where it lies, or first moved beside the Avatar or to the NPC's
+	// home (where its schedule for the current time puts it). Not for plot flags: it is a cheat.
+	enum class Resurrect_where {
+		in_place,     // Where the body lies.
+		at_avatar,    // Body moved to the Avatar's tile first (as heal_party does).
+		at_home       // Body moved to the NPC's schedule spot for the current time; the Avatar's tile if it has none.
+	};
+	enum class Resurrect_result {
+		revived,
+		cheats_off,
+		not_an_npc,    // Not an NPC, or the Avatar.
+		not_dead,
+		no_body,      // No body found, or the NPC could not be raised from it.
+		not_a_body    // The clicked object is not a body.
+	};
+	// body: the NPC's body if you have it, else it is looked up (reading the world if need be).
+	Resurrect_result resurrect_npc(Actor* npc, Resurrect_where where, Dead_body* body = nullptr) const;
+	// Target cursor: click a dead body to raise it where it lies.
+	void resurrect_target() const;
+	// The message line for a result (the NPC's name goes into the success text).
+	static std::string resurrect_message(Resurrect_result result, const Actor* npc);
 
 	void fake_time_period() const;
 	void dec_skip_lift() const;

@@ -105,6 +105,7 @@ void ActionNextMapTeleport(const int* params);
 void ActionTime(const int* params);
 void ActionWizard(const int* params);
 void ActionHeal(const int* params);
+void ActionResurrectTarget(const int* params);
 void ActionCheatScreen(const int* params);
 void ActionGameDoctor(const int* params);
 void ActionPickPocket(const int* params);

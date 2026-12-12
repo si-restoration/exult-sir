@@ -280,6 +280,19 @@ std::shared_ptr<CheatScreen::Menu> CheatScreen::NPCMenu(Actor* actor) {
 	label               = Strings::NPCMenu::WalktoAvatar;
 	items.emplace_front(Hotspot(offsetx2 + 160, maxy - offsety2 - 63, label[0], label + 1), command);
 
+	// Resurrect: raise a dead NPC (body brought to the Avatar), as Actor::resurrect() does for the party
+	command                  = std::make_shared<MenuCommand>();
+	command->events.Activate = [](MenuCommand* self, SDL_Keycode) -> std::shared_ptr<MenuCommand> {
+		auto menu = self->GetMyMenu();
+		if (Actor* actor = MenuCommand::getDataOrDefault<Actor*>(menu)) {
+			const auto result = cheat.resurrect_npc(actor, Cheat::Resurrect_where::at_avatar);
+			throw MenuCommandException{Cheat::resurrect_message(result, actor), true};
+		}
+		return {};
+	};
+	command->events.run = hideifnoactor;
+	label               = Strings::NPCMenu::Resurrect;
+	items.emplace_front(Hotspot(offsetx2 + 160, maxy - offsety2 - 54, label[0], label + 1), command);
 	// Change NPC
 	command                  = std::make_shared<MenuCommand>();
 	command->events.Activate = [](MenuCommand* self, SDL_Keycode) -> std::shared_ptr<MenuCommand> {
