@@ -1,0 +1,111 @@
+# Party formation (docs/party_formation.md): every follower reaches and passes through a door, the doorway
+# being the narrowest passage, at the largest party (eight followers) and a small one, within a time limit.
+# The house is the one with its south door at 1257,2175: the Avatar walks in from the path south of it, and
+# out again. One left outside is 14 tiles or more from the Avatar inside, so "near 12" means through.
+# timeout: 180
+display 960 600
+wait 1500
+inv-gump free-avatar
+set-config config/gameplay/party_formation/walk yes
+teleport 1255 2183 0
+wait 1000
+party-add 1
+party-add 2
+party-add 3
+party-add 23
+party-add 28
+party-add 34
+party-add 40
+party-add 30
+expect-party-order 1 2 3 23 28 34 40 30
+wait 500
+# A few steps on, so the party is not all on the Avatar's tile.
+npc-walk 0 0 -2
+wait 1500
+# ---- In: walk north through the door for 3 seconds, then all must be inside within 5 seconds.
+player-walk 0 -1
+wait 600
+player-walk 0 -1
+wait 600
+player-walk 0 -1
+wait 600
+player-walk 0 -1
+wait 600
+player-walk 0 -1
+wait 600
+player-stop
+wait 5000
+expect-npc-near-avatar 1 12
+expect-npc-near-avatar 2 12
+expect-npc-near-avatar 3 12
+expect-npc-near-avatar 23 12
+expect-npc-near-avatar 28 12
+expect-npc-near-avatar 34 12
+expect-npc-near-avatar 40 12
+expect-npc-near-avatar 30 12
+log-party ${SHOTS}/party-doors.log
+# ---- Out again: south through the same door and on down the path, far enough that one still inside
+# would be more than 12 tiles off; then all must be outside.
+player-walk 0 1
+wait 600
+player-walk 0 1
+wait 600
+player-walk 0 1
+wait 600
+player-walk 0 1
+wait 600
+player-walk 0 1
+wait 600
+player-walk 0 1
+wait 600
+player-walk 0 1
+wait 600
+player-walk 0 1
+wait 600
+player-walk 0 1
+wait 600
+player-walk 0 1
+wait 600
+player-stop
+wait 5000
+expect-npc-near-avatar 1 12
+expect-npc-near-avatar 2 12
+expect-npc-near-avatar 3 12
+expect-npc-near-avatar 23 12
+expect-npc-near-avatar 28 12
+expect-npc-near-avatar 34 12
+expect-npc-near-avatar 40 12
+expect-npc-near-avatar 30 12
+log-party ${SHOTS}/party-doors.log
+# ---- Two followers and one knocked out (Edrin, NPC 16, has no health in a new game): the two go in;
+# he lies where he is (he was stepped along with the party, then stuck for good on a queued walk).
+party-remove 3
+party-remove 23
+party-remove 28
+party-remove 34
+party-remove 40
+party-remove 30
+teleport 1255 2183 0
+wait 1000
+party-add 16
+expect-npc-prop 16 3 0
+npc-walk 0 0 -2
+wait 1500
+note-npc-pos 16
+player-walk 0 -1
+wait 600
+player-walk 0 -1
+wait 600
+player-walk 0 -1
+wait 600
+player-walk 0 -1
+wait 600
+player-walk 0 -1
+wait 600
+player-stop
+wait 5000
+expect-npc-near-avatar 1 12
+expect-npc-near-avatar 2 12
+expect-npc-still 16
+log-party ${SHOTS}/party-doors.log
+quit
