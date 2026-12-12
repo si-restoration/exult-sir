@@ -94,11 +94,11 @@ namespace {
 		expect(!p.take(out) && p.empty(), "empty after");
 		// Cap of three: the fourth drops the farthest.
 		Pending q;
-		bool    far = false;
+		bool    dropped = false;
 		q.add(bark(1, "a", 4, 0));
 		q.add(bark(2, "b", 9, 0));
 		q.add(bark(3, "c", 6, 0));
-		expect(q.add(bark(4, "d", 2, 0), &far) && far && q.size() == 3, "a fourth drops one");
+		expect(q.add(bark(4, "d", 2, 0), &dropped) && dropped && q.size() == 3, "a fourth drops one");
 		bool seen_b = false;
 		while (q.take(out)) {
 			seen_b = seen_b || out.text == "b";
@@ -109,8 +109,8 @@ namespace {
 		r.add(bark(1, "a", 1, 0));
 		r.add(bark(2, "b", 2, 0));
 		r.add(bark(3, "c", 3, 0));
-		r.add(bark(4, "d", 15, 0), &far);
-		expect(far && r.size() == 3, "the new bark was the farthest and is dropped");
+		r.add(bark(4, "d", 15, 0), &dropped);
+		expect(dropped && r.size() == 3, "the new bark was the farthest and is dropped");
 		// Repeat within 10 s.
 		Pending s;
 		expect(s.add(bark(7, "Hail.", 4, 1000)), "first");

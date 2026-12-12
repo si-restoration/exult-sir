@@ -47,16 +47,16 @@ namespace Bark_filter {
 		list.push_back(bark);
 		if (list.size() > max_pending) {
 			// The farthest goes; of equals, the latest.
-			auto far = list.begin();
+			auto farthest = list.begin();
 			for (auto it = list.begin(); it != list.end(); ++it) {
-				if (it->distance >= far->distance) {
-					far = it;
+				if (it->distance >= farthest->distance) {
+					farthest = it;
 				}
 			}
 			if (dropped_far) {
 				*dropped_far = true;
 			}
-			list.erase(far);
+			list.erase(farthest);
 		}
 		return true;
 	}
@@ -77,14 +77,14 @@ namespace Bark_filter {
 		if (list.empty()) {
 			return false;
 		}
-		auto near = list.begin();
+		auto nearest = list.begin();
 		for (auto it = list.begin(); it != list.end(); ++it) {
-			if (it->distance < near->distance) {
-				near = it;
+			if (it->distance < nearest->distance) {
+				nearest = it;
 			}
 		}
-		out = *near;
-		list.erase(near);
+		out = *nearest;
+		list.erase(nearest);
 		return true;
 	}
 }    // namespace Bark_filter
