@@ -1,3 +1,4 @@
+// clang-format off
 	// 1116.6.0
 	 #pragma once
 const uint32_t post_frag_spv[] = {
