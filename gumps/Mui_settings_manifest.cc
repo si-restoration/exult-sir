@@ -91,6 +91,8 @@ namespace Mui_manifest {
 		{"engine/alternate_drop", "game/pace", Cost::free, {}},
 		{"engine/party_walk", "game/pace", Cost::free, {}},
 		{"engine/party_commands", "game/pace", Cost::free, {}},
+		{"engine/sleep_time", "game/pace", Cost::free, {}},
+		{"engine/sleep_length", "game/pace", Cost::free, {}},
 		{"engine/show_hits", "game/combat", Cost::free, {}},
 		{"engine/combat_mode", "game/combat", Cost::free, {}},
 		{"engine/charmed", "game/combat", Cost::free, {}},

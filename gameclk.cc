@@ -684,6 +684,8 @@ void Game_clock::preview_time(int h, int m, int t) {
 		preview_applied = false;
 		transition.reset();    // A faded-out stock jump drops it too; it would redraw the old time.
 	}
+	view_hour               = h;
+	view_minute             = m;
 	const Actor* main_actor = gwin->get_main_actor();
 	if ((main_actor && main_actor->get_flag(Obj_flags::invisible)) || gwin->in_infravision()) {
 		return;    // Those palettes do not depend on the time.

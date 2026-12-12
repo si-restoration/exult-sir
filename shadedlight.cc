@@ -4332,8 +4332,8 @@ void Shaded_light::update_sun_clock() {
 		Game_window*      gwin  = Game_window::get_instance();
 		const Game_clock* clock = gwin->get_clock();
 		if (clock && gwin->get_main_actor() && !gwin->is_in_exult_menu() && !gwin->is_in_dungeon()) {
-			const int hour   = clock->get_hour();
-			const int minute = clock->get_minute();
+			const int hour   = clock->get_view_hour();    // The clock's, or a sleep lapse's view time.
+			const int minute = clock->get_view_minute();
 			const int key    = hour * 60 + minute;
 			if (key != sun_minute) {
 				sun_minute    = key;
@@ -4471,13 +4471,13 @@ void Shaded_light::update_moons() {
 	if (!clock || !gwin->get_main_actor() || gwin->is_in_exult_menu() || gwin->is_in_dungeon()) {
 		return;
 	}
-	const int key = (clock->get_day() * 24 + clock->get_hour()) * 60 + clock->get_minute();
+	const int key = (clock->get_day() * 24 + clock->get_view_hour()) * 60 + clock->get_view_minute();
 	if (key != moon_key) {
 		// Once per game minute: where each moon is, and how much light it gives.  The sun's fade is the sun's own (up
 		// between 06:00 and 20:00), so dusk and dawn hand over with no jump.
 		moon_key           = key;
-		moon_states        = Moons::States(moon_data, clock->get_day(), clock->get_hour(), clock->get_minute());
-		const float hours  = static_cast<float>(clock->get_hour()) + static_cast<float>(clock->get_minute()) / 60.0f;
+		moon_states        = Moons::States(moon_data, clock->get_day(), clock->get_view_hour(), clock->get_view_minute());
+		const float hours  = static_cast<float>(clock->get_view_hour()) + static_cast<float>(clock->get_view_minute()) / 60.0f;
 		const float sun_up = Sun_up_at(hours);
 		const float night  = 1.0f - std::min(1.0f, sun_up * 4.0f);
 		moon_light.assign(moon_states.size(), 0.0f);

@@ -81,6 +81,8 @@ class Game_clock : public Time_sensitive {
 	bool                                previewing      = false;
 	bool                                preview_applied = false;    // Preview palette is on screen.
 	bool                                apply_direct    = false;    // Next palette update applies at once.
+	int                                 view_hour       = 0;        // The time shown while previewing.
+	int                                 view_minute     = 0;
 	void                                set_time_palette(bool force);
 	int                                 apply_palette_rules(int slot, int hour, int weather, bool bypass, int* fade) const;
 	void                                set_light_source_level(int lev);
@@ -134,6 +136,15 @@ public:
 	// meanwhile are held back until end_preview().  See sleep_time.h.
 	void preview_time(int hour, int minute, int ticks);
 	void end_preview();
+
+	// The time the screen shows: the preview's while a sleep lapse runs, else the clock's.  For the light only.
+	int get_view_hour() const {
+		return previewing ? view_hour : hour;
+	}
+
+	int get_view_minute() const {
+		return previewing ? view_minute : minute;
+	}
 	void set_palette();    // Set palette for current hour.
 	void reset_palette();
 

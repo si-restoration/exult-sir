@@ -281,6 +281,8 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
                 row("alternate_drop", G::id_alternate_drop, 0x62C, 0xC57, "config/gameplay/alternate_drop"),
                 row("party_walk", G::id_party_walk, 0x1340, 0x1341, "config/gameplay/party_formation/walk"),
                 row("party_commands", G::id_party_commands, 0x1342, 0x1343, "config/gameplay/party_formation/commands"),
+                row("sleep_time", G::id_sleep_time, 0x1370, 0x1371, "config/gameplay/sleep_time/enabled"),
+                row("sleep_length", G::id_sleep_length, 0x1372, 0x1373, "config/gameplay/sleep_time/seconds"),
                 row("speed", G::id_frames, 0x62D, 0xC58, "config/video/fps"),
                 row("show_hits", G::id_show_hits, 0x62E, 0xC59, "config/gameplay/combat/show_hits"),
                 row("combat_mode", G::id_mode, 0x62F, 0xC5A, "config/gameplay/combat/mode"),
