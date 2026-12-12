@@ -1454,6 +1454,11 @@ bool Custom_bar::run_command(const std::string& cmd, const std::string& rest) {
 			args >> want;
 			const int n = what == "expect-passes" ? r.passes : what == "expect-sprites" ? r.sprites : r.fallbacks;
 			report((n > 0) == (want == "yes"), rest, std::to_string(n));
+		} else if (what == "report") {
+			// Print the passes and their time (for the doc's timings).
+			std::cout << "MUI-TEST info shortbar hires " << r.passes << " passes, " << (r.passes ? r.total_us / r.passes : 0)
+					  << " us mean, " << r.max_us << " us max, " << r.sprites << " sprites, " << r.fallbacks
+					  << " scaled from game art, layer " << r.dw << "x" << r.dh << std::endl;
 		} else if (what == "expect-scale") {
 			int n = 0;
 			args >> n;

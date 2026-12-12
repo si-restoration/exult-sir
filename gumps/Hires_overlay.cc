@@ -35,6 +35,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "vgafile.h"
 
 #include <algorithm>
+#include <chrono>
 #include <climits>
 #include <cmath>
 #include <cstddef>
@@ -533,7 +534,14 @@ namespace Hires_overlay {
 		return !assets.empty();
 	}
 
-	Pass::Pass(Gump* g, int part, int z, const TileRect& b, int dx, int dy, int dw, int dh) {
+	namespace {
+		long now_us() {
+			return long(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch())
+								.count());
+		}
+	}    // namespace
+
+	Pass::Pass(Gump* g, int part, int z, const TileRect& b, int dx, int dy, int dw, int dh) : start(now_us()) {
 		Game_window* gwin = Game_window::get_instance();
 		if (!gwin || dw <= 0 || dh <= 0 || b.w <= 0 || b.h <= 0 || dw > 16384 || dh > 16384) {
 			return;
@@ -593,6 +601,9 @@ namespace Hires_overlay {
 			}
 		}
 		delete canvas;
+		const long us = now_us() - start;
+		last.total_us += us;
+		last.max_us = std::max(last.max_us, us);
 	}
 
 	void hide(Gump* g, int part) {

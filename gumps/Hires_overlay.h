@@ -47,6 +47,7 @@ namespace Hires_overlay {
 
 	private:
 		Canvas* canvas = nullptr;
+		long    start  = 0;
 	};
 
 	// Hide the native layer(s) of a gump part (the option went off, or the part is empty).
@@ -60,14 +61,16 @@ namespace Hires_overlay {
 
 	// Test hook: the layer rectangle and art scale of the last pass, for the scenarios.
 	struct Report {
-		int dx        = 0;
-		int dy        = 0;
-		int dw        = 0;
-		int dh        = 0;
-		int scale     = 0;    // The art scale chosen, 0 if no sprite was needed
-		int passes    = 0;    // Native passes so far
-		int fallbacks = 0;    // Shapes drawn from game-resolution art
-		int sprites   = 0;    // Shapes drawn from the hi-res set
+		int  dx        = 0;
+		int  dy        = 0;
+		int  dw        = 0;
+		int  dh        = 0;
+		int  scale     = 0;    // The art scale chosen, 0 if no sprite was needed
+		int  passes    = 0;    // Native passes so far
+		int  fallbacks = 0;    // Shapes scaled from the game's own art
+		int  sprites   = 0;    // Shapes drawn from the hi-res set
+		long total_us  = 0;    // Time in native passes (paint and layer fill), microseconds
+		long max_us    = 0;    // The slowest pass
 	};
 
 	const Report& report();

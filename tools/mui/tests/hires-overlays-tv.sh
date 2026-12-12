@@ -1,5 +1,5 @@
 #!/bin/sh
-# Run hires-overlays-tv.mui with the UI layers on Auto (James's TV settings), headless, foreground.
+# Run hires/tv.mui (kept out of run.sh's default set: it needs this video block) with the UI layers on Auto (James's TV settings), headless, foreground.
 #   tools/mui/tests/hires-overlays-tv.sh
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -16,4 +16,4 @@ cat >"$RUN/video.xml" <<'XML'
     </ui>
   </video>
 XML
-RUN=$RUN EXULT_TEST_VIDEO="$RUN/video.xml" sh "$HERE/run.sh" "$HERE/hires-overlays-tv.mui"
+RUN=$RUN EXULT_TEST_VIDEO="$RUN/video.xml" sh "$HERE/run.sh" "$HERE/hires/tv.mui"
