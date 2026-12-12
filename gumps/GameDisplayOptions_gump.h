@@ -45,6 +45,7 @@ private:
 	int                      language;
 	int                      fonts;
 	int                      container_view;
+	int                      health_bars;    // Bars over hurt foes.
 
 	enum button_ids {
 		id_first = 0,
@@ -67,6 +68,7 @@ private:
 		id_language,
 		id_fonts,
 		id_container_view,
+		id_health_bars,
 
 		id_count
 	};
@@ -141,6 +143,10 @@ public:
 
 	void toggle_paperdolls(int state) {
 		paperdolls = state;
+	}
+
+	void toggle_health_bars(int state) {
+		health_bars = state;
 	}
 
 private:

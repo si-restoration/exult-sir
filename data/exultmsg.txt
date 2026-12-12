@@ -2247,3 +2247,5 @@
 0x134F:Party order: arrows choose, Space picks up, Escape finishes
 0x1350:Party order: arrows move, Space puts down, Escape puts back
 0x1351:Turn on the party faces to put the party in order
+0x1360:Enemy health bars:
+0x1361:Show a small health bar over hurt foes and townsfolk.

@@ -21,6 +21,7 @@ MAIN_OBJS:=actions.o \
 	gamedat.o \
 	gamemap.o \
 	gamerend.o \
+	health_bars_core.o \
 	gamewin.o \
 	istring.o \
 	keys.o \

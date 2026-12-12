@@ -468,6 +468,7 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClCompile Include="..\..\shadedweather.cc" />
     <ClCompile Include="..\..\cheat_weather.cc" />
     <ClCompile Include="..\..\weatherdrops.cc" />
+    <ClCompile Include="..\..\health_bars_core.cc" />
     <ClCompile Include="..\..\gamewin.cc" />
     <ClCompile Include="..\..\gumps\Actor_gump.cc" />
     <ClCompile Include="..\..\gumps\AudioOptions_gump.cc" />
@@ -788,6 +789,7 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClInclude Include="..\..\shadedweather.h" />
     <ClInclude Include="..\..\cheat_weather.h" />
     <ClInclude Include="..\..\weatherdrops.h" />
+    <ClInclude Include="..\..\health_bars_core.h" />
     <ClInclude Include="..\..\gamewin.h" />
     <ClInclude Include="..\..\gitinfo.h" />
     <ClInclude Include="..\..\gumps\Actor_gump.h" />

@@ -344,3 +344,5 @@ sun_tint_test
 npcextra_test
 npc_slot_test
 /party_formation_test
+/health_bars_test
+/test-driver

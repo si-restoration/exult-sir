@@ -30,12 +30,14 @@
 #include "actors.h"
 #include "cheat.h"
 #include "chunks.h"
+#include "combat_opts.h"
 #include "drag.h"
 #include "effects.h"
 #include "font.h"
 #include "gameclk.h"
 #include "gamemap.h"
 #include "gamewin.h"
+#include "health_bars_core.h"
 #include "ignore_unused_variable_warning.h"
 #include "objiter.h"
 #include "perf.h"
@@ -386,6 +388,9 @@ void Game_window::paint(
 	}
 
 	effects->paint();    // Draw sprites.
+	if (Combat::health_bars) {
+		paint_health_bars();
+	}
 	if (main_actor) {
 		Shaded_light::get().finish_paint(*win, full_paint);
 	}
@@ -441,6 +446,39 @@ void Game_window::paint(
 	}
 	win->EndPaintIntoGuardBand();
 	win->clear_clip();
+}
+
+/*
+ *  Health bars over hurt foes, in the style of Ultima Online (an option;
+ *  U7 has none).  Shown over creatures and NPCs outside the party whose
+ *  health is below full, so peaceful townsfolk stay clear.
+ */
+
+void Game_window::paint_health_bars() {
+	Shape_manager* shapes = Shape_manager::get_instance();
+	const int      green  = shapes->get_special_pixel(POISON_PIXEL);
+	const int      red    = shapes->get_special_pixel(HIT_PIXEL);
+	const int      black  = shapes->get_special_pixel(BLACK_PIXEL);
+	Actor_vector   nearby;
+	get_nearby_npcs(nearby);
+	for (Actor* actor : nearby) {
+		if (!actor || actor->is_in_party() || actor->is_dead() || actor->get_flag(Obj_flags::invisible)
+			|| actor->get_map() != get_map() || actor->is_pos_invalid()) {
+			continue;
+		}
+		const int max_health = actor->get_property(static_cast<int>(Actor::strength));
+		const int health     = actor->get_property(static_cast<int>(Actor::health));
+		if (!Health_bar_wanted(health, max_health)) {
+			continue;    // Unhurt.
+		}
+		const TileRect          shape = get_shape_rect(actor);
+		const Health_bar_layout bar   = Health_bar_place(health, max_health, shape.x, shape.y, shape.w);
+		win->fill8(black, bar.edge.w, bar.edge.h, bar.edge.x, bar.edge.y);
+		win->fill8(red, bar.lost.w, bar.lost.h, bar.lost.x, bar.lost.y);
+		if (bar.left.w > 0) {
+			win->fill8(green, bar.left.w, bar.left.h, bar.left.x, bar.left.y);
+		}
+	}
 }
 
 /*
