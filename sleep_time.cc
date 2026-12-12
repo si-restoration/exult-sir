@@ -26,27 +26,42 @@
 
 #include "Configuration.h"
 #include "actors.h"
+#include "effects.h"
+#include "egg.h"
 #include "game.h"
 #include "gameclk.h"
 #include "gamewin.h"
 #include "party.h"
 #include "sleep_time_core.h"
 #include "tqueue.h"
+#include "ucmachine.h"
 #include "ucsched.h"
 
 #include <algorithm>
+#include <cstdlib>
+#include <fstream>
+#include <iostream>
 #include <string>
 #include <vector>
+
+#ifdef __APPLE__
+#	include <TargetConditionals.h>
+#endif
+#if (defined(__linux__) && !defined(__ANDROID__)) || (defined(__APPLE__) && !TARGET_OS_IPHONE)
+#	define SLEEP_TIME_GATE 1
+#	include <sys/wait.h>
+#	include <unistd.h>
+#endif
 
 static_assert(Sleep_time_core::ticks_per_minute == ticks_per_minute, "sleep_time_core must use the game's ticks per minute");
 
 namespace {
 	constexpr long step_ms     = 20;      // Time between palette updates.
-	constexpr long max_step_ms = 100;     // Longest time one step may count (a paused game must not skip the lapse).
+	constexpr long max_step_ms = 100;     // Longest time one step may count (a stall must not skip the lapse).
 	constexpr long hurry_grace = 1000;    // A click this soon is probably the one that ended "Pleasant dreams".
 	constexpr long hurry_ms    = 800;     // How long a hurried lapse takes to finish.
 
-	// A script that was queued by the sleep usecode, put back after the lapse.
+	// A script that was queued by the sleep usecode (the wake-up), put back after the lapse.
 	struct Held_script {
 		Game_object_weak owner;
 		Usecode_script*  script;    // Only compared with the owner's scripts, never followed on its own.
@@ -55,14 +70,86 @@ namespace {
 	};
 
 	// Settings and per-call state.
-	bool enabled     = false;    // Read at begin().
-	int  seconds     = 10;
+	int  seconds     = 10;       // Read at begin().
 	bool armed       = false;    // Between begin() and end().
 	int  banked      = 0;        // Minutes the usecode asked for (rounded as the clock does).
 	bool out_skipped = false;    // The fade to black was skipped.
 	int  out_cycles  = 0;
 	bool skip_in     = false;    // The fade in after the lapse is skipped.
 
+	// The equivalence gate (EXULT_SLEEP_TIME_GATE=<file prefix>, headless test runs only): at begin() the
+	// process forks; the child takes the stock path and writes <prefix>.stock right after the sleep usecode,
+	// the parent runs the lapse and writes <prefix>.lapse right after its increment.  Both start from the same
+	// state, random numbers included, so the two files must be equal.
+	std::string gate_prefix;
+	bool        gate_child = false;
+	long        gate_pid   = 0;
+
+	void Write_state(const std::string& path) {
+		Game_window*  gwin = Game_window::get_instance();
+		std::ofstream out(path);
+		if (!out) {
+			return;
+		}
+		const Game_clock* clock = gwin->get_clock();
+		out << "clock " << clock->get_day() << ' ' << clock->get_hour() << ':' << clock->get_minute() << ' ' << clock->get_ticks()
+			<< '\n';
+		out << "weather " << gwin->get_effects()->get_weather() << '\n';
+		Party_manager* party = gwin->get_party_man();
+		out << "party";
+		for (int i = 0; i < party->get_count(); ++i) {
+			out << ' ' << party->get_member(i);
+		}
+		out << '\n';
+		for (int n = 0; n < gwin->get_num_npcs(); ++n) {
+			const Actor* npc = gwin->get_npc(n);
+			if (!npc || npc->is_unused()) {
+				continue;
+			}
+			const Tile_coord t = npc->get_tile();
+			out << "npc " << n << " shape " << npc->get_shapenum() << " frame " << npc->get_framenum() << " at " << t.tx << ','
+				<< t.ty << ',' << t.tz << " sched " << npc->get_schedule_type() << " align " << npc->get_alignment() << " flags";
+			for (int f = 0; f < 64; ++f) {
+				if (npc->get_flag(f)) {
+					out << ' ' << f;
+				}
+			}
+			out << " props";
+			for (int p = 0; p <= Actor::food_level; ++p) {
+				out << ' ' << npc->get_property(p);
+			}
+			out << '\n';
+		}
+		const Main_actor* avatar = gwin->get_main_actor();
+		if (avatar) {
+			Egg_vector eggs;
+			avatar->find_nearby_eggs(eggs, c_any_shapenum, 64);
+			std::vector<std::string> lines;
+			for (const Egg_object* egg : eggs) {
+				const Tile_coord t = egg->get_tile();
+				lines.push_back(
+						"egg " + std::to_string(t.tx) + ',' + std::to_string(t.ty) + ',' + std::to_string(t.tz) + " type "
+						+ std::to_string(egg->get_type()) + " criteria " + std::to_string(egg->get_criteria()) + " hatched "
+						+ std::to_string(egg->is_hatched() ? 1 : 0));
+			}
+			std::sort(lines.begin(), lines.end());
+			for (const std::string& line : lines) {
+				out << line << '\n';
+			}
+		}
+		Usecode_machine* uc = gwin->get_usecode();
+		out << "gflags";
+		for (int i = 0; i < static_cast<int>(Usecode_machine::max_num_gflags); ++i) {
+			if (uc->get_global_flag_bool(i)) {
+				out << ' ' << i;
+			}
+		}
+		out << '\n';
+		out << "scripts " << Usecode_script::get_count() << '\n';
+	}
+
+	// The lapse: the whole time queue is paused (the clock, every NPC and the party, eggs, weather and every
+	// script stand still), and only this entry, marked 'always', runs to show the palette of the passing hours.
 	class Lapse : public Time_sensitive {
 		bool                     active      = false;
 		long                     start_total = 0;    // Clock at the start, in minutes.
@@ -74,7 +161,11 @@ namespace {
 		double                   hurry_from  = 0.0;
 		long                     hurry_since = 0;
 		std::vector<Held_script> held;
+		uint32                   started         = 0;    // For the gate's log only.
+		bool                     asleep_at_start = false;
 
+		// Take the object's queued scripts off the queue with what they have left to wait; a paused queue would
+		// otherwise run them at once on resume, instead of their delay after the clock moved.
 		void hold_scripts(Game_object* obj, Time_queue* tq, uint32 now) {
 			if (!obj) {
 				return;
@@ -84,8 +175,8 @@ namespace {
 				if (delay < 0) {
 					continue;    // Not waiting in the queue.
 				}
-				uintptr             udata = 0;
 				Time_sensitive*     who   = nullptr;
+				uintptr             udata = 0;
 				Time_queue_iterator iter(tq, each);
 				iter(who, udata);
 				tq->remove(each);
@@ -99,7 +190,7 @@ namespace {
 				if (!owner) {
 					continue;
 				}
-				// The script may have been deleted meanwhile: only re-queue it if the owner still has it.
+				// Only re-queue it if the owner still has it (it was not deleted meanwhile).
 				for (Usecode_script* each = Usecode_script::find(owner.get()); each;
 					 each                 = Usecode_script::find(owner.get(), each)) {
 					if (each == hs.script) {
@@ -114,15 +205,22 @@ namespace {
 		}
 
 	public:
-		bool is_active() const {
-			return active && in_queue();
+		Lapse() {
+			set_always(true);    // Runs while the queue is paused.
 		}
 
-		// Clean up after a lapse whose queue entry was cleared with the world (a game was loaded).
+		bool is_active() const {
+			return active;
+		}
+
+		// After the world was cleared (a game was loaded): the queue no longer holds this entry.
 		void forget() {
 			if (active && !in_queue()) {
 				active = false;
 				held.clear();
+				Game_window* gwin = Game_window::get_instance();
+				gwin->get_clock()->end_preview();
+				gwin->get_tqueue()->resume(Game::get_ticks());
 			}
 		}
 
@@ -137,9 +235,10 @@ namespace {
 			elapsed           = 0;
 			last              = now;
 			hurrying          = false;
+			started           = now;
+			asleep_at_start   = gwin->get_main_actor() && gwin->get_main_actor()->get_flag(Obj_flags::asleep);
 			held.clear();
-			// The clock and every NPC but the party stand still, so no schedule runs and nobody attacks.
-			gwin->set_time_stopped(-1);
+			tq->pause(now);
 			hold_scripts(bed, tq, now);
 			hold_scripts(gwin->get_main_actor(), tq, now);
 			Party_manager* party = gwin->get_party_man();
@@ -176,8 +275,7 @@ namespace {
 				ease = Sleep_time_core::Ease(static_cast<double>(elapsed) / static_cast<double>(length));
 				done = elapsed >= length;
 			}
-			const Main_actor* avatar = gwin->get_main_actor();
-			if (done || (avatar && !avatar->get_flag(Obj_flags::asleep))) {    // Done, or woken early.
+			if (done) {
 				finish();
 				return;
 			}
@@ -196,11 +294,24 @@ namespace {
 			active            = false;
 			tq->remove(this);
 			gwin->get_clock()->end_preview();
-			gwin->set_time_stopped(0);
+			tq->resume(Game::get_ticks());
 			// The one stock call: the world sees the same jump it always does.
 			gwin->get_clock()->increment(minutes);
 			release_scripts(tq, Game::get_ticks());
 			gwin->set_all_dirty();
+#ifdef SLEEP_TIME_GATE
+			if (!gate_prefix.empty()) {
+				std::cerr << "SLEEP_TIME: lapse of " << minutes << " minutes took " << (Game::get_ticks() - started)
+						  << " ms (length " << length << " ms, hurried " << (hurrying ? 1 : 0) << ", Avatar asleep at the start "
+						  << (asleep_at_start ? 1 : 0) << ")" << std::endl;
+				Write_state(gate_prefix + ".lapse");
+				if (gate_pid > 0) {
+					int status = 0;
+					waitpid(static_cast<pid_t>(gate_pid), &status, 0);
+					gate_pid = 0;
+				}
+			}
+#endif
 		}
 	};
 
@@ -216,8 +327,7 @@ namespace Sleep_time {
 		}
 		std::string yes;
 		config->value("config/gameplay/sleep_time/enabled", yes, "no");
-		enabled = yes == "yes";
-		if (!enabled) {
+		if (yes != "yes") {
 			return;
 		}
 		config->value("config/gameplay/sleep_time/seconds", seconds, 10);
@@ -226,15 +336,34 @@ namespace Sleep_time {
 		banked      = 0;
 		out_skipped = false;
 		skip_in     = false;
+#ifdef SLEEP_TIME_GATE
+		const char* gate = std::getenv("EXULT_SLEEP_TIME_GATE");
+		gate_prefix      = gate ? gate : "";
+		if (!gate_prefix.empty()) {
+			const pid_t pid = fork();
+			if (pid == 0) {
+				gate_child = true;
+				armed      = false;    // The child takes the stock path.
+			} else if (pid > 0) {
+				gate_pid = pid;
+			}
+		}
+#endif
 	}
 
 	void end(Game_object* bed) {
+#ifdef SLEEP_TIME_GATE
+		if (gate_child) {
+			Write_state(gate_prefix + ".stock");
+			_exit(0);
+		}
+#endif
 		if (!armed) {
 			return;
 		}
 		armed = false;
 		if (banked <= 0) {
-			// Nothing to show: leave the stock path as it was, with the fade it would have had.
+			// Nothing to show: leave the screen as the stock path would have, with the fade it asked for.
 			if (out_skipped) {
 				Game_window::get_instance()->get_pal()->fade(out_cycles, 0);
 			}
