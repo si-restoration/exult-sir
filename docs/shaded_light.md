@@ -83,6 +83,12 @@ lit_l     = intensity_l * falloff * facing * shadow_l
 level     = A + (1 - A) * (1 - exp(-brightness * sum(lit_l) / softness))
 ```
 `A` is the ambient level (section 2.6). The Brightness, Radius and Softness sliders scale every light, table rows included.
+A row can set the **soft falloff** instead (flag 16), with `t = d^2 / R^2`:
+```
+falloff   = (1 - t)^3 / (1 + 6 t)        1 at the light, 0 at the radius
+```
+It has a bright core that eases off like inverse square, then fades out smoothly at the radius. Serpent Isle's street lamps (shape 526) use it at radius 12, where the default curve at radius 10 ended in a visible edge (playtest, 12 Dec). It costs one branch per light and pixel. In an A/B run on Fawn's lit street at 960x600 (full repaint every 8 ticks, 3 runs each, machine load about 4), the light pass took 1.0 to 2.0 ms on average against 2.9 to 3.5 ms before, because the hidden discs no longer add 17 lights of their own.
+**Lamp-light sprites.** Serpent Isle's lamp usecode puts a pale disc, shape 440, at the foot of every lit street lamp. It was the game's light pool, and over the shaded pool its hard rim showed. A row with flag 8 (hidden) is not drawn while shaded light relights the world (`Shaded_light::hides`, checked in `Game_render::paint_object`). Shape 440's row is hidden and off, so the lamp's own row lights the street. With shaded light off, or by day when it does not relight, the disc is drawn as before.
 A pixel facing away from a light (`n . l <= 0`) gets nothing from it. The light's own object always gets its full intensity.
 An area light (flag 1) ignores height and lights surfaces from its own lift to six lifts above it by horizontal distance only.
 The level is then quantised to 32 steps, with a 4x4 ordered dither tied to world pixels, so the dither does not crawl when the view scrolls.
@@ -215,7 +221,7 @@ The tables are plain text, one row per line:
 :shape/frame/radius/brightness/red/green/blue/height/flags
 ```
 A blank field keeps the formula's value, and fields left off the end of the row do too. `-1` for the frame means every frame not listed.
-The comment header at the top of each table file is the full description, including the flags (area light, off, glow). Read it there:
+The comment header at the top of each table file is the full description, including the flags (area light, off, glow, hidden, soft falloff). Read it there:
 - [data/si/shaded_light.txt](../data/si/shaded_light.txt) (Serpent Isle)
 - [data/bg/shaded_light.txt](../data/bg/shaded_light.txt) (Black Gate)
 
