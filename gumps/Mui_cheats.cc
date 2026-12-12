@@ -900,7 +900,7 @@ void Mui_cheat_window::build_npcs(Mui_box& body) {
         filter_npcs();
         show_npc();
 	};
-	npc_list= body.add<Mui_list>("cheats.npc.list", std::vector<std::string>{}, -1);
+	npc_list               = body.add<Mui_list>("cheats.npc.list", std::vector<std::string>{}, -1);
 	npc_list->visible_rows = 8;
 	npc_list->row_ref      = 30;
 	npc_list->help         = Strings::Msg(0xCF0);
@@ -920,12 +920,12 @@ void Mui_cheat_window::build_npcs(Mui_box& body) {
 			}
 		}
 	};
-	npc_details= body.add<Mui_label>("", Mui_font_role::heading);
+	npc_details        = body.add<Mui_label>("", Mui_font_role::heading);
 	npc_details->id    = "cheats.npc.details";
-	npc_location= body.add<Mui_label>("", Mui_font_role::body, Mui_colour::text_dim);
+	npc_location       = body.add<Mui_label>("", Mui_font_role::body, Mui_colour::text_dim);
 	npc_location->id   = "cheats.npc.location";
 	auto* actions      = body.add<Mui_box>(Mui_box::Dir::horizontal);
-	npc_teleport= actions->add<Mui_button>("cheats.npc.teleport", Strings::Msg(0xCF2), Mui_button::Style::secondary, [this] {
+	npc_teleport       = actions->add<Mui_button>("cheats.npc.teleport", Strings::Msg(0xCF2), Mui_button::Style::secondary, [this] {
         post([this] {
             // As the NPC tool's Teleport to NPC.
             Actor* a = npc_selected >= 0 ? gwin->get_npc(npc_selected) : nullptr;
@@ -943,7 +943,7 @@ void Mui_cheat_window::build_npcs(Mui_box& body) {
         });
     });
 	npc_teleport->help = Strings::Msg(0xCF2);
-	npc_tools= actions->add<Mui_button>("cheats.npc.tools", Strings::Msg(0xCF3), Mui_button::Style::primary, [this] {
+	npc_tools          = actions->add<Mui_button>("cheats.npc.tools", Strings::Msg(0xCF3), Mui_button::Style::primary, [this] {
         if (Actor* a = npc_selected >= 0 ? gwin->get_npc(npc_selected) : nullptr) {
             run_classic(CheatScreen::Which::NPC, a);
         }
@@ -1153,10 +1153,10 @@ void Mui_cheat_window::build_flags(Mui_box& body) {
         filter_flags();
         show_flag();
 	};
-	flag_count= bar->add<Mui_label>("", Mui_font_role::small, Mui_colour::text_dim);
+	flag_count              = bar->add<Mui_label>("", Mui_font_role::small, Mui_colour::text_dim);
 	flag_count->id          = "cheats.flag.count";
 	flag_count->fill_w      = false;
-	flag_list= body.add<Mui_list>("cheats.flag.list", std::vector<std::string>{}, -1);
+	flag_list               = body.add<Mui_list>("cheats.flag.list", std::vector<std::string>{}, -1);
 	flag_list->visible_rows = 8;
 	flag_list->row_ref      = 30;
 	flag_list->help         = Strings::Msg(0xD0A);
@@ -1194,10 +1194,10 @@ void Mui_cheat_window::build_flags(Mui_box& body) {
 		}
 	};
 	auto* row          = body.add<Mui_box>(Mui_box::Dir::horizontal);
-	flag_name= row->add<Mui_label>("", Mui_font_role::heading);
+	flag_name          = row->add<Mui_label>("", Mui_font_role::heading);
 	flag_name->id      = "cheats.flag.name";
 	flag_name->stretch = true;
-	flag_toggle= row->add<Mui_toggle>("cheats.flag.toggle", false, [this](bool) {
+	flag_toggle        = row->add<Mui_toggle>("cheats.flag.toggle", false, [this](bool) {
         post([this] {
             if (flag_selected >= 0) {
                 toggle_flag(unsigned(flag_selected));
