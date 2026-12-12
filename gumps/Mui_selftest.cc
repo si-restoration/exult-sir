@@ -1058,6 +1058,8 @@ namespace {
 		bool more_commands = false;
 		// The second chain also grew past the limit: a third carries on.
 		bool more_commands_2 = false;
+		// The second chain grew past the limit again: it is split in two.
+		bool more_commands_3 = false;
 		if (Mui_dialogue_test::run(cmd, rest)) {
 		} else if (Mui_book_window::run_command(cmd, rest, win)) {
 		} else if (Inv_test::run(cmd, rest)) {
@@ -3014,6 +3016,10 @@ namespace {
 			Codex_log::get_instance().write();
 		} else if (cmd == "codex-dump") {
 			std::cout << "MUI-TEST info codex-counters " << Codex_log::get_instance().counters().to_text() << std::endl;
+		} else {
+			more_commands_3 = true;
+		}
+		if (!more_commands_3) {
 		} else if (cmd == "expect-npc-shape") {
 			// expect-npc-shape NPC SHAPE
 			int num   = -1;
