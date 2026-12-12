@@ -342,7 +342,15 @@ bool SaveIMG_RW(SDL_Surface* saveme, SDL_IOStream* dst, bool freedst, int guardb
 				bounds.y = 0;
 				bounds.w = saveme->w;
 				bounds.h = saveme->h;
-				if (!SDL_BlitSurfaceUnchecked(saveme, &bounds, surface, &bounds)) {
+				// Copy the colours as they are. A renderer read-back can carry alpha 0
+				// (the SDL GPU renderer keeps the alpha the scaler wrote), and blending
+				// it onto the new surface would give a black picture.
+				SDL_BlendMode blend = SDL_BLENDMODE_NONE;
+				SDL_GetSurfaceBlendMode(saveme, &blend);
+				SDL_SetSurfaceBlendMode(saveme, SDL_BLENDMODE_NONE);
+				const bool blitted = SDL_BlitSurfaceUnchecked(saveme, &bounds, surface, &bounds);
+				SDL_SetSurfaceBlendMode(saveme, blend);
+				if (!blitted) {
 					SDL_DestroySurface(surface);
 					cout << "Couldn't convert image to 24 bpp for screenshot";
 					found_error = true;
