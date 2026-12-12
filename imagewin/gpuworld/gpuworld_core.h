@@ -27,13 +27,34 @@
 #include <cstddef>
 #include <cstdint>
 #include <vector>
+
 namespace Gpu_world_core {
 	// Surface plane flags, as imagewin/gbuffer.h of Britannia Relit.
-	enum Surface_flags : uint8_t { Face_top = 0, Face_east = 1, Face_south = 2, Unlit = 4, Ground = 8 };
+	enum Surface_flags : uint8_t {
+		Face_top   = 0,
+		Face_east  = 1,
+		Face_south = 2,
+		Unlit      = 4,
+		Ground     = 8
+	};
+
 	// Our recorder's faces (shadedlight.h: shaded_face_*).
-	enum Recorder_face : uint8_t { Rec_none = 0, Rec_ground = 1, Rec_top = 2, Rec_south = 3, Rec_east = 4, Rec_rounded = 5, Rec_mask = 7 };
+	enum Recorder_face : uint8_t {
+		Rec_none    = 0,
+		Rec_ground  = 1,
+		Rec_top     = 2,
+		Rec_south   = 3,
+		Rec_east    = 4,
+		Rec_rounded = 5,
+		Rec_mask    = 7
+	};
+
 	// Material codes of the surface plane's A channel.
-	enum Material : uint8_t { Solid = 0, Organic = 1 };
+	enum Material : uint8_t {
+		Solid   = 0,
+		Organic = 1
+	};
+
 	constexpr int max_lights      = 64;
 	constexpr int max_occ_passes  = 4;
 	constexpr int lights_per_pass = 4;    // Pass k traces lights first_light[k] up to the next.
@@ -45,7 +66,8 @@ namespace Gpu_world_core {
 	// solid from the ground.
 	void Make_pixel(uint8_t facing, uint16_t height, uint8_t nx, uint8_t ny, uint8_t* surface, uint8_t* normals);
 	// A row of count pixels.  normal_xy holds 2 bytes a pixel (128 = flat).
-	void Make_row(int count, const uint8_t* facing, const uint16_t* height, const uint8_t* normal_xy, uint8_t* surface, uint8_t* normals);
+	void Make_row(
+			int count, const uint8_t* facing, const uint16_t* height, const uint8_t* normal_xy, uint8_t* surface, uint8_t* normals);
 
 	struct Light {
 		float x = 0, y = 0, z = 0;    // Pixel position and height (pixel units).
@@ -53,6 +75,7 @@ namespace Gpu_world_core {
 		float r = 1, g = 1, b = 1, intensity = 1;
 		int   flags = 0;
 	};
+
 	// Keeps the strongest max lights (intensity * radius^2), in that order; the
 	// rest are dropped.  Ties keep their order.
 	void Select_lights(std::vector<Light>& lights, size_t max = max_lights);
@@ -63,21 +86,24 @@ namespace Gpu_world_core {
 	// The sun and the frame, in the recorder's units.
 	struct Frame_params {
 		int   width = 0, height = 0;
-		float sun[3]       = {0, 0, 1};    // Our sun vector: x, y tiles, z lifts per tile.
-		float sun_k        = 1;
-		float lift_ratio   = 0.5f;         // Pixels per lift over pixels per tile.
-		bool  sun_active   = false;
-		int   light_count  = 0;
-		int   view_mode    = 0;            // Debug view of the shaders (0 = normal).
+		float sun[3]      = {0, 0, 1};    // Our sun vector: x, y tiles, z lifts per tile.
+		float sun_k       = 1;
+		float lift_ratio  = 0.5f;    // Pixels per lift over pixels per tile.
+		bool  sun_active  = false;
+		int   light_count = 0;
+		int   view_mode   = 0;    // Debug view of the shaders (0 = normal).
 	};
+
 	// The uniform blocks of frame.glsl (vec4 counts from gpuworld_layout.h).
 	struct Frame_blocks {
 		Frame_blocks();
 		std::vector<float> frame, lights, scene, prints;
-		float*             at(int vec4) {
-            return &frame[static_cast<size_t>(vec4) * 4];
+
+		float* at(int vec4) {
+			return &frame[static_cast<size_t>(vec4) * 4];
 		}
 	};
+
 	void Fill_frame(const Frame_params& p, Frame_blocks& b);
 	// Packs the lights (position + height shift, radius, colour x intensity) into the lights block.
 	void Fill_lights(const std::vector<Light>& lights, Frame_blocks& b);

@@ -21,9 +21,12 @@
 #	include <config.h>
 #endif
 #include "gpuworld_core.h"
+
+#include "gpuworld_layout.h"
+
 #include <algorithm>
 #include <cmath>
-#include "gpuworld_layout.h"
+
 namespace Gpu_world_core {
 	void Make_pixel(uint8_t facing, uint16_t height, uint8_t nx, uint8_t ny, uint8_t* surface, uint8_t* normals) {
 		const int z     = std::clamp<int>(static_cast<int>(std::lround(height / 4.0)), 0, 255);
@@ -57,11 +60,15 @@ namespace Gpu_world_core {
 		normals[2] = 0;
 		normals[3] = 0;
 	}
-	void Make_row(int count, const uint8_t* facing, const uint16_t* height, const uint8_t* normal_xy, uint8_t* surface, uint8_t* normals) {
+
+	void Make_row(
+			int count, const uint8_t* facing, const uint16_t* height, const uint8_t* normal_xy, uint8_t* surface,
+			uint8_t* normals) {
 		for (int i = 0; i < count; i++) {
 			Make_pixel(facing[i], height[i], normal_xy[i * 2], normal_xy[i * 2 + 1], surface + i * 4, normals + i * 4);
 		}
 	}
+
 	void Select_lights(std::vector<Light>& lights, size_t max) {
 		auto power = [](const Light& l) {
 			return l.intensity * l.radius * l.radius;
@@ -73,17 +80,21 @@ namespace Gpu_world_core {
 			lights.resize(max);
 		}
 	}
+
 	int Occlusion_passes(int light_count) {
 		// Pass 0 (sun, contact shadow, lights 0-1), then 2, 6 and 10 as far as there are lights.
 		return light_count > 10 ? 4 : light_count > 6 ? 3 : light_count > 2 ? 2 : 1;
 	}
+
 	int First_light(int pass) {
 		static const int first[max_occ_passes] = {0, 2, 6, 10};
 		return first[std::clamp(pass, 0, max_occ_passes - 1)];
 	}
+
 	Frame_blocks::Frame_blocks()
 			: frame(Layout_Frame::vec4_count * 4, 0.0f), lights(Layout_Lights::vec4_count * 4, 0.0f),
 			  scene(Layout_Scene::vec4_count * 4, 0.0f), prints(Layout_Prints::vec4_count * 4, 0.0f) {}
+
 	void Fill_frame(const Frame_params& p, Frame_blocks& b) {
 		using namespace Layout_Frame;
 		auto set = [&](int i, float x, float y, float z, float w) {
@@ -93,8 +104,8 @@ namespace Gpu_world_core {
 		const float gw = static_cast<float>(p.width), gh = static_cast<float>(p.height);
 		set(tex_size, gw, gh, 1.0f, static_cast<float>(p.view_mode));
 		// Our sun z is the sine of the elevation over tiles-per-lift: the unit vector is (x, y, z * lift_ratio).
-		float dir[3] = {p.sun[0], p.sun[1], p.sun[2] * p.lift_ratio};
-		const float len = std::sqrt(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+		float       dir[3] = {p.sun[0], p.sun[1], p.sun[2] * p.lift_ratio};
+		const float len    = std::sqrt(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
 		if (len < 1e-4f) {
 			dir[0] = 0.3f, dir[1] = 0.4f, dir[2] = 0.86f;
 		} else {
@@ -125,6 +136,7 @@ namespace Gpu_world_core {
 		set(crt4, 0, 0, 1, 1);
 		set(depth_cue, 0, 0, 0, 0);
 	}
+
 	void Fill_lights(const std::vector<Light>& lights, Frame_blocks& b) {
 		std::fill(b.lights.begin(), b.lights.end(), 0.0f);
 		int n = 0;
@@ -145,6 +157,7 @@ namespace Gpu_world_core {
 			n++;
 		}
 	}
+
 	void Set_pass(Frame_blocks& b, float first_light) {
 		b.at(Layout_Frame::pass)[0] = first_light;
 	}

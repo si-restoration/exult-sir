@@ -53,6 +53,7 @@ Boston, MA  02111-1307, USA.
 
 struct SDL_Surface;
 struct SDL_IOStream;
+class Gpu_world;
 
 /*
  *   Here's the top-level class to use for image buffers.  Image_window
@@ -433,6 +434,14 @@ protected:
 	bool                  light_mul2    = false;         // The doubling blend mode works.
 	int                   light_w = 0, light_h = 0;      // Overlay size in game pixels.
 	int                   light_gx = 0, light_gy = 0;    // Game position of its top left.
+	// The Relit tier (imagewin/gpuworld): the lit world as one GPU texture drawn in place of the two above,
+	// and a small texture of the pixels drawn over the world since it was recorded (text, a dragged item).
+	std::unique_ptr<Gpu_world> gpu_world;
+	struct SDL_Texture*        patch_texture = nullptr;
+	bool                       gpu_world_on  = false;
+	bool                       patch_on      = false;
+	int                        patch_w = 0, patch_h = 0;
+	int                        gpu_world_gx = 0, gpu_world_gy = 0;
 	std::function<void()> pre_show;
 	std::function<void()> post_show;
 	void                  render_light_overlay();
@@ -667,9 +676,18 @@ public:
 	bool set_light_overlay(const uint32* mul, const uint32* add, int gx, int gy, int w, int h, int row0, int row1);
 
 	void clear_light_overlay() {
-		light_on = false;
-		glow_on  = false;
+		light_on     = false;
+		glow_on      = false;
+		gpu_world_on = false;
+		patch_on     = false;
 	}
+
+	// The Relit tier.  relit_world() is the GPU world once the option is on and the window has the GPU
+	// renderer (null otherwise); a failed one stays until the renderer is made again.  The overlay it
+	// draws is the lit world texture at game position gx, gy, then the patch: rows row0 to row1 of w x h
+	// ARGB pixels (alpha 0 = show the world), drawn over it.
+	Gpu_world* relit_world(bool want);
+	bool       set_relit_overlay(int gx, int gy, int w, int h, const uint32* patch, int row0, int row1, bool any_patch);
 
 	// Smooth camera zoom: show only x, y, w, h of the game area (game pixels),
 	// stretched over the picture; the gumps and other layers are not cropped.

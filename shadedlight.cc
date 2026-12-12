@@ -39,6 +39,7 @@
 #include "gameclk.h"
 #include "gamemap.h"
 #include "gamewin.h"
+#include "gpuworld/gpuworld.h"
 #include "ibuf8.h"
 #include "ignore_unused_variable_warning.h"
 #include "iwin8.h"
@@ -3368,6 +3369,7 @@ void Shaded_light::read_sliders() {
 	// Full colour: the light drawn as a multiply and an add over the scene
 	// (needs a renderer; the 8-bit remap shows it otherwise).
 	config->value(base + "colour", colour_option, true);
+	config->value("config/video/relit/enabled", relit_option, false);
 	colour_pool   = std::clamp(percent("colour_pool", 55), 0.05f, 0.95f);
 	colour_warmth = std::clamp(percent("colour_warmth", 50), 0.0f, 1.0f);
 	if (const char* warm = std::getenv("EXULT_SHADED_WARMTH"); warm && *warm) {
@@ -3431,10 +3433,12 @@ void Shaded_light::reload_sliders() {
 	moons_loaded           = false;    // The moon options are read again at the next paint.
 	const int   old_cover  = params.roof_cover;
 	const bool  old_colour = colour_option;
+	const bool  old_relit  = relit_option;
 	const float old_warm   = colour_warmth;
 	const int   old_cell   = cloud_cell;
 	read_sliders();
-	if (old_cover != params.roof_cover || old_colour != colour_option || old_warm != colour_warmth || old_cell != cloud_cell) {
+	if (old_cover != params.roof_cover || old_colour != colour_option || old_relit != relit_option || old_warm != colour_warmth
+		|| old_cell != cloud_cell) {
 		need_full = true;    // These are not in slider_values(): paint everything again.
 	}
 	if (!lighting_on) {
@@ -5242,6 +5246,7 @@ void Shaded_light::shift_overlay(int dx, int dy) {
 		return;
 	}
 	colour_resend = true;    // The window's texture holds the old position.
+	relit_rebuild = relit_full = true;
 	if (std::abs(dx) >= ov_w || std::abs(dy) >= ov_h) {
 		std::fill(ov_mul.begin(), ov_mul.end(), 0xff808080u);
 		std::fill(ov_add.begin(), ov_add.end(), 0xff000000u);
@@ -6925,6 +6930,9 @@ void Shaded_light::finish_paint(Image_window8& win, bool full) {
 			buffers.sky_levels.data(),   buffers.fog_codes.data(),
 			buffers.flash_levels.data(), buffers.fog_amount.data(),
 			buffers.fog_light.data(),    sun_colour_on && sun_gains_active() ? buffers.sun_levels.data() : nullptr};
+	// The Relit tier: with the world recorded, the GPU lights it at the show; the CPU passes are skipped.
+	const bool relit_pass
+			= relit_route && apply && colour_mode && view == Shaded_view::normal && ov_w > 0 && !ov_world.empty() && !checks;
 	if (pass) {
 		// The lights' own objects, as recorded in this frame (0 = not painted).
 		for (size_t i = 0; i < lights.size(); i++) {
@@ -6938,81 +6946,88 @@ void Shaded_light::finish_paint(Image_window8& win, bool full) {
 		params.bins_x      = (gwin->get_width() + params.bin_size - 1) / params.bin_size;
 		params.bins_y      = (gwin->get_height() + params.bin_size - 1) / params.bin_size;
 		double shadow_us   = 0;
-		switch (backend()) {
-		case Shaded_backend::gpu:    // backend() falls back to CPU.
-		case Shaded_backend::cpu: {
-			Shaded_cpu::build_bins(params, lights, buffers.bin_offsets, buffers.bin_lights);
-			const Clock::time_point shadow_start = Clock::now();
-			shadow_set_on                        = shadow_pass(clip, shadow_set, true, shadow_cache, shadow_stats);
-			shadow_us                            = std::chrono::duration<double, std::micro>(Clock::now() - shadow_start).count();
-			if (!shadow_set_on) {    // The shadow view shows no shadow.
-				for (int y = clip.y; y < clip.y + clip.h; y++) {
-					std::fill_n(buffers.shadow_levels.begin() + buffers.index(clip.x, y), clip.w, 255);
+		if (relit_pass) {
+			levels_valid = false;    // The levels are not made, so no later paint may keep them.
+			relit_record(clip.y, clip.y + clip.h, clip.x, clip.x + clip.w);
+		} else {
+			switch (backend()) {
+			case Shaded_backend::gpu:    // backend() falls back to CPU.
+			case Shaded_backend::cpu: {
+				Shaded_cpu::build_bins(params, lights, buffers.bin_offsets, buffers.bin_lights);
+				const Clock::time_point shadow_start = Clock::now();
+				shadow_set_on                        = shadow_pass(clip, shadow_set, true, shadow_cache, shadow_stats);
+				shadow_us = std::chrono::duration<double, std::micro>(Clock::now() - shadow_start).count();
+				if (!shadow_set_on) {    // The shadow view shows no shadow.
+					for (int y = clip.y; y < clip.y + clip.h; y++) {
+						std::fill_n(buffers.shadow_levels.begin() + buffers.index(clip.x, y), clip.w, 255);
+					}
 				}
-			}
-			prepare_weather_pass();
-			if (weather_set_on && params.flash > 0.0f) {
-				flash_pass(clip);
-			} else {
-				weather_set->flash_map = -1;
-				flash_pass_us          = 0;
-			}
-			if (!weather_set_on) {    // No weather: open sky, no fog, no flash.
-				for (int y = clip.y; y < clip.y + clip.h; y++) {
-					const int idx = buffers.index(clip.x, y);
-					std::fill_n(buffers.sky_levels.begin() + idx, clip.w, 255);
-					std::fill_n(buffers.fog_codes.begin() + idx, clip.w, 0);
-					std::fill_n(buffers.fog_amount.begin() + idx, clip.w, 0);
-					std::fill_n(buffers.fog_light.begin() + idx, clip.w, 0);
-					std::fill_n(buffers.flash_levels.begin() + idx, clip.w, 0);
+				prepare_weather_pass();
+				if (weather_set_on && params.flash > 0.0f) {
+					flash_pass(clip);
+				} else {
+					weather_set->flash_map = -1;
+					flash_pass_us          = 0;
 				}
-			}
-			// Keep the levels where nothing they depend on changed.
-			Game_window* gw = Game_window::get_instance();
-			if (!shadow_set_on) {
-				update_record_blocks(gw->get_width(), gw->get_height(), true);
-			}
-			const bool painted = clip.w > 0 && clip.h > 0;    // Else nothing is lit, and nothing changes.
-			const bool keep    = painted
-							  && plan_relight(
-									  apply && view == Shaded_view::normal && (!weather_set_on || moon_only) && !checks,
-									  gw->get_width(), gw->get_height());
-			colour_target = colour_pass ? &colour_info : nullptr;
-			tint_target   = colour_pass ? buffers.light_tint.data() : nullptr;
-			colour_amb_q  = std::clamp(
-                    static_cast<int>(std::lround(params.ambient_level * static_cast<float>(std::max(params.level_count - 1, 1)))),
-                    0, std::max(params.level_count - 1, 1));
-			bands = light_pass(
-					clip, buffers.light_levels.data(), true, apply && !colour_pass ? frame : nullptr,
-					shadow_set_on ? &shadow_set : nullptr, shadow_set_on ? buffers.shadow_levels.data() : nullptr,
-					weather_set_on ? weather_set.get() : nullptr, weather_set_on ? &wout : nullptr,
-					keep ? fresh_blocks.data() : nullptr);
-			colour_target  = nullptr;
-			tint_target    = nullptr;
-			colour_painted = colour_pass && clip.w > 0 && clip.h > 0;
-			if (timing && keep) {
-				reuse_paints++;
-				reuse_px_clip += static_cast<double>(clip.w) * clip.h;
-				const int cols = (gw->get_width() + shaded_record_block - 1) / shaded_record_block;
-				for (int by = clip.y / shaded_record_block; by <= (clip.y + clip.h - 1) / shaded_record_block; by++) {
-					for (int bx = clip.x / shaded_record_block; bx <= (clip.x + clip.w - 1) / shaded_record_block; bx++) {
-						if (fresh_blocks[static_cast<size_t>(by) * cols + bx]) {
-							const Shaded_rect b = Intersect(
-									Shaded_rect{
-											bx * shaded_record_block, by * shaded_record_block, shaded_record_block,
-											shaded_record_block},
-									clip);
-							reuse_px_fresh += static_cast<double>(b.w) * b.h;
+				if (!weather_set_on) {    // No weather: open sky, no fog, no flash.
+					for (int y = clip.y; y < clip.y + clip.h; y++) {
+						const int idx = buffers.index(clip.x, y);
+						std::fill_n(buffers.sky_levels.begin() + idx, clip.w, 255);
+						std::fill_n(buffers.fog_codes.begin() + idx, clip.w, 0);
+						std::fill_n(buffers.fog_amount.begin() + idx, clip.w, 0);
+						std::fill_n(buffers.fog_light.begin() + idx, clip.w, 0);
+						std::fill_n(buffers.flash_levels.begin() + idx, clip.w, 0);
+					}
+				}
+				// Keep the levels where nothing they depend on changed.
+				Game_window* gw = Game_window::get_instance();
+				if (!shadow_set_on) {
+					update_record_blocks(gw->get_width(), gw->get_height(), true);
+				}
+				const bool painted = clip.w > 0 && clip.h > 0;    // Else nothing is lit, and nothing changes.
+				const bool keep    = painted
+								  && plan_relight(
+										  apply && view == Shaded_view::normal && (!weather_set_on || moon_only) && !checks,
+										  gw->get_width(), gw->get_height());
+				colour_target = colour_pass ? &colour_info : nullptr;
+				tint_target   = colour_pass ? buffers.light_tint.data() : nullptr;
+				colour_amb_q  = std::clamp(
+                        static_cast<int>(
+                                std::lround(params.ambient_level * static_cast<float>(std::max(params.level_count - 1, 1)))),
+                        0, std::max(params.level_count - 1, 1));
+				bands = light_pass(
+						clip, buffers.light_levels.data(), true, apply && !colour_pass ? frame : nullptr,
+						shadow_set_on ? &shadow_set : nullptr, shadow_set_on ? buffers.shadow_levels.data() : nullptr,
+						weather_set_on ? weather_set.get() : nullptr, weather_set_on ? &wout : nullptr,
+						keep ? fresh_blocks.data() : nullptr);
+				colour_target  = nullptr;
+				tint_target    = nullptr;
+				colour_painted = colour_pass && clip.w > 0 && clip.h > 0;
+				if (timing && keep) {
+					reuse_paints++;
+					reuse_px_clip += static_cast<double>(clip.w) * clip.h;
+					const int cols = (gw->get_width() + shaded_record_block - 1) / shaded_record_block;
+					for (int by = clip.y / shaded_record_block; by <= (clip.y + clip.h - 1) / shaded_record_block; by++) {
+						for (int bx = clip.x / shaded_record_block; bx <= (clip.x + clip.w - 1) / shaded_record_block; bx++) {
+							if (fresh_blocks[static_cast<size_t>(by) * cols + bx]) {
+								const Shaded_rect b = Intersect(
+										Shaded_rect{
+												bx * shaded_record_block, by * shaded_record_block, shaded_record_block,
+												shaded_record_block},
+										clip);
+								reuse_px_fresh += static_cast<double>(b.w) * b.h;
+							}
 						}
 					}
 				}
+				if (painted) {
+					remember_lit(
+							apply && view == Shaded_view::normal && (!weather_set_on || moon_only), gw->get_width(),
+							gw->get_height());
+				}
+				break;
 			}
-			if (painted) {
-				remember_lit(
-						apply && view == Shaded_view::normal && (!weather_set_on || moon_only), gw->get_width(), gw->get_height());
 			}
-			break;
-		}
 		}
 		if (apply) {
 			lit_hash       = light_hash;
@@ -7175,9 +7190,27 @@ bool Shaded_light::update_colour_mode() {
 	const bool     can    = win && (win->has_renderer() || colour_env == 2);
 	const bool     want   = wanted && can && lit_active && static_cast<Shaded_view>(params.view) == Shaded_view::normal
 					  && remap.size() == shaded_remap_size && colour_mul_tab.size() == shaded_remap_size;
+	// The Relit tier takes over the overlay's job while its pipelines are built and the option is on.
+	Gpu_world* relit_gpu = win ? win->relit_world(relit_option) : nullptr;
+	if (relit_option) {
+		if (relit_gpu == nullptr) {
+			relit_log(0, "fallback cpu (no GPU renderer: needs the SDL GPU renderer and scaler_gpu on)");
+		} else if (relit_gpu->failed()) {
+			relit_log(1, "fallback cpu (" + relit_gpu->error() + ")");
+		} else if (!relit_gpu->ready()) {
+			relit_log(2, std::string("pipelines building (") + relit_gpu->driver() + "); the CPU path draws meanwhile");
+		} else {
+			relit_log(3, "ready in " + std::to_string(relit_gpu->compile_ms()) + " ms (" + relit_gpu->driver() + ")");
+		}
+	}
+	const bool relit_want = want && relit_gpu != nullptr && relit_gpu->ready();
+	if (relit_want != relit_route) {
+		relit_set_route(relit_want, win, relit_want ? "pipelines ready" : "not ready");
+	}
 	const int gw = gwin->get_width();
 	const int gh = gwin->get_height();
 	if (want && (ov_w != gw || ov_h != gh)) {
+		relit_rebuild = relit_full = true;
 		ov_w = gw;
 		ov_h = gh;
 		ov_mul.assign(static_cast<size_t>(gw) * gh, 0xff808080u);
@@ -7239,6 +7272,14 @@ void Shaded_light::before_show() {
 	Image_window8*          win        = gwin->get_win();
 	if (!win || !setup_buffers(*win) || ov_w != gwin->get_width() || ov_h != gwin->get_height()) {
 		return;
+	}
+	if (relit_route) {
+		if (relit_show(*win)) {
+			return;
+		}
+		// The GPU gave up: this show is the CPU path's, whole.
+		ov_send_y0 = 0;
+		ov_send_y1 = ov_h;
 	}
 	const auto* frame = static_cast<const unsigned char*>(win->get_draw_surface()->pixels);
 	int         y0 = ov_send_y0, y1 = ov_send_y1;
@@ -7303,10 +7344,230 @@ void Shaded_light::after_show() {
 	}
 }
 
+/*
+ *  The Relit tier's part of the log: a line when the state changes (RELIT: ...).
+ */
+void Shaded_light::relit_log(int state, const std::string& text) {
+	if (state == relit_logged) {
+		return;
+	}
+	relit_logged = state;
+	std::cout << "RELIT: " << text << std::endl;
+}
+
+/*
+ *  Switches who draws the lit world, the GPU or the CPU path, and says so.  Either way the next paint is a
+ *  whole one, and the window's overlay is made again.
+ */
+void Shaded_light::relit_set_route(bool route, Image_window8* win, const std::string& why) {
+	relit_route = route;
+	std::cout << "RELIT: " << (route ? "route gpu" : "fallback cpu (" + why + ")") << std::endl;
+	need_full      = true;
+	colour_painted = false;
+	overlay_sent   = false;
+	levels_valid   = false;
+	relit_full = relit_rebuild = true;
+	if (win) {
+		win->clear_light_overlay();
+	}
+	Game_window::get_instance()->set_all_dirty();
+}
+
+/*
+ *  The palette as 768 bytes of RGB, 0 to 255: the one the world is shown with.
+ */
+void Shaded_light::palette_rgb(std::vector<uint8_t>& out) {
+	const Palette* pal       = Game_window::get_instance()->get_pal();
+	const int      maxval    = std::max(pal->get_max_val(), 1);
+	const bool     use_shown = displayed_pal.size() == 768;
+	out.resize(768);
+	for (int i = 0; i < 256; i++) {
+		out[3 * i]     = static_cast<uint8_t>((use_shown ? displayed_pal[3 * i] : pal->get_red(i)) * 255 / maxval);
+		out[3 * i + 1] = static_cast<uint8_t>((use_shown ? displayed_pal[3 * i + 1] : pal->get_green(i)) * 255 / maxval);
+		out[3 * i + 2] = static_cast<uint8_t>((use_shown ? displayed_pal[3 * i + 2] : pal->get_blue(i)) * 255 / maxval);
+	}
+}
+
+/*
+ *  The recorder's buffers for rows y0 to y1 and columns x0 to x1 as the GPU's two planes.
+ */
+void Shaded_light::relit_convert_rows(int y0, int y1, int x0, int x1) {
+	const int count = x1 - x0;
+	if (count <= 0) {
+		return;
+	}
+	std::vector<uint8_t> nxy(static_cast<size_t>(count) * 2);
+	for (int y = y0; y < y1; y++) {
+		const int idx = buffers.index(x0, y);
+		for (int i = 0; i < count; i++) {
+			const uint8_t face = buffers.facing_map[idx + i] & shaded_face_mask;
+			if (face == shaded_face_none) {
+				nxy[i * 2] = nxy[i * 2 + 1] = 128;
+			} else {
+				// (The east and south faces of a box lean the way the oblique view leans.)
+				const Shaded_normalf nrm = Shaded_pixel_normal(buffers, idx + i, face);
+				nxy[i * 2]               = static_cast<uint8_t>(std::clamp(128 + std::lround(127 * nrm.x), 1L, 255L));
+				nxy[i * 2 + 1]           = static_cast<uint8_t>(std::clamp(128 + std::lround(127 * nrm.y), 1L, 255L));
+			}
+		}
+		const size_t at = (static_cast<size_t>(y) * ov_w + x0) * 4;
+		Gpu_world_core::Make_row(
+				count, buffers.facing_map.data() + idx, buffers.height_map.data() + idx, nxy.data(), relit_surface.data() + at,
+				relit_normals.data() + at);
+	}
+}
+
+/*
+ *  At the end of a paint, for the GPU: the painted rectangle's unlit pixels and recorded planes are kept.
+ */
+void Shaded_light::relit_record(int y0, int y1, int x0, int x1) {
+	Image_window8* win = Game_window::get_instance()->get_win();
+	y0                 = std::max(y0, 0);
+	y1                 = std::min(y1, ov_h);
+	x0                 = std::max(x0, 0);
+	x1                 = std::min(x1, ov_w);
+	if (!win || y1 <= y0 || x1 <= x0) {
+		return;
+	}
+	const auto* frame = static_cast<const unsigned char*>(win->get_draw_surface()->pixels);
+	for (int y = y0; y < y1; y++) {
+		std::memcpy(
+				ov_world.data() + static_cast<size_t>(y) * ov_w + x0, frame + buffers.index(x0, y), static_cast<size_t>(x1 - x0));
+	}
+	if (relit_surface.size() == static_cast<size_t>(ov_w) * ov_h * 4 && !relit_rebuild) {
+		relit_convert_rows(y0, y1, x0, x1);
+	}
+	relit_y0 = std::min(relit_y0, y0);
+	relit_y1 = std::max(relit_y1, y1);
+}
+
+/*
+ *  Just before the window shows the frame, with the GPU lighting: the planes and lights go to the GPU, and
+ *  the pixels that differ from the record (text, a dragged item) are a patch drawn over the lit world.
+ *  False if the GPU gave up: the caller then shows the CPU path's overlay.
+ */
+bool Shaded_light::relit_show(Image_window8& win) {
+	Gpu_world* world = win.relit_world(true);
+	if (!world || !world->ready()) {
+		relit_set_route(false, &win, world && world->failed() ? world->error() : "pipelines not ready");
+		return false;
+	}
+	const size_t n = static_cast<size_t>(ov_w) * ov_h;
+	if (relit_surface.size() != n * 4) {
+		relit_surface.assign(n * 4, 0);
+		relit_normals.assign(n * 4, 0);
+		relit_rebuild = relit_full = true;
+	}
+	if (relit_patch.size() != n) {
+		relit_patch.assign(n, 0);
+		relit_patch_rows.assign(static_cast<size_t>(ov_h), 0);
+		relit_full = true;
+	}
+	bool patch_all = relit_full;
+	if (colour_resend) {    // Scrolled: the window's textures hold the old position.
+		colour_resend = false;
+		relit_rebuild = relit_full = patch_all = true;
+	}
+	if (relit_rebuild) {
+		relit_convert_rows(0, ov_h, 0, ov_w);
+		relit_rebuild = false;
+	}
+	std::vector<uint8_t> pal;
+	palette_rgb(pal);
+	uint32_t pal32[256];
+	for (int i = 0; i < 256; i++) {
+		pal32[i] = 0xff000000u | (uint32_t(pal[3 * i]) << 16) | (uint32_t(pal[3 * i + 1]) << 8) | uint32_t(pal[3 * i + 2]);
+	}
+	// The patch: where the frame is not the world that was recorded.
+	const auto* frame = static_cast<const unsigned char*>(win.get_draw_surface()->pixels);
+	int         p0 = ov_h, p1 = 0;
+	for (int y = 0; y < ov_h; y++) {
+		const unsigned char* row = frame + buffers.index(0, y);
+		const uint8_t*       was = ov_world.data() + static_cast<size_t>(y) * ov_w;
+		uint32_t*            out = relit_patch.data() + static_cast<size_t>(y) * ov_w;
+		if (std::memcmp(row, was, static_cast<size_t>(ov_w)) == 0) {
+			if (relit_patch_rows[y]) {
+				std::fill(out, out + ov_w, 0u);
+				relit_patch_rows[y] = 0;
+				p0                  = std::min(p0, y);
+				p1                  = std::max(p1, y + 1);
+			}
+			continue;
+		}
+		for (int x = 0; x < ov_w; x++) {
+			out[x] = row[x] != was[x] ? pal32[row[x]] : 0u;
+		}
+		relit_patch_rows[y] = 1;
+		p0                  = std::min(p0, y);
+		p1                  = std::max(p1, y + 1);
+	}
+	if (patch_all) {
+		p0 = 0;
+		p1 = ov_h;
+	}
+	Gpu_world::Input in;
+	in.width   = ov_w;
+	in.height  = ov_h;
+	in.index   = ov_world.data();
+	in.surface = relit_surface.data();
+	in.normals = relit_normals.data();
+	in.row0    = relit_full ? 0 : relit_y0;
+	in.row1    = relit_full ? ov_h : std::max(relit_y1, relit_y0);
+	if (relit_full || relit_palette != pal) {
+		in.palette = pal.data();
+	}
+	in.frame.sun[0]     = params.sun_x;
+	in.frame.sun[1]     = params.sun_y;
+	in.frame.sun[2]     = params.sun_z;
+	in.frame.sun_k      = params.sun_k;
+	in.frame.sun_active = params.sun_active != 0;
+	in.frame.lift_ratio = params.pixels_per_tile > 0
+								  ? static_cast<float>(params.pixels_per_lift) / static_cast<float>(params.pixels_per_tile)
+								  : 0.5f;
+	for (const Shaded_light_record& rec : lights) {
+		// The light's point on the screen, its height in pixel units (1 unit = 1 pixel = 1/4 lift), its radius in pixels.
+		Gpu_world_core::Light l;
+		l.x = Shaded_project(
+				static_cast<float>(params.scroll_tx) + Shaded_wrap_delta(rec.x - static_cast<float>(params.scroll_tx)), rec.z,
+				params.scroll_tx, params.scroll_px, params.pixels_per_tile, params.pixels_per_lift);
+		l.y = Shaded_project(
+				static_cast<float>(params.scroll_ty) + Shaded_wrap_delta(rec.y - static_cast<float>(params.scroll_ty)), rec.z,
+				params.scroll_ty, params.scroll_py, params.pixels_per_tile, params.pixels_per_lift);
+		l.z         = rec.z * params.pixels_per_lift;
+		l.radius    = rec.radius * params.pixels_per_tile * params.radius_scale;
+		l.r         = rec.red;
+		l.g         = rec.green;
+		l.b         = rec.blue;
+		l.intensity = rec.intensity;
+		l.flags     = rec.flags;
+		in.lights.push_back(l);
+	}
+	if (!world->render(in)) {
+		relit_set_route(false, &win, world->error().empty() ? "the GPU refused a frame" : world->error());
+		return false;
+	}
+	if (in.palette) {
+		relit_palette = pal;
+	}
+	relit_full           = false;
+	relit_y0             = ov_h;
+	relit_y1             = 0;
+	const bool any_patch = std::any_of(relit_patch_rows.begin(), relit_patch_rows.end(), [](uint8_t f) {
+		return f != 0;
+	});
+	if (!win.set_relit_overlay(0, 0, ov_w, ov_h, relit_patch.data(), p0, p1, any_patch)) {
+		relit_set_route(false, &win, "no overlay texture");
+		return false;
+	}
+	ov_send_y0 = ov_h;
+	ov_send_y1 = 0;
+	return true;
+}
 void Shaded_light::drop_overlay(Image_window8& win) {
 	if (colour_mode) {
 		colour_painted = false;
 		overlay_sent   = false;
+		relit_full     = true;
 		win.clear_light_overlay();
 		need_full = true;
 	}
@@ -8024,69 +8285,6 @@ void Shaded_light::dump(Image_window8& win, int number, bool view, bool full) {
 			}
 		}
 		info << "\n";
-	}
-	// GPU world spike (R0): the recorder's buffers as raw files, so a standalone
-	// harness can feed them to the GPU lighting chain.  Written only when
-	// EXULT_SHADED_SPIKE is set; nothing changes without it.
-	if (const char* spike = std::getenv("EXULT_SHADED_SPIKE"); spike && *spike && *spike != '0') {
-		auto write_raw = [&](const char* name, const void* data, size_t bytes) {
-			std::ofstream f(prefix + "spike-" + name, std::ios::binary);
-			f.write(static_cast<const char*>(data), static_cast<std::streamsize>(bytes));
-		};
-		const size_t               n = static_cast<size_t>(gw) * gh;
-		std::vector<uint8_t>       index8(n), facing8(n), normal2(n * 2);
-		std::vector<uint16_t>      height16(n);
-		for (int y = 0; y < gh; y++) {
-			for (int x = 0; x < gw; x++) {
-				const int    idx = buffers.index(x, y);
-				const size_t at  = static_cast<size_t>(y) * gw + x;
-				index8[at]       = (unlit_frame.empty() ? frame : unlit_frame.data())[idx];
-				facing8[at]      = buffers.facing_map[idx];
-				height16[at]     = buffers.height_map[idx];
-				const uint8_t face = buffers.facing_map[idx] & shaded_face_mask;
-				if (face == shaded_face_none) {
-					normal2[at * 2] = normal2[at * 2 + 1] = 128;
-				} else {
-					const Shaded_normalf nrm = Shaded_pixel_normal(buffers, idx, face);
-					// (The east and south faces of a box lean the way the oblique view leans.)
-					normal2[at * 2]     = static_cast<uint8_t>(std::clamp(128 + std::lround(127 * nrm.x), 1L, 255L));
-					normal2[at * 2 + 1] = static_cast<uint8_t>(std::clamp(128 + std::lround(127 * nrm.y), 1L, 255L));
-				}
-			}
-		}
-		write_raw("index.u8", index8.data(), n);
-		write_raw("facing.u8", facing8.data(), n);
-		write_raw("height.u16", height16.data(), n * 2);
-		write_raw("normal.u8", normal2.data(), n * 2);
-		std::vector<uint8_t> pal768(768);
-		for (int i = 0; i < 256; i++) {
-			const bool use_shown = displayed_pal.size() == 768;
-			pal768[3 * i]        = static_cast<uint8_t>((use_shown ? displayed_pal[3 * i] : pal->get_red(i)) * 255 / maxval);
-			pal768[3 * i + 1]    = static_cast<uint8_t>((use_shown ? displayed_pal[3 * i + 1] : pal->get_green(i)) * 255 / maxval);
-			pal768[3 * i + 2]    = static_cast<uint8_t>((use_shown ? displayed_pal[3 * i + 2] : pal->get_blue(i)) * 255 / maxval);
-		}
-		write_raw("palette.u8", pal768.data(), 768);
-		std::ofstream meta(prefix + "spike-meta.txt");
-		meta << "size " << gw << " " << gh << "\n"
-			 << "hour " << sun_hour << " sun " << params.sun_x << " " << params.sun_y << " " << params.sun_z << " k " << params.sun_k
-			 << " fade " << params.sun_fade << " active " << params.sun_active << "\n"
-			 << "ppt " << params.pixels_per_tile << " ppl " << params.pixels_per_lift << " hupl " << params.height_units_per_lift
-			 << "\n";
-		// Lights: pixel position (x, y of the light's point on screen), height in
-		// pixel units (1 unit = 1 pixel = 1/4 lift), radius in pixels, colour,
-		// intensity, flags.
-		for (const Shaded_light_record& rec : lights) {
-			float lx = 0, ly = 0;
-			lx = Shaded_project(
-					static_cast<float>(params.scroll_tx) + Shaded_wrap_delta(rec.x - static_cast<float>(params.scroll_tx)), rec.z,
-					params.scroll_tx, params.scroll_px, params.pixels_per_tile, params.pixels_per_lift);
-			ly = Shaded_project(
-					static_cast<float>(params.scroll_ty) + Shaded_wrap_delta(rec.y - static_cast<float>(params.scroll_ty)), rec.z,
-					params.scroll_ty, params.scroll_py, params.pixels_per_tile, params.pixels_per_lift);
-			meta << "light " << lx << " " << ly << " " << rec.z * params.pixels_per_lift << " "
-				 << rec.radius * params.pixels_per_tile * params.radius_scale << " " << rec.red << " " << rec.green << " " << rec.blue
-				 << " " << rec.intensity << " " << rec.flags << "\n";
-		}
 	}
 	std::cout << "SHADED: dump " << number << " written to " << prefix << "*.png (" << buffers.objects.size() << " objects)"
 			  << std::endl;

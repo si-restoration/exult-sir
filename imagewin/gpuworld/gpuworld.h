@@ -25,28 +25,36 @@
  */
 #ifndef GPUWORLD_H
 #define GPUWORLD_H
+#include "gpuworld_core.h"
+
 #include <SDL3/SDL.h>
+
 #include <atomic>
 #include <memory>
 #include <string>
 #include <vector>
-#include "gpuworld_core.h"
 #if SDL_VERSION_ATLEAST(3, 4, 0)
 class Gpu_world {
 public:
-	enum class State { building, ready, failed };
+	enum class State {
+		building,
+		ready,
+		failed
+	};
+
 	// What one frame needs.  The index, surface and normal planes are width x height,
 	// tight; rows row0 to row1 changed since the last render (all rows at the first one).
 	struct Input {
-		int                           width = 0, height = 0;
-		const uint8_t*                index   = nullptr;    // The unlit frame, palette indexes.
-		const uint8_t*                surface = nullptr;    // RGBA8, Gpu_world_core::Make_row.
-		const uint8_t*                normals = nullptr;    // RGBA8.
-		int                           row0 = 0, row1 = 0;
-		const uint8_t*                palette = nullptr;    // 768 bytes of RGB 0-255, or null if unchanged.
-		Gpu_world_core::Frame_params  frame;
+		int                                width = 0, height = 0;
+		const uint8_t*                     index   = nullptr;    // The unlit frame, palette indexes.
+		const uint8_t*                     surface = nullptr;    // RGBA8, Gpu_world_core::Make_row.
+		const uint8_t*                     normals = nullptr;    // RGBA8.
+		int                                row0 = 0, row1 = 0;
+		const uint8_t*                     palette = nullptr;    // 768 bytes of RGB 0-255, or null if unchanged.
+		Gpu_world_core::Frame_params       frame;
 		std::vector<Gpu_world_core::Light> lights;
 	};
+
 	explicit Gpu_world(SDL_Renderer* renderer);
 	~Gpu_world();
 	Gpu_world(const Gpu_world&)            = delete;
@@ -54,50 +62,58 @@ public:
 	// Takes the renderer's device and starts building the pipelines on a worker
 	// thread.  False (and failed()) if the device takes no shader format we ship.
 	bool create();
+
 	State state() const {
 		return state_.load(std::memory_order_acquire);
 	}
+
 	bool ready() const {
 		return state() == State::ready;
 	}
+
 	bool failed() const {
 		return state() == State::failed;
 	}
+
 	// Milliseconds the pipelines took (valid once ready or failed), and why it failed.
-	int                compile_ms() const {
-        return compile_ms_;
+	int compile_ms() const {
+		return compile_ms_;
 	}
+
 	const std::string& error() const {
 		return error_;
 	}
+
 	const char* driver() const;
 	// Runs the passes.  False (and failed()) if the device refused something; the caller draws the CPU image.
 	bool render(const Input& in);
+
 	// The lit world, RGBA, width x height; null before the first render.
 	SDL_Texture* output() const {
 		return result_;
 	}
+
 	void destroy();
 
 private:
 	struct Resources;
-	bool      resize(int w, int h);
-	void      release_resources();
-	void      build_pipelines();    // The worker thread.
-	void      fail(const std::string& why);
-	SDL_Renderer*                    renderer_ = nullptr;
-	SDL_GPUDevice*                   device_   = nullptr;
-	SDL_Thread*                      worker_   = nullptr;
-	std::atomic<State>               state_{State::building};
-	std::atomic<bool>                cancel_{false};
-	int                              compile_ms_ = 0;
-	std::string                      error_;
-	SDL_Texture*                     result_ = nullptr;
-	std::unique_ptr<Resources>       res_;
-	int                              width_ = 0, height_ = 0;
-	bool                             tight_rows_ = false;
-	Gpu_world_core::Frame_blocks     blocks_;
-	static int SDLCALL               worker_main(void* self);
+	bool                         resize(int w, int h);
+	void                         release_resources();
+	void                         build_pipelines();    // The worker thread.
+	void                         fail(const std::string& why);
+	SDL_Renderer*                renderer_ = nullptr;
+	SDL_GPUDevice*               device_   = nullptr;
+	SDL_Thread*                  worker_   = nullptr;
+	std::atomic<State>           state_{State::building};
+	std::atomic<bool>            cancel_{false};
+	int                          compile_ms_ = 0;
+	std::string                  error_;
+	SDL_Texture*                 result_ = nullptr;
+	std::unique_ptr<Resources>   res_;
+	int                          width_ = 0, height_ = 0;
+	bool                         tight_rows_ = false;
+	Gpu_world_core::Frame_blocks blocks_;
+	static int SDLCALL           worker_main(void* self);
 };
 #endif
 #endif

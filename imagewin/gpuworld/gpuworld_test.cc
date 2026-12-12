@@ -16,19 +16,24 @@
 #ifdef HAVE_CONFIG_H
 #	include <config.h>
 #endif
-#include <cmath>
-#include <cstdio>
 #include "gpuworld_core.h"
 #include "gpuworld_layout.h"
+
+#include <cmath>
+#include <cstdio>
+
 namespace {
 	int failures = 0;
+
 	void Check(bool ok, const char* what) {
 		if (!ok) {
 			std::printf("FAIL: %s\n", what);
 			failures++;
 		}
 	}
+
 	using namespace Gpu_world_core;
+
 	void Planes() {
 		uint8_t s[4], n[4];
 		Make_pixel(Rec_none, 100, 7, 9, s, n);
@@ -54,6 +59,7 @@ namespace {
 		Make_row(3, facing, height, nxy, so, no);
 		Check(so[4 + 0] == 2 && so[4 + 2] == Face_south && no[4] == 5 && no[5] == 6 && so[8 + 2] == Unlit, "row");
 	}
+
 	void Lights() {
 		std::vector<Light> v;
 		for (int i = 0; i < 70; i++) {
@@ -74,7 +80,8 @@ namespace {
 		Select_lights(few);
 		Check(few.size() == 3, "few lights are all kept");
 		Check(Occlusion_passes(0) == 1 && Occlusion_passes(2) == 1 && Occlusion_passes(3) == 2 && Occlusion_passes(6) == 2
-					  && Occlusion_passes(7) == 3 && Occlusion_passes(10) == 3 && Occlusion_passes(11) == 4 && Occlusion_passes(64) == 4,
+					  && Occlusion_passes(7) == 3 && Occlusion_passes(10) == 3 && Occlusion_passes(11) == 4
+					  && Occlusion_passes(64) == 4,
 			  "occlusion passes");
 		Check(First_light(0) == 0 && First_light(1) == 2 && First_light(2) == 6 && First_light(3) == 10, "first light");
 		Frame_blocks b;
@@ -86,9 +93,11 @@ namespace {
 		Set_pass(b, 6);
 		Check(b.at(Layout_Frame::pass)[0] == 6, "pass first light");
 	}
+
 	float Len(const float* v) {
 		return std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
 	}
+
 	void Frames() {
 		Frame_params p;
 		p.width = 960, p.height = 600, p.lift_ratio = 0.5f, p.sun[0] = 0.6f, p.sun[1] = 0.4f, p.sun[2] = 1.2f, p.sun_active = true;
@@ -124,6 +133,7 @@ namespace {
 		Check(b.frame.size() == static_cast<size_t>(vec4_count) * 4, "frame block size");
 	}
 }    // namespace
+
 int main() {
 	Planes();
 	Lights();

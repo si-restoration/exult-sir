@@ -30,28 +30,33 @@
 #	include "gpuworld_layout.h"
 #	include "gpuworld_shaders.h"
 using namespace Gpu_world_core;
+
 struct Gpu_world::Resources {
-	using Tex = SDL_GPUTexture*;
-	SDL_GPUSampler*                          sampler = nullptr;
-	SDL_GPUShader*                           vertex  = nullptr;
-	std::array<SDL_GPUGraphicsPipeline*, 4>  pipelines{};    // Gpu_world_shaders::Program order.
-	Tex                                      index = nullptr, surface = nullptr, normal = nullptr, palette = nullptr;
-	Tex                                      fx = nullptr, glass = nullptr, zero = nullptr, zero_r8 = nullptr, lut = nullptr;
-	std::array<Tex, max_occ_passes>          occ{}, blur{};
-	Tex                                      lit = nullptr, final_tex = nullptr;
-	SDL_GPUTransferBuffer*                   upload = nullptr;
-	Uint32                                   upload_size = 0;
-	bool                                     planes_valid = false;    // Every row of the planes has been sent once.
-	Gpu_world_shaders::Set                   shaders;
+	using Tex                                       = SDL_GPUTexture*;
+	SDL_GPUSampler*                         sampler = nullptr;
+	SDL_GPUShader*                          vertex  = nullptr;
+	std::array<SDL_GPUGraphicsPipeline*, 4> pipelines{};    // Gpu_world_shaders::Program order.
+	Tex                                     index = nullptr, surface = nullptr, normal = nullptr, palette = nullptr;
+	Tex                                     fx = nullptr, glass = nullptr, zero = nullptr, zero_r8 = nullptr, lut = nullptr;
+	std::array<Tex, max_occ_passes>         occ{}, blur{};
+	Tex                                     lit = nullptr, final_tex = nullptr;
+	SDL_GPUTransferBuffer*                  upload       = nullptr;
+	Uint32                                  upload_size  = 0;
+	bool                                    planes_valid = false;    // Every row of the planes has been sent once.
+	Gpu_world_shaders::Set                  shaders;
 };
+
 namespace {
-	constexpr SDL_GPUTextureFormat rgba8 = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
+	constexpr SDL_GPUTextureFormat rgba8   = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
 	constexpr SDL_GPUTextureFormat rgba16f = SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;
+
 	size_t Align(size_t n) {
 		return (n + 255) & ~size_t(255);
 	}
+
 	SDL_GPUTexture* Make_texture(
-			SDL_GPUDevice* dev, SDL_GPUTextureFormat f, int w, int h, bool target, int depth = 1, SDL_GPUTextureType type = SDL_GPU_TEXTURETYPE_2D) {
+			SDL_GPUDevice* dev, SDL_GPUTextureFormat f, int w, int h, bool target, int depth = 1,
+			SDL_GPUTextureType type = SDL_GPU_TEXTURETYPE_2D) {
 		const SDL_GPUTextureUsageFlags usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | (target ? SDL_GPU_TEXTUREUSAGE_COLOR_TARGET : 0);
 		if (!SDL_GPUTextureSupportsFormat(dev, f, type, usage)) {
 			SDL_SetError("GPU texture format unsupported");
@@ -68,19 +73,24 @@ namespace {
 		return SDL_CreateGPUTexture(dev, &ti);
 	}
 }    // namespace
+
 Gpu_world::Gpu_world(SDL_Renderer* renderer) : renderer_(renderer) {}
+
 Gpu_world::~Gpu_world() {
 	destroy();
 }
+
 const char* Gpu_world::driver() const {
 	return device_ ? SDL_GetGPUDeviceDriver(device_) : "none";
 }
+
 void Gpu_world::fail(const std::string& why) {
 	if (state() != State::failed) {
 		error_ = why;
 		state_.store(State::failed, std::memory_order_release);
 	}
 }
+
 bool Gpu_world::create() {
 	if (!renderer_) {
 		fail("no renderer");
@@ -91,7 +101,7 @@ bool Gpu_world::create() {
 		fail("the renderer has no GPU device");
 		return false;
 	}
-	res_ = std::make_unique<Resources>();
+	res_          = std::make_unique<Resources>();
 	res_->shaders = Gpu_world_shaders::select(device_);
 	if (!res_->shaders) {
 		fail("no shader format for this device");
@@ -116,10 +126,12 @@ bool Gpu_world::create() {
 	}
 	return true;
 }
+
 int SDLCALL Gpu_world::worker_main(void* self) {
 	static_cast<Gpu_world*>(self)->build_pipelines();
 	return 0;
 }
+
 // The worker: the shaders and the four pipelines.  SDL_GPU resource creation may run off the main thread.
 void Gpu_world::build_pipelines() {
 	const Uint64 t0 = SDL_GetTicks();
@@ -166,6 +178,7 @@ void Gpu_world::build_pipelines() {
 	compile_ms_ = static_cast<int>(SDL_GetTicks() - t0);
 	state_.store(State::ready, std::memory_order_release);
 }
+
 void Gpu_world::release_resources() {
 	if (!res_ || !device_) {
 		return;
@@ -177,14 +190,15 @@ void Gpu_world::release_resources() {
 		SDL_DestroyTexture(result_);
 		result_ = nullptr;
 	}
-	Resources& r = *res_;
+	Resources& r    = *res_;
 	auto       drop = [&](SDL_GPUTexture*& t) {
         if (t) {
             SDL_ReleaseGPUTexture(device_, t);
         }
         t = nullptr;
 	};
-	for (SDL_GPUTexture** t : {&r.index, &r.surface, &r.normal, &r.palette, &r.fx, &r.glass, &r.zero, &r.zero_r8, &r.lut, &r.lit, &r.final_tex}) {
+	for (SDL_GPUTexture** t :
+		 {&r.index, &r.surface, &r.normal, &r.palette, &r.fx, &r.glass, &r.zero, &r.zero_r8, &r.lut, &r.lit, &r.final_tex}) {
 		drop(*t);
 	}
 	for (auto& t : r.occ) {
@@ -200,6 +214,7 @@ void Gpu_world::release_resources() {
 	r.upload_size  = 0;
 	r.planes_valid = false;
 }
+
 void Gpu_world::destroy() {
 	cancel_.store(true);
 	if (worker_) {
@@ -228,6 +243,7 @@ void Gpu_world::destroy() {
 	device_ = nullptr;
 	width_ = height_ = 0;
 }
+
 // The textures for a width x height game image, and the one-off placeholders.
 bool Gpu_world::resize(int w, int h) {
 	release_resources();
@@ -251,7 +267,8 @@ bool Gpu_world::resize(int w, int h) {
 	}
 	r.lit       = Make_texture(device_, rgba16f, w, h, true);
 	r.final_tex = Make_texture(device_, rgba8, w, h, true);
-	bool ok     = r.index && r.surface && r.normal && r.palette && r.fx && r.glass && r.zero && r.zero_r8 && r.lut && r.lit && r.final_tex;
+	bool ok     = r.index && r.surface && r.normal && r.palette && r.fx && r.glass && r.zero && r.zero_r8 && r.lut && r.lit
+			  && r.final_tex;
 	for (int i = 0; i < max_occ_passes; i++) {
 		ok = ok && r.occ[size_t(i)] && r.blur[size_t(i)];
 	}
@@ -260,8 +277,8 @@ bool Gpu_world::resize(int w, int h) {
 	}
 	const size_t plane_bytes = (tight_rows_ ? size_t(w) : Align(size_t(w))) * size_t(h);
 	// Per frame: index (1 byte a pixel), surface and normals (4), the palette (2 rows of 256 RGBA).
-	const size_t row4 = tight_rows_ ? size_t(w) * 4 : Align(size_t(w) * 4);
-	const size_t total = Align(plane_bytes) + 2 * Align(row4 * size_t(h)) + Align(256 * 4 * 2);
+	const size_t                    row4  = tight_rows_ ? size_t(w) * 4 : Align(size_t(w) * 4);
+	const size_t                    total = Align(plane_bytes) + 2 * Align(row4 * size_t(h)) + Align(256 * 4 * 2);
 	SDL_GPUTransferBufferCreateInfo tbi{};
 	tbi.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
 	tbi.size  = static_cast<Uint32>(total);
@@ -271,11 +288,11 @@ bool Gpu_world::resize(int w, int h) {
 	}
 	r.upload_size = tbi.size;
 	// The placeholders go up once.
-	const size_t fx_row  = tight_rows_ ? size_t(w) : Align(size_t(w));
-	const size_t tail_at = Align(fx_row * size_t(h));
+	const size_t                    fx_row  = tight_rows_ ? size_t(w) : Align(size_t(w));
+	const size_t                    tail_at = Align(fx_row * size_t(h));
 	SDL_GPUTransferBufferCreateInfo ci{};
-	ci.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
-	ci.size  = static_cast<Uint32>(tail_at + 1024);
+	ci.usage                  = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
+	ci.size                   = static_cast<Uint32>(tail_at + 1024);
 	SDL_GPUTransferBuffer* tb = SDL_CreateGPUTransferBuffer(device_, &ci);
 	if (!tb) {
 		return false;
@@ -296,19 +313,19 @@ bool Gpu_world::resize(int w, int h) {
 		SDL_ReleaseGPUTransferBuffer(device_, tb);
 		return false;
 	}
-	SDL_GPUCopyPass* cp = SDL_BeginGPUCopyPass(cb);
-	auto put = [&](SDL_GPUTexture* t, Uint32 offset, int tw, int th, Uint32 pixels_per_row, int d = 1) {
-		SDL_GPUTextureTransferInfo src{};
-		src.transfer_buffer = tb;
-		src.offset          = offset;
-		src.pixels_per_row  = pixels_per_row;
-		src.rows_per_layer  = static_cast<Uint32>(th);
-		SDL_GPUTextureRegion dst{};
-		dst.texture = t;
-		dst.w       = static_cast<Uint32>(tw);
-		dst.h       = static_cast<Uint32>(th);
-		dst.d       = static_cast<Uint32>(d);
-		SDL_UploadToGPUTexture(cp, &src, &dst, false);
+	SDL_GPUCopyPass* cp  = SDL_BeginGPUCopyPass(cb);
+	auto             put = [&](SDL_GPUTexture* t, Uint32 offset, int tw, int th, Uint32 pixels_per_row, int d = 1) {
+        SDL_GPUTextureTransferInfo src{};
+        src.transfer_buffer = tb;
+        src.offset          = offset;
+        src.pixels_per_row  = pixels_per_row;
+        src.rows_per_layer  = static_cast<Uint32>(th);
+        SDL_GPUTextureRegion dst{};
+        dst.texture = t;
+        dst.w       = static_cast<Uint32>(tw);
+        dst.h       = static_cast<Uint32>(th);
+        dst.d       = static_cast<Uint32>(d);
+        SDL_UploadToGPUTexture(cp, &src, &dst, false);
 	};
 	const Uint32 tail = static_cast<Uint32>(tail_at);
 	put(r.fx, 0, w, h, static_cast<Uint32>(fx_row));
@@ -334,11 +351,12 @@ bool Gpu_world::resize(int w, int h) {
 	SDL_SetTextureScaleMode(result_, SDL_SCALEMODE_NEAREST);
 	return true;
 }
+
 bool Gpu_world::render(const Input& in) {
 	if (!ready() || !in.index || !in.surface || !in.normals || in.width <= 0 || in.height <= 0) {
 		return false;
 	}
-	Resources& r = *res_;
+	Resources& r     = *res_;
 	bool       first = false;
 	if (in.width != width_ || in.height != height_ || !r.final_tex) {
 		if (!resize(in.width, in.height)) {
@@ -348,11 +366,11 @@ bool Gpu_world::render(const Input& in) {
 		first = true;
 	}
 	const int    w = width_, h = height_;
-	const int    row0 = first || !r.planes_valid ? 0 : std::clamp(in.row0, 0, h);
-	const int    row1 = first || !r.planes_valid ? h : std::clamp(in.row1, row0, h);
-	const int    rows = row1 - row0;
-	const size_t row1b = tight_rows_ ? size_t(w) : Align(size_t(w));
-	const size_t row4b = tight_rows_ ? size_t(w) * 4 : Align(size_t(w) * 4);
+	const int    row0      = first || !r.planes_valid ? 0 : std::clamp(in.row0, 0, h);
+	const int    row1      = first || !r.planes_valid ? h : std::clamp(in.row1, row0, h);
+	const int    rows      = row1 - row0;
+	const size_t row1b     = tight_rows_ ? size_t(w) : Align(size_t(w));
+	const size_t row4b     = tight_rows_ ? size_t(w) * 4 : Align(size_t(w) * 4);
 	const size_t off_index = 0, off_surface = Align(row1b * size_t(h)), off_normal = off_surface + Align(row4b * size_t(h)),
 				 off_pal = off_normal + Align(row4b * size_t(h));
 	if (!SDL_FlushRenderer(renderer_)) {
@@ -377,7 +395,7 @@ bool Gpu_world::render(const Input& in) {
 		auto* pal = mapped + off_pal;
 		for (int i = 0; i < 256; i++) {
 			for (int c = 0; c < 3; c++) {
-				pal[i * 4 + c]           = in.palette[3 * i + c];
+				pal[i * 4 + c]         = in.palette[3 * i + c];
 				pal[(256 + i) * 4 + c] = in.palette[3 * i + c];
 			}
 			pal[i * 4 + 3] = pal[(256 + i) * 4 + 3] = 255;
@@ -415,39 +433,40 @@ bool Gpu_world::render(const Input& in) {
 	SDL_EndGPUCopyPass(cp);
 	r.planes_valid = true;
 	// The uniform blocks.
-	Frame_params fp = in.frame;
-	fp.width        = w;
-	fp.height       = h;
+	Frame_params fp           = in.frame;
+	fp.width                  = w;
+	fp.height                 = h;
 	std::vector<Light> lights = in.lights;
 	Select_lights(lights);
 	fp.light_count = static_cast<int>(lights.size());
 	Fill_frame(fp, blocks_);
 	Fill_lights(lights, blocks_);
 	const int occ_passes = Occlusion_passes(fp.light_count);
-	auto draw = [&](Gpu_world_shaders::Program program, SDL_GPUTexture* target, std::initializer_list<SDL_GPUTexture*> inputs, float first_light) {
-		SDL_GPUColorTargetInfo ct{};
-		ct.texture  = target;
-		ct.load_op  = SDL_GPU_LOADOP_DONT_CARE;
-		ct.store_op = SDL_GPU_STOREOP_STORE;
-		SDL_GPURenderPass* rp = SDL_BeginGPURenderPass(cb, &ct, 1, nullptr);
-		if (!rp) {
-			return false;
-		}
-		SDL_BindGPUGraphicsPipeline(rp, r.pipelines[size_t(program)]);
-		SDL_GPUTextureSamplerBinding bind[16]{};
-		size_t                       k = 0;
-		for (SDL_GPUTexture* t : inputs) {
-			bind[k++] = {t, r.sampler};
-		}
-		SDL_BindGPUFragmentSamplers(rp, 0, bind, static_cast<Uint32>(k));
-		Set_pass(blocks_, first_light);
-		SDL_PushGPUFragmentUniformData(cb, 0, blocks_.frame.data(), static_cast<Uint32>(blocks_.frame.size() * 4));
-		SDL_PushGPUFragmentUniformData(cb, 1, blocks_.lights.data(), static_cast<Uint32>(blocks_.lights.size() * 4));
-		SDL_PushGPUFragmentUniformData(cb, 2, blocks_.scene.data(), static_cast<Uint32>(blocks_.scene.size() * 4));
-		SDL_PushGPUFragmentUniformData(cb, 3, blocks_.prints.data(), static_cast<Uint32>(blocks_.prints.size() * 4));
-		SDL_DrawGPUPrimitives(rp, 3, 1, 0, 0);
-		SDL_EndGPURenderPass(rp);
-		return true;
+	auto      draw = [&](Gpu_world_shaders::Program program, SDL_GPUTexture* target, std::initializer_list<SDL_GPUTexture*> inputs,
+                    float first_light) {
+        SDL_GPUColorTargetInfo ct{};
+        ct.texture            = target;
+        ct.load_op            = SDL_GPU_LOADOP_DONT_CARE;
+        ct.store_op           = SDL_GPU_STOREOP_STORE;
+        SDL_GPURenderPass* rp = SDL_BeginGPURenderPass(cb, &ct, 1, nullptr);
+        if (!rp) {
+            return false;
+        }
+        SDL_BindGPUGraphicsPipeline(rp, r.pipelines[size_t(program)]);
+        SDL_GPUTextureSamplerBinding bind[16]{};
+        size_t                       k = 0;
+        for (SDL_GPUTexture* t : inputs) {
+            bind[k++] = {t, r.sampler};
+        }
+        SDL_BindGPUFragmentSamplers(rp, 0, bind, static_cast<Uint32>(k));
+        Set_pass(blocks_, first_light);
+        SDL_PushGPUFragmentUniformData(cb, 0, blocks_.frame.data(), static_cast<Uint32>(blocks_.frame.size() * 4));
+        SDL_PushGPUFragmentUniformData(cb, 1, blocks_.lights.data(), static_cast<Uint32>(blocks_.lights.size() * 4));
+        SDL_PushGPUFragmentUniformData(cb, 2, blocks_.scene.data(), static_cast<Uint32>(blocks_.scene.size() * 4));
+        SDL_PushGPUFragmentUniformData(cb, 3, blocks_.prints.data(), static_cast<Uint32>(blocks_.prints.size() * 4));
+        SDL_DrawGPUPrimitives(rp, 3, 1, 0, 0);
+        SDL_EndGPURenderPass(rp);
+        return true;
 	};
 	using namespace Gpu_world_shaders;
 	bool ok = true;
@@ -464,7 +483,8 @@ bool Gpu_world::render(const Input& in) {
 	// 11 glass, 12 ceiling, 13 roof, 14 prints, 15 ao.
 	ok = ok
 		 && draw(lighting, r.lit,
-				 {r.zero, r.index, r.surface, r.normal, r.palette, b[0], b[1], b[2], b[3], r.fx, r.zero, r.glass, r.zero, r.zero, r.zero_r8, r.zero},
+				 {r.zero, r.index, r.surface, r.normal, r.palette, b[0], b[1], b[2], b[3], r.fx, r.zero, r.glass, r.zero, r.zero,
+				  r.zero_r8, r.zero},
 				 0.0f)
 		 // Post: 0 lit, 1-2 bloom, 3 surface, 4 lut, 5 roof.
 		 && draw(post, r.final_tex, {r.lit, r.zero, r.zero, r.surface, r.lut, r.zero}, 0.0f);
