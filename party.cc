@@ -816,8 +816,8 @@ void Party_manager::move_followers(
 			}
 		}
 		const int guide = Formation_guide(count, k);
-		Actor*    near  = guide >= 0 && !line[guide]->is_dead() ? line[guide] : npc;
-		step(each, near, dir, spot, true);
+		Actor*    ahead = guide >= 0 && !line[guide]->is_dead() ? line[guide] : npc;
+		step(each, ahead, dir, spot, true);
 		if (std::FILE* log = Party_log()) {
 			const Tile_coord now = each->get_tile();
 			std::fprintf(
@@ -1660,9 +1660,9 @@ namespace {
 			return false;
 		}
 		// Not on anyone else standing in the doorway.
-		Actor_vector near;
-		Game_object::find_nearby_actors(near, d.tile, c_any_shapenum, 4);
-		for (const auto* other : near) {
+		Actor_vector nearby;
+		Game_object::find_nearby_actors(nearby, d.tile, c_any_shapenum, 4);
+		for (const auto* other : nearby) {
 			const Tile_coord t = other->get_tile();
 			if (!other->is_dead() && d.foot.has_point(t.tx, t.ty)) {
 				return false;
@@ -1746,12 +1746,12 @@ namespace {
 				continue;
 			}
 			found->second = {distance, now};    // Whatever happens, wait again.
-			Game_object_vector near;
-			Game_object::find_nearby(near, at, c_any_shapenum, 6, 0);
+			Game_object_vector nearby;
+			Game_object::find_nearby(nearby, at, c_any_shapenum, 6, 0);
 			// Beside an open door: its leaf can box a follower into the corner
 			// by the doorway, and following steps never find the way round.  A
 			// real walk to the one it follows; with no way at all, beside them.
-			const bool by_open = std::any_of(near.begin(), near.end(), [&](Game_object* door) {
+			const bool by_open = std::any_of(nearby.begin(), nearby.end(), [&](Game_object* door) {
 				return door->get_info().is_door() && !door->is_closed_door() && !door->get_owner() && door_distance(door, at) <= 2;
 			});
 			if (by_open) {
@@ -1764,7 +1764,7 @@ namespace {
 				continue;
 			}
 			bool handled = false;
-			for (Game_object* door : near) {
+			for (Game_object* door : nearby) {
 				if (!door->get_info().is_door() || !door->is_closed_door() || door->get_owner() || door->get_framenum() % 4 >= 2
 					|| door_distance(door, at) > 2) {
 					continue;    // Not a closed door beside it (or a locked one).
