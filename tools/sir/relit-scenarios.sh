@@ -158,7 +158,7 @@ fi
 	print -r -- "wait 1500"
 	print -r -- "quit"
 } > $RUN/toggle.mui
-EXULT_MUI_TEST=$RUN/toggle.mui EXULT_MUI_TEST_TIMEOUT=40 run_case toggle $EXULT yes yes
+EXULT_MUI_TEST=$RUN/toggle.mui EXULT_MUI_TEST_TIMEOUT=$(( ${RELIT_AUTOTEST_TIMEOUT:-22} + 18 )) run_case toggle $EXULT yes yes
 if grep -q "MUI-TEST DONE .* 0 fail" $DIR/log.txt && grep -q "RELIT: \(ready\|route gpu\)" $DIR/log.txt; then
 	pass "toggle: $(grep -c 'RELIT:' $DIR/log.txt) RELIT lines, no crash"
 else
