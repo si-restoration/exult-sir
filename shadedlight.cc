@@ -7199,8 +7199,6 @@ bool Shaded_light::update_colour_mode() {
 			relit_log(1, "fallback cpu (" + relit_gpu->error() + ")");
 		} else if (!relit_gpu->ready()) {
 			relit_log(2, std::string("pipelines building (") + relit_gpu->driver() + "); the CPU path draws meanwhile");
-		} else {
-			relit_log(3, "ready in " + std::to_string(relit_gpu->compile_ms()) + " ms (" + relit_gpu->driver() + ")");
 		}
 	}
 	const bool relit_want = want && relit_gpu != nullptr && relit_gpu->ready();

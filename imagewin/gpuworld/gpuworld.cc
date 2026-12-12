@@ -177,6 +177,8 @@ void Gpu_world::build_pipelines() {
 	}
 	compile_ms_ = static_cast<int>(SDL_GetTicks() - t0);
 	state_.store(State::ready, std::memory_order_release);
+	// Logged here, not at the next paint: a modal scene can hold paints back for a long time.
+	std::cout << "RELIT: ready in " << compile_ms_ << " ms (" << SDL_GetGPUDeviceDriver(device_) << ")" << std::endl;
 }
 
 void Gpu_world::release_resources() {
