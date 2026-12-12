@@ -36,6 +36,7 @@
 #include "exult.h"
 #include "fnames.h"
 #include "game.h"
+#include "environment.h"
 #include "gameclk.h"
 #include "gamemap.h"
 #include "gamewin.h"
@@ -7345,6 +7346,7 @@ void Shaded_light::after_show() {
 /*
  *  The Relit tier's part of the log: a line when the state changes (RELIT: ...).
  */
+static_assert(Gpu_world_core::light_glow == shaded_light_glow, "the tier's glow flag is the recorder's");
 void Shaded_light::relit_log(int state, const std::string& text) {
 	if (state == relit_logged) {
 		return;
@@ -7394,6 +7396,20 @@ void Shaded_light::relit_convert_rows(int y0, int y1, int x0, int x1) {
 	if (count <= 0) {
 		return;
 	}
+	// Per object (indexed by its id): where it starts above the ground, its material class and whether it is a slab
+	// held up on walls.  Worked out from the object's record, so the recorder itself is the same with or without the tier.
+	const Environment_core::Data* materials = relit_materials();
+	relit_objects.assign(buffers.objects.size() + 1, Gpu_world_core::Pixel_info{});
+	for (size_t i = 0; i < buffers.objects.size(); i++) {
+		const Shaded_object_record& rec  = buffers.objects[i];
+		Gpu_world_core::Pixel_info& info = relit_objects[i + 1];
+		info.entry    = static_cast<uint16_t>(std::clamp(rec.tz * shaded_height_units_per_lift, 0, 0xffff));
+		info.raised   = rec.tz >= 2 && i < buffers.object_flags.size() && (buffers.object_flags[i] & shaded_object_roof) != 0;
+		if (materials && !materials->materials.empty()) {
+			info.material = Gpu_world_core::Relit_material(Environment_core::Material_for(*materials, rec.shape, rec.frame));
+		}
+	}
+	relit_row_info.resize(static_cast<size_t>(count));
 	std::vector<uint8_t> nxy(static_cast<size_t>(count) * 2);
 	for (int y = y0; y < y1; y++) {
 		const int idx = buffers.index(x0, y);
@@ -7407,14 +7423,119 @@ void Shaded_light::relit_convert_rows(int y0, int y1, int x0, int x1) {
 				nxy[i * 2]               = static_cast<uint8_t>(std::clamp(128 + std::lround(127 * nrm.x), 1L, 255L));
 				nxy[i * 2 + 1]           = static_cast<uint8_t>(std::clamp(128 + std::lround(127 * nrm.y), 1L, 255L));
 			}
+			const uint16_t id = buffers.object_ids[idx + i];
+			relit_row_info[static_cast<size_t>(i)]
+					= id != shaded_id_none && id < relit_objects.size() ? relit_objects[id] : Gpu_world_core::Pixel_info{};
 		}
 		const size_t at = (static_cast<size_t>(y) * ov_w + x0) * 4;
 		Gpu_world_core::Make_row(
 				count, buffers.facing_map.data() + idx, buffers.height_map.data() + idx, nxy.data(), relit_surface.data() + at,
-				relit_normals.data() + at);
+				relit_normals.data() + at, relit_row_info.data());
 	}
 }
-
+/*
+ *  The material class table of the tier: the environment foundation's when that is on, else environment.txt read
+ *  here (only the <PATCH> file; nothing is changed or kept by the environment code).  Null when there is none.
+ */
+const Environment_core::Data* Shaded_light::relit_materials() {
+	if (Environment::wanted()) {
+		return &Environment::get().data();
+	}
+	if (!relit_env_loaded) {
+		relit_env_loaded = true;
+		relit_env        = Environment_core::Data();
+		if (is_system_path_defined("<PATCH>") && U7exists("<PATCH>/environment.txt")) {
+			try {
+				IFileDataSource in("<PATCH>/environment.txt", true);
+				if (in.good()) {
+					std::string text;
+					in.read(text, in.getAvail());
+					std::string error;
+					if (!Environment_core::Parse(text, relit_env, &error)) {
+						std::cout << "RELIT: <PATCH>/environment.txt ignored, " << error << std::endl;
+					}
+				}
+			} catch (const std::exception& err) {
+				std::cout << "RELIT: could not read <PATCH>/environment.txt: " << err.what() << std::endl;
+			}
+		}
+	}
+	return &relit_env;
+}
+/*
+ *  relit_look.txt: the bundled copy of the game, then <PATCH>/relit_look.txt in its place.  A bad file is named in
+ *  the log and left out; with neither the built-in values stay.
+ */
+void Shaded_light::relit_load_look() {
+	const std::string key = Game_key();
+	if (relit_look_game == key) {
+		return;
+	}
+	relit_look_game = key;
+	relit_look      = Gpu_world_core::Look();
+	auto read       = [&](const std::string& text, const char* from) {
+        Gpu_world_core::Look look;
+        std::string          error;
+        if (Gpu_world_core::Parse_look(text, look, &error)) {
+            relit_look = look;
+            return true;
+        }
+        std::cout << "RELIT: " << from << " ignored, " << error << std::endl;
+        return false;
+	};
+	if (game) {
+		const str_int_pair& resource = game->get_resource("files/relit_look");
+		if (resource.str && *resource.str) {
+			IExultDataSource in(resource.str, resource.num);
+			if (in.good()) {
+				std::string text;
+				in.read(text, in.getAvail());
+				read(text, "bundled relit_look.txt");
+			}
+		}
+	}
+	if (is_system_path_defined("<PATCH>") && U7exists(PATCH_RELIT_LOOK)) {
+		try {
+			IFileDataSource in(PATCH_RELIT_LOOK, true);
+			if (in.good()) {
+				std::string text;
+				in.read(text, in.getAvail());
+				read(text, "<PATCH>/relit_look.txt");
+			}
+		} catch (const std::exception& err) {
+			std::cout << "RELIT: could not read <PATCH>/relit_look.txt: " << err.what() << std::endl;
+		}
+	}
+}
+/*
+ *  The moons of the CPU path's night, as the sky light of the GPU's: the brighter one is traced, the dimmer is the second.
+ */
+void Shaded_light::relit_fill_moons(Gpu_world_core::Frame_params& fp) {
+	if (!moon_active || moon_states.size() != moon_data.moons.size()) {
+		return;
+	}
+	auto fill = [&](int slot, int moon, float light) {
+		if (moon < 0 || static_cast<size_t>(moon) >= moon_states.size() || light <= 0.0f) {
+			return;
+		}
+		const Moons::Moon_state& st  = moon_states[static_cast<size_t>(moon)];
+		const Moons::Moon_def&   def = moon_data.moons[static_cast<size_t>(moon)];
+		if (st.up <= 0.0f) {
+			return;
+		}
+		Gpu_world_core::Moon_in& m = fp.moon[slot];
+		m.up                       = true;
+		m.dir[0]                   = st.dir_x * std::cos(st.elevation);
+		m.dir[1]                   = st.dir_y * std::cos(st.elevation);
+		m.dir[2]                   = std::sin(st.elevation);
+		m.k                        = std::clamp(light / moon_gain, 0.0f, 1.0f);
+		m.rgb[0]                   = static_cast<float>(def.r) / 255.0f;
+		m.rgb[1]                   = static_cast<float>(def.g) / 255.0f;
+		m.rgb[2]                   = static_cast<float>(def.b) / 255.0f;
+	};
+	fill(0, moon_bright, moon_k_bright);
+	fill(1, moon_dim, moon_k_fill / moon_fill_share);
+}
 /*
  *  At the end of a paint, for the GPU: the painted rectangle's unlit pixels and recorded planes are kept.
  */
@@ -7519,6 +7640,14 @@ bool Shaded_light::relit_show(Image_window8& win) {
 	in.frame.sun[2]     = params.sun_z;
 	in.frame.sun_k      = params.sun_k;
 	in.frame.sun_active = params.sun_active != 0;
+	in.frame.sun_fade   = params.sun_fade;
+	in.frame.overcast   = params.overcast;
+	in.frame.overcast_soften = params.overcast_soften;
+	in.frame.fog        = params.fog ? std::clamp(params.fog_density * 0.5f, 0.0f, 0.9f) : 0.0f;
+	in.frame.flash      = params.flash;
+	relit_load_look();
+	in.frame.look = relit_look;
+	relit_fill_moons(in.frame);
 	in.frame.lift_ratio = params.pixels_per_tile > 0
 								  ? static_cast<float>(params.pixels_per_lift) / static_cast<float>(params.pixels_per_tile)
 								  : 0.5f;
@@ -7538,8 +7667,12 @@ bool Shaded_light::relit_show(Image_window8& win) {
 		l.b         = rec.blue;
 		l.intensity = rec.intensity;
 		l.flags     = rec.flags;
-		in.lights.push_back(l);
+		if ((rec.flags & (shaded_light_off | shaded_light_directional)) == 0) {
+			in.lights.push_back(l);
+		}
 	}
+	in.lut          = Lut_look::get().get_table();
+	in.lut_strength = Lut_look::get().get_strength();
 	if (!world->render(in)) {
 		relit_set_route(false, &win, world->error().empty() ? "the GPU refused a frame" : world->error());
 		return false;

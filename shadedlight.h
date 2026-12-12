@@ -35,6 +35,8 @@
 #ifndef SHADEDLIGHT_H
 #define SHADEDLIGHT_H 1
 
+#include "environment_core.h"
+#include "gpuworld/gpuworld_core.h"
 #include "lut_core.h"
 #include "moons_core.h"
 #include "shapeid.h"
@@ -1543,6 +1545,13 @@ private:
 	std::vector<uint32_t> relit_patch;                         // Pixels changed since the record, ARGB (alpha 0 = none).
 	std::vector<uint8_t>  relit_patch_rows;                    // Per row: the patch has a pixel.
 	std::vector<uint8_t>  relit_palette;                       // 768, the last one sent.
+	// The tier's inputs beyond the recorder: material classes (environment.txt read for the tier alone when the
+	// environment option is off), the look file's colours, and the per-object table of one conversion.
+	Environment_core::Data                   relit_env;
+	bool                                     relit_env_loaded  = false;
+	Gpu_world_core::Look                     relit_look;
+	std::string                              relit_look_game;    // The game the look was read for (empty: not yet).
+	std::vector<Gpu_world_core::Pixel_info>  relit_objects, relit_row_info;
 public:
 	// True while the GPU lights the world.
 	bool relit_active() const {
@@ -1553,6 +1562,9 @@ private:
 	void                                  relit_log(int state, const std::string& text);
 	void                                  relit_set_route(bool route, Image_window8* win, const std::string& why);
 	void                                  relit_convert_rows(int y0, int y1, int x0, int x1);
+	void                                  relit_load_look();
+	const Environment_core::Data*         relit_materials();
+	void                                  relit_fill_moons(Gpu_world_core::Frame_params& fp);
 	void                                  relit_record(int y0, int y1, int x0, int x1);
 	bool                                  relit_show(Image_window8& win);
 	void                                  palette_rgb(std::vector<uint8_t>& out);

@@ -26,6 +26,7 @@
 #ifndef GPUWORLD_H
 #define GPUWORLD_H
 #include "gpuworld_core.h"
+#include "lut_core.h"
 
 #include <SDL3/SDL.h>
 
@@ -53,6 +54,10 @@ public:
 		const uint8_t*                     palette = nullptr;    // 768 bytes of RGB 0-255, or null if unchanged.
 		Gpu_world_core::Frame_params       frame;
 		std::vector<Gpu_world_core::Light> lights;
+		// The look's colour table (Lut_look) and its strength in per cent, or null for none.  Uploaded as a 3D
+		// texture when its serial or size changes, so a changed look costs one upload and no recorder work.
+		const Lut_core::Table* lut          = nullptr;
+		int                    lut_strength = 0;
 	};
 
 	explicit Gpu_world(SDL_Renderer* renderer);
@@ -98,6 +103,7 @@ public:
 private:
 	struct Resources;
 	bool                         resize(int w, int h);
+	bool                         upload_lut(SDL_GPUCopyPass* cp, const Lut_core::Table& lut);
 	void                         release_resources();
 	void                         build_pipelines();    // The worker thread.
 	void                         fail(const std::string& why);

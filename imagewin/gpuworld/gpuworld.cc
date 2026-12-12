@@ -24,6 +24,7 @@
 #if SDL_VERSION_ATLEAST(3, 4, 0)
 #	include <algorithm>
 #	include <array>
+#	include <cmath>
 #	include <cstdlib>
 #	include <cstring>
 #	include <iostream>
@@ -33,7 +34,7 @@ using namespace Gpu_world_core;
 
 struct Gpu_world::Resources {
 	using Tex                                       = SDL_GPUTexture*;
-	SDL_GPUSampler*                         sampler = nullptr;
+	SDL_GPUSampler*                         sampler = nullptr, *lut_sampler = nullptr;    // Nearest; linear for the look.
 	SDL_GPUShader*                          vertex  = nullptr;
 	std::array<SDL_GPUGraphicsPipeline*, 4> pipelines{};    // Gpu_world_shaders::Program order.
 	Tex                                     index = nullptr, surface = nullptr, normal = nullptr, palette = nullptr;
@@ -43,6 +44,8 @@ struct Gpu_world::Resources {
 	SDL_GPUTransferBuffer*                  upload       = nullptr;
 	Uint32                                  upload_size  = 0;
 	bool                                    planes_valid = false;    // Every row of the planes has been sent once.
+	uint64_t                                lut_serial   = 0;        // The table in lut (0: the placeholder).
+	int                                     lut_size     = 0;
 	Gpu_world_shaders::Set                  shaders;
 };
 
@@ -116,6 +119,12 @@ bool Gpu_world::create() {
 	si.address_mode_u = si.address_mode_v = si.address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE;
 	res_->sampler                                             = SDL_CreateGPUSampler(device_, &si);
 	if (!res_->sampler) {
+		fail(SDL_GetError());
+		return false;
+	}
+	si.min_filter = si.mag_filter = SDL_GPU_FILTER_LINEAR;
+	res_->lut_sampler             = SDL_CreateGPUSampler(device_, &si);
+	if (!res_->lut_sampler) {
 		fail(SDL_GetError());
 		return false;
 	}
@@ -215,6 +224,8 @@ void Gpu_world::release_resources() {
 	r.upload       = nullptr;
 	r.upload_size  = 0;
 	r.planes_valid = false;
+	r.lut_serial   = 0;
+	r.lut_size     = 0;
 }
 
 void Gpu_world::destroy() {
@@ -240,6 +251,10 @@ void Gpu_world::destroy() {
 			SDL_ReleaseGPUSampler(device_, r.sampler);
 		}
 		r.sampler = nullptr;
+		if (r.lut_sampler) {
+			SDL_ReleaseGPUSampler(device_, r.lut_sampler);
+		}
+		r.lut_sampler = nullptr;
 	}
 	res_.reset();
 	device_ = nullptr;
@@ -354,6 +369,58 @@ bool Gpu_world::resize(int w, int h) {
 	return true;
 }
 
+// Makes the 3D texture of a look table (RGBA8, red fastest as the .cube order has it) and records its upload in cp.
+bool Gpu_world::upload_lut(SDL_GPUCopyPass* cp, const Lut_core::Table& lut) {
+	Resources& r    = *res_;
+	const int  n    = lut.size;
+	SDL_GPUTexture* tex = Make_texture(device_, rgba8, n, n, false, n, SDL_GPU_TEXTURETYPE_3D);
+	if (!tex) {
+		return false;
+	}
+	const size_t row_bytes = tight_rows_ ? size_t(n) * 4 : Align(size_t(n) * 4);
+	SDL_GPUTransferBufferCreateInfo ti{};
+	ti.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
+	ti.size  = static_cast<Uint32>(row_bytes * size_t(n) * size_t(n));
+	SDL_GPUTransferBuffer* tb = SDL_CreateGPUTransferBuffer(device_, &ti);
+	auto* p = tb ? static_cast<uint8_t*>(SDL_MapGPUTransferBuffer(device_, tb, false)) : nullptr;
+	if (!p) {
+		if (tb) {
+			SDL_ReleaseGPUTransferBuffer(device_, tb);
+		}
+		SDL_ReleaseGPUTexture(device_, tex);
+		return false;
+	}
+	std::memset(p, 0, ti.size);
+	for (int z = 0; z < n; z++) {
+		for (int y = 0; y < n; y++) {
+			uint8_t* row = p + (size_t(z) * size_t(n) + size_t(y)) * row_bytes;
+			for (int x = 0; x < n; x++) {
+				const float* v = &lut.rgb[((size_t(z) * size_t(n) + size_t(y)) * size_t(n) + size_t(x)) * 3];
+				for (int c = 0; c < 3; c++) {
+					row[x * 4 + c] = static_cast<uint8_t>(std::lround(std::clamp(v[c], 0.0f, 1.0f) * 255.0f));
+				}
+				row[x * 4 + 3] = 255;
+			}
+		}
+	}
+	SDL_UnmapGPUTransferBuffer(device_, tb);
+	SDL_GPUTextureTransferInfo src{};
+	src.transfer_buffer = tb;
+	src.pixels_per_row  = static_cast<Uint32>(row_bytes / 4);
+	src.rows_per_layer  = static_cast<Uint32>(n);
+	SDL_GPUTextureRegion dst{};
+	dst.texture = tex;
+	dst.w = dst.h = dst.d = static_cast<Uint32>(n);
+	SDL_UploadToGPUTexture(cp, &src, &dst, false);
+	SDL_ReleaseGPUTransferBuffer(device_, tb);    // Freed once the upload has run.
+	if (r.lut) {
+		SDL_ReleaseGPUTexture(device_, r.lut);
+	}
+	r.lut        = tex;
+	r.lut_serial = lut.serial;
+	r.lut_size   = n;
+	return true;
+}
 bool Gpu_world::render(const Input& in) {
 	if (!ready() || !in.index || !in.surface || !in.normals || in.width <= 0 || in.height <= 0) {
 		return false;
@@ -432,12 +499,26 @@ bool Gpu_world::render(const Input& in) {
 	if (send_palette) {
 		upload(cp, r.palette, off_pal, 1024, 4, 0, 2, 256);
 	}
+	// The look's table as a 3D texture, made again only when the table changes.
+	const Lut_core::Table* lut = in.lut;
+	const bool lut_usable = lut && lut->valid() && in.lut_strength > 0 && lut->dmin[0] == 0.0f && lut->dmin[1] == 0.0f
+							&& lut->dmin[2] == 0.0f && lut->dmax[0] == 1.0f && lut->dmax[1] == 1.0f && lut->dmax[2] == 1.0f;
+	if (lut_usable && (lut->serial == 0 || lut->serial != r.lut_serial || lut->size != r.lut_size)) {
+		if (!upload_lut(cp, *lut)) {
+			SDL_EndGPUCopyPass(cp);
+			SDL_CancelGPUCommandBuffer(cb);
+			fail(std::string("look table: ") + SDL_GetError());
+			return false;
+		}
+	}
 	SDL_EndGPUCopyPass(cp);
 	r.planes_valid = true;
 	// The uniform blocks.
 	Frame_params fp           = in.frame;
 	fp.width                  = w;
 	fp.height                 = h;
+	fp.lut_mix                = lut_usable ? static_cast<float>(std::clamp(in.lut_strength, 0, 100)) / 100.0f : 0.0f;
+	fp.lut_size               = lut_usable ? lut->size : 1;
 	std::vector<Light> lights = in.lights;
 	Select_lights(lights);
 	fp.light_count = static_cast<int>(lights.size());
@@ -445,7 +526,7 @@ bool Gpu_world::render(const Input& in) {
 	Fill_lights(lights, blocks_);
 	const int occ_passes = Occlusion_passes(fp.light_count);
 	auto      draw = [&](Gpu_world_shaders::Program program, SDL_GPUTexture* target, std::initializer_list<SDL_GPUTexture*> inputs,
-                    float first_light) {
+                    float first_light, int linear_slot = -1) {
         SDL_GPUColorTargetInfo ct{};
         ct.texture            = target;
         ct.load_op            = SDL_GPU_LOADOP_DONT_CARE;
@@ -458,7 +539,8 @@ bool Gpu_world::render(const Input& in) {
         SDL_GPUTextureSamplerBinding bind[16]{};
         size_t                       k = 0;
         for (SDL_GPUTexture* t : inputs) {
-            bind[k++] = {t, r.sampler};
+            bind[k]   = {t, static_cast<int>(k) == linear_slot ? r.lut_sampler : r.sampler};
+            k++;
         }
         SDL_BindGPUFragmentSamplers(rp, 0, bind, static_cast<Uint32>(k));
         Set_pass(blocks_, first_light);
@@ -489,7 +571,7 @@ bool Gpu_world::render(const Input& in) {
 				  r.zero_r8, r.zero},
 				 0.0f)
 		 // Post: 0 lit, 1-2 bloom, 3 surface, 4 lut, 5 roof.
-		 && draw(post, r.final_tex, {r.lit, r.zero, r.zero, r.surface, r.lut, r.zero}, 0.0f);
+		 && draw(post, r.final_tex, {r.lit, r.zero, r.zero, r.surface, r.lut, r.zero}, 0.0f, 4);
 	if (!ok) {
 		SDL_CancelGPUCommandBuffer(cb);
 		fail(std::string("render pass: ") + SDL_GetError());
