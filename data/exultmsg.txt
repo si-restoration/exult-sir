@@ -2263,5 +2263,3 @@
 0x1371:When you sleep, the night goes by in view instead of a black screen; a key or click hurries it. The game afterwards is the same as with a black screen.
 0x1372:Sleep length:
 0x1373:How many seconds a night of 8 hours takes to go by when Sleep passes time is on.
-0x1360:Enemy health bars:
-0x1361:Show a small health bar over hurt foes and townsfolk.
