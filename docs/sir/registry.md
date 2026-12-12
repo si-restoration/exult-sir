@@ -263,6 +263,7 @@ Read-aloud, conversations first. Branch `feature/tts`, cut from `feature/modern-
 | Save files | none | |
 | `flx.in` entry (batch 14) | `data/flx.in`: `tts_pronounce.txt`, appended after `controller_map.txt` | Resource `EXULT_FLX_TTS_PRONOUNCE_TXT` (index 42 in batch 14). The Edition's pronunciation lexicon; `<PATCH>/tts_pronounce.txt` replaces its entries. |
 | Patch-folder data files | `tts_names.txt`, `tts_pronounce.txt` (both optional) | Missing file means default behaviour. |
+| tts-barks addendum (13 Dec 2026) | exultmsg 0x100B-0x100C; config `config/audio/tts/barks`; manifest `audio/speak_barks`; unit test `bark_filter_test`; scenario `tests/sir/tts_barks_test.sh` with usecode `ttsBarksHere` 0x2000, `ttsBarksConversation` 0x2001 and its steps 0x2002-0x2009 | Feature `feature/tts-barks` (change request to tts, edition T). 0x100B "Speak barks" (Options row), 0x100C its help. Scenario function numbers 0x2000-0x2009: every number 0x1F00-0x1FFF is already used by a test or mod function (checked 13 Dec), so the next free range is taken. No new intrinsic, key action, save file or `flx.in` entry. |
 
 ---
 ## 11. controller block (30 Nov 2026, Systems stream)
