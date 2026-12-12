@@ -250,6 +250,7 @@ environment-foundation | feature/environment-foundation | | shaded-light
 audio-mix | feature/audio-mix | 0x12F0-0x12FF | sound-map,sound-categories,options-reorg
 sun-tint | feature/sun-tint | 0x1210-0x121F | shaded-light,options-reorg
 relit-session-a | feature/relit-session-a | 0x1300-0x132F | shaded-light,environment-foundation,options-reorg,sun-tint
+relit-tier | feature/relit-tier | 0x1340-0x134F | shaded-light,environment-foundation,options-reorg,sun-tint,seasons
 ```
 ---
 ## 10. tts block (29 Nov 2026, Text stream)
@@ -449,3 +450,14 @@ Branch `feature/seasons`, cut from `feature/relit-session-a` 49c286748 (declared
 | `flx.in` entries | `exult.flx`: `season_spring/summer/autumn/winter.cube` after `ega.cube` (55-58); `data/si/flx.in`: `seasons.txt` last | |
 | Environment | `EXULT_SEASONS` (1 or 0) | Test hook. |
 | Key actions, usecode intrinsics, save files | none | Everything is worked out from the clock and the Avatar's tile. |
+
+## 28. relit-tier block (Graphics stream)
+Branch `feature/relit-tier`, cut from the spike tip `a1ab8a8bc` on `sir-integration` 56970e0ff (declared dependencies: shaded light, the environment foundation, the options-reorg manifest, sun tint, seasons). Card: `.agents/tasks/pm/cards/relit-gpu-world-pass.md`. Doc: `docs/relit_tier.md`. Opt-in "Relit" render tier for strong GPUs (SDL GPU device from #1066); the CPU Shaded path stays the fallback.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x1340-0x134F | Option label, help, status strings. Added in the wiring commit. |
+| Config keys | `config/video/relit/{enabled,quality,occlusion_scale,sun_steps,grade}` | `enabled` no. Final list is set with the Options rows; each goes in `data/mui_config_keys.txt`. |
+| Patch-folder data files | `relit_look.txt` | Sky, sun, bounce and grade colours. Read only while the option is on; missing file means built-in defaults. |
+| `flx.in` entries | `data/bg/flx.in` and `data/si/flx.in`: `relit_look.txt`, appended after the last row | |
+| Environment | `EXULT_RELIT_*` | Debug only, for example `EXULT_RELIT_FAIL=pipeline` forces the CPU fallback. |
+| Key actions, usecode intrinsics, save files | none | |
