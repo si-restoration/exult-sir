@@ -57,6 +57,7 @@ Planned (free) blocks. All are above every observed id. Take the whole block whe
 | options-reorg | 0x1270-0x12BF | 80 ids: 0x1270-0x1297 used (section and group labels, preset and window-style rows, cheat groups); 0x1298-0x12BF free (`feature/options-reorg`, section 22). |
 | audio-mix | 0x12F0-0x12FF | 16 ids: 0x12F0 Options row "Music crossfade and stings", 0x12F1 its help, 0x12F2 row "Sound direction and distance", 0x12F3 its help (`feature/audio-mix`, section 24). 0x12C0-0x12E9 are in use in `sir-integration` by the codex wiring (`0527b74a1`) and are not in this table yet. |
 | sun-tint | 0x1210-0x121F | 16 ids: the Options rows "Sun tint", "Tint strength", "Fade light changes" and their help lines (`feature/sun-tint`, section 25). The card's proposed 0x1260-0x126F is smooth-zoom's. |
+| cheat-resurrect | 0x1390-0x139F | 16 ids: 0x1390 "Resurrect" (button and F2 label), 0x1391 its help, 0x1392 "%s is alive again", 0x1393-0x1399 the other result messages, the key action text and "Resurrect at home" (`feature/cheat-resurrect`, section 32). 0x139A-0x139F free. The card's 0x1340-0x134F is party-formation's (0x1340-0x135F). |
 | (in use, not registered) | 0x12C0-0x12E9 | Used by the codex (Bestiary, Library, item tooltips) in `data/exultmsg.txt`; its block still needs a row here. |
 | (unassigned) | 0x1220-0x124F, 0x12EA-0x12EF, 0x1300 and above | Next block goes here (gpu-scaling's card proposes 0x1240-0x124F). |
 
@@ -250,6 +251,7 @@ environment-foundation | feature/environment-foundation | | shaded-light
 audio-mix | feature/audio-mix | 0x12F0-0x12FF | sound-map,sound-categories,options-reorg
 sun-tint | feature/sun-tint | 0x1210-0x121F | shaded-light,options-reorg
 relit-session-a | feature/relit-session-a | 0x1300-0x132F | shaded-light,environment-foundation,options-reorg,sun-tint
+cheat-resurrect | feature/cheat-resurrect | 0x1390-0x139F |
 ```
 ---
 ## 10. tts block (29 Nov 2026, Text stream)
@@ -449,3 +451,10 @@ Branch `feature/seasons`, cut from `feature/relit-session-a` 49c286748 (declared
 | `flx.in` entries | `exult.flx`: `season_spring/summer/autumn/winter.cube` after `ega.cube` (55-58); `data/si/flx.in`: `seasons.txt` last | |
 | Environment | `EXULT_SEASONS` (1 or 0) | Test hook. |
 | Key actions, usecode intrinsics, save files | none | Everything is worked out from the clock and the Avatar's tile. |
+## 32. cheat-resurrect block (13 Dec 2026, Screens stream)
+Branch `feature/cheat-resurrect`, cut from `sir-integration` 012cb9988 (batch 21). Card: `.agents/tasks/pm/cards/cheat-resurrect.md`. Doc: `docs/cheat_resurrect.md`.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x1390-0x139F | 0x1390 "Resurrect", 0x1391 its help, 0x1392 "%s is alive again", 0x1393 "Not dead", 0x1394 "No body found", 0x1395 key action text "Resurrect target", 0x1396 "That is not an NPC's body", 0x1397 "Resurrect at home", 0x1398 "Cheats are off", 0x1399 "Not an NPC". 0x139A-0x139F free. |
+| Key actions | `RESURRECT_TARGET` (message 0x1395) | cheat keys; default `Alt-R` in `data/si/defaultkeys.txt` and `data/bg/defaultkeys.txt`. |
+| Config keys, patch-folder data files, `flx.in` entries, usecode intrinsics, save files | none | |
