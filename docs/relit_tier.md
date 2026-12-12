@@ -82,8 +82,9 @@ lit frame). AMD and Intel are unmeasured.
   above is the cost work that landed.
 - Bloom, CRT, sea and weather passes: absent (`post.frag` binds no bloom textures).
 - LUT looks while the GPU route draws: applied through the post pass as a 3D texture; `lut_wanted()` is unchanged.
-- ASan, UBSan, TSan, `leaks --atExit`, clang-tidy and clang-format: **not run** in this step (load average 40 to 70 on the
-  Mac; no clang-format binary installed). They remain for the integration batch (policy rules 10 and 11).
+- ASan+UBSan, TSan and `leaks --atExit` on `relit-scenarios.sh` (with the toggle case): clean (commands and results
+  in the feature card). TSan found the pipeline worker never joined on quit, fixed by `Gpu_world::reap`. clang-tidy:
+  not run (no binary on the Mac), left for the integration batch (rule 11).
 - Vulkan and D3D12: the SPIR-V and DXIL build in CI; D3D12 pipeline creation is unproven until the PC run.
 ## Credits and licence
 The shaders and the pass sequence follow Britannia Relit (https://github.com/britannia-relit/britannia-relit,
