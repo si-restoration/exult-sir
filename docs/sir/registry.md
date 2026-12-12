@@ -449,3 +449,13 @@ Branch `feature/seasons`, cut from `feature/relit-session-a` 49c286748 (declared
 | `flx.in` entries | `exult.flx`: `season_spring/summer/autumn/winter.cube` after `ega.cube` (55-58); `data/si/flx.in`: `seasons.txt` last | |
 | Environment | `EXULT_SEASONS` (1 or 0) | Test hook. |
 | Key actions, usecode intrinsics, save files | none | Everything is worked out from the clock and the Avatar's tile. |
+## 31. hires-overlays block (13 Dec 2026, Screens stream)
+Branch `feature/hires-overlays`, cut from `sir-integration` 012cb9988 (batch 21; transitional exception: needs shortcut bar v2, the Edition's UI layers and runtime TTF). Card: `.agents/tasks/pm/cards/hires-overlays.md`. Doc: `docs/hires_overlays.md`. Edition T.
+| Kind | Allocation | Notes |
+|---|---|---|
+| exultmsg ids | 0x1380-0x138F | 0x1380 "Hi-res overlays", 0x1381 its help. 0x1382-0x138F free. |
+| Config keys | `config/video/hires_overlays/enabled` | `no` by default. In `data/mui_config_keys.txt`. Manifest row `display/hires_overlays`. |
+| Patch-folder data files | `hires_overlays.flx` | Replaces the bundled set; read only while the option is on in Enhanced or Modern. Record 0 is the palette, record 1 the manifest. |
+| `flx.in` entries | none | The bundled sets are their own files, `<DATA>/hires_overlays_bg.flx` and `hires_overlays_si.flx` (manifests alongside as `.txt`), not indices in `exult.flx`. |
+| Environment | `EXULT_HIRES_OVERLAYS` (1 or 0) | Test hook. |
+| Key actions, usecode intrinsics, save files | none | |
