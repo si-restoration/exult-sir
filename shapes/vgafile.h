@@ -375,6 +375,10 @@ public:
 			// but we will return rubbish.
 			// I've put this assert in _before_ you know...
 			// So this isn't the first time we've had trouble here
+			// The number can come from a file, such as a saved game's preview.
+			if (size_t(shapenum) >= shapes.size()) {
+				return nullptr;
+			}
 			r = shapes[shapenum].get(shape_sources, shapenum, framenum, shape_cnts, -1);
 		}
 		return r;
@@ -411,6 +415,15 @@ public:
 		} else {
 			return shapes[shapenum].get_num_frames();
 		}
+	}
+
+	// Is shape an 8x8 flat?
+	bool is_flat(int shapenum) {
+		if (shapenum < 0 || shapenum >= get_num_shapes()) {
+			return false;
+		}
+		Shape_frame* frame = get_shape(shapenum, 0);
+		return frame != nullptr && !frame->is_rle();
 	}
 
 	// Create new shape (or del old).
