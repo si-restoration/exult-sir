@@ -33,6 +33,7 @@
 #include "Notebook_gump.h"
 #include "ShortcutBar_gump.h"
 #include "Text_gump.h"
+#include "Tts.h"
 #include "actions.h"
 #include "actors.h"
 #include "animate.h"
@@ -957,6 +958,7 @@ void Usecode_internal::item_say(Usecode_value& objval, Usecode_value& strval) {
 		std::string translated(str);
 		translate_usecode_text(translated);
 		eman->add_text(translated.c_str(), obj);
+		Tts::get().bark(translated, obj);    // Spoken if read-aloud and spoken barks are on (docs/tts.md).
 		// Sound map event item_say: a rule can give a bark or a meow to the bubble (docs/sound_map.md).
 		if (Sound_map::has_say_rules()) {
 			Sfx_ctx ctx;

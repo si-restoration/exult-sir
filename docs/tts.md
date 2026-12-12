@@ -55,6 +55,7 @@ A new line or a stop drops the result of a command that is still running; the pr
 
 - Each page of an NPC's text, once, when it is shown, in the narrator voice. No speaker name is read (`speaker_names` can turn it back on).
 - The answer the player picks, once, in the Avatar's own voice, before the NPC replies. The NPC's next page is rendered at once and starts after the answer has been said.
+- Barks over people's heads, when Speak barks is on (see Barks below).
 - Never: the speaker's name (by default), the list of answers while it is on screen, menus, help lines, the history.
 
 The text is cleaned first (`Speech_text::clean`):
@@ -66,6 +67,20 @@ The text is cleaned first (`Speech_text::clean`):
 - The placeholder `<Avatar>` is replaced with the Avatar's name.
 - A page with nothing speakable is silent and stops the line before it.
 
+## Barks
+Barks are the short lines that float over a person's head: schedule barks, companions' remarks, quest barks. With Read aloud and **Speak barks** on, a bark is spoken through the same voice, queue, cleaning, pronunciation list and volume as a conversation. TTS 1.1 (a voice for each character, SSML, the cast file) is not part of this.
+**Switch.** Options > Audio > Speak barks (indented under Read aloud), in every style. Config `config/audio/tts/barks`: `auto` (default), `on`, `off`. `auto` is on in Enhanced and Modern and off in Classic, so Classic is unchanged. It only has an effect while Read aloud is on. The row shows the resolved value and writes an explicit `on` or `off` when changed; the change applies at once. The row is not greyed out while Read aloud is off; its help says it needs Read aloud.
+**What is spoken.** A bark from a numbered NPC (party members and companions included) who is on screen and 16 tiles or less from the Avatar. Never spoken: item and object labels, numbers (hit points, "(12) Name" cheat text), debug text, the Avatar's own text, and anything from a speaker who is off screen or further away. The hook is two calls, after the bubble is added: `Usecode_internal::item_say` (the usecode `item_say`, and `say` in scripts: schedule barks, banter) and `Game_object::say` (C++ barks such as shutters and meals). `Effects_manager::add_text` is not hooked, because it also carries names and numbers.
+**Order and limits** (constants in `audio/Bark_filter.h`):
+- One bark at a time. A bark never cuts a bark or a conversation line that is being said.
+- Waiting barks (at most 3; a fourth drops the farthest) are said nearest first. A bark that has waited 3 s is dropped.
+- The same speaker saying the same words within 10 s is dropped, so a looping schedule bark does not repeat.
+- A conversation or Avatar line stops a bark that is being said and drops the barks that wait. A bark that arrives while a conversation line is being said waits behind it.
+- A bark with nothing speakable (runes only) is silent.
+**Voice.** The narrator voice, as for the NPC's conversations; today no NPC has a voice of its own (see Known limits).
+**Cost.** With Read aloud off, `Tts::bark` is one boolean test after its first call (the first call reads the config once). With it on, no per-frame work: a one-shot Time_queue event runs about every 200 ms only while a bark waits or is being said, then stops.
+**Diagnostics.** `EXULT_TTS_LOG=1` adds `bark queued`, and `bark drop reason=not-a-person|off-screen|far|repeat|stale|nothing-to-say` lines; a spoken bark is a `say ... kind=6` line.
+**Tests.** `audio/Bark_filter_test.cc` (`make check`: person, Avatar, on screen, 15/16/17 tiles, stale at 2999/3000/3001 ms, nearest first, the cap of three, repeats). The headless scenario `tests/sir/tts_barks_test.sh` (usecode `tests/sir/tts_barks.uc`, functions 0x2000-0x2009) runs with the fake voice: a near NPC is spoken; the Avatar, an item and an NPC 20 tiles away are not; repeats are said once; barks are said one at a time, nearest first; Classic at the default says none; with Read aloud off there is no TTS line at all; a conversation line cuts a bark. The queued-behind-a-conversation and the 3 s drop are covered by the unit tests only: a usecode conversation cannot wait between its lines.
 ## Spoken forms of names and old words
 Voices get names and old English wrong ("dost" for "dust", "Iolo" for "eye-OH-low"). Before a line is spoken, each word is looked up in a pronunciation list:
 - **The Edition's list**, `data/tts_pronounce.txt` (bundled in `exult.flx`, 440 or so entries): the Serpent Isle and Ultima names (the companions, the NPCs, places, peoples and things), the spell words (Por, Kal, Vas ...), archaic forms (thee, thou, thy, dost, doth, hast, canst, mayest, knowest, 'tis, o'er, ne'er ...), dialect spellings (somethin, goin, cap'n) and sounds (hmmm, hrmph).
@@ -111,7 +126,7 @@ Diagnostics, for tests and bug reports only: `EXULT_TTS_LOG=1` prints one line p
 
 ## Files
 
-`audio/Speech.{h,cc}` (text clean-up, spoken forms, voice choice, queue, WAV reading and writing, backend interface; no engine includes), `audio/Tts.{h,cc}` (the one call the engine makes, config, mixer), `audio/speech_mac.mm`, `audio/speech_win.cc`, `audio/speech_speechd.cc`, `audio/speech_cmd.cc`, `audio/speech_fake.cc`, `audio/Speech_test.cc` (unit tests, `make check`), hooks in `gumps/Mui_dialogue.cc`, the rows in `gumps/Mui_options_model.cc`.
+`audio/Speech.{h,cc}` (text clean-up, spoken forms, voice choice, queue, WAV reading and writing, backend interface; no engine includes), `audio/Tts.{h,cc}` (the one call the engine makes, config, mixer), `audio/Bark_filter.{h,cc}` (which barks are spoken; no engine includes), `audio/Bark_filter_test.cc`, `audio/speech_mac.mm`, `audio/speech_win.cc`, `audio/speech_speechd.cc`, `audio/speech_cmd.cc`, `audio/speech_fake.cc`, `audio/Speech_test.cc` (unit tests, `make check`), hooks in `gumps/Mui_dialogue.cc`, `usecode/ucinternal.cc` and `objs/objs.cc` (barks), the rows in `gumps/Mui_options_model.cc`.
 
 ## Known limits
 
@@ -122,3 +137,4 @@ Diagnostics, for tests and bug reports only: `EXULT_TTS_LOG=1` prints one line p
 - The "auto advance" option of the conversation panel counts reading time from the text length, not from the speech.
 - One narrator voice; per-character voices and `tts_names.txt` come later.
 - Inside one page of the themed view, a line break of the usecode text is already a space (the panel flattens it before paging), so only breaks between pages and ellipses become pauses there.
+- Barks: one narrator voice for every speaker, so a companion and a shopkeeper sound alike. Barks in a language other than the game's are read with the game language's voice. In Classic, conversations are not read yet, but barks are, if the player turns Speak barks on.

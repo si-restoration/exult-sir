@@ -1,0 +1,90 @@
+/*
+Copyright (C) 2026 The Exult Team
+This program is free software; you can redistribute it and/or
+modify it under the terms of the GNU General Public License
+as published by the Free Software Foundation; either version 2
+of the License, or (at your option) any later version.
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+You should have received a copy of the GNU General Public License
+along with this program; if not, write to the Free Software
+Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
+*/
+#include "Bark_filter.h"
+
+#include <algorithm>
+
+namespace Bark_filter {
+	Verdict decide(const Input& in) {
+		if (!in.is_person || in.is_avatar || !in.on_screen || in.distance > max_tiles) {
+			return Verdict::drop;
+		}
+		if (in.age_ms >= stale_ms) {
+			return Verdict::drop;
+		}
+		return in.conversation_speaking ? Verdict::wait : Verdict::speak;
+	}
+
+	bool Pending::add(const Bark& bark, bool* dropped_far) {
+		if (dropped_far) {
+			*dropped_far = false;
+		}
+		seen.erase(
+				std::remove_if(
+						seen.begin(), seen.end(),
+						[&](const Seen& s) {
+							return bark.queued_ms - s.at_ms >= repeat_ms;
+						}),
+				seen.end());
+		for (const Seen& s : seen) {
+			if (s.speaker == bark.speaker && s.text == bark.text) {
+				return false;
+			}
+		}
+		seen.push_back({bark.speaker, bark.text, bark.queued_ms});
+		list.push_back(bark);
+		if (list.size() > max_pending) {
+			// The farthest goes; of equals, the latest.
+			auto far = list.begin();
+			for (auto it = list.begin(); it != list.end(); ++it) {
+				if (it->distance >= far->distance) {
+					far = it;
+				}
+			}
+			if (dropped_far) {
+				*dropped_far = true;
+			}
+			list.erase(far);
+		}
+		return true;
+	}
+
+	size_t Pending::drop_stale(uint32_t now_ms) {
+		const size_t before = list.size();
+		list.erase(
+				std::remove_if(
+						list.begin(), list.end(),
+						[&](const Bark& b) {
+							return now_ms - b.queued_ms >= uint32_t(stale_ms);
+						}),
+				list.end());
+		return before - list.size();
+	}
+
+	bool Pending::take(Bark& out) {
+		if (list.empty()) {
+			return false;
+		}
+		auto near = list.begin();
+		for (auto it = list.begin(); it != list.end(); ++it) {
+			if (it->distance < near->distance) {
+				near = it;
+			}
+		}
+		out = *near;
+		list.erase(near);
+		return true;
+	}
+}    // namespace Bark_filter

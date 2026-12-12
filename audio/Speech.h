@@ -39,7 +39,8 @@ enum class Speech_kind {
 	book,
 	sign,
 	ui,
-	avatar    // The answer the player chose, said in the Avatar's voice.
+	avatar,    // The answer the player chose, said in the Avatar's voice.
+	bark       // A short line over a person's head (Tts::bark); never replaces a conversation line.
 };
 
 struct Speech_voice {
