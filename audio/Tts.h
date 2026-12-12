@@ -14,6 +14,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 #ifndef TTS_H
 #define TTS_H
+#include "Bark_filter.h"
 #include "Speech.h"
 
 #include <atomic>
@@ -22,6 +23,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <string>
 #include <thread>
 #include <vector>
+class Game_object;
 
 /*
  *  Read-aloud for the game. The one call the engine makes is say(); with
@@ -52,6 +54,12 @@ public:
 	// Speak a line. A new line replaces the one being said, except that the line after an Avatar's
 	// answer waits until the answer has been said.
 	void say(const std::string& game_text, Speech_kind kind, const std::string& speaker = std::string());
+	// A line floated over a person's head (Usecode_internal::item_say, Game_object::say). Spoken when
+	// config/audio/tts/barks allows, the speaker is a person near and on screen, and no conversation line is
+	// being said; otherwise waits (at most about 3 s) or is dropped. Never replaces a line being spoken.
+	void bark(const std::string& game_text, Game_object* speaker);
+	// Main thread: called by the bark timer, about every 200 ms while a bark waits or is being said.
+	void bark_tick(uint32_t now_ms);
 	// Stop at once (a page was advanced, the window closed, Escape).
 	void stop(const char* reason);
 	// The conversation is over: stop and forget the speaker.
@@ -73,7 +81,7 @@ public:
 	void set_backend_for_test(std::unique_ptr<Speech_backend> b);
 
 private:
-	Tts() = default;
+	Tts();
 	~Tts();
 	void                            log(const std::string& line) const;
 	void                            flush_log() const;
@@ -83,6 +91,14 @@ private:
 	std::unique_ptr<Speech_backend> make_backend(const std::string& which) const;
 	void                            load_pronounce();
 	bool                            on = false;
+	bool                 configured    = false;    // configure() has run (it runs at the first bark if no conversation did).
+	bool                 barks_on      = false;    // config/audio/tts/barks resolved: on while TTS is on.
+	bool                 speaking_any() const;
+	bool                 conversation_speaking() const;
+	void                 schedule_bark_tick();
+	Bark_filter::Pending pending_barks;
+	class Bark_timer;
+	std::unique_ptr<Bark_timer>     bark_timer;
 	bool                            avatar_line_live() const;
 	bool                            avatar_playing() const;
 	bool                            avatar_is_female() const;

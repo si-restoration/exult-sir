@@ -1842,6 +1842,8 @@
 0x1008:Automatic (the best voice installed)
 0x1009:Read-aloud unavailable on this system
 0x100A:The voice that reads the story. Only standard voices are installed. For a more natural one, open System Settings > Accessibility > Spoken Content > System voice > Manage Voices and download a Premium voice (Siri voices cannot be used by apps).
+0x100B:Speak barks
+0x100C:Reads the short lines that float over people's heads, such as companions' remarks, with the same voice. Needs Read aloud to be on.
 # Controller (gamepad) support, block 0xFC0-0xFFF.
 0xFC0:Pad: click (hold to drag)
 0xFC1:Pad: double-click (use, talk)

@@ -27,6 +27,7 @@
 
 #include "Audio.h"
 #include "Gump_manager.h"
+#include "Tts.h"
 #include "actors.h"
 #include "ammoinf.h"
 #include "animate.h"
@@ -926,6 +927,9 @@ void Game_object::say(const char* text) {
 		text = get_text_msg(0x6F0 - msg_file_start);    // "Oink!"
 	}
 	eman->add_text(text, this);
+	if (text && *text) {
+		Tts::get().bark(text, this);    // Spoken if read-aloud and spoken barks are on (docs/tts.md).
+	}
 }
 
 /*

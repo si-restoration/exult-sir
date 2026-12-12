@@ -215,6 +215,9 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 		rows[rows.size() - 2].native_key = rows[rows.size() - 2].keys;
 		rows.back().native_key           = rows.back().keys;
 		rows.back().indent               = true;
+		rows.push_back(row("speak_barks", -1, 0x100B, 0x100C, "config/audio/tts/barks"));
+		rows.back().native_key = rows.back().keys;
+		rows.back().indent     = true;
 		// The two action rows belong to the rows above them.
 		rows[8].indent = true;
 		// Original sounds or the mod's, only if a mod provides sound effects.
@@ -811,6 +814,21 @@ void Mui_options_model::load_native() {
 			cur             = on == "on" || on == "yes" ? "on" : "off";
 			r.native_values = {"off", "on"};
 			r.choices       = {msg(0x1004), msg(0x1005)};
+		} else if (r.id == "speak_barks") {
+			// The stored value may be auto: show what it resolves to (on in Enhanced and Modern, off in Classic).
+			std::string v;
+			config->value(r.native_key, v, "auto");
+			if (v == "on" || v == "yes") {
+				cur = "on";
+			} else if (v == "off" || v == "no") {
+				cur = "off";
+			} else {
+				std::string style;
+				config->value("config/gameplay/menu_style", style, "classic");
+				cur = !style.empty() && style != "classic" ? "on" : "off";
+			}
+			r.native_values = {"off", "on"};
+			r.choices       = {msg(0x1004), msg(0x1005)};
 		} else if (r.id == "narrator_voice") {
 			// The system's voices are listed only while read-aloud is on, so
 			// with it off nothing is loaded or created.
@@ -913,6 +931,9 @@ void Mui_options_model::save_native() {
 		}
 		if (r.id == "controller") {
 			Controller::reload();
+		}
+		if (r.id == "speak_barks") {
+			Tts::get().configure();    // Applies now.
 		}
 		if (r.id == "worldmap_enabled") {
 			// The map caches its switch; record explored ground from now on.

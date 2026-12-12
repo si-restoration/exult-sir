@@ -24,6 +24,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "font_map.h"
 #include "game.h"
 #include "gamewin.h"
+#include "objs.h"
+#include "tqueue.h"
 #include "utils.h"
 
 #include <algorithm>
@@ -39,6 +41,16 @@ Tts& Tts::get() {
 	static Tts instance;
 	return instance;
 }
+
+// Runs about every 200 ms while a bark waits or is being said; nothing is queued otherwise.
+class Tts::Bark_timer : public Time_sensitive {
+public:
+	void handle_event(unsigned long curtime, uintptr /*udata*/) override {
+		Tts::get().bark_tick(static_cast<uint32_t>(curtime));
+	}
+};
+
+Tts::Tts() = default;
 
 Tts::~Tts() {
 	if (backend) {    // The backend's thread may still call on_audio.
@@ -97,6 +109,7 @@ std::unique_ptr<Speech_backend> Tts::make_backend(const std::string& which) cons
 }
 
 void Tts::configure() {
+	configured = true;
 	std::string enabled;
 	config->value("config/audio/tts/enabled", enabled, "off");
 	const bool want = enabled == "on" || enabled == "yes";
@@ -104,10 +117,24 @@ void Tts::configure() {
 		if (on) {
 			stop("disabled");
 		}
-		on = false;
+		on       = false;
+		barks_on = false;
+		pending_barks.clear();
 		backend.reset();
 		warmed = false;
 		return;
+	}
+	// Barks: auto is on in Enhanced and Modern, off in Classic (config/audio/tts/barks).
+	std::string barks;
+	config->value("config/audio/tts/barks", barks, "auto");
+	if (barks == "on" || barks == "yes") {
+		barks_on = true;
+	} else if (barks == "off" || barks == "no") {
+		barks_on = false;
+	} else {
+		std::string style;
+		config->value("config/gameplay/menu_style", style, "classic");
+		barks_on = !style.empty() && style != "classic";
 	}
 	std::string which;
 	std::string avatar_v;
@@ -197,7 +224,8 @@ void Tts::set_backend_for_test(std::unique_ptr<Speech_backend> b) {
 			on_audio(g, p, ok);
 		});
 	}
-	on = backend != nullptr;
+	on         = backend != nullptr;
+	configured = true;
 }
 
 // The Avatar's answer is being rendered, or rendered and not yet started. (Once it plays, the next line
@@ -227,6 +255,9 @@ bool Tts::avatar_playing() const {
 void Tts::say(const std::string& game_text, Speech_kind kind, const std::string& speaker) {
 	if (!on) {
 		return;
+	}
+	if (kind != Speech_kind::bark) {    // A conversation line cuts a bark and drops the barks that wait.
+		pending_barks.clear();
 	}
 	if (kind != Speech_kind::avatar && avatar_line_live()) {    // Let the Avatar finish, then the NPC answers.
 		have_held    = true;
@@ -263,6 +294,10 @@ void Tts::speak_now(const std::string& game_text, Speech_kind kind, const std::s
 	}
 	Speech_queue::Line line;
 	if (!queue.submit(text, kind, who, line)) {
+		if (kind == Speech_kind::bark) {    // Silent (runes only); leave what else is waiting alone.
+			log("bark drop reason=nothing-to-say");
+			return;
+		}
 		stop("nothing-to-say");
 		return;
 	}
@@ -325,6 +360,7 @@ void Tts::stop(const char* reason) {
 	}
 	const bool was = queue.active();
 	have_held      = false;
+	pending_barks.clear();
 	queue.stop();
 	renderer.cancel();
 	stop_playing(reason, 0);
@@ -347,8 +383,100 @@ void Tts::end_session() {
 
 void Tts::repeat() {
 	Speech_queue::Line line;
-	if (on && queue.last(line)) {
+	if (on && queue.last(line) && line.kind != Speech_kind::bark) {
 		say(Speech_text::plain(line.text), line.kind, std::string());
+	}
+}
+
+// Something is being rendered, is ready to start, or is playing.
+bool Tts::speaking_any() const {
+	return ready.load() || renderer.active() || busy();
+}
+
+// A conversation or Avatar line is being said, or one waits for the Avatar's answer to finish.
+bool Tts::conversation_speaking() const {
+	return have_held || (last_kind != Speech_kind::bark && speaking_any());
+}
+
+void Tts::schedule_bark_tick() {
+	Game_window* gwin = Game_window::get_instance();
+	if (!gwin) {
+		return;
+	}
+	if (!bark_timer) {
+		bark_timer = std::make_unique<Bark_timer>();
+	}
+	if (!bark_timer->in_queue()) {
+		gwin->get_tqueue()->add(Game::get_ticks() + 200, bark_timer.get(), static_cast<uintptr>(0));
+	}
+}
+
+void Tts::bark(const std::string& game_text, Game_object* speaker) {
+	if (!configured) {    // No conversation has run yet: read the config now (one read, once).
+		configure();
+	}
+	if (!on || !barks_on || !speaker) {
+		return;
+	}
+	Game_window* gwin   = Game_window::get_instance();
+	Main_actor*  avatar = gwin ? gwin->get_main_actor() : nullptr;
+	if (!avatar) {
+		return;
+	}
+	Actor*             actor = speaker->as_actor();
+	Bark_filter::Input in;
+	in.is_person = actor && actor->get_npc_num() > 0;
+	in.is_avatar = actor && actor == avatar;
+	if (in.is_person && !in.is_avatar) {
+		Game_object* outer = speaker->get_outermost();
+		if (outer && outer->get_chunk()) {
+			int x = 0;
+			int y = 0;
+			gwin->get_shape_location(outer, x, y);
+			const TileRect game = gwin->get_game_rect();
+			in.on_screen        = x >= game.x && y >= game.y && x < game.x + game.w && y < game.y + game.h;
+		}
+		in.distance = speaker->distance(avatar);
+	}
+	in.conversation_speaking = conversation_speaking();
+	if (Bark_filter::decide(in) == Bark_filter::Verdict::drop) {
+		log(std::string("bark drop reason=")
+			+ (!in.is_person || in.is_avatar ? "not-a-person"
+			   : !in.on_screen               ? "off-screen"
+											 : "far")
+			+ " distance=" + std::to_string(in.distance));
+		return;
+	}
+	Bark_filter::Bark b;
+	b.speaker        = uint64_t(actor->get_npc_num());
+	b.text           = game_text;
+	b.distance       = in.distance;
+	b.queued_ms      = Game::get_ticks();
+	bool dropped_far = false;
+	if (!pending_barks.add(b, &dropped_far)) {
+		log("bark drop reason=repeat npc=" + std::to_string(b.speaker));
+		return;
+	}
+	log("bark queued npc=" + std::to_string(b.speaker) + " distance=" + std::to_string(b.distance)
+		+ (dropped_far ? " (the farthest waiting bark was dropped)" : ""));
+	bark_tick(b.queued_ms);
+}
+
+void Tts::bark_tick(uint32_t now_ms) {
+	pump();    // Starts a rendered line; lets the system voice deliver.
+	if (!on) {
+		pending_barks.clear();
+		return;
+	}
+	if (const size_t n = pending_barks.drop_stale(now_ms)) {
+		log("bark drop reason=stale count=" + std::to_string(n));
+	}
+	Bark_filter::Bark next;
+	if (!pending_barks.empty() && !have_held && !speaking_any() && pending_barks.take(next)) {
+		speak_now(next.text, Speech_kind::bark, std::string());
+	}
+	if (!pending_barks.empty() || (last_kind == Speech_kind::bark && speaking_any())) {
+		schedule_bark_tick();
 	}
 }
 
