@@ -95,7 +95,7 @@ namespace Gpu_world_core {
 	// The test of frame.glsl's solid_in: is the world point at height z inside the solid the surface texel
 	// (4 bytes, Make_pixel's) describes?  The CPU twin of the shader's rule, so the overhang can be tested.
 	bool          Solid_in(const uint8_t* surface, float z);
-	constexpr int light_glow = 32;    // shaded_light_glow: a glow casts no shadow (checked in shadedlight.cc).
+	constexpr int light_glow = 32;     // shaded_light_glow: a glow casts no shadow (checked in shadedlight.cc).
 	constexpr int light_soft = 128;    // shaded_light_soft: the soft lamp falloff (checked in shadedlight.cc).
 	// The shader's falloff is Britannia Relit's (frame.glsl), so a soft light gets a wider radius and a lower gain that
 	// bring that curve closest to Shaded_soft_falloff: least squares over t = d^2 / R^2, RMS error 0.03 of the peak.

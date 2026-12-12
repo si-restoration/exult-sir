@@ -34,6 +34,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+
 // What one frame needs.  The index, surface and normal planes are width x height,
 // tight; rows row0 to row1 changed since the last render (all rows at the first one).
 struct Gpu_world_input {
@@ -128,26 +129,34 @@ private:
 class Gpu_world {
 public:
 	using Input = Gpu_world_input;
+
 	explicit Gpu_world(SDL_Renderer*) {}
+
 	bool create() {
 		return false;
 	}
+
 	bool ready() const {
 		return false;
 	}
+
 	bool failed() const {
 		return true;
 	}
+
 	const std::string& error() const {
 		static const std::string msg = "needs SDL 3.4";
 		return msg;
 	}
+
 	const char* driver() const {
 		return "none";
 	}
+
 	bool render(const Input&) {
 		return false;
 	}
+
 	SDL_Texture* output() const {
 		return nullptr;
 	}
