@@ -54,7 +54,10 @@ Near a door, along swamp ground, or between walls on both sides, the party goes 
 two columns along the leader's trail (swamps, passages), for a few steps after. Followers keep out of
 swamps and out of houses the leader is not in. Walking into a closed door opens it (a locked one says
 "Locked"); the door stays open until the last party member is through, then closes. A follower shut in
-behind a door for 2.5 seconds gets it opened.
+behind a door for 2.5 seconds gets it opened. One that has come no nearer for 2.5 seconds and is more than
+12 tiles from the leader anywhere else walks to the leader by path, or with no way there is put beside them.
+A member who is asleep, paralysed or knocked out (no health left) is not walked with the party: it stays
+where it is, as in stock Exult's `Actor::follow`.
 
 ## Party order (Shift+O) and hold (Y)
 
@@ -95,6 +98,13 @@ The two frame hooks (`Party_doors_frame`, `Party_hold_frame`) return at once whe
 (no door waiting and `walk` off; nothing held) and otherwise run at most ten times a second. The ring on the
 faces bar repaints only when it changes. Frame-time figures: measured at integration, as this is not a
 render feature.
+
+## Tests
+- `make check`: `party_formation_test` (the formation table and mirroring).
+- Headless, on the integration wiring: `tools/mui/tests/party-formation-run.sh` (walk, eight followers,
+  hold and order) and `tools/mui/tests/party-doors.mui`. The second has eight followers walk in through a
+  house door and out again, then two. Every follower must be within 12 tiles of the Avatar 5 seconds after
+  it stops, which means it is through the door. A knocked-out member must stay where it lay.
 
 ## Known limits
 

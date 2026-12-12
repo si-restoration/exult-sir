@@ -503,7 +503,10 @@ void Party_manager::get_followers(int dir    // Direction (0-7) Avatar just step
 	validcnt      = 0;    // Get party members to control.
 	for (size_t i = 0; i < party_count; i++) {
 		Actor* npc = gwin->get_npc(party[i]);
-		if (!npc || npc->get_flag(Obj_flags::asleep) || npc->get_flag(Obj_flags::paralyzed) || npc->is_dead()) {
+		// (2026-12-12) knocked out (no health left) too, as Actor::follow has it:
+		// one was stepped along the ground with the party, then left for good
+		// once a walk was queued for it, which it can't take.
+		if (!npc || !npc->can_act()) {
 			continue;    // Not available.
 		}
 		const int sched = npc->get_schedule_type();
@@ -1274,6 +1277,12 @@ inline bool Clear_to_leader(
 	if (dist > 4) {
 		return false;    // Too far.
 	}
+	// (2026-12-12) 'from' the leader's own tile (a follower in single file
+	// stepping where the leader stands as it turns round): not a step to take,
+	// and '--dist' from 0 never reached 0, so the game hung here.
+	if (dist < 1) {
+		return false;
+	}
 	while (--dist) {    // Check tiles up to there.
 		const int  dir  = Get_dir_from(leader, from);
 		Tile_coord next = from.get_neighbor(dir);
@@ -1622,8 +1631,7 @@ namespace {
 		const int    count = gwin->get_party(&party[0], 1);
 		for (int i = 0; i < count; ++i) {
 			Actor* each = party[i];
-			if (!each || each->is_dead() || each->get_flag(Obj_flags::asleep) || each->get_flag(Obj_flags::paralyzed)
-				|| !each->get_chunk()) {
+			if (!each || !each->can_act() || !each->get_chunk()) {
 				continue;
 			}
 			const Tile_coord t = each->get_tile();
@@ -1711,6 +1719,7 @@ namespace {
 		};
 
 		static std::vector<std::pair<int, Progress>> progress;    // By NPC number.
+		constexpr int                                lost_distance = 12;    // Tiles from the leader.
 		const uint32                                 now    = SDL_GetTicks();
 		Actor*                                       leader = gwin->get_main_actor();
 		Actor*                                       party[10];
@@ -1725,8 +1734,7 @@ namespace {
 		for (int i = 0; i < count; ++i) {
 			Actor* each = party[i];
 			if (!each || !leader || each == leader || each->is_dead() || !each->get_chunk()
-				|| each->get_schedule_type() != Schedule::follow_avatar || Party_is_held(each) || each->get_flag(Obj_flags::asleep)
-				|| each->get_flag(Obj_flags::paralyzed)) {
+				|| each->get_schedule_type() != Schedule::follow_avatar || Party_is_held(each) || !each->can_act()) {
 				continue;
 			}
 			const int        npc      = each->get_npc_num();
@@ -1766,6 +1774,7 @@ namespace {
 				}
 				continue;
 			}
+			bool handled = false;
 			for (Game_object* door : near) {
 				if (!door->get_info().is_door() || !door->is_closed_door() || door->get_owner() || door->get_framenum() % 4 >= 2
 					|| door_distance(door, at) > 2) {
@@ -1782,7 +1791,29 @@ namespace {
 				}
 				Close_later(each, door, at);
 				Toggle_door(gwin, each, door);
+				handled = true;
 				break;
+			}
+			// (2026-12-12) left behind for good: not nearer for 2.5 seconds and
+			// further off than the formation or a file through a door reaches
+			// (eight followers one behind another, and a step or two of lag: 10 tiles).
+			// Stepping skips one still busy with something else (a usecode walk,
+			// a path that went nowhere), so it stood there while the party went on,
+			// even through a door it never reached.  A real walk to the leader;
+			// with no way there, beside them.
+			if (!handled && distance > lost_distance) {
+				if (std::FILE* log = Party_log()) {
+					std::fprintf(
+							log, "  %s left behind at %d,%d (%d tiles): walk to the leader\n", each->get_name().c_str(), at.tx,
+							at.ty, distance);
+					std::fflush(log);
+				}
+				if (!each->walk_path_to_tile(leader->get_tile(), 125, 0, 2)) {
+					const Tile_coord spot = Map_chunk::find_spot(leader->get_tile(), 3, each);
+					if (spot.tx >= 0) {
+						each->move(spot);
+					}
+				}
 			}
 		}
 	}
