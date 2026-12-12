@@ -2224,3 +2224,13 @@
 0x1331:Spring, summer, autumn and winter turn about every 30 game days and colour the fields and trees (a colour look for each season). The frozen north stays wintry all year, a little milder in summer. Needs shaded light on for the colours. Weather eggs are not changed. Serpent Isle only. Off: the original game.
 0x1332:Season colours
 0x1333:How far the season looks go, from the original colours (0%) to the full look (100%). A colour look you choose yourself is used instead of the season looks.
+0x1390:Resurrect
+0x1391:Raises the selected dead NPC wherever the body lies. Resurrect puts the body beside you; Resurrect at home puts it where the NPC's schedule has it now. A cheat: it ignores the story, so a plot-dead character can confuse quests.
+0x1392:%s is alive again
+0x1393:Not dead
+0x1394:No body found
+0x1395:Resurrect target
+0x1396:That is not an NPC's body
+0x1397:Resurrect at home
+0x1398:Cheats are off
+0x1399:Not an NPC
