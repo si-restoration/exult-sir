@@ -72,15 +72,15 @@ namespace {
 	// Settings and per-call state.
 	int  seconds     = 10;       // Read at begin().
 	bool armed       = false;    // Between begin() and end().
-	int  banked      = 0;        // Minutes the usecode asked for (rounded as the clock does).
+	long start_clock = 0;        // The clock at begin(), in minutes.
 	bool out_skipped = false;    // The fade to black was skipped.
 	int  out_cycles  = 0;
 	bool skip_in     = false;    // The fade in after the lapse is skipped.
 
 	// The equivalence gate (EXULT_SLEEP_TIME_GATE=<file prefix>, headless test runs only): at begin() the
-	// process forks; the child takes the stock path and writes <prefix>.stock right after the sleep usecode,
-	// the parent runs the lapse and writes <prefix>.lapse right after its increment.  Both start from the same
-	// state, random numbers included, so the two files must be equal.
+	// process forks. The child takes the stock path and writes <prefix>.stock right after the sleep usecode;
+	// the parent shows the lapse and writes <prefix>.lapse when it ends, before anything else runs. Both come
+	// from one state, random numbers included, so the two files must be equal.
 	std::string gate_prefix;
 	bool        gate_child = false;
 	long        gate_pid   = 0;
@@ -151,7 +151,9 @@ namespace {
 	// The lapse: the whole time queue is paused (the clock, every NPC and the party, eggs, weather and every
 	// script stand still), and only this entry, marked 'always', runs to show the palette of the passing hours.
 	class Lapse : public Time_sensitive {
-		bool                     active      = false;
+		bool                     active = false;
+		bool                     paused = false;    // The queue is paused (from the first event on).
+		Game_object_weak         bed;
 		long                     start_total = 0;    // Clock at the start, in minutes.
 		int                      minutes     = 0;
 		long                     length      = 0;    // Milliseconds the lapse takes.
@@ -220,32 +222,34 @@ namespace {
 				held.clear();
 				Game_window* gwin = Game_window::get_instance();
 				gwin->get_clock()->end_preview();
-				gwin->get_tqueue()->resume(Game::get_ticks());
+				if (paused) {
+					gwin->get_tqueue()->resume(Game::get_ticks());
+				}
+				paused = false;
 			}
 		}
 
-		void start(Game_object* bed, int mins, int secs) {
+		// Called right after the sleep usecode. The queue pass that ran it goes on as in stock; the lapse pauses
+		// the queue at its first event, queued at 'when' (the time the sleep began, so the gate's two processes
+		// queue it at the same place).
+		void start(Game_object* bedobj, long from, int mins, int secs, uint32 when) {
 			Game_window* gwin = Game_window::get_instance();
-			Time_queue*  tq   = gwin->get_tqueue();
-			const uint32 now  = Game::get_ticks();
 			active            = true;
+			paused            = false;
+			bed               = bedobj ? bedobj->weak_from_this() : Game_object_weak();
 			minutes           = mins;
-			start_total       = static_cast<long>(gwin->get_clock()->get_total_minutes());
+			start_total       = from;
 			length            = Sleep_time_core::Lapse_ms(minutes, secs);
 			elapsed           = 0;
-			last              = now;
 			hurrying          = false;
-			started           = now;
-			asleep_at_start   = gwin->get_main_actor() && gwin->get_main_actor()->get_flag(Obj_flags::asleep);
 			held.clear();
-			tq->pause(now);
-			hold_scripts(bed, tq, now);
-			hold_scripts(gwin->get_main_actor(), tq, now);
-			Party_manager* party = gwin->get_party_man();
-			for (int i = 0; i < party->get_count(); ++i) {
-				hold_scripts(gwin->get_npc(party->get_member(i)), tq, now);
-			}
-			tq->add(now, this);
+			gwin->get_tqueue()->add(when, this);
+			// The usecode's clock jump set the new hour's palette; show the start of the night until the first step.
+			int hour   = 0;
+			int minute = 0;
+			int ticks  = 0;
+			Sleep_time_core::View_time(start_total, minutes, 0.0, hour, minute, ticks);
+			gwin->get_clock()->preview_time(hour, minute, ticks);
 		}
 
 		void hurry() {
@@ -262,8 +266,26 @@ namespace {
 				return;
 			}
 			Game_window* gwin = Game_window::get_instance();
-			const long   dt   = std::min(static_cast<long>(curtime - last), max_step_ms);
-			last              = curtime;
+			if (!paused) {
+				// From here on the clock, every NPC and the party, eggs, weather and every script stand still.
+				Time_queue* tq = gwin->get_tqueue();
+				tq->pause(curtime);
+				paused                          = true;
+				last                            = curtime;
+				started                         = Game::get_ticks();
+				asleep_at_start                 = gwin->get_main_actor() && gwin->get_main_actor()->get_flag(Obj_flags::asleep);
+				const Game_object_shared bedobj = bed.lock();
+				hold_scripts(bedobj.get(), tq, curtime);
+				hold_scripts(gwin->get_main_actor(), tq, curtime);
+				Party_manager* party = gwin->get_party_man();
+				for (int i = 0; i < party->get_count(); ++i) {
+					hold_scripts(gwin->get_npc(party->get_member(i)), tq, curtime);
+				}
+				tq->add(curtime + step_ms, this);
+				return;
+			}
+			const long dt = std::min(static_cast<long>(curtime - last), max_step_ms);
+			last          = curtime;
 			double ease;
 			bool   done;
 			if (hurrying) {
@@ -292,11 +314,10 @@ namespace {
 			Game_window* gwin = Game_window::get_instance();
 			Time_queue*  tq   = gwin->get_tqueue();
 			active            = false;
+			paused            = false;
 			tq->remove(this);
 			gwin->get_clock()->end_preview();
 			tq->resume(Game::get_ticks());
-			// The one stock call: the world sees the same jump it always does.
-			gwin->get_clock()->increment(minutes);
 			release_scripts(tq, Game::get_ticks());
 			gwin->set_all_dirty();
 #ifdef SLEEP_TIME_GATE
@@ -316,6 +337,25 @@ namespace {
 	};
 
 	Lapse lapse;
+
+	uint32 begin_ticks = 0;    // When the sleep began.
+
+#ifdef SLEEP_TIME_GATE
+	// The gate's child writes its state at the same place in the queue as the parent's lapse pauses it.
+	class Gate_dump : public Time_sensitive {
+	public:
+		Gate_dump() {
+			set_always(true);
+		}
+
+		void handle_event(unsigned long, uintptr) override {
+			Write_state(gate_prefix + ".stock");
+			_exit(0);
+		}
+	};
+
+	Gate_dump gate_dump;
+#endif
 }    // namespace
 
 namespace Sleep_time {
@@ -333,7 +373,8 @@ namespace Sleep_time {
 		config->value("config/gameplay/sleep_time/seconds", seconds, 10);
 		seconds     = Sleep_time_core::Clamp_seconds(seconds);
 		armed       = true;
-		banked      = 0;
+		start_clock = static_cast<long>(Game_window::get_instance()->get_clock()->get_total_minutes());
+		begin_ticks = Game::get_ticks();
 		out_skipped = false;
 		skip_in     = false;
 #ifdef SLEEP_TIME_GATE
@@ -354,15 +395,18 @@ namespace Sleep_time {
 	void end(Game_object* bed) {
 #ifdef SLEEP_TIME_GATE
 		if (gate_child) {
-			Write_state(gate_prefix + ".stock");
-			_exit(0);
+			gate_child = false;
+			Game_window::get_instance()->get_tqueue()->add(begin_ticks, &gate_dump);
+			return;
 		}
 #endif
 		if (!armed) {
 			return;
 		}
-		armed = false;
-		if (banked <= 0) {
+		armed           = false;
+		const long now  = static_cast<long>(Game_window::get_instance()->get_clock()->get_total_minutes());
+		const long mins = now - start_clock;
+		if (mins <= 0) {
 			// Nothing to show: leave the screen as the stock path would have, with the fade it asked for.
 			if (out_skipped) {
 				Game_window::get_instance()->get_pal()->fade(out_cycles, 0);
@@ -371,8 +415,7 @@ namespace Sleep_time {
 			return;
 		}
 		skip_in = out_skipped;
-		lapse.start(bed, banked, seconds);
-		banked      = 0;
+		lapse.start(bed, start_clock, static_cast<int>(mins), seconds, begin_ticks);
 		out_skipped = false;
 	}
 
@@ -390,14 +433,6 @@ namespace Sleep_time {
 			return true;
 		}
 		return false;
-	}
-
-	bool take_advance(int mins) {
-		if (!armed) {
-			return false;
-		}
-		banked += Sleep_time_core::Round_minutes(mins);
-		return true;
 	}
 
 	bool running() {

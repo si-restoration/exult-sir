@@ -24,18 +24,16 @@
 class Game_object;
 
 // While config/gameplay/sleep_time/enabled is yes, the sleep usecode's black
-// fade and clock jump become a short view of the night passing.  The world sees
-// exactly what the stock jump does: the clock and the other NPCs stand still
-// while the screen shows the hours go by, then the stock increment runs once.
-// With the option off, or nothing banked, none of this does anything.
+// fade becomes a short view of the night passing.  The usecode runs as in stock,
+// clock jump included; afterwards the whole time queue is paused while the screen
+// shows the hours go by, as under a modal window.  With the option off, or when
+// the clock did not move, none of this does anything.
 namespace Sleep_time {
 	// Around the call of the sleep usecode in Sleep_schedule::now_what.
 	void begin();
 	void end(Game_object* bed);
 	// The fade_palette_sleep intrinsic: true if this palette fade is skipped.
 	bool take_fade(int cycles, int inout);
-	// The advance_time intrinsic: true if the minutes were banked for the lapse.
-	bool take_advance(int minutes);
 	// A lapse is on screen.
 	bool running();
 	// Finish the lapse quickly.

@@ -2931,9 +2931,6 @@ USECODE_INTRINSIC(nap_time) {
 
 USECODE_INTRINSIC(advance_time) {
 	// Incr. clock by (parm[0]*.04min.).
-	if (Sleep_time::take_advance(parms[0].get_int_value() / ticks_per_minute)) {
-		return no_ret;    // Sleep with time passing: the lapse does it.
-	}
 	gclock->increment(parms[0].get_int_value() / ticks_per_minute);
 	return no_ret;
 }
@@ -3262,10 +3259,10 @@ USECODE_INTRINSIC(fade_palette_sleep) {
 		}
 	} else {
 		Audio::get_ptr()->start_music(Audio::game_music(31));
+		gclock->reset_palette();
 		if (Sleep_time::take_fade(cycles, inout)) {
 			return no_ret;    // Sleep with time passing: the screen was never black.
 		}
-		gclock->reset_palette();
 	}
 	gwin->get_pal()->fade(cycles, inout);
 	return no_ret;
