@@ -113,6 +113,7 @@ private:
 	std::atomic<State>           state_{State::building};
 	std::atomic<bool>            cancel_{false};
 	int                          compile_ms_ = 0;
+	int                          cached_     = 0;
 	std::string                  error_;
 	SDL_Texture*                 result_ = nullptr;
 	std::unique_ptr<Resources>   res_;

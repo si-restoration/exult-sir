@@ -46,6 +46,10 @@ struct Gpu_world::Resources {
 	bool                                    planes_valid = false;    // Every row of the planes has been sent once.
 	uint64_t                                lut_serial   = 0;        // The table in lut (0: the placeholder).
 	int                                     lut_size     = 0;
+	// The uniform blocks of the last frame drawn: a frame with the same blocks, no new rows, palette or table
+	// leaves the output texture as it is (the tier renders on events, not on a timer).
+	std::vector<float>                      last_frame, last_lights, last_scene, last_prints;
+	bool                                    drawn = false;
 	Gpu_world_shaders::Set                  shaders;
 };
 
@@ -442,6 +446,30 @@ bool Gpu_world::render(const Input& in) {
 	const size_t row4b     = tight_rows_ ? size_t(w) * 4 : Align(size_t(w) * 4);
 	const size_t off_index = 0, off_surface = Align(row1b * size_t(h)), off_normal = off_surface + Align(row4b * size_t(h)),
 				 off_pal = off_normal + Align(row4b * size_t(h));
+	const Lut_core::Table* lut = in.lut;
+	const bool lut_usable = lut && lut->valid() && in.lut_strength > 0 && lut->dmin[0] == 0.0f && lut->dmin[1] == 0.0f
+							&& lut->dmin[2] == 0.0f && lut->dmax[0] == 1.0f && lut->dmax[1] == 1.0f && lut->dmax[2] == 1.0f;
+	// The uniform blocks, and whether anything changed since the last frame drawn.
+	Frame_params fp           = in.frame;
+	fp.width                  = w;
+	fp.height                 = h;
+	fp.lut_mix                = lut_usable ? static_cast<float>(std::clamp(in.lut_strength, 0, 100)) / 100.0f : 0.0f;
+	fp.lut_size               = lut_usable ? lut->size : 1;
+	std::vector<Light> lights = in.lights;
+	Select_lights(lights);
+	fp.light_count = static_cast<int>(lights.size());
+	Fill_frame(fp, blocks_);
+	Fill_lights(lights, blocks_);
+	const bool lut_upload = lut_usable && (lut->serial == 0 || lut->serial != r.lut_serial || lut->size != r.lut_size);
+	if (!first && r.drawn && rows == 0 && !in.palette && !lut_upload && blocks_.frame == r.last_frame && blocks_.lights == r.last_lights
+		&& blocks_.scene == r.last_scene && blocks_.prints == r.last_prints) {
+		cached_++;
+		return true;
+	}
+	r.last_frame  = blocks_.frame;
+	r.last_lights = blocks_.lights;
+	r.last_scene  = blocks_.scene;
+	r.last_prints = blocks_.prints;
 	if (!SDL_FlushRenderer(renderer_)) {
 		fail(std::string("flush: ") + SDL_GetError());
 		return false;
@@ -500,10 +528,7 @@ bool Gpu_world::render(const Input& in) {
 		upload(cp, r.palette, off_pal, 1024, 4, 0, 2, 256);
 	}
 	// The look's table as a 3D texture, made again only when the table changes.
-	const Lut_core::Table* lut = in.lut;
-	const bool lut_usable = lut && lut->valid() && in.lut_strength > 0 && lut->dmin[0] == 0.0f && lut->dmin[1] == 0.0f
-							&& lut->dmin[2] == 0.0f && lut->dmax[0] == 1.0f && lut->dmax[1] == 1.0f && lut->dmax[2] == 1.0f;
-	if (lut_usable && (lut->serial == 0 || lut->serial != r.lut_serial || lut->size != r.lut_size)) {
+	if (lut_upload) {
 		if (!upload_lut(cp, *lut)) {
 			SDL_EndGPUCopyPass(cp);
 			SDL_CancelGPUCommandBuffer(cb);
@@ -513,17 +538,6 @@ bool Gpu_world::render(const Input& in) {
 	}
 	SDL_EndGPUCopyPass(cp);
 	r.planes_valid = true;
-	// The uniform blocks.
-	Frame_params fp           = in.frame;
-	fp.width                  = w;
-	fp.height                 = h;
-	fp.lut_mix                = lut_usable ? static_cast<float>(std::clamp(in.lut_strength, 0, 100)) / 100.0f : 0.0f;
-	fp.lut_size               = lut_usable ? lut->size : 1;
-	std::vector<Light> lights = in.lights;
-	Select_lights(lights);
-	fp.light_count = static_cast<int>(lights.size());
-	Fill_frame(fp, blocks_);
-	Fill_lights(lights, blocks_);
 	const int occ_passes = Occlusion_passes(fp.light_count);
 	auto      draw = [&](Gpu_world_shaders::Program program, SDL_GPUTexture* target, std::initializer_list<SDL_GPUTexture*> inputs,
                     float first_light, int linear_slot = -1) {
@@ -573,14 +587,17 @@ bool Gpu_world::render(const Input& in) {
 		 // Post: 0 lit, 1-2 bloom, 3 surface, 4 lut, 5 roof.
 		 && draw(post, r.final_tex, {r.lit, r.zero, r.zero, r.surface, r.lut, r.zero}, 0.0f, 4);
 	if (!ok) {
+		r.drawn = false;
 		SDL_CancelGPUCommandBuffer(cb);
 		fail(std::string("render pass: ") + SDL_GetError());
 		return false;
 	}
 	if (!SDL_SubmitGPUCommandBuffer(cb)) {
+		r.drawn = false;
 		fail(std::string("submit: ") + SDL_GetError());
 		return false;
 	}
+	r.drawn = true;
 	return true;
 }
 #endif
