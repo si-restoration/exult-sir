@@ -1709,7 +1709,8 @@ namespace {
 	// once the party is through.  One boxed in beside an open
 	// door walks round it, or with no way round is put beside its leader.
 	void Unstick_followers() {
-		Game_window* gwin = Game_window::get_instance();
+		Game_window*  gwin          = Game_window::get_instance();
+		constexpr int lost_distance = 12;    // Tiles from the leader: left behind.
 
 		// Stuck: no nearer the one it follows for 2.5 seconds (a trapped
 		// follower may shuffle on the spot, so standing still isn't the test).
@@ -1719,7 +1720,6 @@ namespace {
 		};
 
 		static std::vector<std::pair<int, Progress>> progress;    // By NPC number.
-		constexpr int                                lost_distance = 12;    // Tiles from the leader.
 		const uint32                                 now    = SDL_GetTicks();
 		Actor*                                       leader = gwin->get_main_actor();
 		Actor*                                       party[10];
