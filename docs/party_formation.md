@@ -96,6 +96,24 @@ The two frame hooks (`Party_doors_frame`, `Party_hold_frame`) return at once whe
 faces bar repaints only when it changes. Frame-time figures: measured at integration, as this is not a
 render feature.
 
+## Stock-unchanged proof
+
+With both options absent the party walk and the picture match the base (sir-integration 012cb9988). Same
+headless script, `tools/mui/tests/run.sh` with `EXULT_BIN` set to each binary and `SDL_VIDEO_DRIVER=dummy`:
+three followers walk east, south and north-west, then eight followers walk, then the Fawn still. The Avatar's
+and each member's tile is logged by `log-party` after each wait.
+
+- Base binary: a worktree at 012cb9988 plus the scenario helper commands only (`player-walk`, `party-add`,
+  `log-party`, `shot`), no party code. Feature binary: this branch with its wiring branch.
+- Party tile logs: the settled lines (every line taken after a 1.5 s or longer wait with three followers) are
+  byte-identical in four runs (two base, two feature), md5 ea360b37c0634aadbf06df9f73c659e3. Lines taken
+  while moving, and the eight follower walk, differ between two runs of the same binary, because a walk is
+  timed by the wall clock. They are not used as proof.
+- Fawn still (960x600, world paused): all differences between any two of the four runs, base against base
+  included, lie in one animated box (x 393..534, y 204..357). Outside the box 0 pixels differ between the
+  base and the feature runs. The start-of-game still is not deterministic and is not used.
+- `get_followers_stock`, `move_followers_stock` and `step_stock` are byte-equal to the base functions.
+
 ## Known limits
 
 - A held member stands on `wait`, so it does not take part in a fight until the hold ends (Y again).
