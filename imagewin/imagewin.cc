@@ -2383,6 +2383,9 @@ Gpu_world* Image_window::relit_world(bool want) {
 		gpu_world = std::make_unique<Gpu_world>(screen_renderer);
 		gpu_world->create();
 	}
+	if (gpu_world) {
+		gpu_world->reap();
+	}
 	return gpu_world.get();
 #else
 	(void)want;

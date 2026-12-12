@@ -92,6 +92,9 @@ public:
 	}
 
 	const char* driver() const;
+	// Joins the worker once it has finished (ready or failed).  Main thread, each paint: the process may exit
+	// without destroying the world, and a finished thread that is never joined is a leaked thread.
+	void reap();
 	// Runs the passes.  False (and failed()) if the device refused something; the caller draws the CPU image.
 	bool render(const Input& in);
 

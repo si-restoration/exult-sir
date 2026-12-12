@@ -232,6 +232,13 @@ void Gpu_world::release_resources() {
 	r.lut_size     = 0;
 }
 
+void Gpu_world::reap() {
+	if (worker_ && state() != State::building) {
+		SDL_WaitThread(worker_, nullptr);    // Returns at once: the worker set the state as its last step.
+		worker_ = nullptr;
+	}
+}
+
 void Gpu_world::destroy() {
 	cancel_.store(true);
 	if (worker_) {

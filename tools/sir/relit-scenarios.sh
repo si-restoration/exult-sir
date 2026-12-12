@@ -15,6 +15,7 @@
 # and speech move a little between runs). The windowed cases need the GPU renderer, so they open a window; the nogpu
 # case is headless. Each run has its own throwaway folder, config, gamedat and saves; no user config or save is read or
 # written. Exit 0 when every case passes. -k keeps the folder.
+# RELIT_AUTOTEST_TIMEOUT (seconds, default 22) gives a slow build (TSan) longer before each run quits.
 set -uo pipefail
 HERE=${0:A:h}
 WT=${HERE:h:h}
@@ -73,10 +74,10 @@ EOF
 		rm -f $dir/dump/*(N)
 		EXULT_SHADED_HOUR=12 EXULT_SHADED_MINUTE=0 EXULT_SHADED_TELEPORT=1040,2214,0 EXULT_SHADED_DUMP=$dir/dump \
 			EXULT_SHADED_DUMP_SCREEN=1 EXULT_SHADED_DUMP_AT=7000 SDL_AUDIO_DRIVER=dummy \
-			"$bin" -c $dir/exult.cfg --game blackgate --nomenu $modarg --autotest 0x7ff --autotest-delay 3000 --autotest-timeout 22 \
+			"$bin" -c $dir/exult.cfg --game blackgate --nomenu $modarg --autotest 0x7ff --autotest-delay 3000 --autotest-timeout ${RELIT_AUTOTEST_TIMEOUT:-22} \
 			> $dir/log.txt 2>&1 &
 		local pid=$!
-		( sleep 60; kill -9 $pid 2>/dev/null ) >/dev/null 2>&1 &
+		( sleep $(( ${RELIT_AUTOTEST_TIMEOUT:-22} + 38 )); kill -9 $pid 2>/dev/null ) >/dev/null 2>&1 &
 		local watch=$!
 		wait $pid
 		kill $watch 2>/dev/null
