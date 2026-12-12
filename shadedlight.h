@@ -1827,6 +1827,7 @@ private:
 	int  pending_day      = -1;
 	int  pending_minute   = 0;
 	bool pending_teleport = false;
+	int  pending_spawn    = 0;    // EXULT_SHADED_SPAWN (test only).
 	int  teleport_to[3]   = {0, 0, 0};
 	// Headless dumps (EXULT_SHADED_DUMP).
 	std::string       dump_dir;

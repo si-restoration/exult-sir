@@ -237,9 +237,16 @@ namespace Gpu_world_core {
 		set(haze, lk.fog[0] * fog_light, lk.fog[1] * fog_light, lk.fog[2] * fog_light, fog);
 		set(pass, 0.0f, 1.0f, 0.0f, 0.0f);    // x: first light, y: contact shadow strength.
 		set(view_rect, 0, 0, gw, gh);
-		set(effects, 0.0f, 0.0f, 0.0f, gh);
-		set(grade_dark, lk.grade_dark[0], lk.grade_dark[1], lk.grade_dark[2], lk.grade_dark[3]);
-		set(grade_light, lk.grade_light[0], lk.grade_light[1], lk.grade_light[2], lk.grade_light[3]);
+		// x: bloom (no bloom passes yet), y: tilt-shift, z: vignette, w: the height they are scaled by.
+		set(effects, 0.0f, lk.tilt_shift, std::min(lk.vignette, 1.0f), gh);
+		// The grade goes from the night's (cool, less saturated) to the day's with the daylight, as compute_sky() does.
+		float gd[4], gl[4];
+		for (int c = 0; c < 4; c++) {
+			gd[c] = Mix(lk.grade_dark_night[c], lk.grade_dark[c], daylight);
+			gl[c] = Mix(lk.grade_light_night[c], lk.grade_light[c], daylight);
+		}
+		set(grade_dark, gd[0], gd[1], gd[2], gd[3]);
+		set(grade_light, gl[0], gl[1], gl[2], gl[3]);
 		set(env, 0.0f, fog * 0.5f, 0.0f, 0.0f);    // Lamps glow in fog.
 		set(winter, 0.0f, 0.0f, 0.0f, over);       // Cloud cover.
 		set(day_info, daylight, day ? strength : 0.0f, light_dir[2], 0);
@@ -310,16 +317,22 @@ namespace Gpu_world_core {
 							 : key == "bounce_night" ? result.bounce_night : key == "sun" ? result.sun : key == "sun_low" ? result.sun_low
 																													   : result.fog;
 				std::copy(v, v + 3, dst);
-			} else if (key == "grade_dark" || key == "grade_light") {
+			} else if (key == "grade_dark" || key == "grade_light" || key == "grade_dark_night" || key == "grade_light_night") {
 				if (!Read_floats(in, v, 4, 4)) {
 					return bad(key + " needs 4 numbers from 0 to 16");
 				}
-				std::copy(v, v + 4, key == "grade_dark" ? result.grade_dark : result.grade_light);
-			} else if (key == "sun_gain" || key == "moon_gain") {
+				std::copy(v, v + 4,
+						  key == "grade_dark"         ? result.grade_dark
+						  : key == "grade_light"      ? result.grade_light
+						  : key == "grade_dark_night" ? result.grade_dark_night
+													  : result.grade_light_night);
+			} else if (key == "sun_gain" || key == "moon_gain" || key == "tilt_shift" || key == "vignette") {
 				if (!Read_floats(in, v, 1, 1)) {
 					return bad(key + " needs 1 number from 0 to 16");
 				}
-				(key == "sun_gain" ? result.sun_gain : result.moon_gain) = v[0];
+				(key == "sun_gain" ? result.sun_gain : key == "moon_gain" ? result.moon_gain : key == "tilt_shift" ? result.tilt_shift
+																												  : result.vignette)
+						= v[0];
 			} else {
 				return bad("unknown key '" + key + "'");
 			}

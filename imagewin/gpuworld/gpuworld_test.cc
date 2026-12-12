@@ -216,7 +216,7 @@ namespace {
 		p.sun_active = false;
 		Fill_frame(p, b);
 		Check(b.at(sun_color)[0] == 0 && b.at(sun_color)[3] == 0 && b.at(day_info)[0] == 0, "night: sun colour zero");
-		Check(b.at(sky)[0] < 0.1f, "night sky dark");
+		Check(b.at(sky)[0] < Look().sky[0], "night sky darker than the day's");
 		// Sun below the horizon at dusk (k 0) is also off.
 		p.sun_active = true, p.sun_k = 0;
 		Fill_frame(p, b);
@@ -269,7 +269,8 @@ namespace {
 		p.moon[1].k = 0.5f;
 		Frame_blocks moonlit;
 		Fill_frame(p, moonlit);
-		Check(moonlit.frame[sun_color * 4 + 2] > 0 && moonlit.frame[sun_color * 4 + 2] < 1.0f, "moon light is faint");
+		Check(moonlit.frame[sun_color * 4 + 2] > 0 && moonlit.frame[sun_color * 4 + 2] < 0.5f * Look().sun_gain,
+			  "moon light is fainter than the sun");
 		Check(std::fabs(moonlit.frame[sun_dir * 4 + 1] - 0.6f) < 1e-3f, "moon direction used");
 		Check(moonlit.frame[moon2_color * 4 + 2] > 0 && moonlit.frame[moon2_color * 4 + 2] < moonlit.frame[sun_color * 4 + 2],
 			  "second moon dimmer");
@@ -311,6 +312,17 @@ namespace {
 		p.lut_mix = 0;
 		Fill_frame(p, lit);
 		Check(lit.frame[sky * 4 + 1] == 1.0f && lit.frame[grade_light * 4 + 3] == 4.0f, "look: sky and grade");
+		// Night grade, tilt-shift and vignette from the look file.
+		Check(Parse_look("grade_light_night 1 1 1 2\ntilt_shift 0\nvignette 0.5\n", look, nullptr), "night grade and effects keys");
+		p.look = look;
+		Fill_frame(p, lit);
+		Check(lit.frame[grade_light * 4 + 3] == look.grade_light[3] && lit.frame[effects * 4 + 1] == 0.0f
+					  && lit.frame[effects * 4 + 2] == 0.5f,
+			  "by day: the day grade; effects from the look");
+		p.sun_active = false, p.sun_k = 0, p.sun_fade = 0;
+		Fill_frame(p, lit);
+		Check(lit.frame[grade_light * 4 + 3] == 2.0f, "by night: the night grade");
+		Check(Look().tilt_shift == 2.5f && Look().vignette == 0.3f, "effects defaults as Relit's (level 2)");
 	}
 }    // namespace
 

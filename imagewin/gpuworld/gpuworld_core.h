@@ -114,16 +114,21 @@ namespace Gpu_world_core {
 	// moon_gain (one value: how bright a moon's light is against its light in the CPU path).
 	struct Look {
 		float sky[3]          = {0.20f, 0.235f, 0.31f};
-		float sky_night[3]    = {0.07f, 0.085f, 0.16f};
+		float sky_night[3]    = {0.16f, 0.175f, 0.26f};
 		float bounce[3]       = {0.10f, 0.085f, 0.06f};
 		float bounce_night[3] = {0.015f, 0.015f, 0.03f};
 		float sun[3]          = {1.00f, 0.95f, 0.86f};
 		float sun_low[3]      = {1.00f, 0.62f, 0.38f};
-		float sun_gain        = 2.6f;
+		float sun_gain        = 3.2f;
 		float grade_dark[4]   = {0.93f, 0.92f, 1.06f, 1.10f};
 		float grade_light[4]  = {1.04f, 1.01f, 0.95f, 1.06f};
+		// By night (compute_sky's night grade); the frame mixes night and day grades by how much like day it is.
+		float grade_dark_night[4]  = {0.90f, 0.95f, 1.10f, 0.92f};
+		float grade_light_night[4] = {1.00f, 0.98f, 0.96f, 1.04f};
 		float fog[3]          = {0.62f, 0.66f, 0.72f};
-		float moon_gain       = 0.5f;
+		float moon_gain       = 1.0f;
+		float tilt_shift      = 2.5f;    // Blur towards the top and bottom (pixels at 768 high); 0 off.
+		float vignette        = 0.3f;    // Darkening towards the corners; 0 off.
 	};
 	// Reads the file's text into look (starting from the defaults).  False, look back at the defaults and
 	// "relit_look.txt: line N: why" in *error (may be null) on a bad line.  Empty text is fine (defaults).

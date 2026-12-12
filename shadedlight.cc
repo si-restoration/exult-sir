@@ -45,10 +45,12 @@
 #include "ignore_unused_variable_warning.h"
 #include "iwin8.h"
 #include "lut_look.h"
+#include "monsters.h"
 #include "moons_core.h"
 #include "objiter.h"
 #include "palette.h"
 #include "ready.h"
+#include "schedule.h"
 #include "shadedgrid.h"
 #include "shadedweather.h"
 #include "shapeinf.h"
@@ -3090,6 +3092,9 @@ Shaded_light::Shaded_light()
 			std::cout << "SHADED: EXULT_SHADED_TELEPORT wants x,y,z, not " << tele << std::endl;
 		}
 	}
+	if (const char* spawn = std::getenv("EXULT_SHADED_SPAWN"); spawn && *spawn) {
+		pending_spawn = std::clamp(std::atoi(spawn), 0, 12);
+	}
 	if (const char* scr = std::getenv("EXULT_SHADED_DUMP_SCREEN"); scr && *scr) {
 		screen_dumps = *scr != '0';
 	}
@@ -3482,6 +3487,16 @@ void Shaded_light::run_debug_hooks() {
 		pending_teleport = false;
 		gwin->teleport_party(Tile_coord(teleport_to[0], teleport_to[1], teleport_to[2]));
 		std::cout << "SHADED: teleported to " << teleport_to[0] << "," << teleport_to[1] << "," << teleport_to[2] << std::endl;
+	}
+	if (pending_spawn > 0) {    // Test only (EXULT_SHADED_SPAWN=n): n shape-528 hostiles beside the Avatar, fighting.
+		const Tile_coord av = gwin->get_main_actor()->get_tile();
+		for (int i = 0; i < pending_spawn; i++) {
+			const Tile_coord at(av.tx + 5 + (i % 3) * 2, av.ty - 2 + (i / 3) * 2, av.tz);
+			Monster_actor::create(528, at, Schedule::combat, Actor::evil, true, true);
+		}
+		gwin->set_all_dirty();
+		std::cout << "SHADED: spawned " << pending_spawn << " hostiles" << std::endl;
+		pending_spawn = 0;
 	}
 }
 
