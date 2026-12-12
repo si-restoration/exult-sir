@@ -375,6 +375,8 @@ void Mui_cheat_window::build(Mui_box& body) {
 	npc_location = nullptr;
 	npc_teleport = nullptr;
 	npc_tools    = nullptr;
+	npc_revive      = nullptr;
+	npc_revive_home = nullptr;
 	flag_list    = nullptr;
 	flag_name    = nullptr;
 	flag_toggle  = nullptr;
@@ -878,6 +880,13 @@ void Mui_cheat_window::show_npc() {
 	if (npc_tools) {
 		npc_tools->enabled = a != nullptr;
 	}
+	// Only a dead NPC (not the Avatar) can be resurrected.
+	if (npc_revive) {
+		npc_revive->enabled = a && npc_selected > 0 && a->is_dead();
+	}
+	if (npc_revive_home) {
+		npc_revive_home->enabled = a && npc_selected > 0 && a->is_dead();
+	}
 	invalidate_all();
 }
 
@@ -940,7 +949,31 @@ void Mui_cheat_window::build_npcs(Mui_box& body) {
         }
     });
 	npc_tools->help    = Strings::Msg(0xCF4);
+	// Resurrect the selected dead NPC, wherever its body lies: the body is moved to the Avatar, or to the NPC's home.
+	auto* revive_actions = body.add<Mui_box>(Mui_box::Dir::horizontal);
+	auto  revive         = [this](const char* id, Cheat::Resurrect_where where) {
+        post([this, id, where] {
+            Actor* a = npc_selected >= 0 ? gwin->get_npc(npc_selected) : nullptr;
+            if (!a) {
+                return;
+            }
+            message = Cheat::resurrect_message(cheat.resurrect_npc(a, where), a);
+            read_world();
+            rebuild(id);
+        });
+	};
+	npc_revive
+			= revive_actions->add<Mui_button>("cheats.npc.resurrect", Strings::Msg(0x1390), Mui_button::Style::secondary, [revive] {
+				  revive("cheats.npc.resurrect", Cheat::Resurrect_where::at_avatar);
+			  });
+	npc_revive->help = Strings::Msg(0x1391);
+	npc_revive_home  = revive_actions->add<Mui_button>(
+            "cheats.npc.resurrect_home", Strings::Msg(0x1397), Mui_button::Style::secondary, [revive] {
+                revive("cheats.npc.resurrect_home", Cheat::Resurrect_where::at_home);
+            });
+	npc_revive_home->help = Strings::Msg(0x1391);
 	body.add<Help_text>(npc_tools->help);
+	body.add<Help_text>(npc_revive->help);
 	show_npc();
 }
 

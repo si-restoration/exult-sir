@@ -1,0 +1,93 @@
+# Resurrect target (docs/cheat_resurrect.md): a dead non-party NPC is raised by the cheat path, from the themed
+# Cheats window's NPC page (body to the Avatar, or to the NPC's home) and by Cheat::resurrect_npc, the call behind the
+# key and the F2 screen. NPC 67 (Harnna) is a townsperson 169 tiles from the Avatar at the start, on her schedule, not in the party. Run with tools/mui/tests/run.sh.
+display 1280 800
+wait 1500
+style modern
+# Alive: nothing to do. The Avatar and out-of-range numbers are not NPCs.
+resurrect-npc 67 at_avatar not_dead
+resurrect-npc 0 at_avatar not_an_npc
+resurrect-npc 100000 at_avatar not_an_npc
+# Cheats off: the call refuses and the NPC stays dead.
+npc-kill 67
+expect-npc 67 dead
+expect-npc-body 67 yes
+cheats-enabled off
+resurrect-npc 67 at_avatar cheats_off
+expect-npc 67 dead
+cheats-enabled on
+# Cheats on, at the Avatar: alive, full health, beside the Avatar, on its schedule, body gone.
+resurrect-npc 67 at_avatar revived
+expect-npc 67 alive
+expect-npc-body 67 no
+expect-npc-near-avatar 67 2
+expect-npc-schedule 67 current
+resurrect-npc 67 at_avatar not_dead
+# At home: the body is moved to the schedule spot first.
+npc-kill 67
+expect-npc 67 dead
+resurrect-npc 67 at_home revived
+expect-npc 67 alive
+expect-npc-home 67 3
+expect-npc-schedule 67 current
+# In place: where the body lies.
+npc-kill 67
+resurrect-npc 67 in_place revived
+expect-npc 67 alive
+# The party heal (Ctrl-Alt-H) shares the code: it raises a dead party member and leaves a dead non-party NPC alone.
+npc-kill 67
+party-heal
+expect-npc 67 dead
+resurrect-npc 67 at_avatar revived
+npc-join 67
+npc-kill 67
+expect-npc 67 dead
+party-heal
+expect-npc 67 alive
+expect-npc-near-avatar 67 2
+npc-leave 67
+# The themed window, body to the Avatar: the buttons are there, off while she is alive, on when she is dead.
+open cheats
+wait 400
+expect-open Mui_cheat_window
+tab npcs
+wait 300
+expect-has cheats.npc.resurrect
+expect-has cheats.npc.resurrect_home
+close
+wait 300
+npc-kill 67
+open cheats
+wait 400
+tab npcs
+wait 300
+focus cheats.npc.search
+type "Harnna"
+wait 200
+select cheats.npc.list 0
+wait 300
+click cheats.npc.resurrect
+wait 400
+expect-npc 67 alive
+expect-npc-near-avatar 67 2
+expect-npc-schedule 67 current
+close
+wait 300
+# The themed window, body to the NPC's home.
+npc-kill 67
+open cheats
+wait 400
+tab npcs
+wait 300
+focus cheats.npc.search
+type "Harnna"
+wait 200
+select cheats.npc.list 0
+wait 300
+click cheats.npc.resurrect_home
+wait 400
+expect-npc 67 alive
+expect-npc-home 67 3
+expect-npc-schedule 67 current
+close
+wait 300

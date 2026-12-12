@@ -2249,3 +2249,13 @@
 0x1351:Turn on the party faces to put the party in order
 0x1360:Enemy health bars:
 0x1361:Show a small health bar over hurt foes and townsfolk.
+0x1390:Resurrect
+0x1391:Raises the selected dead NPC wherever the body lies. Resurrect puts the body beside you; Resurrect at home puts it where the NPC's schedule has it now. A cheat: it ignores the story, so a plot-dead character can confuse quests.
+0x1392:%s is alive again
+0x1393:Not dead
+0x1394:No body found
+0x1395:Resurrect target
+0x1396:That is not an NPC's body
+0x1397:Resurrect at home
+0x1398:Cheats are off
+0x1399:Not an NPC

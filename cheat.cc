@@ -36,6 +36,7 @@
 #include "exult.h"
 #include "game.h"
 #include "gameclk.h"
+#include "gamedoctor.h"
 #include "gamemap.h"
 #include "gamewin.h"
 #include "istring.h"
@@ -44,6 +45,7 @@
 #include "mouse.h"
 #include "objiter.h"
 #include "party.h"
+#include "schedule.h"
 #include "soundtest.h"
 #include "touchui.h"
 #include "utils.h"
@@ -1440,6 +1442,144 @@ void Cheat::delete_object() {
 	}
 }
 
+/*
+ *  The schedule an NPC has at this time of day, as Npc_actor::find_schedule_at_time picks it, which is blind to the dead.
+ *  None for the party, which follows the Avatar.
+ */
+static const Schedule_change* Schedule_in_force(const Actor* npc, int hour3) {
+	const Actor::Schedule_list* scheds = npc->get_schedules();
+	if (!scheds || npc->is_in_party()) {
+		return nullptr;
+	}
+	int                    closest = 100;
+	const Schedule_change* found   = nullptr;
+	for (const Schedule_change& change : *scheds) {
+		const int dist = (hour3 - change.get_time() + 8) % 8;
+		if (dist < closest) {
+			closest = dist;
+			found   = &change;
+		}
+	}
+	return found;
+}
+
+/*
+ *  Resurrect a dead NPC.  Only with cheats on.  As heal_party always did: the body goes to the
+ *  chosen spot, then Actor::resurrect() gives back its items and restores health.
+ */
+Cheat::Resurrect_result Cheat::resurrect_npc(Actor* npc, Resurrect_where where, Dead_body* body) const {
+	if (!enabled) {
+		return Resurrect_result::cheats_off;
+	}
+	if (!npc || npc->get_npc_num() <= 0) {
+		return Resurrect_result::not_an_npc;
+	}
+	if (!npc->is_dead()) {
+		return Resurrect_result::not_dead;
+	}
+	const int npc_num = npc->get_npc_num();
+	if (!body) {
+		body = gwin->get_body(npc_num);
+		if (!body) {
+			Game_doctor::get().scan_world();    // The body's superchunk may not be read yet.
+			body = gwin->get_body(npc_num);
+		}
+	}
+	if (!body || gwin->get_body(npc_num) != body) {
+		return Resurrect_result::no_body;
+	}
+	Tile_coord dest;
+	int        dest_map = -1;
+	if (where == Resurrect_where::at_home) {
+		if (const Schedule_change* sched = Schedule_in_force(npc, gclock->get_hour() / 3)) {
+			dest = sched->get_pos();
+			// The body's map if it lies on the ground, else the Avatar's.
+			dest_map = body->get_chunk() ? body->get_map_num() : gwin->get_main_actor()->get_map_num();
+		} else {
+			where = Resurrect_where::at_avatar;    // No schedule (or in the party): beside the Avatar.
+		}
+	}
+	if (where == Resurrect_where::at_avatar) {
+		dest = gwin->get_main_actor()->get_tile();
+	}
+	if (body->get_owner() && where == Resurrect_where::in_place) {
+		// In a container, so no ground spot of its own: it lands at the Avatar.
+		dest = gwin->get_main_actor()->get_tile();
+	}
+	if (where != Resurrect_where::in_place || body->get_owner()) {
+		// Actor::resurrect() needs the body on the ground: take it out of its container or chunk first, keeping it alive.
+		Game_object_shared keep = body->shared_from_this();
+		if (body->get_owner()) {
+			body->remove_this(&keep);
+			body->set_invalid();
+		}
+		body->move(dest, dest_map);
+	}
+	if (!npc->resurrect(body)) {
+		return Resurrect_result::no_body;
+	}
+	if (!npc->is_in_party()) {
+		// Back to the schedule for this time of day.
+		npc->update_schedule(gclock->get_hour() / 3);
+	}
+	return Resurrect_result::revived;
+}
+
+/*
+ *  Message line for a resurrect result.
+ */
+std::string Cheat::resurrect_message(Resurrect_result result, const Actor* npc) {
+	switch (result) {
+	case Resurrect_result::revived: {
+		std::string text = get_text_msg(0x1392 - msg_file_start);
+		const auto  at   = text.find("%s");
+		if (at != std::string::npos) {
+			text.replace(at, 2, npc ? npc->get_npc_name() : std::string());
+		}
+		return text;
+	}
+	case Resurrect_result::cheats_off:
+		return get_text_msg(0x1398 - msg_file_start);
+	case Resurrect_result::not_an_npc:
+		return get_text_msg(0x1399 - msg_file_start);
+	case Resurrect_result::not_dead:
+		return get_text_msg(0x1393 - msg_file_start);
+	case Resurrect_result::no_body:
+		return get_text_msg(0x1394 - msg_file_start);
+	case Resurrect_result::not_a_body:
+		return get_text_msg(0x1396 - msg_file_start);
+	}
+	return std::string();
+}
+
+/*
+ *  Target cursor: click a dead body to raise it where it lies.
+ */
+void Cheat::resurrect_target() const {
+	if (!enabled) {
+		return;
+	}
+	int x;
+	int y;
+	if (!Get_click(x, y, Mouse::redx)) {
+		return;    // ESC.
+	}
+	int   gx;
+	int   gy;
+	Gump* gump = gwin->get_gump_man()->find_gump(x, y);
+	gwin->get_gump_man()->map_game_to_gump(gump, x, y, gx, gy);
+	Game_object*     obj    = gump ? gump->find_object(gx, gy) : gwin->find_object(x, y);
+	const int        num    = obj ? obj->get_live_npc_num() : -1;
+	Actor*           npc    = num > 0 ? gwin->get_npc(num) : nullptr;
+	Resurrect_result result = Resurrect_result::not_a_body;
+	if (npc) {
+		result = resurrect_npc(npc, Resurrect_where::in_place, static_cast<Dead_body*>(obj));
+	} else if (num > 0) {
+		result = Resurrect_result::not_an_npc;
+	}
+	eman->center_text(resurrect_message(result, npc).c_str());
+	gwin->paint();
+}
 void Cheat::heal_party() const {
 	if (!enabled) {
 		return;
@@ -1462,12 +1602,9 @@ void Cheat::heal_party() const {
 		Dead_body* body     = gwin->get_body(npc_num);
 		Actor*     live_npc = gwin->get_npc(npc_num);
 		if (body && live_npc) {
-			const Tile_coord avpos = gwin->get_main_actor()->get_tile();
-			body->move(avpos);
-			live_npc->resurrect(body);
+			resurrect_npc(live_npc, Resurrect_where::at_avatar, body);
 		}
 	}
-
 	// heal everyone
 	Actor* party[9];
 	count = gwin->get_party(party, 1);

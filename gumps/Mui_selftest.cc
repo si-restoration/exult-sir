@@ -73,6 +73,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "mouse.h"
 #include "npc_slot.h"
 #include "palette.h"
+#include "party.h"
 #include "questlog.h"
 #include "schedule.h"
 #include "seasons.h"
@@ -2503,6 +2504,78 @@ namespace {
 			const Actor*      npc = gwin->get_npc(num);
 			const std::string got = !npc ? "<missing>" : npc->is_dead() ? "dead" : "alive";
 			expect(got == want, "npc " + rest, got);
+		} else if (cmd == "cheats-enabled") {
+			// cheats-enabled on|off: the master cheat switch (a test helper; the throwaway config is written, as for any cheat
+			// switch).
+			cheat.set_enabled(rest == "on");
+		} else if (cmd == "npc-join") {
+			// npc-join NPC: the NPC joins the party (as the engine's own add_to_party does).
+			int num = -1;
+			args >> num;
+			Actor* npc = gwin->get_npc(num);
+			expect(npc && gwin->get_party_man()->add_to_party(npc), cmd + " " + rest, npc ? "refused" : "no such NPC");
+		} else if (cmd == "npc-leave") {
+			// npc-leave NPC: the NPC leaves the party.
+			int num = -1;
+			args >> num;
+			Actor* npc = gwin->get_npc(num);
+			expect(npc && gwin->get_party_man()->remove_from_party(npc), cmd + " " + rest, npc ? "refused" : "no such NPC");
+		} else if (cmd == "party-heal") {
+			// party-heal: Cheat::heal_party, the Ctrl-Alt-H key.
+			cheat.heal_party();
+		} else if (cmd == "npc-kill") {
+			// npc-kill NPC: the NPC dies where it stands and leaves its body, through the engine's own Actor::die.
+			int num = -1;
+			args >> num;
+			Actor* npc = gwin->get_npc(num);
+			if (!npc || num <= 0) {
+				expect(false, cmd + " " + rest, "no such NPC");
+			} else {
+				npc->die(nullptr);
+			}
+		} else if (cmd == "expect-npc-body") {
+			// expect-npc-body NPC yes|no: the NPC's body is known to the game window.
+			int         num = -1;
+			std::string want;
+			args >> num >> want;
+			const bool has = gwin->get_body(num) != nullptr;
+			expect(has == (want == "yes"), "npc body " + rest, has ? "yes" : "no");
+		} else if (cmd == "resurrect-npc") {
+			// resurrect-npc NPC in_place|at_avatar|at_home RESULT: Cheat::resurrect_npc, the path of the key, the F2 screen
+			// and the cheat window. RESULT is revived, cheats_off, not_an_npc, not_dead or no_body.
+			int         num = -1;
+			std::string where;
+			std::string want;
+			args >> num >> where >> want;
+			static const char* const names[] = {"revived", "cheats_off", "not_an_npc", "not_dead", "no_body", "not_a_body"};
+			const auto               w       = where == "at_home"     ? Cheat::Resurrect_where::at_home
+											   : where == "at_avatar" ? Cheat::Resurrect_where::at_avatar
+																	  : Cheat::Resurrect_where::in_place;
+			const auto               r       = cheat.resurrect_npc(gwin->get_npc(num), w);
+			const std::string        got     = names[static_cast<int>(r)];
+			expect(got == want, "resurrect " + rest, got);
+		} else if (cmd == "expect-npc-schedule") {
+			// expect-npc-schedule NPC current: the NPC follows its schedule for this time of day (or is walking to it).
+			int num = -1;
+			args >> num;
+			Actor*           npc   = gwin->get_npc(num);
+			Schedule_change* sched = npc ? npc->find_schedule_at_time(gwin->get_clock()->get_hour() / 3) : nullptr;
+			const int        type  = npc ? npc->get_schedule_type() : -1;
+			expect(sched && (type == sched->get_type() || type == Schedule::walk_to_schedule), "npc schedule " + rest,
+				   sched ? "type " + std::to_string(type) : "no schedule");
+		} else if (cmd == "expect-npc-home") {
+			// expect-npc-home NPC TILES: the NPC is within TILES of the spot its schedule gives for this time of day.
+			int num   = -1;
+			int tiles = 0;
+			args >> num >> tiles;
+			Actor*           npc   = gwin->get_npc(num);
+			Schedule_change* sched = npc ? npc->find_schedule_at_time(gwin->get_clock()->get_hour() / 3) : nullptr;
+			const bool       ok    = sched && npc->get_chunk() && npc->get_tile().distance(sched->get_pos()) <= tiles;
+			expect(ok, "npc home " + rest,
+				   !sched             ? "no schedule"
+				   : npc->get_chunk() ? std::to_string(npc->get_tile().distance(sched->get_pos())) + " tiles from "
+												+ std::to_string(sched->get_pos().tx) + "," + std::to_string(sched->get_pos().ty)
+									  : "not on the map");
 		} else if (cmd == "expect-npc-listed") {
 			// expect-npc-listed NUM TEXT: the cheat window's NPC list shows exactly TEXT for NPC NUM.
 			int num = -1;

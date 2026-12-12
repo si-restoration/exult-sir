@@ -970,6 +970,11 @@ void ActionHeal(const int* params) {
 	cheat.heal_party();
 }
 
+//  { ActionResurrectTarget, 0, "Resurrect target", cheat_keys, NONE },
+void ActionResurrectTarget(const int* params) {
+	ignore_unused_variable_warning(params);
+	cheat.resurrect_target();
+}
 //  { ActionCheatScreen, 0, "Cheat Screen", cheat_keys, NONE },
 void ActionCheatScreen(const int* params) {
 	ignore_unused_variable_warning(params);

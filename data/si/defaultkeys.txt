@@ -87,6 +87,7 @@ Shift-H		mapedit_help
 Shift-O		party_order		# Put the party in order (formation)
 Y		party_hold		# The party holds, or follows again
 Ctrl-Alt-H	party_heal
+Alt-R		resurrect_target
 Alt-I		toggle_infravision
 I		inventory
 Shift-I		inventory_screen	# Party inventory

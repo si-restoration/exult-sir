@@ -94,6 +94,8 @@ private:
 	Mui_label*  npc_location = nullptr;
 	Mui_button* npc_teleport = nullptr;
 	Mui_button* npc_tools    = nullptr;
+	Mui_button* npc_revive      = nullptr;    // Resurrect: body to the Avatar.
+	Mui_button* npc_revive_home = nullptr;    // Resurrect at home: body to the NPC's schedule spot.
 	Mui_list*   flag_list    = nullptr;
 	Mui_label*  flag_name    = nullptr;
 	Mui_toggle* flag_toggle  = nullptr;
