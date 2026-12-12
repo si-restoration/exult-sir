@@ -173,6 +173,7 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
 					   "config/video/display/width config/video/display/height config/video/window/display/width "
 						  "config/video/window/display/height"),
                 row("scaler", G::id_scaler, 0x690, 0xC42, "config/video/scale_method"),
+                row("gpu_scaling", -1, 0x1240, 0x1241, "config/video/scaler_gpu", Apply::restart),
                 row("scaling", G::id_scaling, 0x691, 0xC43, "config/video/scale"),
                 row("game_area", G::id_game_resolution, 0x692, 0xC44, "config/video/game/width config/video/game/height"),
                 row("fill_quality", G::id_fill_scaler, 0x693, 0xC45, "config/video/fill_scaler"),
@@ -180,6 +181,16 @@ std::vector<Mui_options_model::Row> Mui_options_model::build_table(Tab t) {
                 row("aspect", G::id_has_ac, 0x695, 0xC47, "config/video/fill_mode"),
                 row("share", G::id_share_settings, 0x696, 0xC48, "config/video/share_video_settings"),
         };
+		// GPU scaling (feature/gpu-scaling): Automatic uses the SDL GPU renderer when there is one, Off keeps the CPU path.
+		{
+			const auto gpu      = std::find_if(rows.begin(), rows.end(), [](const R& x) {
+                return x.id == "gpu_scaling";
+            });
+			gpu->config_labels  = {msg(0x1242), msg(0x1243)};
+			gpu->config_values  = {"auto", "no"};
+			gpu->config_default = "auto";
+			gpu->indent         = true;
+		}
 		break;
 	}
 	case Tab::audio: {

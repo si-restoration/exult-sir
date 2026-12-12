@@ -109,6 +109,7 @@ namespace Mui_manifest {
 		{"video/share", "display/window", Cost::free, {}},
 		{"video/game_area", "display/game", Cost::free, {}},
 		{"video/scaler", "display/game", Cost::gpu, {}},
+		{"video/gpu_scaling", "display/game", Cost::gpu, {}},
 		{"video/scaling", "display/game", Cost::gpu, {}},
 		{"video/fill_mode", "display/game", Cost::free, {}},
 		{"video/aspect", "display/game", Cost::free, {}},

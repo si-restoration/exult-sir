@@ -2224,3 +2224,8 @@
 0x1331:Spring, summer, autumn and winter turn about every 30 game days and colour the fields and trees (a colour look for each season). The frozen north stays wintry all year, a little milder in summer. Needs shaded light on for the colours. Weather eggs are not changed. Serpent Isle only. Off: the original game.
 0x1332:Season colours
 0x1333:How far the season looks go, from the original colours (0%) to the full look (100%). A colour look you choose yourself is used instead of the season looks.
+# GPU scaling (feature/gpu-scaling), block 0x1240-0x124F: themed Video Options row
+0x1240:GPU scaling
+0x1241:Runs the big scalers (Hq2x, Hq3x, 2xBR, ScaleFX) on the graphics card. Automatic uses it when the computer has a supported one and falls back to the CPU otherwise. Off always uses the CPU. Takes effect the next time Exult starts.
+0x1242:Automatic
+0x1243:Off

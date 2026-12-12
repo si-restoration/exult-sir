@@ -618,7 +618,11 @@ void Image_window::create_surface(unsigned int w, unsigned int h) {
 bool Image_window::create_scale_surfaces(int w, int h, int bpp) {
 	int    hwdepth = bpp;
 	uint32 flags   = SDL_WINDOW_HIGH_PIXEL_DENSITY;
-	hwdepth        = Get_best_bpp(w, h, hwdepth);
+	// Test hook: an unseen window, so a GPU renderer can run in an automated test without a visible window.
+	if (const char* hidden = SDL_getenv("EXULT_HIDDEN_WINDOW"); hidden && *hidden && *hidden != '0') {
+		flags |= SDL_WINDOW_HIDDEN;
+	}
+	hwdepth = Get_best_bpp(w, h, hwdepth);
 	if (!hwdepth) {
 		return false;
 	}
