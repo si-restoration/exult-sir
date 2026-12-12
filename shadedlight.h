@@ -289,6 +289,12 @@ constexpr int32_t shaded_light_carried = 4;    // Readied by a party member.
 constexpr int32_t shaded_light_glow = 32;
 // The glow flag in the flags column of shaded_light.txt.
 constexpr int32_t shaded_row_glow = 4;
+// Flags column of shaded_light.txt: the object's own art is not drawn while
+// shaded light relights the world (a sprite that stood in for a light pool).
+constexpr int32_t shaded_row_hidden = 8;
+// Flags column of shaded_light.txt: the soft falloff curve
+// (Shaded_soft_falloff), as shaded_light_soft on the light.
+constexpr int32_t shaded_row_soft = 16;
 // Under a roof that is drawn (set per paint from the grid, never in the
 // table): the light does not light that roof's own pixels.
 constexpr int32_t shaded_light_covered = 16;
@@ -298,6 +304,8 @@ constexpr int32_t shaded_light_directional = 8;
 // Moved out of the wall it was mounted in (set per paint, never in the table):
 // the grid then traces to the light as it is, without its object's box.
 constexpr int32_t shaded_light_mounted = 64;
+// Falls off by Shaded_soft_falloff, not Shaded_falloff (shaded_row_soft).
+constexpr int32_t shaded_light_soft = 128;
 // The colour of a light without its own (shaded_light.txt's 255/214/170).
 constexpr uint32_t shaded_default_tint = 0xffd6aau;
 // Most lights in one paint.
@@ -591,6 +599,26 @@ constexpr float Shaded_falloff(float t) {
 	}
 	const float u = 1.0f - t;
 	return u * u;
+}
+
+/*
+ *  The soft falloff over t = d^2 / R^2, for a light whose row sets
+ *  shaded_row_soft: a bright core that eases off like inverse square, then
+ *  fades smoothly to 0 at the radius.  1 at the light, as Shaded_falloff.
+ */
+constexpr float Shaded_soft_falloff(float t) {
+	if (t >= 1.0f) {
+		return 0.0f;
+	}
+	const float u = 1.0f - t;
+	return u * u * u / (1.0f + 6.0f * t);
+}
+
+/*
+ *  The falloff of light l over t = d^2 / R^2.
+ */
+constexpr float Shaded_light_falloff(const Shaded_light_record& l, float t) {
+	return (l.flags & shaded_light_soft) ? Shaded_soft_falloff(t) : Shaded_falloff(t);
 }
 
 /*
@@ -1273,6 +1301,10 @@ public:
 		return lit_active;
 	}
 
+	// The object's art is not drawn this paint: lighting relights the world
+	// and its row sets shaded_row_hidden.
+	bool hides(const Game_object& obj) const;
+
 	// Lighting is on and so are traced shadows; the occlusion grid then
 	// turns itself on.
 	bool shadows_wanted() const {
@@ -1446,6 +1478,8 @@ private:
 	// the shapes it names, for a cheap look at each object.
 	std::map<std::pair<int, int>, Shaded_light_entry> glow_table;
 	std::vector<uint8_t>                              glow_shapes;
+	// Shapes with a lights or glows row that sets shaded_row_hidden.
+	std::vector<uint8_t> hidden_shapes;
 	// The magic section: Light, Great Light.
 	std::array<Shaded_light_entry, shaded_magic_kinds> magic_table{Shaded_default_magic(0), Shaded_default_magic(1)};
 	// The volumes section, keyed by (shape, frame or -1): Shaded_volume.
@@ -1872,6 +1906,7 @@ private:
 	Shaded_light_entry       find_row(int shape, int frame, int brightness, Shaded_light_row& row) const;
 	// The glow row of an object that is not a light source, if it has one.
 	bool find_glow(int shape, int frame, Shaded_light_entry& entry, Shaded_light_row& row) const;
+	bool hidden_row(int shape, int frame) const;
 	void gather_lights();
 	void find_covers();
 	void add_light(
