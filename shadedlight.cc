@@ -8025,6 +8025,69 @@ void Shaded_light::dump(Image_window8& win, int number, bool view, bool full) {
 		}
 		info << "\n";
 	}
+	// GPU world spike (R0): the recorder's buffers as raw files, so a standalone
+	// harness can feed them to the GPU lighting chain.  Written only when
+	// EXULT_SHADED_SPIKE is set; nothing changes without it.
+	if (const char* spike = std::getenv("EXULT_SHADED_SPIKE"); spike && *spike && *spike != '0') {
+		auto write_raw = [&](const char* name, const void* data, size_t bytes) {
+			std::ofstream f(prefix + "spike-" + name, std::ios::binary);
+			f.write(static_cast<const char*>(data), static_cast<std::streamsize>(bytes));
+		};
+		const size_t               n = static_cast<size_t>(gw) * gh;
+		std::vector<uint8_t>       index8(n), facing8(n), normal2(n * 2);
+		std::vector<uint16_t>      height16(n);
+		for (int y = 0; y < gh; y++) {
+			for (int x = 0; x < gw; x++) {
+				const int    idx = buffers.index(x, y);
+				const size_t at  = static_cast<size_t>(y) * gw + x;
+				index8[at]       = (unlit_frame.empty() ? frame : unlit_frame.data())[idx];
+				facing8[at]      = buffers.facing_map[idx];
+				height16[at]     = buffers.height_map[idx];
+				const uint8_t face = buffers.facing_map[idx] & shaded_face_mask;
+				if (face == shaded_face_none) {
+					normal2[at * 2] = normal2[at * 2 + 1] = 128;
+				} else {
+					const Shaded_normalf nrm = Shaded_pixel_normal(buffers, idx, face);
+					// (The east and south faces of a box lean the way the oblique view leans.)
+					normal2[at * 2]     = static_cast<uint8_t>(std::clamp(128 + std::lround(127 * nrm.x), 1L, 255L));
+					normal2[at * 2 + 1] = static_cast<uint8_t>(std::clamp(128 + std::lround(127 * nrm.y), 1L, 255L));
+				}
+			}
+		}
+		write_raw("index.u8", index8.data(), n);
+		write_raw("facing.u8", facing8.data(), n);
+		write_raw("height.u16", height16.data(), n * 2);
+		write_raw("normal.u8", normal2.data(), n * 2);
+		std::vector<uint8_t> pal768(768);
+		for (int i = 0; i < 256; i++) {
+			const bool use_shown = displayed_pal.size() == 768;
+			pal768[3 * i]        = static_cast<uint8_t>((use_shown ? displayed_pal[3 * i] : pal->get_red(i)) * 255 / maxval);
+			pal768[3 * i + 1]    = static_cast<uint8_t>((use_shown ? displayed_pal[3 * i + 1] : pal->get_green(i)) * 255 / maxval);
+			pal768[3 * i + 2]    = static_cast<uint8_t>((use_shown ? displayed_pal[3 * i + 2] : pal->get_blue(i)) * 255 / maxval);
+		}
+		write_raw("palette.u8", pal768.data(), 768);
+		std::ofstream meta(prefix + "spike-meta.txt");
+		meta << "size " << gw << " " << gh << "\n"
+			 << "hour " << sun_hour << " sun " << params.sun_x << " " << params.sun_y << " " << params.sun_z << " k " << params.sun_k
+			 << " fade " << params.sun_fade << " active " << params.sun_active << "\n"
+			 << "ppt " << params.pixels_per_tile << " ppl " << params.pixels_per_lift << " hupl " << params.height_units_per_lift
+			 << "\n";
+		// Lights: pixel position (x, y of the light's point on screen), height in
+		// pixel units (1 unit = 1 pixel = 1/4 lift), radius in pixels, colour,
+		// intensity, flags.
+		for (const Shaded_light_record& rec : lights) {
+			float lx = 0, ly = 0;
+			lx = Shaded_project(
+					static_cast<float>(params.scroll_tx) + Shaded_wrap_delta(rec.x - static_cast<float>(params.scroll_tx)), rec.z,
+					params.scroll_tx, params.scroll_px, params.pixels_per_tile, params.pixels_per_lift);
+			ly = Shaded_project(
+					static_cast<float>(params.scroll_ty) + Shaded_wrap_delta(rec.y - static_cast<float>(params.scroll_ty)), rec.z,
+					params.scroll_ty, params.scroll_py, params.pixels_per_tile, params.pixels_per_lift);
+			meta << "light " << lx << " " << ly << " " << rec.z * params.pixels_per_lift << " "
+				 << rec.radius * params.pixels_per_tile * params.radius_scale << " " << rec.red << " " << rec.green << " " << rec.blue
+				 << " " << rec.intensity << " " << rec.flags << "\n";
+		}
+	}
 	std::cout << "SHADED: dump " << number << " written to " << prefix << "*.png (" << buffers.objects.size() << " objects)"
 			  << std::endl;
 #endif

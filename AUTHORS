@@ -20,3 +20,10 @@ Phillip T. George <me@PhillipGeorge.com>
 Malignant Manor <malignantmanor@users.sourceforge.net>
 Ruediger Hanke
 Christian Ohm
+
+Britannia Relit (https://github.com/britannia-relit/britannia-relit)
+--------------------------------------------------------------------
+The lighting shaders in imagewin/gpuworld/shaders (occlusion, blur, lighting,
+post, frame.glsl, trace.glsl), copied from their commit
+f2fdb21680d1b3383d1d5e1d78c749745df64479, GPL-2.0-or-later.  Used by the R0 GPU
+world-lighting spike (docs/gpu_world_spike.md).
