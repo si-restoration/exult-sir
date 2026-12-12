@@ -427,13 +427,13 @@ protected:
 	// an additive texture drawn over the scene after the scaler, so the
 	// light can be any colour instead of a palette entry.
 	// Portions adapted from Quest of the Companions (xcast3d/exult-co-op-mode), GPL-2.0.
-	struct SDL_Texture*   light_texture = nullptr;    // result = 2 * scene * texel / 255.
-	struct SDL_Texture*   glow_texture  = nullptr;    // Added on top.
-	bool                  light_on      = false;
-	bool                  glow_on       = false;
-	bool                  light_mul2    = false;         // The doubling blend mode works.
-	int                   light_w = 0, light_h = 0;      // Overlay size in game pixels.
-	int                   light_gx = 0, light_gy = 0;    // Game position of its top left.
+	struct SDL_Texture* light_texture = nullptr;    // result = 2 * scene * texel / 255.
+	struct SDL_Texture* glow_texture  = nullptr;    // Added on top.
+	bool                light_on      = false;
+	bool                glow_on       = false;
+	bool                light_mul2    = false;         // The doubling blend mode works.
+	int                 light_w = 0, light_h = 0;      // Overlay size in game pixels.
+	int                 light_gx = 0, light_gy = 0;    // Game position of its top left.
 	// The Relit tier (imagewin/gpuworld): the lit world as one GPU texture drawn in place of the two above,
 	// and a small texture of the pixels drawn over the world since it was recorded (text, a dragged item).
 	std::unique_ptr<Gpu_world> gpu_world;
@@ -442,10 +442,10 @@ protected:
 	bool                       patch_on      = false;
 	int                        patch_w = 0, patch_h = 0;
 	int                        gpu_world_gx = 0, gpu_world_gy = 0;
-	std::function<void()> pre_show;
-	std::function<void()> post_show;
-	void                  render_light_overlay();
-	void                  free_light_texture();
+	std::function<void()>      pre_show;
+	std::function<void()>      post_show;
+	void                       render_light_overlay();
+	void                       free_light_texture();
 	// Smooth camera zoom (smoothzoom.h): while on, the world picture is shown
 	// cropped to this rectangle of the game area (game pixels, fractions
 	// allowed) and stretched over the whole of it.  Off: the stock picture.

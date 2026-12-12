@@ -1603,9 +1603,9 @@ private:
 	void                                  relit_record(int y0, int y1, int x0, int x1);
 	bool                                  relit_show(Image_window8& win);
 	void                                  palette_rgb(std::vector<uint8_t>& out);
-	bool                  screen_dumps  = false;    // EXULT_SHADED_DUMP_SCREEN.
-	int                   screen_every  = 0;        // EXULT_SHADED_SCREEN_EVERY (ms).
-	int                   screens_taken = 0;
+	bool                                  screen_dumps  = false;    // EXULT_SHADED_DUMP_SCREEN.
+	int                                   screen_every  = 0;        // EXULT_SHADED_SCREEN_EVERY (ms).
+	int                                   screens_taken = 0;
 	std::chrono::steady_clock::time_point last_screen{};
 	int                                   screen_dump = -1;    // Dump whose screen is read back next paint.
 	void                                  dump_screen(int number);

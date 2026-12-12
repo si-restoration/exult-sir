@@ -2424,6 +2424,7 @@ bool Image_window::set_relit_overlay(int gx, int gy, int w, int h, const uint32*
 	patch_on     = any_patch;
 	return true;
 }
+
 void Image_window::set_view_crop(float x, float y, float w, float h) {
 	view_crop_on = w > 0 && h > 0;
 	view_crop_x  = x;
