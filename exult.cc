@@ -69,6 +69,7 @@
 #include "party.h"
 #include "sdlrwopsistream.h"
 #include "sdlrwopsostream.h"
+#include "sleep_time.h"
 #include "touchui.h"
 #include "u7drag.h"
 #include "ucmachine.h"
@@ -1705,6 +1706,11 @@ static void Handle_event(SDL_Event& event) {
 	static uint32 last_b1_click     = 0;
 	static uint32 last_b3_click     = 0;
 	static uint32 last_b1down_click = 0;
+	// Sleep with time passing: a key or click hurries it, and nothing else acts meanwhile.
+	if ((event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_DOWN) && Sleep_time::running()) {
+		Sleep_time::hurry();
+		return;
+	}
 	switch (event.type) {
 	case SDL_EVENT_GAMEPAD_AXIS_MOTION: {
 		// Ignore axis changes on anything but a specific thumb-stick

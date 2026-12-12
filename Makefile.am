@@ -113,6 +113,8 @@ EXULTSOURCES =	\
 	shapeid.cc	\
 	shapeid.h	\
 	singles.h	\
+	sleep_time.cc	\
+	sleep_time.h	\
 	sleep_time_core.cc	\
 	sleep_time_core.h	\
 	headers/span.h	\

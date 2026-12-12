@@ -537,6 +537,7 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClCompile Include="..\..\server\server.cc" />
     <ClCompile Include="..\..\server\servewin32.cc" />
     <ClCompile Include="..\..\shapeid.cc" />
+    <ClCompile Include="..\..\sleep_time.cc" />
     <ClCompile Include="..\..\sleep_time_core.cc" />
     <ClCompile Include="..\..\shapes\font.cc" />
     <ClCompile Include="..\..\shapes\font_map.cc" />
@@ -785,6 +786,7 @@ for /f "tokens=* delims=" %%u in ('git ls-remote --get-url') do echo #define GIT
     <ClInclude Include="..\..\server\server.h" />
     <ClInclude Include="..\..\server\servewin32.h" />
     <ClInclude Include="..\..\shapeid.h" />
+    <ClInclude Include="..\..\sleep_time.h" />
     <ClInclude Include="..\..\sleep_time_core.h" />
     <ClInclude Include="..\..\shapes\baseinf.h" />
     <ClInclude Include="..\..\shapes\data_utils.h" />

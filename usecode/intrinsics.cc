@@ -62,6 +62,7 @@
 #include "ready.h"
 #include "rect.h"
 #include "schedule.h"
+#include "sleep_time.h"
 #include "spellbook.h"
 #include "stackframe.h"
 #include "tiles.h"
@@ -2930,6 +2931,9 @@ USECODE_INTRINSIC(nap_time) {
 
 USECODE_INTRINSIC(advance_time) {
 	// Incr. clock by (parm[0]*.04min.).
+	if (Sleep_time::take_advance(parms[0].get_int_value() / ticks_per_minute)) {
+		return no_ret;    // Sleep with time passing: the lapse does it.
+	}
 	gclock->increment(parms[0].get_int_value() / ticks_per_minute);
 	return no_ret;
 }
@@ -3253,8 +3257,14 @@ USECODE_INTRINSIC(fade_palette_sleep) {
 	if (inout == 0) {
 		show_pending_text();    // Make sure prev. text was seen.
 		Audio::get_ptr()->start_music(Audio::game_music(33));
+		if (Sleep_time::take_fade(cycles, inout)) {
+			return no_ret;    // Sleep with time passing: no black screen.
+		}
 	} else {
 		Audio::get_ptr()->start_music(Audio::game_music(31));
+		if (Sleep_time::take_fade(cycles, inout)) {
+			return no_ret;    // Sleep with time passing: the screen was never black.
+		}
 		gclock->reset_palette();
 	}
 	gwin->get_pal()->fade(cycles, inout);

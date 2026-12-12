@@ -36,6 +36,7 @@ MAIN_OBJS:=actions.o \
 	readnpcs.o \
 	schedule.o \
 	shapeid.o \
+	sleep_time.o \
 	sleep_time_core.o \
 	touchui.o \
 	tqueue.o \
