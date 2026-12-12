@@ -34,6 +34,22 @@
 #include <memory>
 #include <string>
 #include <vector>
+// What one frame needs.  The index, surface and normal planes are width x height,
+// tight; rows row0 to row1 changed since the last render (all rows at the first one).
+struct Gpu_world_input {
+	int                                width = 0, height = 0;
+	const uint8_t*                     index   = nullptr;    // The unlit frame, palette indexes.
+	const uint8_t*                     surface = nullptr;    // RGBA8, Gpu_world_core::Make_row.
+	const uint8_t*                     normals = nullptr;    // RGBA8.
+	int                                row0 = 0, row1 = 0;
+	const uint8_t*                     palette = nullptr;    // 768 bytes of RGB 0-255, or null if unchanged.
+	Gpu_world_core::Frame_params       frame;
+	std::vector<Gpu_world_core::Light> lights;
+	// The look's colour table (Lut_look) and its strength in per cent, or null for none.  Uploaded as a 3D
+	// texture when its serial or size changes, so a changed look costs one upload and no recorder work.
+	const Lut_core::Table* lut          = nullptr;
+	int                    lut_strength = 0;
+};
 #if SDL_VERSION_ATLEAST(3, 4, 0)
 class Gpu_world {
 public:
@@ -43,22 +59,7 @@ public:
 		failed
 	};
 
-	// What one frame needs.  The index, surface and normal planes are width x height,
-	// tight; rows row0 to row1 changed since the last render (all rows at the first one).
-	struct Input {
-		int                                width = 0, height = 0;
-		const uint8_t*                     index   = nullptr;    // The unlit frame, palette indexes.
-		const uint8_t*                     surface = nullptr;    // RGBA8, Gpu_world_core::Make_row.
-		const uint8_t*                     normals = nullptr;    // RGBA8.
-		int                                row0 = 0, row1 = 0;
-		const uint8_t*                     palette = nullptr;    // 768 bytes of RGB 0-255, or null if unchanged.
-		Gpu_world_core::Frame_params       frame;
-		std::vector<Gpu_world_core::Light> lights;
-		// The look's colour table (Lut_look) and its strength in per cent, or null for none.  Uploaded as a 3D
-		// texture when its serial or size changes, so a changed look costs one upload and no recorder work.
-		const Lut_core::Table* lut          = nullptr;
-		int                    lut_strength = 0;
-	};
+	using Input = Gpu_world_input;
 
 	explicit Gpu_world(SDL_Renderer* renderer);
 	~Gpu_world();
@@ -121,6 +122,35 @@ private:
 	bool                         tight_rows_ = false;
 	Gpu_world_core::Frame_blocks blocks_;
 	static int SDLCALL           worker_main(void* self);
+};
+#else
+// SDL before 3.4 has no GPU world: a stub that is never ready, so callers fall back to the CPU path.
+class Gpu_world {
+public:
+	using Input = Gpu_world_input;
+	explicit Gpu_world(SDL_Renderer*) {}
+	bool create() {
+		return false;
+	}
+	bool ready() const {
+		return false;
+	}
+	bool failed() const {
+		return true;
+	}
+	const std::string& error() const {
+		static const std::string msg = "needs SDL 3.4";
+		return msg;
+	}
+	const char* driver() const {
+		return "none";
+	}
+	bool render(const Input&) {
+		return false;
+	}
+	SDL_Texture* output() const {
+		return nullptr;
+	}
 };
 #endif
 #endif

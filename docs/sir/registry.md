@@ -456,7 +456,7 @@ Branch `feature/relit-tier`, cut from the spike tip `a1ab8a8bc` on `sir-integrat
 | Kind | Allocation | Notes |
 |---|---|---|
 | exultmsg ids | 0x1340-0x134F | Option label, help, status strings. Added in the wiring commit. |
-| Config keys | `config/video/relit/{enabled,quality,occlusion_scale,sun_steps,grade}` | `enabled` no. Final list is set with the Options rows; each goes in `data/mui_config_keys.txt`. |
+| Config keys | `config/video/relit/enabled` | `enabled` no. Further keys (quality, occlusion_scale, sun_steps, grade) are reserved, not built; each goes in `data/mui_config_keys.txt`. |
 | Patch-folder data files | `relit_look.txt` | Sky, sun, bounce and grade colours. Read only while the option is on; missing file means built-in defaults. |
 | `flx.in` entries | `data/bg/flx.in` and `data/si/flx.in`: `relit_look.txt`, appended after the last row | |
 | Environment | `EXULT_RELIT_*` | Debug only, for example `EXULT_RELIT_FAIL=pipeline` forces the CPU fallback. |

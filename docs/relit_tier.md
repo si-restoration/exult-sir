@@ -40,7 +40,7 @@ vignette off). A bad line ignores the whole file: `RELIT: ... relit_look.txt: li
 for a bad patch file, or the built-in values (the same as the bundled ones) for a bad bundled file. No file means the
 built-in values. The file is read only while the option is on.
 ## Edition and wiring
-Edition T. Wired in the last commit: `Makefile.common`, the msvc project and filters, the iOS project, `data/mui_config_keys.txt`,
+Edition T. Wired in the wiring commit (66af8ee08): `Makefile.common`, the msvc project and filters, the iOS project, `data/mui_config_keys.txt`,
 `data/exultmsg.txt`, the Options row, the settings manifest (`display/relit`, graphics/light, cost gpu), `AUTHORS`. The
 autotools lists were added with the module. `data/{bg,si}/flx.in` and the resource names came with the data file.
 ## Tests
